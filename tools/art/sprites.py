@@ -153,6 +153,9 @@ def group(names):
     return register
 
 from . import weapons
+from . import gear
+from . import seals
+from . import trophies
 from . import supplies
 from . import expedition
 

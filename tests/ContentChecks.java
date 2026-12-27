@@ -46,7 +46,20 @@ public final class ContentChecks {
                 require(!d.recipes.isEmpty()&&ingredients.containsAll(d.recipes.get(0).ingredients.keySet()),d.id);
                 require(d.durability>0&&!d.tip.isEmpty(),d.id); powers++;
             }
-            if(d.armor){armor++;require(d.defence()>0&&d.group<5,d.id);}
+            if(d.armor){
+                armor++;require(d.defence()>0&&d.group<5,d.id);
+                Mesh suit=Mesh.worn(d.id);
+                Set<String> joints=new HashSet<>();
+                for(Mesh.Bone b:suit.roots.get(0).children){
+                    require(joints.add(b.name)&&b.vertices.length>0&&b.children.isEmpty(),d.id+" "+b.name);
+                    require(Math.abs(b.x)<=5&&b.z==0&&!Float.isNaN(b.normals[0]),d.id+" "+b.name);
+                }
+                List<String> expected=d.cat.equals("helmet")?Collections.singletonList("head"):
+                    d.cat.equals("chestplate")?Arrays.asList("body","right_arm","left_arm"):
+                    d.cat.equals("leggings")?Arrays.asList("body","right_leg","left_leg"):Arrays.asList("right_leg","left_leg");
+                require(joints.equals(new HashSet<>(expected)),d.id);
+                file("textures/entity/worn/"+d.id);
+            }
             if(d.block){
                 for(int state=0;state<16;state++)for(Furnishing part:Furnishing.parts(d.id,state)){
                     require(part.x<part.u&&part.y<part.v&&part.z<part.w,d.id+" shape");

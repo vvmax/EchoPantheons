@@ -145,7 +145,11 @@ public final class ForgeContent {
             super(mat,0,Arrays.asList("helmet","chestplate","leggings","boots").indexOf(d.cat));def=d;
         }
         @Override public String getArmorTexture(ItemStack s,Entity entity,int slot,String type){
-            return Roster.DOMAIN+":textures/models/armor/"+Content.SCHOOL[def.group]+"_layer_"+(slot==2?2:1)+".png";
+            return Roster.DOMAIN+":textures/entity/worn/"+def.id+".png";
+        }
+        @Override @SideOnly(Side.CLIENT)
+        public net.minecraft.client.model.ModelBiped getArmorModel(EntityLivingBase wearer,ItemStack s,int slot){
+            return Vestments.model(def.id,wearer);
         }
         @Override public boolean getIsRepairable(ItemStack s,ItemStack material){
             return material.getItem()==Items.iron_ingot;
