@@ -31,6 +31,8 @@ public final class FrameStudy {
     final double[] depth;
     final ArrayList<double[]> triangles=new ArrayList<>();
     final Mesh.Pose pose;
+    double focusX=Double.NaN,focusY;
+    double width,height;
     double left=1e6,right=-1e6,top=1e6,bottom=-1e6;
     FrameStudy(String key,int w,int h,double yaw,double pitch,int action,float frame,float age,float speed) throws Exception {
         this.w=w;this.h=h;
@@ -45,6 +47,10 @@ public final class FrameStudy {
         for(Mesh.Bone root:mesh.roots)gather(root,view,mesh);
         double scale=min((w-6)/(right-left),(h-6)/(bottom-top));
         double x=w*.5-(right+left)*.5*scale,y=h*.5-(bottom+top)*.5*scale;
+        if(!Double.isFinite(scale)||scale<=0||triangles.isEmpty())throw new IllegalStateException(key);
+        width=(right-left)*mesh.scale;height=(bottom-top)*mesh.scale;
+        if(!Double.isFinite(focusX)){focusX=(left+right)*.5;focusY=(top+bottom)*.5;}
+        focusX=x+focusX*scale;focusY=y+focusY*scale;
         for(double[] t:triangles)raster(t,x,y,scale);
     }
     void gather(Mesh.Bone b,Transform parent,Mesh mesh){
@@ -52,6 +58,9 @@ public final class FrameStudy {
         if(pose!=null&&pose.flight>0&&b==mesh.projectile)return;
         Transform world=parent.apply(new Transform(b.x,b.y,b.z,pose==null?b.pitch:b.pitch(pose),
             pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose)));
+        if(b.name.equals("head")){
+            focusX=world.m[3];focusY=world.m[7]-3.2;
+        }
         for(Mesh.Bone child:b.children)gather(child,world,mesh);
         float[] p=b.vertices,n=b.normals;
         for(int i=0;i<p.length;i+=20){
@@ -101,11 +110,13 @@ public final class FrameStudy {
     public static void main(String[] args)throws Exception{
         BufferedReader reader=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
         for(String row;(row=reader.readLine())!=null;){
-            String[] p=row.trim().split(" ");
+            String[] p=row.trim().split(" ",10);
             if(p.length<10)continue;
             FrameStudy s=new FrameStudy(p[0],Integer.parseInt(p[1]),Integer.parseInt(p[2]),Double.parseDouble(p[3]),
                 Double.parseDouble(p[4]),Integer.parseInt(p[5]),Float.parseFloat(p[6]),Float.parseFloat(p[7]),Float.parseFloat(p[8]));
             ImageIO.write(s.out,"png",new File(p[9]));
+            if(args.length>0&&args[0].equals("--measure"))
+                System.out.printf(Locale.ROOT,"%.4f %.4f %.1f %.1f%n",s.width,s.height,s.focusX,s.focusY);
         }
     }
 }

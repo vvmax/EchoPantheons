@@ -38,11 +38,16 @@ python3 modern/smoke.py /path/to/flat-server-classpath /path/to/eula.txt
 
 ```sh
 python3 tools/catalog.py
+python3 tools/content.py
+python3 tools/shrine_art.py
+python3 tools/relic_art.py
 python3 tools/sculpts.py
 python3 tools/preview.py
 python3 tools/guide.py
 tools/test.sh
 ```
+
+Листы с шестью ракурсами и размерами всех персонажей выводятся в `build/art` командой `python3 tools/preview.py --folios`. Просмотрщик компилирует общий класс анимаций, читает экспортированные трёхмерные сетки и текстуры. Для сборки JAR повторная генерация ресурсов не требуется.
 
 Можно пересобрать только выбранные модели командой `python3 tools/sculpts.py thor hel`. После правок проверьте вид спереди и сбоку, замах, попадание и возврат в игре. Серверный тест не проверяет визуальное совпадение.
 

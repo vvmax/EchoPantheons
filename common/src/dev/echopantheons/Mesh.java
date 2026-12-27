@@ -61,6 +61,17 @@ public final class Mesh {
             return true;
         }
         public float pitch(Pose p){
+            if(name.startsWith("maw_")||name.startsWith("cerberus_")){
+                int index=name.charAt(name.length()-1)-'0';
+                float attack=p.strike-index*16;
+                float bite=max(0,1-abs(attack-1)/5);
+                return pitch+(name.startsWith("maw_")?-45*bite:22*bite-8*max(0,1-abs(attack+6)/7));
+            }
+            if(name.startsWith("snake_"))return pitch+8*(float)sin(p.age*.21+x*.31)-17*p.lift+37*p.recoil;
+            if(name.startsWith("viper_"))return pitch+7*(float)sin(p.age*.29+x*.27)+11*p.lift;
+            if(name.startsWith("segment_"))return pitch+(float)sin(p.age*.28+name.charAt(8))*.87f+p.lift*11-p.recoil*4;
+            if(name.endsWith("_grasp"))return pitch+4*p.breath+p.casting*33-p.recoil*57;
+            if(name.equals("core"))return pitch+p.age*1.72f;
             if(name.startsWith("orochi_")){
                 int index=name.charAt(7)-'0';
                 float attack=p.strike-index*14;
@@ -81,6 +92,11 @@ public final class Mesh {
             return pitch;
         }
         public float yaw(Pose p){
+            if(name.equals("soar"))return yaw+42*(float)sin(p.age*.064);
+            if(name.startsWith("snake_"))return yaw+11*(float)sin(p.age*.17+x*.43);
+            if(name.equals("owl_beak"))return yaw+(float)sin(p.age*.063)*31;
+            if(name.endsWith("_mandible"))return yaw+sign*(p.breath*5-p.lift*23+p.recoil*11);
+            if(name.contains("_claw"))return yaw+sign*p.walk*13*(name.charAt(name.length()-1)%2==1?-1:1);
             if(name.startsWith("tail"))return yaw+18*(float)sin(p.age*.18+y*.4+name.hashCode()%10);
             if(name.equals("chest"))return yaw+p.twist;
             if(name.equals("head"))return yaw-p.twist*.68f;
@@ -90,6 +106,11 @@ public final class Mesh {
         public float roll(Pose p){
             if(name.endsWith("_arm")&&!p.quadruped)return roll-sign*(p.casting*53+p.spring*24)-p.twist*.55f;
             if(name.endsWith("_wing"))return roll+sign*(float)sin(p.age*.33)*24;
+            if(name.equals("wheel"))return roll+p.orbit;
+            if(name.startsWith("coronet_"))return roll-p.orbit;
+            if(name.startsWith("shroud_"))return roll+(float)sin(p.age*.12+x*.81)*6;
+            if(name.endsWith("_rib"))return roll+sign*(p.breath*3+p.casting*14);
+            if(name.endsWith("_valve"))return roll+sign*50*p.recoil;
             if(name.equals("halo"))return roll+p.age*.68f;
             if(name.equals("head"))return roll+p.breath*2;
             return roll;
@@ -99,9 +120,10 @@ public final class Mesh {
         public final float walk,age,breath,lift,recoil,twist,guard,casting,spring,flight,spin;
         final boolean gown,quadruped;
         final String id,shape;
-        final float strike;
+        final float strike,orbit;
         public Pose(Roster.Kind kind,float age,float speed,int action,float elapsed){
             this.age=age;id=kind.id;
+            orbit=id.equals("nameless")?(age*1.14f)%360:0;
             walk=(float)sin(age*.57)*min(1,max(0,speed-.004f)*4.3f);
             breath=(float)sin(age*.104);
             gown=kind.id.equals("hel");
