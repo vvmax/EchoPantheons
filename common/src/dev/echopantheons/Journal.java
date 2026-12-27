@@ -174,7 +174,7 @@ public final class Journal {
                 path=step.path;restoreLink=step.link;return;
             }
             case "goal":
-                if(Content.RITES.containsKey(val)){
+                if(Content.RITES.containsKey(val)&&enabled(val)){
                     d.set("goal",val);
                     feedback=lang.tr("Ритуал закреплён на главной странице.","Rite pinned to Overview.");
                 }
@@ -207,9 +207,12 @@ public final class Journal {
                 if(player.world().dimension()!=0){feedback=lang.tr("Поиск доступен в обычном мире.","Search is available in the Overworld.");return;}
                 if(d.delay("search",player.now())>0){feedback=lang.tr("Подождите немного перед новым поиском.","Wait a moment before searching again.");return;}
                 int group=Integer.parseInt(val);
+                if(!player.world().rules().school(group)){feedback=disabled();return;}
                 d.cooldown("search",player.now(),40);
                 Regions.Bearing result=Regions.locate(player,group,true);
-                if(result==null)feedback=lang.tr("В проверенных районах пока нет следов. Повторите поиск дальше или постройте место вручную.","No signs nearby. Search farther afield or build the site yourself.");
+                if(result==null&&player.world().rules().frequency==0)
+                    feedback=lang.tr("Новых мест не возникает. Постройте святилище по схеме.","New sites are disabled. Build a shrine using the plan.");
+                else if(result==null)feedback=lang.tr("В проверенных районах пока нет следов. Повторите поиск дальше или постройте место вручную.","No signs nearby. Search farther afield or build the site yourself.");
                 else{
                     d.set("track",result.pos.toString());d.set("trackName",result.title);d.flag("estimated",!result.certain);
                     feedback=result.describe(player.pos(),lang);
@@ -389,21 +392,34 @@ public final class Journal {
         page.text(lang.tr("Встречено ","Encountered ")+seen+"/"+Roster.ALL.size()+lang.tr(" • Выиграно боёв "," • Trials won ")+won+"/"+Content.RITES.size());
         link(lang.tr("Выключить подсветку","Turn off highlights"),"!hide");
     }
-    /** Personal route, separate from shared seals. A favourite is only a shortcut. */
+    private boolean enabled(String id){return player.world().rules().enabled(id);}
+    private String disabled(){return lang.tr("Отключено на сервере","Disabled by the server");}
+    /** A disabled prerequisite does not grant victory. Players may still use seals
+     * they earned earlier, as well as an altar prepared by another group. */
     private String next(Profile d,int school){
-        if(school==5)return "nameless";
-        for(Kind k:Roster.ALL.values())if(k.group==school&&k.rank.equals("god")&&!d.defeated(k.id))return k.id;
-        return Content.CHIEFS[school];
+        if(!player.world().rules().school(school))return "";
+        String chief=school==5?"nameless":Content.CHIEFS[school];
+        if(d.defeated(chief))return "";
+        if(school!=5)for(String key:Blueprint.get(chief).sockets)
+            if(!d.defeated(key)&&enabled(key)&&player.count(key+"_seal")==0)return key;
+        if(!enabled(chief))return "";
+        for(String key:Blueprint.get(chief).sockets)
+            if(!d.defeated(key)&&player.count(key+"_seal")==0)return "";
+        return chief;
     }
     private void progress(Profile d,int won){
         String pinned=d.get("goal");
-        boolean chosen=Content.RITES.containsKey(pinned);
-        int school=0;
-        while(school<5&&d.defeated(Content.CHIEFS[school]))school++;
-        String id=chosen?pinned:next(d,school);
+        boolean chosen=Content.RITES.containsKey(pinned)&&enabled(pinned);
+        if(!chosen&&!pinned.isEmpty())
+            link(lang.tr("Снять цель","Unpin goal")+" • "+disabled(),"!unpin");
+        String id=chosen?pinned:"";
+        if(!d.has("heavens"))for(int i=0;i<6&&id.isEmpty();i++)id=next(d,i);
+        if(id.isEmpty()&&!d.has("heavens"))
+            page.text(lang.tr("Дальнейшие цели недоступны на этом сервере. Уже заработанные печати и общие алтари сохраняются.",
+                "Further targets are unavailable on this server. Existing seals and shared altars are preserved."));
         Kind k=Roster.ALL.get(id);
-        boolean justStarting=!chosen&&id.equals("thor")&&won==0;
-        if(chosen||!d.has("heavens")){
+        boolean justStarting=!chosen&&id.equals("thor")&&won==0&&enabled("draugr_jarl");
+        if(k!=null){
             String note=justStarting?lang.tr("Начните с любого пантеона. Тор приходит лишь в грозу. Для тренировки подойдёт ярл.",
                 "Choose any pantheon. Thor needs a storm. Try the Jarl for practice."):
                 k.id.equals("nameless")?lang.tr("Пять печатей и линза открывают путь в Междумирье.","Five seals and a lens open the Interworld."):
@@ -422,8 +438,11 @@ public final class Journal {
     }
     private void intro(){
         title(0,lang.tr("Первые следы","First Signs"),lang.tr("Снаряжение и путь","Gear and exploration"));
-        page.add(PORTRAIT,"draugr_jarl",lang.tr("Железная броня, еда и оружие пригодятся уже в первом логове.","Bring iron armour, food and a weapon to your first lair."),-1);
-        link(BUTTON,"@draugr_jarl",lang.tr("Тренировка • ярл","Practice • Jarl"),"rite:draugr_jarl");
+        for(Rite r:Content.RITES.values())if(r.mini()&&enabled(r.kind.id)){
+            page.add(PORTRAIT,r.kind.id,lang.tr("Железная броня, еда и оружие пригодятся уже в первом логове.","Bring iron armour, food and a weapon to your first lair."),-1);
+            link(BUTTON,"@"+r.kind.id,lang.tr("Тренировка • ","Practice • ")+lang.mob(r.kind),"rite:"+r.kind.id);
+            break;
+        }
         page.head(lang.tr("Поиск святилища","Find a shrine"));
         page.text(lang.tr("Выберите пантеон в «Находках». X и Z указывают район поиска.",
             "Choose a pantheon in Sites. X and Z show the area to search."));
@@ -499,12 +518,13 @@ public final class Journal {
         Profile d=player.data();
         if(mode.startsWith("region")){
             String goal=next(d,index);
-            if(!d.defeated(goal))link(BUTTON,"@"+goal,lang.tr("Следующая цель • ","Up next • ")+lang.mob(Roster.ALL.get(goal)),"rite:"+goal);
+            if(!goal.isEmpty())link(BUTTON,"@"+goal,lang.tr("Следующая цель • ","Up next • ")+lang.mob(Roster.ALL.get(goal)),"rite:"+goal);
+            if(!player.world().rules().school(index))page.status(false,disabled());
             if(index<5){
                 int victories=0;
                 for(String god:Blueprint.get(Content.CHIEFS[index]).sockets)if(d.defeated(god))victories++;
                 page.text(lang.tr("Божества • ","Deities • ")+victories+"/4");
-                link(LINK,"waystone",lang.tr("Найти руины","Locate ruins"),"!locate:"+index);
+                if(player.world().rules().school(index))link(LINK,"waystone",lang.tr("Найти руины","Locate ruins"),"!locate:"+index);
                 link(LINK,Content.SCHOOL[index]+"_helmet",lang.tr("Свойства доспехов","Armour set bonuses"),"item:"+Content.SCHOOL[index]+"_helmet");
                 link(LINK,"pantheon_codex",lang.tr("Обитатели и тактика","Local bestiary"),"school:bestiary"+index);
             }
@@ -513,7 +533,7 @@ public final class Journal {
         for(Kind k:Roster.ALL.values())if(trials?k.rank.equals("mini"):k.group==index&&(mobs||k.elite)){
             String section=trials?lang.region(k.group):role(k);
             if(!section.equals(last))page.head(last=section);
-            String tag=d.defeated(k.id)?"  +":d.seen(k.id)?"  ◇":"";
+            String tag=!enabled(k.id)?" • "+disabled():d.defeated(k.id)?"  +":d.seen(k.id)?"  ◇":"";
             link(LINK,"@"+k.id,lang.mob(k)+tag,(mobs?"creature:":"rite:")+k.id);
         }
     }
@@ -531,7 +551,8 @@ public final class Journal {
         }
         page.head(k.temper.equals("passive")?lang.tr("Взаимодействие","Interaction"):lang.tr("Совет","Field note"));
         page.text(lore.advice);
-        if(k.group<5)link(LINK,"waystone",lang.tr("Поиск следов • ","Search • ")+lang.region(k.group),"!locate:"+k.group);
+        if(!enabled(id))page.status(false,disabled());
+        if(enabled(id)&&k.group<5)link(LINK,"waystone",lang.tr("Поиск следов • ","Search • ")+lang.region(k.group),"!locate:"+k.group);
         if(k.moves.length>0){
             page.head(lang.tr("Приёмы","Moves"));
             if(k.elite&&(met||full)){
@@ -579,10 +600,11 @@ public final class Journal {
         link(LINK,"ritual_basket",lang.tr("Сборы с нуля • список и крафт","Materials and crafting order"),"supplies:"+id);
         link(LINK,"@"+id,lang.tr("Поведение и тактика","Behaviour and tactics"),"creature:"+id);
         if(id.equals(d.get("goal")))link(lang.tr("Снять цель","Unpin goal"),"!unpin");
-        else link(LINK,"pantheon_codex",lang.tr("Закрепить на главной","Pin to Overview"),"!goal:"+id);
+        else if(enabled(id))link(LINK,"pantheon_codex",lang.tr("Закрепить на главной","Pin to Overview"),"!goal:"+id);
+        if(!enabled(id))page.status(false,disabled());
         String known=d.get("last."+id);
         if(!known.isEmpty())link(LINK,"waystone",lang.tr("Последняя встреча • ","Last visit • ")+known,"!track:"+known);
-        if(r.kind.group<5)link(LINK,"inscription",lang.tr("Поиск следов • ","Search • ")+lang.region(r.kind.group),"!locate:"+r.kind.group);
+        if(enabled(id)&&r.kind.group<5)link(LINK,"inscription",lang.tr("Поиск следов • ","Search • ")+lang.region(r.kind.group),"!locate:"+r.kind.group);
         if(r.mini()&&d.has("hint."+id)&&!d.defeated(id))page.text(lang.tr("В бестиарии открыт совет к первому приёму.","The bestiary reveals a counter to the first move."));
         page.status(d.known(id),lang.tr("Рецепт известен","Recipe known"));
         page.status(d.seen(id),lang.tr("Встречено","Encountered"));
@@ -877,7 +899,10 @@ public final class Journal {
         }
         link(LINK,"waystone",lang.tr("Путевые знаки • ","Waystones • ")+Waystones.fuel(player.data())+lang.tr(" из "," of ")+Waystones.USES,"roads");
         page.head(lang.tr("Поиск следов • до 4096 м","Search for signs • up to 4096 m"));
-        for(int i=0;i<5;i++)link(LINK,Content.SCHOOL[i]+"_sign",lang.region(i),"!locate:"+i);
+        if(player.world().rules().frequency==0)page.text(lang.tr("Создание новых мест отключено. Поиск показывает только существующие.",
+            "New sites are disabled. Search only shows existing ones."));
+        for(int i=0;i<5;i++)if(player.world().rules().school(i))
+            link(LINK,Content.SCHOOL[i]+"_sign",lang.region(i),"!locate:"+i);
         page.text(lang.tr("Если место ещё не найдено, указатель ведёт к возможной площадке. Там может оказаться другой биом. Вернитесь к карте, чтобы обновить направление.","Until a site is found, the marker points to a likely area. The biome may differ. Reopen this map to update the bearing."));
         page.head(lang.tr("Осмотренные места","Sites visited"));
         int found=0;
@@ -1003,18 +1028,24 @@ public final class Journal {
     private void pick(int group){
         String block=anchor==null?"":player.world().at(anchor);
         title(3,lang.region(group),lang.tr("Знание рецепта не требуется","No prior knowledge required"));
-        for(Rite r:Content.RITES.values())if(r.kind.group==group&&(anchor==null||Blueprint.get(r.kind.id).controller.equals(block)))
-            link(LINK,"@"+r.kind.id,lang.mob(r.kind),"select:"+r.kind.id);
+        boolean available=false;
+        for(Rite r:Content.RITES.values())if(r.kind.group==group&&(anchor==null||Blueprint.get(r.kind.id).controller.equals(block))){
+            if(anchor!=null&&!enabled(r.kind.id))continue;
+            available=true;
+            link(LINK,"@"+r.kind.id,lang.mob(r.kind)+(enabled(r.kind.id)?"":" • "+disabled()),"select:"+r.kind.id);
+        }
+        if(!available)page.status(false,disabled());
     }
     private void select(String id){
         Blueprint b=Blueprint.get(id);
         title(3,lang.mob(b.rite.kind),lang.tr("Посвящение • ","Dedication • ")+lang.region(b.rite.kind.group));
         page.add(PORTRAIT,id,ritualDescription(b),-1);
         String key=anchor==null?"study":"dedicate";
+        if(!enabled(id))page.status(false,disabled());
         if(anchor==null){
             link(BUTTON,"dedication_tablet",lang.tr("Выбрать имя","Choose name"),"!"+key+":"+id);
             page.text(lang.tr("Табличка остаётся у вас до установки на алтарь.","You keep the tablet until it is installed."));
-        }else{
+        }else if(enabled(id)){
             if(b.controller.equals("pantheon_altar"))page.text(lang.tr("Расход • одна табличка посвящения. Вызов выполняется отдельно.","Costs one Dedication Tablet. Summon separately."));
             link(BUTTON,b.controller,lang.tr("Подтвердить посвящение","Confirm dedication"),"!"+key+":"+id);
         }
@@ -1042,8 +1073,8 @@ public final class Journal {
         page.status(c.valid(),c.status());
         page.text(lang.tr("Дар • ","Offering • ")+(c.cost.isEmpty()?lang.tr("первое испытание без платы","first trial free"):lang.describe(c.cost)));
         if(b.sockets.length>0){
-            if(!s.attuned())link(BUTTON,"seal_pedestal",lang.tr("Установить печати","Install seals"),"attune");
-            else page.status(true,lang.tr("Печати уже установлены","Seals already installed"));
+            if(s.attuned())page.status(true,lang.tr("Печати уже установлены","Seals already installed"));
+            else if(enabled(s.id()))link(BUTTON,"seal_pedestal",lang.tr("Установить печати","Install seals"),"attune");
         }
         if(r.has("oath")&&!Ritual.sworn(player,s)){
             page.head(lang.tr("Общая клятва","Group oath"));

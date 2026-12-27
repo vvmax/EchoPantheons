@@ -53,7 +53,7 @@ public final class Regions {
         Row area=w.archive().existing(slot.area);
         if(area!=null&&area.has("school")){
             int group=area.number("school")-1;
-            return (possible&(1<<group))!=0?group:-1;
+            return w.rules().school(group)&&(possible&(1<<group))!=0?group:-1;
         }
         int choice=pickSchool(w,slot,possible);
         if(choice>=0)w.archive().global(slot.area).set("school",choice+1);
@@ -71,7 +71,7 @@ public final class Regions {
     }
     static boolean wet(Rite r){return r.layout=='W'||r.has("water")||r.has("pool");}
     static String choose(Land w,Slot slot,int school,boolean waterfront){
-        if(school<0)return "";
+        if(school<0||school>=Content.SCHOOL.length||!w.rules().school(school))return "";
         if(slot.kind>=2)return Monument.camp(school,slot.kind-2);
         List<String> list=new ArrayList<>();
         for(Rite rite:Content.RITES.values()){
@@ -157,6 +157,7 @@ public final class Regions {
     public static Bearing locate(Pilgrim player,int school,boolean unvisited){
         if(!(player.world() instanceof Land)||player.world().dimension()!=0)return null;
         Land w=(Land)player.world();
+        if(school<0||school>=Content.SCHOOL.length||!w.rules().school(school))return null;
         Archive a=w.archive();
         Point start=player.pos();
         Profile viewer=player.data();
@@ -171,7 +172,7 @@ public final class Regions {
             if(group>=0&&group!=school)continue;
             for(int i=0;i<4;i++){
                 Slot slot=new Slot(w.seed(),x,z,i,w.rules().frequency);
-                if(!slot.enabled)continue;
+                // Frequency changes affect new sites only. Existing locations remain on the map.
                 Row status=a.existing(slot.key);
                 Point dest=slot.pos(start.y);
                 long d=dest.distanceSq(start);
@@ -179,11 +180,11 @@ public final class Regions {
                     if(!status.has("pos")||d>nearest)continue;
                     dest=Point.parse(status.get("pos"));
                     Site s=a.site(dest);
-                    if(s==null||!s.found())continue;
+                    if(s==null||!s.found()||s.number("school")!=school+1||s.named()&&!w.rules().enabled(s.id()))continue;
                     if(viewer.has("visited."+dest)==unvisited)continue;
                     nearest=d;
                     result=new Bearing(dest,s.named()?s.id():"camp"+school,true);
-                }else if(unvisited&&d<=potential&&slot.kind==0){
+                }else if(slot.enabled&&unvisited&&d<=potential&&slot.kind==0){
                     if(group<0)candidates.add(slot);
                     else{
                         potential=d;guess=new Bearing(dest,"known"+school,false);

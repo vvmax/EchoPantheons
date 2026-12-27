@@ -31,6 +31,9 @@ public final class Monument {
     final Point home;
     final int type;
     private final Random random;
+    // Fixed-width signed offsets, one short ASCII record per ornamental lamp
+    // or school marker. No position scanning or template generation on break.
+    private final Set<Point> ornaments=new LinkedHashSet<>();
     final Map<String,Integer> supplies=new LinkedHashMap<>();
 
     public Monument(String key,long seed){
@@ -78,7 +81,34 @@ public final class Monument {
     private void put(int x,int y,int z,String id,int mode){
         if(abs(x)>radius||abs(z)>radius||y<LOW||y>HIGH)
             throw new IllegalStateException(this.id+" "+id+" exceeds bounds at "+x+","+y+","+z);
+        Block old=at(x,y,z);
+        if(!camp){
+            if(id.equals("ritual_lamp")||id.equals(marker))ornaments.add(new Point(x,y,z));
+            else if(old!=null&&(old.id.equals("ritual_lamp")||old.id.equals(marker)))
+                ornaments.remove(new Point(x,y,z));
+        }
         blocks[index(x,y,z)]=new Block(id,mode);
+    }
+    private static String decoration(int x,int y,int z,boolean lamp){
+        return new String(new char[]{lamp?'!':'#',(char)(64+x),(char)(64+y),(char)(64+z)});
+    }
+    String decorations(){
+        if(camp)return "";
+        StringBuilder text=new StringBuilder(4*ornaments.size());
+        for(Point q:ornaments){
+            if(layout.relative(ORIGIN,q)!=null||at(q.x,-1,q.z)==null)continue;
+            text.append(decoration(q.x,q.y,q.z,at(q.x,q.y,q.z).id.equals("ritual_lamp")));
+        }
+        return text.toString();
+    }
+    private static final Point ORIGIN=new Point(0,0,0);
+    static boolean decoration(Archive.Site s,Point p,String id){
+        boolean lamp=id.equals("ritual_lamp");
+        if(!s.named()||!s.has("decor")||s.rite().finale()||
+                !lamp&&!id.equals(Content.MARKER[s.rite().kind.group]))return false;
+        int x=p.x-s.pos.x,y=p.y-s.pos.y,z=p.z-s.pos.z;
+        return abs(x)<=20&&abs(z)<=20&&y>=LOW&&y<=HIGH&&s.scheme().relative(s.pos,p)==null
+            &&s.get("decor").contains(decoration(x,y,z,lamp));
     }
     private void bar(int x,int y,int z,int X,int Y,int Z,String id){
         for(int i=min(x,X);i<=max(x,X);i++)for(int j=min(y,Y);j<=max(y,Y);j++)

@@ -531,9 +531,12 @@ public final class Ritual {
     }
     public static boolean fixed(Realm w,Point p){
         if(w.dimension()!=0)return false;
-        for(Site s:w.archive().near(p,13))if(s.named()&&(s.active()||s.attuned())){
+        String block=w.at(p);
+        boolean protect=!w.rules().breakDecor&&(block.equals("ritual_lamp")||block.equals("runestone")||block.endsWith("_marker"));
+        for(Site s:w.archive().near(p,protect?33:13))if(s.named()&&(s.active()||s.attuned())){
             Cell cell=s.scheme().relative(s.pos,p);
-            if(cell!=null&&cell.matches(w.at(p))&&(s.active()||cell.role.equals("seal")))return true;
+            if(cell!=null&&cell.matches(block)&&(s.active()||cell.role.equals("seal")))return true;
+            if(protect&&s.active()&&Monument.decoration(s,p,block))return true;
         }
         return false;
     }

@@ -24,6 +24,11 @@ public final class Construction {
     private static final long NANOS=1600000;
     private final Map<String,Job> pending=new LinkedHashMap<>();
     private final Map<String,Preview> approvals=new HashMap<>();
+    private static boolean allowed(Rules rules,String id){
+        if(id.matches("camp_[0-4]_[01]"))return rules.school(id.charAt(5)-'0');
+        Blueprint layout=Blueprint.get(id);
+        return layout!=null&&!layout.rite.finale()&&rules.enabled(id);
+    }
     private static class Preview {
         String name,id;
         Point origin;
@@ -41,8 +46,7 @@ public final class Construction {
     String command(Land w,String user,String operation,String key,int x,int z,Language lang,Consumer<String> report){
         if(w.dimension()!=0)return lang.tr("Команда действует только в обычном мире.","This command requires the Overworld.");
         if(abs((long)x)>29999920||abs((long)z)>29999920)return lang.tr("За пределами мира.","Outside the world.");
-        Blueprint layout=Blueprint.get(key);
-        if((layout==null||layout.rite.finale()||!w.rules().enabled(key))&&!key.matches("camp_[0-4]_[01]"))
+        if(!allowed(w.rules(),key))
             return lang.tr("Укажите имя божества или мини-босса либо camp_0_0 … camp_4_1.","Choose a deity, a miniboss or a camp from camp_0_0 through camp_4_1.");
         boolean preview=operation.equals("preview");
         if(!preview&&!operation.equals("build"))return "/epstructure preview <id> <x> <z>";
@@ -130,7 +134,8 @@ public final class Construction {
                 Row r=w.archive().global(name);
                 if(r.has("done"))return false;
                 if(r.has("origin")){
-                    origin=Point.parse(r.get("origin"));id=r.get("plan");plan=new Monument(id,seed);
+                    origin=Point.parse(r.get("origin"));id=r.get("plan");
+                    plan=new Monument(id,seed);
                     stage=BUILD;offset=r.number("cursor");return true;
                 }
             }
@@ -172,6 +177,12 @@ public final class Construction {
         boolean advance(Land w,Construction owner,long deadline){
             columns=writes=0;
             if(skipUntil>w.now())return false;
+            // A disabled, partially-built site stays paused. A future chunk load
+            // can resume it from the cursor if the operator enables this school.
+            if(stage==SELECT&&!manual){
+                Row saved=w.archive().existing(name);
+                if(saved!=null&&saved.has("origin")&&!allowed(w.rules(),saved.get("plan")))return true;
+            }
             if(stage==SELECT&&!select(w))return reject(w,trouble==null?lang.tr("Здесь нельзя поставить строение.","Cannot build on this site."):trouble);
             if(stage==BUILD){
                 for(Pilgrim p:w.players())if(!p.observer()&&abs(p.x()-x-.5)<=plan.radius+1&&abs(p.z()-z-.5)<=plan.radius+1
@@ -256,6 +267,7 @@ public final class Construction {
             if(plan.camp)s.set("camp",plan.type+1);
             else s.set("type",id);
             s.flag("natural",true);s.set("school",plan.school+1);
+            s.set("decor",plan.decorations());
             s.set("slab",origin.plus(plan.slab.x,0,plan.slab.z).toString());
             s.set("home",origin.plus(plan.home.x,0,plan.home.z).toString());
             s.set("guide",plan.civilian);
