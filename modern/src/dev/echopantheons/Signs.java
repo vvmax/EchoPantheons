@@ -19,6 +19,29 @@ import net.minecraft.world.level.Level;
 final class Signs implements BossGauge.Canvas {
     private static final Map<String,HeldRelic> held=new HashMap<>();
     private static final Theme THEME=new Theme();
+    private static Ground terrain;
+    private static final Ground.Source SURFACES=new Ground.Source(){
+        final net.minecraft.core.BlockPos.MutableBlockPos pos=new net.minecraft.core.BlockPos.MutableBlockPos();
+        public int tops(int x,int y,int z){
+            var world=Minecraft.getInstance().level;
+            if(world==null||!world.hasChunkAt(pos.set(x,y,z)))return Ground.UNKNOWN;
+            var state=world.getBlockState(pos);
+            if(state.isAir())return 0;
+            if(state.isSolidRender())return Ground.FULL;
+            var fluid=state.getFluidState();
+            double water=fluid.isEmpty()?0:fluid.getHeight(world,pos);
+            var shape=state.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock?
+                state.getShape(world,pos):state.getCollisionShape(world,pos);
+            if(shape.isEmpty())return Ground.solid(water);
+            // AxisCycle for Y takes the local Z coordinate first, then X.
+            var axis=Direction.Axis.Y;
+            if(state.getBlock() instanceof net.minecraft.world.level.block.StairBlock){
+                return Ground.steps(Math.max(water,shape.max(axis,.25,.25)),Math.max(water,shape.max(axis,.25,.75)),
+                    Math.max(water,shape.max(axis,.75,.25)),Math.max(water,shape.max(axis,.75,.75)));
+            }
+            return Ground.solid(Math.max(water,shape.max(axis)));
+        }
+    };
     private final Map<String,ItemStack> icons=new HashMap<>();
     private final Map<String,Identifier> textures=new HashMap<>();
     private GuiGraphicsExtractor hud;
@@ -73,6 +96,7 @@ final class Signs implements BossGauge.Canvas {
         THEME.tick(client);
         Trails.tick(level,level==null?0:level.getGameTime());
         Traces.CLIENT.tick(level,level==null?0:level.getGameTime(),id->level.getEntity(id) instanceof EchoMob e&&e.isAlive());
+        terrain=listener==null?null:Traces.CLIENT.project(SURFACES,listener.getX(),listener.getY(),listener.getZ());
         if(level!=null&&listener!=null&&client.player!=null){
             var main=BossGauge.CLIENT.current();
             double yaw=listener.getYRot()+(client.options.getCameraType().isMirrored()?180:0);
@@ -96,6 +120,7 @@ final class Signs implements BossGauge.Canvas {
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
             List<Point> marks=Hints.blocks;
             Traces.Frame[] frames=Traces.CLIENT.view();
+            Ground snapshot=terrain;
             var level=Minecraft.getInstance().level;
             Flourish[] effects=Trails.follow((id,a)->{
                 if(level==null||!(level.getEntity(id) instanceof net.minecraft.world.entity.player.Player p))return false;
@@ -120,7 +145,7 @@ final class Signs implements BossGauge.Canvas {
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,buffer)->{
                 Glyphs.Sink out=(a,b,c,color)->buffer.addVertex(pose,(float)(a-x),(float)(b-y),(float)(c-z)).setColor(color);
                 if(!marks.isEmpty())Glyphs.blueprint(out,marks,x,y,z,age);
-                Traces.draw(frames,out,x,y,z,age);
+                Traces.draw(frames,snapshot,out,x,y,z,age);
                 Trails.draw(effects,out,age,x,y,z);
             });
         });

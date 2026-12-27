@@ -1,6 +1,7 @@
 package dev.echopantheons;
 
 import net.minecraft.client.renderer.ActiveRenderInfo;
+import net.minecraft.block.*;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import java.util.*;
@@ -23,6 +24,48 @@ public final class Signs implements BossGauge.Canvas {
     private final Minecraft mc=Minecraft.getMinecraft();
     private final RenderItem renderer=new RenderItem();
     private static final Theme THEME=new Theme();
+    private static Ground terrain;
+    // Stair metadata points uphill. At an outer turn only the common
+    // high quadrant survives, at an inner turn both high halves remain.
+    private static final int[] DX={1,-1,0,0},DZ={0,0,1,-1};
+    private static final int[] RISE={Ground.steps(.5,1,.5,1),Ground.steps(1,.5,1,.5),
+        Ground.steps(.5,.5,1,1),Ground.steps(1,1,.5,.5)};
+    private static int stair(net.minecraft.world.World w,int x,int y,int z){
+        if(!(w.getBlock(x,y,z) instanceof BlockStairs))return -1;
+        int meta=w.getBlockMetadata(x,y,z);
+        return (meta&4)==0?meta&3:-1;
+    }
+    private static final Ground.Source SURFACES=(x,y,z)->{
+        net.minecraft.world.World w=Minecraft.getMinecraft().theWorld;
+        if(w==null||!w.blockExists(x,y,z))return Ground.UNKNOWN;
+        Block b=w.getBlock(x,y,z);
+        if(b==net.minecraft.init.Blocks.air)return 0;
+        if(b.isOpaqueCube())return Ground.FULL;
+        int meta=w.getBlockMetadata(x,y,z);
+        // Do not touch the mutable Block bounds shared with the integrated server.
+        if(b instanceof BlockSlab)return (meta&8)==0?Ground.solid(.5):Ground.FULL;
+        if(b instanceof BlockCarpet)return Ground.solid(.0625);
+        if(b instanceof BlockSnow)return Ground.solid(((meta&7)+1)/8.);
+        if(b instanceof BlockFarmland)return Ground.solid(.9375);
+        if(b instanceof BlockLiquid)return Ground.solid(1-BlockLiquid.getLiquidHeightPercent(meta));
+        if(b instanceof BlockStairs){
+            if((meta&4)!=0)return Ground.FULL;
+            int side=meta&3;
+            int rise=RISE[side];
+            for(int s=1;s>=-1;s-=2){
+                int turn=stair(w,x+s*DX[side],y,z+s*DZ[side]);
+                if(turn<0||(side&2)==(turn&2))continue;
+                if(stair(w,x-s*DX[turn],y,z-s*DZ[turn])==side)continue;
+                rise=Ground.turn(rise,RISE[turn],s>0);break;
+            }
+            return rise;
+        }
+        if(b instanceof ForgeContent.ShrineBlock){
+            Content.Def def=((ForgeContent.ShrineBlock)b).def;
+            return def.seed?0:Ground.solid(Furnishing.height(def.id,meta));
+        }
+        return b.getMaterial().blocksMovement()&&b.renderAsNormalBlock()?Ground.FULL:0;
+    };
     private final Map<String,ItemStack> icons=new HashMap<>();
     private final Map<String,ResourceLocation> textures=new HashMap<>();
     private final Map<String,Mesh.Bone> held=new HashMap<>();
@@ -99,6 +142,7 @@ public final class Signs implements BossGauge.Canvas {
                 Entity e=client.theWorld.getEntityByID(id);
                 return e instanceof EchoMob&&e.isEntityAlive();
             });
+        terrain=listener==null?null:Traces.CLIENT.project(SURFACES,listener.posX,listener.posY-listener.yOffset,listener.posZ);
         if(client.theWorld!=null&&listener!=null&&client.thePlayer!=null){
             BossGauge.View main=BossGauge.CLIENT.current();
             double yaw=listener.rotationYaw+(client.gameSettings.thirdPersonView==2?180:0);
@@ -119,6 +163,7 @@ public final class Signs implements BossGauge.Canvas {
     @SubscribeEvent public void frame(RenderWorldLastEvent event){
         Minecraft mc=Minecraft.getMinecraft();
         Traces.Frame[] frames=Traces.CLIENT.view();
+        Ground snapshot=terrain;
         Flourish[] effects=Trails.follow((id,a)->{
             Entity e=mc.theWorld==null?null:mc.theWorld.getEntityByID(id);
             if(!(e instanceof net.minecraft.entity.player.EntityPlayer))return false;
@@ -161,7 +206,7 @@ public final class Signs implements BossGauge.Canvas {
             };
             Trails.draw(effects,out,age,x+ActiveRenderInfo.objectX,y+ActiveRenderInfo.objectY,z+ActiveRenderInfo.objectZ);
             if(!Hints.blocks.isEmpty())Glyphs.blueprint(out,Hints.blocks,x,y,z,age);
-            Traces.draw(frames,out,x,y,z,age);
+            Traces.draw(frames,snapshot,out,x,y,z,age);
             t.draw();
         }finally{GL11.glPopAttrib();}
     }

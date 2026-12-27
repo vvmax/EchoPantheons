@@ -20,19 +20,20 @@ public final class Traces {
     private static final Frame[] EMPTY=new Frame[0];
     private final Map<Integer,Frame> live=new HashMap<>();
     private volatile Frame[] visible=EMPTY;
+    private final Ground.Survey ground=new Ground.Survey();
     private Object last;
     private boolean changed;
     public void watch(Object level,int entity,Roster.Kind k,int start,String raw){
         if(level!=last)reset(level);
         Frame old=live.get(entity);
-        if(raw.isEmpty()){if(old!=null){live.remove(entity);changed=true;}return;}
+        if(raw==null||raw.isEmpty()){if(old!=null){live.remove(entity);changed=true;}return;}
         if(old!=null&&old.start==start&&old.cue.kind==k&&old.raw.equals(raw))return;
         Cue c=Cue.decode(k,raw);
-        if(c==null)return;
+        if(c==null){if(old!=null){live.remove(entity);changed=true;}return;}
         live.put(entity,new Frame(entity,c,start,raw));changed=true;
     }
     private void reset(Object level){
-        last=level;live.clear();changed=false;visible=EMPTY;
+        last=level;live.clear();changed=false;visible=EMPTY;ground.clear();
     }
     public void tick(Object level,long now,java.util.function.IntPredicate tracked){
         if(level!=last){reset(level);return;}
@@ -51,23 +52,43 @@ public final class Traces {
             changed=false;
         }
     }
+    /** Prefer the nearest battlefield under the camera, including if
+     * the camera is high above a fight. A single immutable snapshot is
+     * captured with the frame array for deferred submission. */
+    Ground project(Ground.Source terrain,double px,double py,double pz){
+        double best=Double.POSITIVE_INFINITY;
+        Cue closest=null;
+        for(Frame f:visible){
+            Cue c=f.cue;
+            double a=px-c.x,b=pz-c.z,y=py-c.floor,d=a*a+b*b+y*y*4;
+            if(d<best&&abs(y)<=29&&a*a+b*b<=48*48){closest=c;best=d;}
+        }
+        if(closest==null){ground.clear();return null;}
+        return ground.read(terrain,(int)floor(px),(int)round(closest.floor),(int)floor(pz));
+    }
     Cue local(int id){
         Frame frame=live.get(id);
         return frame==null?null:frame.cue;
     }
     public Frame[] view(){return visible;}
-    public static void draw(Frame[] seen,Glyphs.Sink out,double x,double y,double z,double tick){
-        for(Frame f:seen){
-            Cue c=f.cue;
-            if(abs(y-c.y)>28||abs(x-c.x)>68||abs(z-c.z)>68)continue;
-            double time=(int)(long)tick-f.start-c.wind+(tick-floor(tick));
-            if(time< -c.wind-10||time>=c.duration-c.resume+5)continue;
-            drawCue(c,Math.max(-c.wind,time),out);
-        }
+    static void draw(Frame[] seen,Ground ground,Glyphs.Sink out,double x,double y,double z,double tick){
+        Ground.Paint paint=Ground.Paint.start(ground,out);
+        try{
+            for(Frame f:seen){
+                Cue c=f.cue;
+                double dx=x-c.x,dz=z-c.z,d=dx*dx+dz*dz;
+                if(abs(y-c.y)>28||d>68*68)continue;
+                double time=(int)(long)tick-f.start-c.wind+(tick-floor(tick));
+                if(time< -c.wind-10||time>=c.duration-c.resume+5)continue;
+                boolean simple=d>30*30||seen.length>6&&(!c.kind.elite||d>14*14);
+                drawCue(c,Math.max(-c.wind,time),out,paint,simple);
+            }
+        }finally{if(paint!=null)paint.finish();}
     }
-    static void drawCue(Cue cue,double time,Glyphs.Sink out){
-        Brush brush=new Brush(cue,time,out);
+    static void drawCue(Cue cue,double time,Glyphs.Sink out){drawCue(cue,time,out,null,false);}
+    private static void drawCue(Cue cue,double time,Glyphs.Sink out,Ground.Paint paint,boolean simple){
         double local=cue.resume==0?time:cue.resume+max(0,time);
+        Brush brush=new Brush(cue,time,out,paint==null?null:paint.forMove(cue,local),simple);
         Pattern.emit(cue,min(local,cue.duration-.001),brush);
         brush.durationMark();
     }
@@ -79,6 +100,7 @@ public final class Traces {
         final Cue cue;
         final double time,y,fade;
         final Glyphs.Sink out;
+        final Ground.Paint paint;
         private final boolean steady,plain,contrast,tracking,field;
         private final Zones.Test safeTest;
         boolean magic;
@@ -108,11 +130,11 @@ public final class Traces {
                 band(x,z,x2,z2,size*.11,.041,ink(style));
             }
         }
-        Brush(Cue c,double t,Glyphs.Sink sink){
-            super(true);out=sink;cue=c;time=t;
-            y=plane(c)+.042;magic=c.magic();
+        Brush(Cue c,double t,Glyphs.Sink sink,Ground.Paint paint,boolean simple){
+            super(true);out=sink;cue=c;time=t;this.paint=paint;
+            y=c.floor+.042;magic=c.magic();
             ClientPrefs prefs=ClientPrefs.LOCAL;
-            plain=prefs.simple();
+            plain=simple||prefs.simple();
             steady=prefs.steady();
             contrast=prefs.contrast();
             tracking=BossGauge.lock(c)<0&&t<BossGauge.lock(c);
@@ -120,7 +142,6 @@ public final class Traces {
             safeTest=field?new Zones.Test():null;
             fade=min(1,max(.02,1-(time-c.duration)/5));
         }
-        double plane(Cue c){return c.floor;}
         private static boolean persistent(Cue c){
             if(c.duration<20)return false;
             switch(c.move.shape){
@@ -163,10 +184,16 @@ public final class Traces {
         }
         void vertex(double a,double h,double b,int color){out.put(cue.wx(a,b),h,cue.wz(a,b),color);}
         void face(double a,double b,double c,double d,double e,double f,double g,double h,int color){
-            vertex(a,y,b,color);vertex(c,y,d,color);vertex(e,y,f,color);vertex(g,y,h,color);
+            if(paint!=null){
+                paint.quad(cue.wx(a,b),cue.wz(a,b),cue.wx(c,d),cue.wz(c,d),
+                    cue.wx(e,f),cue.wz(e,f),cue.wx(g,h),cue.wz(g,h),y,color);
+            }else{
+                vertex(a,y,b,color);vertex(c,y,d,color);vertex(e,y,f,color);vertex(g,y,h,color);
+            }
         }
         void band(double a,double b,double c,double d,double width,double off,int color){
-            Glyphs.band(out,cue.wx(a,b),y+off,cue.wz(a,b),cue.wx(c,d),cue.wz(c,d),width,color);
+            if(paint==null)Glyphs.band(out,cue.wx(a,b),y+off,cue.wz(a,b),cue.wx(c,d),cue.wz(c,d),width,color);
+            else paint.line(cue.wx(a,b),y+off,cue.wz(a,b),cue.wx(c,d),cue.wz(c,d),width,color);
         }
         void edge(double a,double b,double c,double d,int style){
             boolean slim=style==PATH||style==NEXT;

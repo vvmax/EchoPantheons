@@ -173,7 +173,7 @@ final class Japan {
     }
     static boolean current(Fighter f,Cue c,int t,Object who,double x,double y,double z){
         String s=c.move.shape;
-        if(s.equals("four"))return y-c.floor>.82;
+        if(c.above(y,t))return true;
         if(s.equals("springs")){
             if(t==0&&c.gap(c.special,x,z)<=1.5){
                 Hero p=f.hero(who);
@@ -182,7 +182,6 @@ final class Japan {
                 }
                 return true;
             }
-            if(t>=10&&y-c.floor>.82)return true;
         }
         if(!s.equals("inhale")||t>=40)return false;
         double a=c.x-x,b=c.z-z,d=hypot(a,b);

@@ -49,6 +49,19 @@ public final class Cue {
     }
     private static final Move THORN=new Move("12 10 bolt 4 14 .56 cut Шип");
     private static final Move SHIFT=new Move("30 0 shift 0 3 0 change Переход");
+    /** Standing on a ledge can clear these ground attacks. Keep the
+     * damage rule and the top surfaces eligible for paint in agreement. */
+    boolean above(double height,double time){
+        double rise=height-floor;
+        switch(move.shape){
+            case "height":return kind.group==4&&rise>=1.55;
+            case "wave":return kind.group==4&&rise>=.91;
+            case "four":return kind.group==2&&rise>.82;
+            case "springs":return kind.group==2&&time>=10&&rise>.82;
+            case "fan":return kind.group==1&&phase>1&&rise>.7;
+            default:return false;
+        }
+    }
     public boolean magic(){return (flags&MAGIC)!=0;}
     public boolean has(int bit){return (flags&bit)!=0;}
     public int wind(){return wind;}

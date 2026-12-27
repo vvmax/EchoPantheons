@@ -311,8 +311,7 @@ final class Greek {
     }
     static boolean current(Fighter f,Cue c,int t,Object who,double x,double y,double z){
         String s=c.move.shape;
-        if(s.equals("height"))return y-c.floor>=1.55;
-        if(s.equals("wave"))return y-c.floor>=.91;
+        if(c.above(y,t))return true;
         if(s.equals("eddies")){
             if(t>=60)return false;
             Hero p=f.hero(who);

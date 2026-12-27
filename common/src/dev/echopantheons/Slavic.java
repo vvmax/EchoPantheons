@@ -159,7 +159,7 @@ final class Slavic {
     }
     static boolean special(Fighter f,Cue c,Object who,int t,double x,double y,double z){
         switch(c.move.shape){
-            case "fan":return c.phase>1&&y-c.floor>.7;
+            case "fan":return c.above(y,t);
             case "bubbles":case "garden":{
                 Hero p=f.hero(who);
                 if(p!=null){
