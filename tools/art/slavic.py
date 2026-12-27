@@ -617,7 +617,7 @@ def poludnitsa():
     hair(m,H,(0,39.69,.55),(8.58,9.55,7.98),'flax',23,curl=9,bias=1)
     b(H,(0,43.89,.32),(10.44,3.41,9.56),'moss',style='pelt')
     for s,side in sides():
-        b(H,(s*3.47,35.92,4.09),(2.7,17,2.09),'flax',(2+s*11,0,s*6),bottom=.31,style='hair',v=1)
+        b(H,(s*4.29,35.92,3.98),(2.26,17,2.09),'flax',(2+s*7,0,s*8),bottom=.31,style='hair',v=1)
         for i in range(3):
             wheat(m,H,s*(1.17+i*1.64),43,4.66-i,9.57-i*.7,husk='linen',angle=s*(13+i*19))
             b(H,(s*(1.11+i*2.14),43-i*.41,5-i*.43),(2.38,2.3,1.94),'scarlet' if i==1 else 'snow',(0,0,45),v=i%2)

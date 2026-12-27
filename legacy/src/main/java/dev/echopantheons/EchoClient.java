@@ -41,6 +41,7 @@ public final class EchoClient extends EchoForge.Proxy {
             int action=e.deathTime==0?e.getDataWatcher().getWatchableObjectInt(21):0;
             Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,action,((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,
                 Traces.CLIENT.local(e.getEntityId())).with(e.mode()).motionBlend(e.motionBlend(dt));
+            pose.blinkOffset=e.getEntityId()&127;
             e.performance.apply(pose,action,e.worldObj.getTotalWorldTime(),dt,e.getDataWatcher().getWatchableObjectInt(28),e.hurtTime,e.deathTime);
             if(pose.hidden())shadowSize=0;
             float aim=e.getDataWatcher().getWatchableObjectFloat(23);

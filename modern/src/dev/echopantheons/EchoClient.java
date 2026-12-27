@@ -44,6 +44,7 @@ public final class EchoClient implements ClientModInitializer {
             state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo),
                 action,((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial,
                 Traces.CLIENT.local(entity.getId())).with(entity.mode()).motionBlend(entity.motionBlend(partial));
+            state.pose.blinkOffset=entity.getId()&127;
             entity.performance.apply(state.pose,action,entity.level().getGameTime(),partial,
                 entity.getEntityData().get(EchoMob.GESTURE),entity.hurtTime,entity.deathTime);
             if(state.pose.project(state.path,state.x,state.y,state.z)){

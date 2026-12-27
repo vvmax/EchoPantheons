@@ -71,6 +71,7 @@ public final class Mesh {
                 case "weapon":case "shield":case "club":case "knife":case "hammer":case "ankh":case "loosed":
                 case "sun_ball":case "sun":case "sun_orb":case "halo":case "core":falloff=0;break;
                 case "right_elbow":case "left_elbow":case "right_hand":case "left_hand":falloff=1;break;
+                case "face_awake":case "face_intent":case "face_rest":
                 case "right_arm":case "left_arm":case "jaw":case "head":case "muzzle":falloff=2;break;
                 case "chest":case "cloak":case "rider":falloff=3;break;
                 default:falloff=15;
@@ -93,6 +94,10 @@ public final class Mesh {
             return !name.equals("loosed")||p.strike<0&&p.shape.equals("bolt");
         }
         public boolean visible(Pose p){
+            if(name.startsWith("face_")){
+                int expression=p==null?0:p.expression();
+                return expression==0?name.equals("face_awake"):expression==1?name.equals("face_intent"):name.equals("face_rest");
+            }
             if(name.startsWith("omen_")){
                 if(!keyed(p)||p.frame.read(index,6)<=.01f)return false;
                 return !name.startsWith("omen_briar_")||p.cue==null||!p.cue.gone(name.endsWith("left")?0:1);
@@ -500,6 +505,15 @@ public final class Mesh {
             if(winged)spread=(flags&Flight.AIR)!=0?1:0;
             if(swim!=null)immersion=(flags&Swim.WATER)!=0?1:0;
             return this;
+        }
+        // Keep the eye on the target through the release. Blinks happen
+        // locally, out of combat, at slightly different times per actor.
+        int blinkOffset;
+        int expression(){
+            if(fallen>=6||hit>.48f)return 2;
+            if(!shape.isEmpty())return strike>=-12?1:0;
+            int at=((int)age+blinkOffset)%193;
+            return at>=71&&at<=73||at>=168&&at<=169?2:0;
         }
         final String id,shape;
         final float strike,orbit;

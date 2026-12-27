@@ -354,6 +354,42 @@ public final class ChoreographyChecks {
         check(moves==165&&close==41,"attack coverage");
         System.out.println(moves+" move clips, "+close+" melee clips and "+variants+" alternates with recovery");
     }
+    static void expressions(){
+        int n=0;
+        for(Roster.Kind k:Roster.ALL.values()){
+            Mesh mesh=new Mesh(k);
+            Mesh.Bone a=mesh.nodes.get("face_awake");
+            if(a==null)continue;
+            n++;
+            Mesh.Bone b=joint(mesh,"face_intent"),c=joint(mesh,"face_rest");
+            check(a.visible(null)&&!c.visible(null)&&!b.visible(null),k.id+" bind face");
+            check(a.parent==joint(mesh,"head")&&a.parent==b.parent&&a.parent==c.parent,k.id+" sockets");
+            check(a.vertices.length==20&&b.glowStart==20&&b.vertices.length>20&&c.vertices.length==20,k.id+" facial light span");
+            for(int t=0;t<=202;t++){
+                Mesh.Pose p=new Mesh.Pose(k,t,0,0,t);
+                p.blinkOffset=k.number;
+                check(!b.visible(p)&&a.visible(p)!=c.visible(p),k.id+" render one face");
+                for(int i=0;i<20;i+=5){
+                    double[] at=point(a,p,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
+                    check(gap(at,point(b,p,b.vertices[i],b.vertices[i+1],b.vertices[i+2]))<.001,k.id+" focus seam");
+                    check(gap(at,point(c,p,c.vertices[i],c.vertices[i+1],c.vertices[i+2]))<.001,k.id+" blink seam");
+                }
+            }
+            Mesh.Pose p=new Mesh.Pose(k,12,0,0,0);
+            p.hit=.75f;
+            check(!a.visible(p)&&!b.visible(p)&&c.visible(p),k.id+" hurt eyes");
+            p.hit=0;p.fallen=11;
+            check(c.visible(p),k.id+" fallen");
+            for(int move=1;move<=k.moves.length;move++){
+                p=new Mesh.Pose(k,72,0,move,k.moves[move-1].wind);
+                check(!a.visible(p)&&b.visible(p)&&!c.visible(p),k.id+" focus at strike");
+                new Performance().apply(p,move,72,0,0,7,0);
+                check(b.visible(p),k.id+" focus at flinch");
+            }
+        }
+        check(n==14,"expression coverage");
+        System.out.println(n+" animated faces, one surface in all states");
+    }
     static void lighting(){
         for(int b=0;b<=255;b++)for(int target=0;target<=15;target++){
             int light=0x94d20800|b;
@@ -455,7 +491,7 @@ public final class ChoreographyChecks {
         }
     }
     public static void main(String[] args){
-        coverage();charges();trails();lighting();
+        coverage();charges();trails();lighting();expressions();
         acting();recovery();thunder();north();slavic();drums();grips();
         archery("draugr_archer");archery("spartoi_archer");
     }

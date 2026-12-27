@@ -32,7 +32,7 @@ class Body:
         return name
 
     def box(self,bone,center,size,mat,angles=(0,0,0),*,top=1,bottom=1,shift=(0,0),
-            style=None,v=0,painted=None,skip='',matrix=None,detail=1):
+            style=None,v=0,painted=None,skip='',matrix=None,detail=1,pixels=None):
         """One low-poly volume with independent faces. Top/bottom adjust footprint."""
         assert bone in self.bones and min(size)>0,(self.id,bone,size)
         points=CORNERS*(np.array(size)/2)
@@ -51,6 +51,7 @@ class Body:
             base=mat.get(face,mat['all']) if isinstance(mat,dict) else mat
             design=painted.get(face) if isinstance(painted,dict) else painted if idx==0 else None
             w=max(1,round(spans[idx]*self.density*detail));h=max(1,round(heights[idx]*self.density*detail))
+            if pixels is not None:w,h=pixels
             tile=(w,h,base,face,seed((len(self.faces)//6%13,face,self.id)),style,v,design)
             self.faces.append(tile)
             parts[3].append((P[idx],len(self.faces)-1))

@@ -138,6 +138,9 @@ def hair(m,b,center,size,mat,length,*,bangs=True,locks=True,curl=0,bias=0):
                   bottom=(.72,.67),style='hair',v=bias)
 
 def face(m,b,center,size,skin,hair,eyes,*,style='watch',scar=False,lip=None):
+    from . import portraits
+    if m.id in portraits.CAST:
+        return portraits.assemble(m,b,center,size,skin,hair,eyes)
     # Pixel portraits, authored as colored planes so small faces don't have protruding eyeballs.
     from PIL import ImageDraw
     def draw(im,side):
