@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.*;
 
-final class FabricWorld extends FabricContent.Field implements Realm {
+final class FabricWorld extends FabricContent.Field implements Land {
     static Rules settings=Rules.DEFAULT;
     static final ResourceKey<Level> RIFT=ResourceKey.create(Registries.DIMENSION,EchoFabric.id("interworld"));
 
@@ -30,6 +30,38 @@ final class FabricWorld extends FabricContent.Field implements Realm {
     FabricWorld(ServerLevel l){super(l);}
     static BlockPos pos(Point p){return new BlockPos(p.x,p.y,p.z);}
     static Point point(BlockPos p){return new Point(p.getX(),p.getY(),p.getZ());}
+    @Override public long seed(){return level.getSeed();}
+    @Override public int bottom(){return level.getMinY();}
+    @Override public int ceiling(){return level.getMaxY();}
+    @Override public int surface(int x,int z){
+        var chunk=level.getChunkSource().getChunkNow(x>>4,z>>4);
+        return chunk==null?UNLOADED:chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,x&15,z&15)+1;
+    }
+    @Override public boolean ready(int x,int z){return level.getChunkSource().getChunkNow(x>>4,z>>4)!=null;}
+    @Override public String climate(Point at){
+        return loaded(at)?level.getBiome(pos(at)).unwrapKey().map(k->k.identifier().getPath()).orElse(""):"";
+    }
+    @Override public boolean container(Point at){
+        return !level.hasChunkAt(pos(at))||level.getBlockState(pos(at)).hasBlockEntity();
+    }
+    @Override public boolean decorate(Point p,String id,int mode){
+        if(!ready(p.x,p.z))return false;
+        BlockPos at=pos(p);
+        if(id.equals("oak_leaves")){
+            var state=net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true);
+            return level.setBlock(at,state,2)||level.getBlockState(at)==state;
+        }
+        return place(p,id,mode)||at(p).equals(id);
+    }
+    @Override public boolean stock(Point p,Map<String,Integer> items){
+        if(!at(p).equals("air")||!place(p,"chest",0))return false;
+        if(!(level.getBlockEntity(pos(p)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box))return false;
+        if(!box.isEmpty())return false;
+        int n=0;
+        for(var e:items.entrySet())box.setItem(2+5*n++,FabricContent.stack(e.getKey(),e.getValue()));
+        box.setChanged();return true;
+    }
     @Override public Archive archive(){
         return level.getServer().overworld().getDataStorage().computeIfAbsent(Ledger.TYPE).archive;
     }

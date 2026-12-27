@@ -23,6 +23,7 @@ public class EchoForge {
     @Mod.EventHandler public void init(FMLInitializationEvent event){
         ForgeContent.recipes();
         BookPackets.register();
+        ForgeSites.register();
         EntityRegistry.registerModEntity(EchoMob.class,"spirit",1,this,128,2,true);
         MinecraftForge.EVENT_BUS.register(this);
         FMLCommonHandler.instance().bus().register(this);
@@ -33,7 +34,7 @@ public class EchoForge {
         if(event.player instanceof net.minecraft.entity.player.EntityPlayerMP)
             new ForgeWorld.Visitor((net.minecraft.entity.player.EntityPlayerMP)event.player).login();
     }
-    @Mod.EventHandler public void server(FMLServerStartingEvent event){event.registerServerCommand(new Spawn());}
+    @Mod.EventHandler public void server(FMLServerStartingEvent event){event.registerServerCommand(new Spawn());event.registerServerCommand(new ForgeSites.Command());}
 
     static boolean place(World w,Roster.Kind kind,double x,double y,double z,boolean ritual){
         EchoMob mob=new EchoMob(w,kind);

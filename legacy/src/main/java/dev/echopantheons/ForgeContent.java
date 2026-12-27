@@ -234,7 +234,15 @@ public final class ForgeContent {
             Block b=level.getBlock(x,y,z);
             if(b==Blocks.air)return "air";
             if(b instanceof ShrineBlock)return ((ShrineBlock)b).def.id;
-            if((b==Blocks.log||b==Blocks.leaves)&&(mode(x,y,z)&3)!=0)return "other";
+            if(b==Blocks.log||b==Blocks.leaves||b==Blocks.leaves2||b==Blocks.log2){
+                int type=mode(x,y,z)&3;
+                String name=b==Blocks.log2||b==Blocks.leaves2?(type==0?"acacia":"dark_oak"):
+                    type==0?"oak":type==1?"spruce":type==2?"birch":"jungle";
+                return name+(b==Blocks.log||b==Blocks.log2?"_log":"_leaves");
+            }
+            if(b==Blocks.snow)return "snow_block";
+            if(b==Blocks.snow_layer)return "snow";
+            if(b==Blocks.grass)return "grass_block";
             return vanilla((String)Block.blockRegistry.getNameForObject(b));
         }
         @Override public int mode(int x,int y,int z){return level.blockExists(x,y,z)?level.getBlockMetadata(x,y,z):0;}

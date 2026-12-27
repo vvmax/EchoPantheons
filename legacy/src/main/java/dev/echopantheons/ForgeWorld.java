@@ -11,7 +11,7 @@ import net.minecraft.world.*;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public final class ForgeWorld extends ForgeContent.Field implements Realm {
+public final class ForgeWorld extends ForgeContent.Field implements Land {
     private static final String NAME="echopantheons_ledger";
     static Rules settings=Rules.DEFAULT;
     public static final class Ledger extends WorldSavedData {
@@ -25,6 +25,61 @@ public final class ForgeWorld extends ForgeContent.Field implements Realm {
         @Override public void writeToNBT(NBTTagCompound nbt){archive.snapshot().forEach(nbt::setString);}
     }
     ForgeWorld(World w){super(w);}
+    @Override public long seed(){return level.getSeed();}
+    @Override public int surface(int x,int z){
+        if(!ready(x,z))return UNLOADED;
+        net.minecraft.world.chunk.Chunk chunk=level.getChunkFromChunkCoords(x>>4,z>>4);
+        int height=chunk.getHeightValue(x&15,z&15);
+        // 1.7 can omit the last row of the top section from its initial height map.
+        if(height<255&&chunk.getBlock(x&15,height,z&15)!=net.minecraft.init.Blocks.air)height++;
+        return height;
+    }
+    @Override public boolean ready(int x,int z){return level.getChunkProvider().chunkExists(x>>4,z>>4);}
+    @Override public String climate(Point p){
+        return ready(p.x,p.z)?level.getBiomeGenForCoords(p.x,p.z).biomeName:"";
+    }
+    @Override public boolean container(Point p){
+        if(!level.blockExists(p.x,p.y,p.z))return true;
+        Block block=level.getBlock(p.x,p.y,p.z);
+        return block.hasTileEntity(level.getBlockMetadata(p.x,p.y,p.z));
+    }
+    @Override public boolean decorate(Point p,String id,int mode){
+        String key=id;
+        switch(id){
+            case "oak_leaves":mode=4;break;
+            case "spruce_log":key="log";mode=1;break;
+            case "dark_oak_log":key="log2";mode=1;break;
+            case "spruce_planks":key="planks";mode=1;break;
+            case "dark_oak_planks":key="planks";mode=5;break;
+            case "mossy_stone_bricks":key="stonebrick";mode=1;break;
+            case "mossy_cobblestone":key="mossy_cobblestone";break;
+            case "polished_andesite":key="stone";break;
+            case "smooth_sandstone":case "cut_sandstone":key="sandstone";mode=2;break;
+            case "chiseled_sandstone":key="sandstone";mode=1;break;
+            case "chiseled_quartz_block":key="quartz_block";mode=1;break;
+            case "quartz_pillar":key="quartz_block";mode=2;break;
+            case "oak_fence":key="fence";break;
+            case "nether_bricks":key="nether_brick";break;
+            case "anvil":mode=0;break;
+            default:
+                if(id.endsWith("_wool")||id.endsWith("_terracotta")){
+                    key=id.endsWith("_wool")?"wool":"stained_hardened_clay";
+                    mode=Arrays.asList("white","orange","magenta","light_blue","yellow","lime","pink","gray",
+                        "silver","cyan","purple","blue","brown","green","red","black").indexOf(id.substring(0,id.indexOf('_')));
+                    if(mode<0)throw new IllegalArgumentException(id);
+                }
+        }
+        return place(p,key,mode)||at(p).equals(id);
+    }
+    @Override public boolean stock(Point p,Map<String,Integer> items){
+        if(!at(p).equals("air")||!place(p,"chest",0))return false;
+        net.minecraft.tileentity.TileEntity tile=level.getTileEntity(p.x,p.y,p.z);
+        if(!(tile instanceof net.minecraft.tileentity.TileEntityChest))return false;
+        net.minecraft.tileentity.TileEntityChest box=(net.minecraft.tileentity.TileEntityChest)tile;
+        int n=0;
+        for(Map.Entry<String,Integer> e:items.entrySet())box.setInventorySlotContents(2+5*n++,ForgeContent.stack(e.getKey(),e.getValue()));
+        box.markDirty();return true;
+    }
     @Override public Archive archive(){
         World root=DimensionManager.getWorld(0);
         Ledger ledger=(Ledger)root.mapStorage.loadData(Ledger.class,NAME);

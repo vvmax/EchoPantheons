@@ -126,6 +126,26 @@ public final class Journal {
         Site s=localSite();
         switch(parts[0]){
             case "back":path=history.removeLast();return;
+            case "locate":{
+                if(player.world().dimension()!=0){feedback="Поиск доступен в обычном мире.";return;}
+                if(d.delay("search",player.now())>0){feedback="Подождите немного перед новым поиском.";return;}
+                int group=Integer.parseInt(val);
+                d.cooldown("search",player.now(),40);
+                Regions.Bearing result=Regions.locate(player,group,true);
+                if(result==null)feedback="В радиусе 4096 блоков нет подходящих следов. Можно построить место вручную.";
+                else{
+                    d.set("track",result.pos.toString());d.set("trackName",result.title);d.flag("estimated",!result.certain);
+                    feedback=result.describe(player.pos());
+                }
+                return;
+            }
+            case "track":{
+                Point target=Point.parse(val);
+                if(!player.data().keys().stream().anyMatch(k->k.startsWith("last.")&&d.get(k).equals(val)))return;
+                d.set("track",target.toString());d.set("trackName","Место на карте");d.flag("estimated",false);
+                feedback=direction();return;
+            }
+            case "clearMap":d.set("track","");d.set("trackName","");d.flag("estimated",false);return;
             case "equip":feedback=player.equip();return;
             case "remove":feedback=player.remove(false);return;
             case "hide":page.clear=true;feedback="Подсветка выключена.";return;
@@ -224,10 +244,12 @@ public final class Journal {
             if(d.defeated(k.id))won++;
         }
         title(0,"Первые следы","Глав "+seals+"/5  •  Ритуалов "+known+"/41");
+        if(d.has("track"))link(LINK,"waystone",direction(),"map");
         page.add(PORTRAIT,"thor","Начните с любого пантеона. На Севере найдите наковальню грома или постройте её сами.",-1);
         link(BUTTON,"runic_altar","Первый призыв • Тор","rite:thor");
         link(LINK,"dedication_tablet","Построить своё святилище","item:dedication_tablet");
         link(LINK,"trial_banner","Испытания мини-боссов","school:challenges");
+        link(LINK,"waystone","Найти место в мире","map");
         page.head("Путь к затмению");
         page.text("Осмотрите плиту при входе в святилище. Четыре печати открывают бой с главой. Победите пять глав, чтобы встретить Безымянного.");
         for(String id:Content.CHIEFS){
@@ -285,6 +307,7 @@ public final class Journal {
             page.status(d.known(id),"Рецепт известен");link(BUTTON,"pantheon_codex","Ритуал и схема","rite:"+id);
         }
         page.head("Приметы");page.text(lore[2]);
+        if(k.elite&&k.group<5)link(LINK,"waystone","Поиск следов • "+Content.REGION[k.group],"!locate:"+k.group);
         page.head(k.temper.equals("passive")?"Взаимодействие":"Совет");page.text(lore[3]);
         if(k.moves.length>0){
             page.head("Приёмы");
@@ -445,13 +468,30 @@ public final class Journal {
             item(r.output);
         }
     }
+    private String direction(){
+        Profile d=player.data();
+        if(!d.has("track"))return "";
+        if(player.world().dimension()!=0)return "Указатель ведёт в обычный мир.";
+        return new Regions.Bearing(Point.parse(d.get("track")),"",d.get("trackName"),!d.has("estimated")).describe(player.pos());
+    }
     private void findings(){
         title(5,"Карта находок","Последние места • X, Y, Z");
+        if(player.data().has("track")){
+            page.text(direction());link("Снять указатель","!clearMap");
+        }
+        page.head("Поиск следов • до 4096 м");
+        for(int i=0;i<5;i++)link(LINK,Content.SCHOOL[i]+"_sign",Content.REGION[i],"!locate:"+i);
+        page.text("Если место ещё не найдено, указатель ведёт к возможной площадке. Там может оказаться другой биом. Вернитесь к карте, чтобы обновить направление.");
+        page.head("Осмотренные места");
         int found=0;
+        for(int i=0;i<5;i++){
+            String pos=player.data().get("last.camp"+i);
+            if(!pos.isEmpty()){link(LINK,Content.SCHOOL[i]+"_sign","Лагерь • "+Content.REGION[i]+" "+pos,"!track:"+pos);found++;}
+        }
         for(Kind k:Roster.ALL.values()){
             String pos=player.data().get("last."+k.id);
             if(pos.isEmpty())continue;
-            link(LINK,"@"+k.id,k.name+" • "+pos,k.elite?"rite:"+k.id:"creature:"+k.id);
+            link(LINK,"@"+k.id,k.name+" • "+pos,"!track:"+pos);
             found++;
         }
         if(found==0)page.text("Пока нет записей. Осмотрите алтарь или плиту у входа. Биом можно обойти, построив место вручную.");
@@ -633,12 +673,19 @@ public final class Journal {
         }
         if(id.equals("inscription")){
             Site target=null;long distance=Long.MAX_VALUE;
-            for(Site s:w.archive().near(pos,28))if(s.named()&&w.at(s.pos).equals(s.scheme().controller)){
+            for(Site s:w.archive().near(pos,28)){
+                if(s.has("camp")&&s.get("slab").equals(pos.toString())){
+                    int group=s.number("school")-1;
+                    p.data().flag("visited."+s.pos,true);p.data().set("last.camp"+group,s.pos.toString());
+                    open(p,"school:bestiary"+group,pos);return true;
+                }
+                if(!s.named()||!w.at(s.pos).equals(s.scheme().controller))continue;
                 long d=s.pos.distanceSq(pos);
                 if(s.get("slab").equals(pos.toString()))d=0;
                 if(d<distance){target=s;distance=d;}
             }
             if(target!=null){
+                if(target.rite().mini())p.data().flag("hint."+target.id(),true);
                 p.data().discover(target.id());p.data().set("last."+target.id(),target.pos.toString());
                 p.data().flag("visited."+target.pos,true);
                 open(p,"rite:"+target.id(),target.pos);

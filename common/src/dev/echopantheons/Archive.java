@@ -7,6 +7,7 @@ import java.util.*;
  * server thread. Durable character state is keyed by UUID, never player name.
  */
 public final class Archive {
+    public final Construction builds=new Construction();
     private final Runnable dirty;
     private final Map<UUID,Profile> people=new HashMap<>();
     private final Map<Point,Site> sites=new HashMap<>();

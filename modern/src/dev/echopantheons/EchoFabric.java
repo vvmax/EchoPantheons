@@ -16,6 +16,7 @@ public final class EchoFabric implements ModInitializer {
         FabricWorld.settings=Rules.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir());
         FabricContent.register();
         BookPackets.register();
+        FabricSites.register();
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->
             new FabricWorld.Visitor(handler.player).login());
         for(Roster.Kind kind:Roster.ALL.values()){

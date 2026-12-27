@@ -25,6 +25,15 @@ public final class RitualChecks {
         if(r.has("sand"))for(int i=0;i<16;i++)w.place(o.plus(i/4,-1,i%4),"sand",0);
         if(r.has("oak"))w.place(o.offset(5,2),"oak_log",0);
         if(r.has("water"))w.place(o.plus(5,-1,2),"water",0);
+        return activate(w,p,s);
+    }
+    static Site activate(SandboxWorld w,Guest p,Site s){
+        String id=s.id();
+        Blueprint b=s.scheme();Content.Rite r=s.rite();
+        Point o=s.pos;
+        w.rain=r.has("rain");w.storm=r.has("storm");w.roof=r.has("roof")||r.has("scales");
+        w.clock=Ritual.start(r);
+        p.position=o.offset(1,1);
         if(r.has("oath"))Ritual.swear(p,s,1);
         if(!Ritual.confirmation(r).isEmpty())Ritual.confirm(p,s);
         if(b.sockets.length>0){
@@ -45,6 +54,13 @@ public final class RitualChecks {
         }
         for(Cell c:b.cells){
             p.position=c.at(o);
+            if(c.role.equals("mirror"))for(int i=0;i<4&&!c.correct(w,p.position);i++){
+                Ritual.touch(p,p.position);w.now+=7;
+            }
+            if(c.role.equals("dark")&&!c.correct(w,p.position))Ritual.touch(p,p.position);
+            if(c.role.equals("drums")&&!c.correct(w,p.position)){
+                p.crouch=true;Ritual.touch(p,p.position);p.crouch=false;
+            }
             switch(c.role){
                 case "pool":p.hold("water_bucket");Ritual.touch(p,p.position);break;
                 case "rice":p.hold("rice_drink");Ritual.touch(p,p.position);break;
