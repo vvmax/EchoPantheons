@@ -1,0 +1,54 @@
+{
+  "client.jar": [
+    "https://piston-data.mojang.com/v1/objects/c51ee711a01fe08367403248f57ab6be85b372ac/client.jar",
+    "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1"
+  ],
+  "gson-2.15.0.jar": [
+    "https://libraries.minecraft.net/com/google/code/gson/gson/2.15.0/gson-2.15.0.jar",
+    "96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d"
+  ],
+  "guava-33.8.0-jre.jar": [
+    "https://libraries.minecraft.net/com/google/guava/guava/33.8.0-jre/guava-33.8.0-jre.jar",
+    "97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161"
+  ],
+  "authlib-13.0.85.jar": [
+    "https://libraries.minecraft.net/com/mojang/authlib/13.0.85/authlib-13.0.85.jar",
+    "2f1ea4749c4ac87004d4c25abcb7e77bb96757c9c2c3f3e6b7da42e5b65578f1"
+  ],
+  "brigadier-1.3.11.jar": [
+    "https://libraries.minecraft.net/com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar",
+    "9d09cf4819de83dfcd38bcb212d5f2227131791cef3abbfca3321d6fb2b9a64d"
+  ],
+  "datafixerupper-11.0.22.jar": [
+    "https://libraries.minecraft.net/com/mojang/datafixerupper/11.0.22/datafixerupper-11.0.22.jar",
+    "64f8da47cad7238108239785eaf15368db9e621ce78b2add3eb0a9adb7cd101e"
+  ],
+  "netty-buffer-4.2.19.Final.jar": [
+    "https://libraries.minecraft.net/io/netty/netty-buffer/4.2.19.Final/netty-buffer-4.2.19.Final.jar",
+    "863f09b46cfe7d83872c9499086b9681cd9878c30a319d9f1f3a681bbfb0b12f"
+  ],
+  "netty-common-4.2.19.Final.jar": [
+    "https://libraries.minecraft.net/io/netty/netty-common/4.2.19.Final/netty-common-4.2.19.Final.jar",
+    "22fa74761f6e35c8c88972f35cf65664566b922dd73d3424528e97c34278fa79"
+  ],
+  "fastutil-8.5.19.jar": [
+    "https://libraries.minecraft.net/it/unimi/dsi/fastutil/8.5.19/fastutil-8.5.19.jar",
+    "c767a6bdcb7cb52fe1315ca1f4891389a75e63b2a15a6629865d7740dd3a8cf2"
+  ],
+  "joml-1.10.9.jar": [
+    "https://libraries.minecraft.net/org/joml/joml/1.10.9/joml-1.10.9.jar",
+    "feca4db853371704338621c120acc5cc32300d8af635fa42414b6213301e216b"
+  ],
+  "slf4j-api-2.0.20.jar": [
+    "https://libraries.minecraft.net/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar",
+    "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439"
+  ],
+  "loader.jar": [
+    "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
+    "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad"
+  ],
+  "api.jar": [
+    "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.1+26.4.1/fabric-api-0.170.1+26.4.1.jar",
+    "f12968c58ba86ada3840f3cab59db7e695974498b7aa85f7b8c759201a1f977b"
+  ]
+}

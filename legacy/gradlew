@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [ -x /workspace/minecraft-1.7.10/bin/mc-gradle ]; then
+    exec /workspace/minecraft-1.7.10/bin/mc-gradle "$@"
+fi
+if command -v gradle >/dev/null 2>&1; then exec gradle "$@"; fi
+echo 'Install Gradle 9.2.0, JDK 25 (Gradle runtime) and JDK 8 (toolchain); then run gradle build. See README.md.' >&2
+exit 1

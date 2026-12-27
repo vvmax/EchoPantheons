@@ -1,0 +1,80 @@
+package dev.echopantheons;
+
+import com.mojang.blaze3d.vertex.*;
+import com.mojang.math.Axis;
+import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.*;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.*;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Registry;
+
+public final class EchoClient implements ClientModInitializer {
+    @Override public void onInitializeClient(){
+        EchoFabric.TYPES.forEach((name,type)->{
+            EntityRendererProvider<EchoMob> factory=ctx->new Renderer(ctx,Roster.ALL.get(name));
+            Registry.register(BuiltInClientRegistries.ENTITY_RENDERER,EchoFabric.id(name),factory);
+        });
+    }
+    static class State extends EntityRenderState {
+        Mesh.Pose pose;float yaw;int color;
+    }
+    static class Renderer extends EntityRenderer<EchoMob,State> {
+        final Mesh mesh;
+        final RenderType material;
+        Renderer(EntityRendererProvider.Context ctx,Roster.Kind kind){
+            super(ctx);mesh=new Mesh(kind);shadowRadius=kind.width*.6f;
+            material=RenderTypes.entityCutout(EchoFabric.id("textures/entity/"+kind.id+".png"));
+        }
+        public State createRenderState(){return new State();}
+        @Override public void extractRenderState(EchoMob entity,State state,float partial){
+            super.extractRenderState(entity,state,partial);
+            state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)entity.getDeltaMovement().horizontalDistance(),
+                entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial);
+            state.yaw=entity.getEntityData().get(EchoMob.ACTION)>0?entity.getEntityData().get(EchoMob.AIM):entity.getYRot(partial);
+            state.color=entity.hurtTime>0?0xffff8787:0xffffffff;
+        }
+        @Override public void submit(State s,PoseStack stack,SubmitNodeCollector nodes,CameraRenderState camera){
+            super.submit(s,stack,nodes,camera);
+            if(s.isInvisible)return;
+            stack.pushPose();
+            stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
+            if(s.pose.flight>0&&mesh.projectile!=null){
+                stack.pushPose();
+                stack.translate(0,mesh.scale*17,-s.pose.flight);
+                stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
+                stack.rotate(Axis.XP.rotationDegrees(s.pose.spin));
+                stack.translate(0,9,0);
+                surface(mesh.projectile,s,stack,nodes);
+                stack.popPose();
+            }
+            stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
+            stack.translate(0,-24,0);
+            for(Mesh.Bone b:mesh.roots)draw(b,s,stack,nodes);
+            stack.popPose();
+        }
+        void draw(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
+            stack.pushPose();
+            stack.translate(b.x,b.y,b.z);
+            stack.rotate(Axis.ZP.rotationDegrees(b.roll(s.pose)));
+            stack.rotate(Axis.YP.rotationDegrees(b.yaw(s.pose)));
+            stack.rotate(Axis.XP.rotationDegrees(b.pitch(s.pose)));
+            if(b!=mesh.projectile||s.pose.flight==0)surface(b,s,stack,nodes);
+            for(Mesh.Bone child:b.children)draw(child,s,stack,nodes);
+            stack.popPose();
+        }
+        void surface(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
+            if(b.vertices.length!=0)nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
+                float[] v=b.vertices,n=b.normals;
+                for(int i=0;i<v.length;i+=5){
+                    int j=i/20*3;
+                    buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(s.color).setUv(v[i+3],v[i+4])
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(s.lightCoords).setNormal(pose,n[j],n[j+1],n[j+2]);
+                }
+            });
+        }
+    }
+}

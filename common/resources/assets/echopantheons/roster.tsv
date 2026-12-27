@@ -1,0 +1,73 @@
+thor	Тор	0	god	320	1.05	2.9	0.28	hostile	30 30 hammer 9 18 .85 push Мьёльнир;44 26 ring 8 15 .65 push Удар по земле;56 30 mark 9 2.2 0 sky Громовые метки
+loki	Локи	0	god	340	0.8	2.4	0.3	hostile	24 40 mirror 4 12 .65 veil Три отражения;20 30 dash 7 12 1 push Волчий проход;26 36 swap 5 2 0 blind Подмена
+hel	Хель	0	god	360	0.9	2.6	0.24	hostile	28 32 cone 6 10 35 frost Мёртвое дыхание;36 40 call 0 2 0 frost_wight Погребённые;40 40 half 1 14 0 frost Граница живого
+tyr	Тюр	0	god	360	0.9	2.7	0.28	hostile	20 40 combo 4 5 48 push Три удара;30 30 rails 4 14 .7 root Цепь границы;16 40 parry 7 5 50 push Ответ на поспешность
+odin	Один	0	chief	720	1.0	2.8	0.28	hostile	30 36 pierce 11 24 .6 magic Гунгнир;32 36 twins 7 2 0 blind Мысль и память;40 40 sector 8 14 45 magic Руническое кольцо;30 60 dash 10 26 1.5 push Проход Слейпнира
+draugr_jarl	Ярл-драугр	0	mini	120	0.95	2.4	0.22	hostile	24 32 guard 5 4 70 push guard;28 32 cone 5 8 40 frost cone;36 32 call 0 2 0 draugr_warrior call
+mountain_troll	Горный тролль	0	mini	160	1.8	3.4	0.21	hostile	30 32 bolt 7 16 1 push bolt;34 32 dash 8 12 1.5 push dash;35 32 ring 6 9 .75 lift ring
+valkyrie_trial	Валькирия-испытательница	0	mini	140	0.85	2.5	0.29	neutral	26 32 dash 6 14 1 push dash;18 32 combo 3 4 40 push combo;26 32 fan 4 12 .6 magic fan
+draugr_warrior	Погребённый дружинник	0	mob	24	0.7	2.0	0.23	hostile	16 42 cone 4 3 55 cut cone;18 42 guard 3 3 60 push guard
+draugr_archer	Мёртвый лучник	0	mob	20	0.65	2.0	0.22	hostile	24 42 bolt 3 14 .5 cut bolt
+frost_wight	Морозная тень	0	mob	18	0.7	2.1	0.25	hostile	20 42 cone 3 3 55 frost cone
+runic_wolf	Рунический волк-страж	0	mob	22	0.9	1.1	0.31	hostile	18 42 leap 4 1.6 0 cut leap
+northern_raven	Северный ворон	0	mob	8	0.45	0.55	0.26	passive
+dvergr_smith	Дверг-кузнец	0	mob	30	0.7	1.4	0.2	neutral	18 42 cone 4 3 55 push cone
+veles	Велес	1	god	360	1.0	2.7	0.25	hostile	30 36 lanes 6 10 .5 root Движение корней;28 30 snake 7 14 1 magic Змеиная тень;36 40 call 0 2 0 forest_lesser Туман стада
+mokosh	Мокошь	1	god	340	0.9	2.6	0.23	hostile	32 36 rails 5 16 .65 root Нити между опорами;30 40 line 6 14 .7 root Связанное веретено;40 40 garden 4 3 0 root Живая ткань поля
+stribog	Стрибог	1	god	340	0.9	2.8	0.3	hostile	24 30 fan 6 14 .65 push Воздушные лезвия;36 36 wind 1 13 0 side Поворот ветра;30 40 vortex 3 3 0 pull Два смерча
+dazhbog	Дажьбог	1	god	360	0.95	2.7	0.25	hostile	32 36 sweep 7 16 1.5 fire Солнечный проход;24 36 fan 5 14 .85 fire Раскалённые диски;48 50 sun 8 15 0 fire Полдень в ладони
+perun	Перун	1	chief	720	1.1	2.9	0.27	hostile	28 40 hammer 10 18 1 push Топор небес;56 40 mark 9 2.3 0 sky Отвести молнию;20 40 guard 6 5 65 push Дубовый заслон;36 40 sector 8 15 45 root Кольцо дуба
+leshy	Леший	1	mini	130	1.2	3.0	0.24	hostile	26 32 rails 5 8 .55 root rails;30 32 call 0 2 0 forest_lesser call;24 32 swap 4 2 0 root swap
+vodyanoy	Водяной	1	mini	120	1.1	2.1	0.2	hostile	28 32 line 5 8 .5 pull line;30 32 vortex 3 3 0 pull vortex;22 32 cone 4 6 45 push cone
+poludnitsa	Полудница	1	mini	110	0.85	2.7	0.27	hostile	20 32 cone 6 4 50 cut cone;26 32 wind 2 8 0 side wind;34 32 sun 6 10 0 fire sun
+forest_lesser	Малый лесовик	1	mob	16	0.55	1.1	0.24	neutral	20 42 cone 2 4 45 push cone
+kikimora	Болотная кикимора	1	mob	18	0.6	1.5	0.24	hostile	20 42 bolt 2 9 .6 frost bolt
+upyr	Упырь	1	mob	28	0.75	2.0	0.28	hostile	18 42 leap 4 1.7 0 drain leap
+nav_shadow	Навья тень	1	mob	16	0.65	2.0	0.23	hostile	24 42 bolt 3 10 .6 magic bolt
+polevik	Полевик	1	mob	18	0.65	1.3	0.2	neutral	19 42 cone 2 3 50 push cone
+domovoy	Домовой	1	mob	20	0.5	0.9	0.2	passive
+fujin	Фудзин	2	god	340	1.25	2.7	0.28	hostile	26 32 four 6 14 .6 push Веер ветров;30 40 cone 3 12 35 pull Вдох мешка;32 40 triple 5 1.5 0 lift Воздушные ступени
+raijin	Райдзин	2	god	360	1.2	2.7	0.25	hostile	28 32 ring 7 13 .7 push Кольцо грома;40 40 beats 6 2 0 sky Три доли;36 40 call 0 2 0 hitodama Духи барабанов
+tsukuyomi	Цукуёми	2	god	340	0.9	2.6	0.26	hostile	26 32 sweep 6 16 .9 magic Лунный серп;32 40 echo 6 2 0 blind Эхо движения;40 40 half 1 15 0 blind Ночная сторона
+susanoo	Сусаноо	2	god	400	1.0	2.8	0.29	hostile	26 34 wave 7 15 3 push Разрез прилива;24 40 combo 4 5 50 push Штормовой меч;48 50 eight 6 14 1 magic Восемь голов
+amaterasu	Аматэрасу	2	chief	720	0.95	2.7	0.25	hostile	32 36 rails 8 16 .7 magic Зеркальные лучи;30 40 orbit 7 13 .8 magic Кольца магатама;40 100 guard 5 6 70 fire Возврат солнца;40 40 sector 6 15 45 blind Короткое затмение
+oni_chieftain	Они	2	mini	150	1.4	3.0	0.24	hostile	28 32 cone 8 5 60 push cone;30 32 leap 7 2.5 0 lift leap;26 32 dash 6 12 1.25 push dash
+daitengu	Тэнгу	2	mini	120	0.85	2.3	0.3	hostile	22 32 fan 5 14 .55 push fan;25 32 leap 5 2 0 push leap;28 32 wind 2 9 0 side wind
+kappa_elder	Каппа	2	mini	100	0.85	1.5	0.28	hostile	20 32 dash 5 8 1 pull dash;24 32 cone 4 5 50 push cone;26 32 vortex 3 2 0 pull vortex
+karasu_tengu	Карасу-тэнгу	2	mob	24	0.7	1.9	0.28	hostile	20 42 dash 4 9 .65 push dash
+kappa_scout	Молодой каппа	2	mob	20	0.65	1.1	0.26	neutral	20 42 cone 3 3 45 push cone
+kodama	Кодама	2	mob	8	0.4	0.6	0.16	passive
+hitodama	Хитодама	2	mob	12	0.45	0.6	0.18	hostile	24 42 bolt 2 8 .6 magic bolt
+karakasa_obake	Каракаса-обакэ	2	mob	18	0.75	1.6	0.24	hostile	20 42 leap 3 1.5 0 cut leap;16 42 guard 2 2 80 push guard
+yuki_onna	Снежный дух	2	mob	28	0.7	2.1	0.25	hostile	28 42 cone 4 7 35 frost cone
+anubis	Анубис	3	god	360	0.95	2.8	0.26	hostile	30 36 lanes 6 12 .5 root Погребальные полосы;36 40 call 0 2 0 tomb_sentinel Стражи весов;50 60 scales 8 15 2 magic Взвешивание
+sobek	Собек	3	god	400	1.25	2.8	0.24	hostile	30 40 dash 9 14 1.25 push Бросок из воды;24 40 cone 8 5 44 root Челюсти;36 36 wind 2 12 0 side Течение Нила
+sekhmet	Сехмет	3	god	380	1.0	2.7	0.3	hostile	24 32 leap 8 2.5 0 push Львиный прыжок;32 36 rails 6 14 1 fire Палящий след;20 40 combo 3 5 35 fire Копьё ярости
+set	Сет	3	god	380	1.0	2.8	0.28	hostile	26 32 sweep 7 14 1 push Лезвие песка;34 40 beats 6 2 0 lift Гряда;40 40 storm 3 8 0 blind Песчаная буря
+ra	Ра	3	chief	720	1.0	2.9	0.25	hostile	30 36 fan 8 16 .7 fire Солнечные копья;36 40 snake 9 16 1 fire Урей;48 50 sun 9 16 0 fire Вершина дня;40 40 call 0 2 0 sand_wraith Ночной путь
+embalmed_guardian	Забальзамированный страж	3	mini	130	1.0	2.5	0.22	hostile	20 32 guard 5 4 60 push guard;28 32 cone 5 8 35 blind cone;25 32 call 0 2 0 mummy_spearman call
+solar_scarab	Песчаный скарабей	3	mini	140	1.8	1.3	0.25	hostile	30 32 dash 7 12 1.2 push dash;32 32 sun 6 10 0 fire sun;24 32 call 0 2 0 scarab_cluster call
+sphinx_guardian	Сфинкс-хранитель	3	mini	150	1.7	2.5	0.22	hostile	26 32 leap 7 2.5 0 push leap;32 32 cone 4 10 35 blind cone;36 32 scales 6 10 2 magic scales
+tomb_sentinel	Страж гробницы	3	mob	26	0.75	2.1	0.22	hostile	18 42 cone 4 3 55 cut cone;18 42 guard 3 3 70 push guard
+mummy_spearman	Погребальный копейщик	3	mob	22	0.7	2.1	0.22	hostile	20 42 line 4 4 .5 cut line
+scarab_cluster	Скопление скарабеев	3	mob	12	0.75	0.4	0.24	hostile	16 42 cone 2 2 70 cut cone
+nile_crocodile	Нильский крокодил	3	mob	32	1.2	0.8	0.27	neutral	20 42 dash 5 5 .8 pull dash
+temple_ibis	Храмовый ибис	3	mob	8	0.45	0.8	0.13	passive
+sand_wraith	Песчаный призрак	3	mob	20	0.7	2.0	0.23	hostile	26 42 bolt 3 10 .6 blind bolt
+ares	Арес	4	god	380	1.0	2.8	0.28	hostile	22 36 combo 3 5 30 push Копейная серия;28 40 dash 8 12 1 push Натиск щита;36 40 call 0 3 0 spartoi_warrior Призрачная фаланга
+athena	Афина	4	god	360	0.9	2.7	0.27	hostile	30 36 rails 5 12 1 push Щитовые линии;24 36 line 7 16 .6 push Копьё тактика;36 44 gaze 3 10 35 stone Взгляд эгиды
+poseidon	Посейдон	4	god	400	1.1	2.9	0.26	hostile	32 36 wave 8 16 4 push Прилив;36 40 vortex 3 3.5 0 pull Два водоворота;28 40 lanes 7 14 .65 lift Трезубец земли
+hades	Аид	4	god	380	1.0	2.8	0.25	hostile	28 36 swap 7 2 0 blind Шлем незримого;36 40 beats 7 2.2 0 root Три пасти;34 40 rails 6 13 .8 root Трещины предела
+zeus	Зевс	4	chief	720	1.1	2.9	0.27	hostile	30 36 fan 9 18 .7 sky Копья молний;28 40 dash 9 18 1 push Орлиный проход;36 40 rails 8 16 .8 magic Облачные связи;50 50 sector 9 16 50 sky Высота Олимпа
+medusa	Горгона Медуза	4	mini	120	0.95	2.4	0.25	hostile	36 32 gaze 3 10 35 stone gaze;20 32 line 5 5 .8 venom line;25 32 fan 4 10 .5 venom fan
+minotaur	Минотавр	4	mini	150	1.3	2.9	0.26	hostile	30 32 dash 8 12 1.25 push dash;24 32 cone 6 5 65 cut cone;28 32 ring 6 7 .75 lift ring
+cyclops_smith	Циклоп-кузнец	4	mini	160	1.6	3.4	0.21	hostile	32 32 mark 8 3 0 lift mark;30 32 bolt 6 14 1 fire bolt;38 32 ring 7 10 .7 push ring
+spartoi_warrior	Спарт-воин	4	mob	24	0.75	2.1	0.23	hostile	20 42 line 4 4 .5 cut line;18 42 guard 3 3 60 push guard
+spartoi_archer	Спарт-лучник	4	mob	20	0.7	2.0	0.23	hostile	24 42 bolt 3 14 .5 cut bolt
+harpy	Гарпия	4	mob	22	0.9	1.8	0.28	hostile	26 42 cone 2 7 35 push cone;24 42 dash 4 9 .7 cut dash
+satyr	Сатир	4	mob	28	0.75	1.9	0.25	neutral	20 42 cone 3 3 40 push cone
+bronze_automaton	Бронзовый автомат	4	mob	36	0.9	2.3	0.2	hostile	24 42 cone 5 3 50 push cone;28 42 ring 4 5 .55 lift ring
+sacred_owl	Священная сова	4	mob	8	0.4	0.6	0.25	passive
+nameless	Безымянный	5	final	1500	1.8	4.2	0.24	hostile	36 32 pierce 9 24 .6 magic pierce;36 32 rails 6 12 .5 root rails;40 32 rails 8 15 .8 magic rails;44 32 sweep 8 18 1.5 fire sweep;34 32 dash 9 20 1.25 push dash;38 32 call 0 2 0 echo_sentry call;40 32 sector 9 16 55 blind sector;32 32 call 0 2 0 rune_leech call;36 32 orbit 8 14 1 magic orbit;32 32 beats 8 2 0 sky beats;30 32 eight 9 15 1 magic eight;34 32 ring 10 16 .72 lift ring
+echo_sentry	Страж эха	5	servant	32	0.85	2.4	0.25	hostile	24 32 pierce 5 12 .65 magic pierce
+rune_leech	Паразит руны	5	servant	18	0.65	0.9	0.18	hostile	22 32 leap 3 1.4 0 drain leap
