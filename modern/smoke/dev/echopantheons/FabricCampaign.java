@@ -78,7 +78,7 @@ final class FabricCampaign extends CampaignCheck {
     @Override void hit(float damage){mob.hurtServer(level,player.damageSources().playerAttack(player),damage);}
     @Override void cleanEntities(){
         var cleanup=new ArrayList<EchoMob>();
-        for(var e:level.getAllEntities())if(e instanceof EchoMob boss&&boss.getY()>70)cleanup.add(boss);
+        for(var e:level.getAllEntities())if(e instanceof EchoMob boss&&belongs(boss))cleanup.add(boss);
         cleanup.forEach(EchoMob::discard);
     }
     @Override void switchLevel(Transit destination,Point pad){

@@ -56,8 +56,7 @@ def phase(world, create):
         try:
             until('Done (')
             until('ECHO_WORKBENCH_PASS')
-            if create:
-                until('ECHO_CAMPAIGN_PASS')
+            until('ECHO_CAMPAIGN_PASS' if create else 'ECHO_CAMPAIGN_RELOAD_PASS')
             send('forceload add 0 0 95 95')
             send('execute in echopantheons:interworld run forceload add 8 8')
             time.sleep(3)
@@ -85,7 +84,7 @@ def phase(world, create):
             if missing or process.returncode or 'Encountered an unexpected exception' in data:
                 raise RuntimeError(str(missing) + '\n' + data[-2200:])
             for line in data.splitlines():
-                if 'ECHO_WORKBENCH_PASS' in line or 'ECHO_CAMPAIGN_PASS' in line:
+                if 'ECHO_WORKBENCH_PASS' in line or 'ECHO_CAMPAIGN_' in line:
                     print(line[line.index('ECHO_'):], flush=True)
             print('Spawn' if create else 'Reload', len(ids), flush=True)
         finally:

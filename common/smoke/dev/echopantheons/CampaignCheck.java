@@ -16,7 +16,8 @@ abstract class CampaignCheck {
     final WorkbenchCheck bench;
     Hero p;
     EchoMob mob;
-    private String current;
+    private static final String RECEIPT="check.campaign";
+    private String current,token="";
     private final Set<Point> placed=new LinkedHashSet<>();
     private int wins,crafted,phases,beats,ticks;
 
@@ -34,6 +35,9 @@ abstract class CampaignCheck {
     abstract void tickMob();
     abstract void hit(float damage);
     abstract void cleanEntities();
+    final boolean belongs(EchoMob actor){
+        return !token.isEmpty()&&token.equals(actor.life.owner());
+    }
 
     final void check(boolean ok,String message){
         if(!ok)throw new AssertionError(current+" • "+message);
@@ -172,6 +176,7 @@ abstract class CampaignCheck {
         Map<String,Integer> after=new HashMap<>();
         list.offering.forEach((key,amount)->after.put(key,p.count(key)-amount));
         String message=Ritual.begin(p,site);
+        token=site.get("active");
         check(site.active(),"spawn at "+preview.spawn+" failed: "+message);
         check(Ritual.begin(p,site).equals(Ritual.locked(p)),"second summon accepted");
         after.forEach((key,n)->check(n>=0&&p.count(key)==n,"charge for "+key));
@@ -236,6 +241,7 @@ abstract class CampaignCheck {
     }
 
     private void verify(Site site){
+        check(root.archive().existing("fight."+token)==null,"battle still reserved");
         check(site.number("clears")==1&&site.time("ready")>p.now(),"victory and cooldown");
         check(p.data().number("victory."+current)==1,"single player credit");
         for(Map.Entry<String,Integer> item:site.rite().rewards.entrySet()){
@@ -266,13 +272,37 @@ abstract class CampaignCheck {
                 cleanEntities();
                 clearSite();
             }
-            check(wins==41&&p.data().has("heavens"),"full journey");
+            check(wins==41&&p.data().has("heavens")&&phases==89&&beats==89,"full journey");
+            root.archive().global(RECEIPT).set("player",p.id().toString());
             System.out.println("ECHO_CAMPAIGN_PASS "+wins+" encounters, "+crafted+" crafts, "+phases+
                 " phases, "+beats+" attacks, "+ticks+" simulated ticks");
         }finally{
             cleanEntities();
             clearSite();
         }
+    }
+
+    /** Read this from a fresh disk-backed ledger, never the running campaign's archive. */
+    static void restored(Archive archive){
+        Row receipt=archive.existing(RECEIPT);
+        if(receipt==null)throw new AssertionError("Campaign receipt missing");
+        Profile saved=archive.profile(UUID.fromString(receipt.get("player")));
+        int wins=0;
+        for(Rite rite:Content.RITES.values()){
+            String id=rite.kind.id;
+            if(!saved.known(id)||!saved.seen(id)||saved.number("victory."+id)!=1)
+                throw new AssertionError("Campaign victory missing or counted twice: "+id);
+            for(String reward:rite.rewards.keySet())if(saved.pending(reward)!=0)
+                throw new AssertionError("Campaign reward paid twice: "+reward);
+            wins++;
+        }
+        if(wins!=41||!saved.has("heavens")||!saved.has("rift")||saved.has("encounter")||
+                saved.has("passage")||saved.has("hall")||saved.has("return")||saved.has("leaving"))
+            throw new AssertionError("Incomplete campaign or stale travel data");
+        for(int i=0;i<Observatory.COUNT;i++)if(Passages.hall(archive,i)!=null)
+            throw new AssertionError("Hall "+i+" not released");
+        if(archive.site(ALTAR)!=null)throw new AssertionError("Obsolete altar still active");
+        System.out.println("ECHO_CAMPAIGN_RELOAD_PASS "+wins+" victories, crown, payouts and travel state");
     }
 
     abstract void switchLevel(Transit destination,Point pad);
@@ -307,8 +337,12 @@ abstract class CampaignCheck {
         lowerTo(.74);
         awaitPhase(2);
         oneAttack();
-        lowerTo(.45);
-        check(mob.healthRatio()>=.44999,"ward failed");
+        // The entire overkill hit must stop at 45% until all five pylons are lit.
+        for(int i=0;i<240&&mob.healthRatio()>.45001;i++){
+            if(!mob.battle.guarding()&&i%12==0)hit(10000);
+            step();
+        }
+        check(Math.abs(mob.healthRatio()-.45)<.00001,"ward failed at "+mob.healthRatio());
         for(int slot=0;slot<5;slot++){
             Point post=Observatory.pillar(c,slot);
             Point stand=post.offset(0,post.z<c.z?1:-1);

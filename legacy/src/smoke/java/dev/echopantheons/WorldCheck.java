@@ -5,6 +5,7 @@ import cpw.mods.fml.common.event.*;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.MapStorage;
 import net.minecraft.entity.EntityList;
 
 @Mod(modid="echotest",name="Echo world test",version="1")
@@ -68,10 +69,19 @@ public final class WorldCheck {
             p.inventory.mainInventory[p.inventory.currentItem]=null;
         }
     }
+    private void reload(WorldServer world){
+        world.mapStorage.saveAllData();
+        MapStorage disk=new MapStorage(world.getSaveHandler());
+        ForgeWorld.Ledger saved=(ForgeWorld.Ledger)disk.loadData(ForgeWorld.Ledger.class,"echopantheons_ledger");
+        if(saved==null||saved.archive==new ForgeWorld(world).archive())
+            throw new AssertionError("Expected a second ledger loaded from disk");
+        CampaignCheck.restored(saved.archive);
+    }
     @Mod.EventHandler public void run(FMLServerStartedEvent event){
         MinecraftServer server=MinecraftServer.getServer();
         WorldServer w=server.worldServerForDimension(0);
-        if(!"echo-smoke".equals(w.getWorldInfo().getWorldName()))throw new AssertionError("Wrong level");
+        if(!Boolean.getBoolean("echopantheons.verify")||!"echo-smoke".equals(w.getWorldInfo().getWorldName()))
+            throw new AssertionError("Tests require an isolated echo-smoke level");
         try{
             Transit root=new ForgeWorld(w);
             Transit rift=root.other(1,true);
@@ -81,6 +91,7 @@ public final class WorldCheck {
             relocation(w);
             guard(w);
             new ForgeCampaign(w).verify();
+            reload(w);
             int n=0;
             for(Roster.Kind k:Roster.ALL.values()){
                 int x=(n%9)*6,z=(n/9)*6;

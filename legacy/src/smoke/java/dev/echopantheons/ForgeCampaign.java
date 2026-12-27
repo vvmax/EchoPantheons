@@ -80,7 +80,7 @@ final class ForgeCampaign extends CampaignCheck {
     @Override void tickMob(){mob.ticksExisted++;mob.onUpdate();}
     @Override void hit(float damage){mob.attackEntityFrom(DamageSource.causePlayerDamage(player),damage);}
     @Override void cleanEntities(){
-        for(Object obj:new ArrayList<>(level.loadedEntityList))if(obj instanceof EchoMob)
+        for(Object obj:new ArrayList<>(level.loadedEntityList))if(obj instanceof EchoMob&&belongs((EchoMob)obj))
             level.removeEntity((EchoMob)obj);
     }
     @SuppressWarnings("unchecked")

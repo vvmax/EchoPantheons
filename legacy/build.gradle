@@ -24,6 +24,7 @@ if (project.hasProperty('serverSmoke')) {
         dependsOn tasks.named('smokeClasses')
         classpath += sourceSets.smoke.output
         workingDir = file('build/check-world')
+        systemProperty 'echopantheons.verify', 'true'
         doFirst {
             workingDir.mkdirs()
             new File(workingDir,'server.properties').text = 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\nspawn-protection=0\nview-distance=3\n'
