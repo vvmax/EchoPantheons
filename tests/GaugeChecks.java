@@ -82,6 +82,23 @@ public final class GaugeChecks {
         a.update(60,true);check(a.school==3&&a.warn==44,"Egyptian sun");
         check(BattleWords.caption("Барабаны  [ С ]   Ю   З",true).equals("Drums  [ N ]   S   W"),"directions");
     }
+    static void largeParty(){
+        for(int maximum:new int[]{0,1,1000,65535,65536,77625,131071,131072}){
+            for(int stage=1;stage<=4;stage++)for(int n=0;n<128;n++){
+                int wait=n%6;
+                int packed=pack(maximum,stage,n,wait,(n&1)!=0,(n&2)!=0);
+                check(packed>=0&&hp(packed)==Math.min(maximum,131071)&&phase(packed)==stage&&
+                    warmup(packed)==wait&&detail(packed)==n&&linked(packed)==((n&1)!=0)&&
+                    weak(packed)==((n&2)!=0),"large party report overlaps flags");
+            }
+        }
+        View v=new View();Screen canvas=new Screen();
+        v.offer(gauge,level,Roster.ALL.get("nameless"),8,pack(77625,4,8,0,true,true),51,
+                "",0,0,9,null,0,0,0,1000,1000);
+        gauge.select(level,9,20,8,51,0,0,0,false,u->true);
+        check(gauge.current()==v&&v.hpText.equals("77625 / 77625"),"configured maximum");
+        gauge.draw(canvas,320,240,0);
+    }
     static void gathering(){
         EncounterChecks t=new EncounterChecks("sekhmet");
         t.world.guest();t.step();
@@ -126,5 +143,5 @@ public final class GaugeChecks {
         check(g.textures.size()==13,"textures "+g.textures);
         System.out.println("Boss focus, cast deadlines, phase emblems, fury, pylon locks and "+views+" HUD layouts");
     }
-    public static void main(String[] args){focus();readings();gathering();layout();}
+    public static void main(String[] args){focus();readings();gathering();largeParty();layout();}
 }
