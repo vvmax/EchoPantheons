@@ -1,0 +1,95 @@
+package dev.echopantheons;
+
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.UUID;
+import net.minecraft.item.ItemEditableBook;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.*;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.DamageSource;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayer;
+
+final class ForgeCampaign extends CampaignCheck {
+    private final WorldServer base;
+    private WorldServer level;
+    private FakePlayer player;
+    private static FakePlayer testPlayer(WorldServer w){
+        FakePlayer f=new FakePlayer(w,new GameProfile(UUID.randomUUID(),"EchoFixture"));
+        // Vanilla 1.7 broadcasts entity tracking packets to players in the world list.
+        new NetHandlerPlayServer(MinecraftServer.getServer(),new NetworkManager(false),f){
+            @Override public void sendPacket(Packet packet){}
+        };
+        return f;
+    }
+    ForgeCampaign(WorldServer base){
+        super(new ForgeWorld.Visitor(testPlayer(base)),new ForgeWorkbench(base));
+        this.base=level=base;
+        player=(FakePlayer)((ForgeWorld.Visitor)p).player;
+    }
+    @SuppressWarnings("unchecked")
+    void verify(){
+        level.playerEntities.add(player);
+        long before=root.now(),clock=root.clock();
+        try{run();}
+        finally{
+            level.playerEntities.remove(player);
+            time(before);base.setWorldTime(clock);
+            base.setThunderStrength(0);base.setRainStrength(0);
+        }
+    }
+    @Override void load(Transit w,Point center){
+        for(int x=-16;x<=16;x+=16)for(int z=-16;z<=16;z+=16)
+            ((ForgeWorld)w).level.getChunkFromBlockCoords(center.x+x,center.z+z);
+    }
+    @Override void time(long t){base.getWorldInfo().incrementTotalWorldTime(t);}
+    @Override void weather(Content.Rite r){
+        base.setWorldTime(Ritual.start(r)+10);
+        base.setRainStrength(r.has("rain")||r.has("storm")?1:0);
+        base.setThunderStrength(r.has("storm")?1:0);
+    }
+    @Override void move(Point q){
+        player.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,0,0);
+        player.motionX=player.motionY=player.motionZ=0;
+    }
+    @Override void crouch(boolean value){player.setSneaking(value);}
+    @Override void select(int slot){
+        ItemStack[] bag=player.inventory.mainInventory;
+        ItemStack old=bag[0];bag[0]=bag[slot];bag[slot]=old;player.inventory.currentItem=0;
+    }
+    @Override void signedBook(int slot){
+        ItemStack book=player.inventory.mainInventory[slot];
+        NBTTagList pages=new NBTTagList();pages.appendTag(new NBTTagString("A single page"));
+        NBTTagCompound tags=new NBTTagCompound();
+        tags.setString("title","To Odin");tags.setString("author","EchoFixture");tags.setTag("pages",pages);
+        book.setTagCompound(tags);
+        check(ItemEditableBook.validBookTagContents(tags),"invalid signed book");
+        ItemStack bound=book.copy();ForgeContent.tag(bound,"protected");
+        check(ForgeContent.precious(bound),"signed book with a protected tag");
+    }
+    @Override void locate(String token){
+        mob=null;
+        for(Object obj:level.loadedEntityList)if(obj instanceof EchoMob&&((EchoMob)obj).life.token.equals(token)){
+            check(mob==null,"duplicate mob");mob=(EchoMob)obj;
+        }
+    }
+    @Override void tickMob(){mob.ticksExisted++;mob.onUpdate();}
+    @Override void hit(float damage){mob.attackEntityFrom(DamageSource.causePlayerDamage(player),damage);}
+    @Override void cleanEntities(){
+        for(Object obj:new ArrayList<>(level.loadedEntityList))if(obj instanceof EchoMob)
+            level.removeEntity((EchoMob)obj);
+    }
+    @SuppressWarnings("unchecked")
+    @Override void switchLevel(Transit destination,Point pad){
+        level.playerEntities.remove(player);
+        level=(WorldServer)((ForgeWorld)destination).level;
+        player.worldObj=level;player.dimension=level.provider.dimensionId;
+        p=new ForgeWorld.Visitor(player);
+        level.playerEntities.add(player);
+        move(pad);
+    }
+}

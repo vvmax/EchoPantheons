@@ -38,7 +38,8 @@ def install_checks(world):
 def phase(world, create):
     log = world / 'server.log'
     with log.open('w') as stream:
-        process = subprocess.Popen(cmd, cwd=world, stdin=subprocess.PIPE, stdout=stream, stderr=subprocess.STDOUT, text=True)
+        launch = cmd[:1] + ['-Dechopantheons.campaign=' + str(create).lower()] + cmd[1:]
+        process = subprocess.Popen(launch, cwd=world, stdin=subprocess.PIPE, stdout=stream, stderr=subprocess.STDOUT, text=True)
         def send(s):
             process.stdin.write(s + '\n')
             process.stdin.flush()
@@ -49,10 +50,14 @@ def phase(world, create):
                 if process.poll() is not None:
                     break
                 time.sleep(.25)
-            raise RuntimeError('Waiting for ' + token + '\n' + log.read_text()[-2400:])
+            data = log.read_text()
+            error = data.find('Encountered an unexpected exception')
+            raise RuntimeError('Waiting for ' + token + '\n' + (data[error:error+3400] if error >= 0 else data[-2400:]))
         try:
             until('Done (')
             until('ECHO_WORKBENCH_PASS')
+            if create:
+                until('ECHO_CAMPAIGN_PASS')
             send('forceload add 0 0 95 95')
             send('execute in echopantheons:interworld run forceload add 8 8')
             time.sleep(3)
@@ -80,8 +85,8 @@ def phase(world, create):
             if missing or process.returncode or 'Encountered an unexpected exception' in data:
                 raise RuntimeError(str(missing) + '\n' + data[-2200:])
             for line in data.splitlines():
-                if 'ECHO_WORKBENCH_PASS' in line:
-                    print(line[line.index('ECHO_WORKBENCH_PASS'):], flush=True)
+                if 'ECHO_WORKBENCH_PASS' in line or 'ECHO_CAMPAIGN_PASS' in line:
+                    print(line[line.index('ECHO_'):], flush=True)
             print('Spawn' if create else 'Reload', len(ids), flush=True)
         finally:
             if process.poll() is None:

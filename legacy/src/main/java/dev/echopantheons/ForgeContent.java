@@ -71,9 +71,18 @@ public final class ForgeContent {
     }
     static boolean precious(ItemStack stack){
         if(stack==null||!stack.hasTagCompound())return false;
-        // A vanilla anvil can leave only its repair cost after an ordinary repair.
+        // A signed book for Odin must retain the title, author and pages written by vanilla.
+        // An ordinary anvil repair may also leave a cost without adding any enchantment.
         NBTTagCompound tags=stack.getTagCompound();
-        return !tags.hasNoTags()&&!(tags.hasKey("RepairCost",3)&&tags.func_150296_c().size()==1);
+        boolean book=stack.getItem()==Items.written_book;
+        for(Object raw:tags.func_150296_c()){
+            String key=(String)raw;
+            if(key.equals("RepairCost")&&tags.hasKey(key,3))continue;
+            if(book&&(key.equals("title")||key.equals("author")||key.equals("pages")
+                    ||key.equals("generation")||key.equals("resolved")))continue;
+            return true;
+        }
+        return false;
     }
     static final class PlainRecipe extends ShapelessRecipes {
         PlainRecipe(ItemStack output,List<Object> slots){super(output,slots);}

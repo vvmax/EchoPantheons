@@ -1,0 +1,94 @@
+package dev.echopantheons;
+
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.Vec3;
+
+final class FabricCampaign extends CampaignCheck {
+    private final ServerLevel base;
+    private ServerLevel level;
+    private ServerPlayer player;
+    FabricCampaign(ServerLevel base){
+        super(new FabricWorld.Visitor(FakePlayer.get(base,new GameProfile(UUID.randomUUID(),"EchoFixture"))),
+            new FabricWorkbench(base));
+        this.base=level=base;
+        player=((FabricWorld.Visitor)p).player;
+    }
+    void verify(){
+        level.players().add(player);
+        long before=root.now(),clock=root.clock();
+        try{run();}
+        finally{
+            level.players().remove(player);
+            time(before);clock(clock);
+            base.setRainLevel(0);base.setThunderLevel(0);
+        }
+    }
+    @Override void load(Transit w,Point center){
+        ServerLevel next=((FabricWorld)w).level;
+        for(int x=-16;x<=16;x+=16)for(int z=-16;z<=16;z+=16)
+            next.getChunk((center.x+x)>>4,(center.z+z)>>4);
+    }
+    @Override void time(long t){((ServerLevelData)base.getLevelData()).setGameTime(t);}
+    private void clock(long t){
+        var overworld=base.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).getOrThrow(WorldClocks.OVERWORLD);
+        base.clockManager().setTotalTicks(overworld,t);
+    }
+    @Override void weather(Content.Rite r){
+        clock(Ritual.start(r)+10);
+        base.setRainLevel(r.has("rain")||r.has("storm")?1:0);
+        base.setThunderLevel(r.has("storm")?1:0);
+    }
+    @Override void move(Point q){
+        player.snapTo(q.x+.5,q.y+.01,q.z+.5);player.setDeltaMovement(Vec3.ZERO);
+    }
+    @Override void crouch(boolean value){player.setShiftKeyDown(value);}
+    @Override void select(int slot){
+        var bag=player.getInventory();
+        var old=bag.getItem(0);bag.setItem(0,bag.getItem(slot));bag.setItem(slot,old);
+        bag.setSelectedSlot(0);
+    }
+    @Override void signedBook(int slot){
+        var book=player.getInventory().getItem(slot);
+        Filterable<Component> page=Filterable.passThrough(Component.literal("A single page"));
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT,new WrittenBookContent(
+            Filterable.passThrough("To Odin"),"EchoFixture",0,List.of(page),true));
+        var bound=book.copy();FabricContent.tag(bound,"protected");
+        check(FabricContent.precious(bound),"signed book with a protected tag");
+    }
+    @Override void locate(String token){
+        mob=null;
+        for(var e:level.getAllEntities())if(e instanceof EchoMob boss&&boss.life.token.equals(token)){
+            check(mob==null,"duplicate mob");mob=boss;
+        }
+    }
+    @Override void tickMob(){mob.tickCount++;mob.tick();}
+    @Override void hit(float damage){mob.hurtServer(level,player.damageSources().playerAttack(player),damage);}
+    @Override void cleanEntities(){
+        var cleanup=new ArrayList<EchoMob>();
+        for(var e:level.getAllEntities())if(e instanceof EchoMob boss&&boss.getY()>70)cleanup.add(boss);
+        cleanup.forEach(EchoMob::discard);
+    }
+    @Override void switchLevel(Transit destination,Point pad){
+        level.players().remove(player);
+        level=((FabricWorld)destination).level;
+        var next=FakePlayer.get(level,player.getGameProfile());
+        for(int i=0;i<36;i++)next.getInventory().setItem(i,player.getInventory().removeItemNoUpdate(i));
+        player=next;
+        p=new FabricWorld.Visitor(player);
+        level.players().add(player);
+        move(pad);
+    }
+}

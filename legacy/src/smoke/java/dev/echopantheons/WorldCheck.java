@@ -80,6 +80,7 @@ public final class WorldCheck {
             new ForgeWorkbench(w).run();
             relocation(w);
             guard(w);
+            new ForgeCampaign(w).verify();
             int n=0;
             for(Roster.Kind k:Roster.ALL.values()){
                 int x=(n%9)*6,z=(n/9)*6;
