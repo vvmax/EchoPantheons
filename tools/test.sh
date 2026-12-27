@@ -26,3 +26,4 @@ java -cp "$dest:common/resources" dev.echopantheons.SwimChecks
 java -cp "$dest:common/resources" dev.echopantheons.FootworkChecks
 java -cp "$dest:common/resources" dev.echopantheons.DefenseChecks
 java -cp "$dest:common/resources" dev.echopantheons.PowerChecks
+java -cp "$dest:common/resources" dev.echopantheons.AudioChecks

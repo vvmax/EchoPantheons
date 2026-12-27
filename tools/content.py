@@ -392,11 +392,16 @@ def write():
             data.update(type='minecraft:crafting_shapeless',ingredients=list(map(ingredient,slots)))
         suffix='' if number[out]==1 else '_'+str(number[out])
         dump(DATA/'recipe'/(out+suffix+'.json'),data)
+    from foley.cues import compose
+    events,actors,subtitles=compose(MOBS,objects)
+    dump(ASSET/'sounds.json',events)
+    table('names',actors)
+    actor_names={entry[0]:entry[1] for entry in actors}
     for lang in ('ru_ru','en_us'):
         names={}
         old={'death.attack.echopantheons':'%1$s пал от реликвии %2$s' if lang=='ru_ru' else "%1$s was struck down by %2$s"}
         for k,r in MOBS.items():
-            label=r[1] if lang=='ru_ru' else k.replace('_',' ').title()
+            label=r[1] if lang=='ru_ru' else actor_names[k]
             names['entity.echopantheons.'+k]=label
             old['entity.echopantheons.'+k+'.name']=label
         for k,(name,cat,g,life,hit) in objects.items():
@@ -406,6 +411,8 @@ def write():
             old[('tile' if block else 'item')+'.echopantheons.'+k+'.name']=label
         for k,ru,en in [('key.echopantheons.charm','Применить оберег','Use charm'),('key.echopantheons.journal','Открыть Летопись','Open chronicle'),('key.categories.echopantheons','Эхо пантеонов','Echo Pantheons'),('key.category.echopantheons.controls','Эхо пантеонов','Echo Pantheons'),('itemGroup.echopantheons','Эхо пантеонов','Echo Pantheons')]:
             names[k]=old[k]=ru if lang=='ru_ru' else en
+        names.update(subtitles[lang])
+        old.update(subtitles[lang])
         (MODERN/'assets/echopantheons/lang'/(lang+'.json')).write_text(json.dumps(names,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         (LEGACY/'assets/echopantheons/lang'/(lang[:3]+lang[3:].upper()+'.lang')).write_text(''.join(k+'='+v+'\n' for k,v in old.items()),encoding='utf-8')
     for school in SCHOOLS:
