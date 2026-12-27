@@ -700,7 +700,7 @@ public final class Battle {
         try{
             ByteArrayOutputStream data=new ByteArrayOutputStream(256);
             DataOutputStream out=new DataOutputStream(data);
-            out.writeByte(7);out.writeByte(kind.number);
+            out.writeByte(8);out.writeByte(kind.number);
             for(int n:new int[]{phase,sequence,last,age,rest,pause,melee,calls,ride,seals,vulnerable,stun,sun,immune,stone,cursor,follow,disguise})
                 out.writeInt(n);
             if(egypt!=null)egypt.write(out);
@@ -710,6 +710,12 @@ public final class Battle {
             out.writeBoolean(cast!=null);
             if(cast!=null){
                 cast.write(out);out.writeInt(max(clock,frozenThrough));out.writeBoolean(blocked);out.writeBoolean(reflected);
+                if(cast.move.shape.equals("scales")){
+                    out.writeInt(station.size());
+                    for(Map.Entry<UUID,Integer> e:station.entrySet()){
+                        uuid(out,e.getKey());out.writeByte(e.getValue());
+                    }
+                }
                 out.writeInt(hit.size());
                 for(UUID id:hit)uuid(out,id);
                 out.writeInt(contact.size());
@@ -746,7 +752,7 @@ public final class Battle {
         try{
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(encoded)));
             int version=in.readUnsignedByte();
-            if((version<4||version>7)||in.readUnsignedByte()!=kind.number)return;
+            if((version<4||version>8)||in.readUnsignedByte()!=kind.number)return;
             if(version<7&&kind.group==5)return; // old placeholder actions have different timelines
             phase=in.readInt();sequence=in.readInt();last=in.readInt();age=in.readInt();
             rest=in.readInt();pause=in.readInt();melee=in.readInt();calls=in.readInt();ride=in.readInt();
@@ -769,6 +775,12 @@ public final class Battle {
             int elapsed=in.readInt();
             blocked=in.readBoolean();reflected=in.readBoolean();
             if(c.phase!=phase||elapsed< -c.wind||elapsed>=c.duration)throw new IOException();
+            if(version>=8&&c.move.shape.equals("scales")){
+                for(int n=entries(in,17);n>0;n--){
+                    UUID who=uuid(in);int tile=in.readUnsignedByte();
+                    if(tile>=c.marks||station.put(who,tile)!=null)throw new IOException();
+                }
+            }
             for(int n=entries(in,16);n>0;n--)hit.add(uuid(in));
             for(int n=entries(in,24);n>0;n--){
                 UUID id=uuid(in);contact.put(id,in.readInt());touched.put(id,in.readInt());

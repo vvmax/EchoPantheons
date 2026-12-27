@@ -37,6 +37,22 @@ public final class EgyptChecks {
             check(f.b.staggered(),"short daze");f.next();check(!f.b.staggered(),"long daze");
         }
     }
+    static void plateReload(){
+        Duel f=ritual("anubis");
+        f.at(4,0);Cue c=f.start(3,1);
+        int a=Egypt.plate(c,0),b=Egypt.plate(c,1);
+        f.at((int)c.u[a],(int)c.v[a]);
+        f.skip(c.wind);
+        check(c.special==1&&f.hits==0,"first plate");
+        // Staying on the now-incorrect plate is not a second step.
+        f.b.load(f.b.save(),0,0);f.skip(8);
+        f.b.load(f.b.save(),0,0);c=f.b.cue();f.skip(21);
+        check(c.special==1&&f.hits==0&&!c.nicked(1),"standing player punished after restart");
+        f.at(0,0);f.next();f.at((int)c.u[a],(int)c.v[a]);f.next();
+        check(f.hits==1&&c.nicked(1),"real re-entry failed to trigger");
+        f.at((int)c.u[b],(int)c.v[b]);f.next();
+        check(c.special==2&&f.hits==1,"lost progress after leaving the plate");
+    }
     static void waters(){
         Duel f=new Duel("sobek");Cue c=f.start(1,2);
         f.at(0,9);f.skip(16);check(abs(c.turn-PI*.5)<.01,"tracking");
@@ -182,7 +198,7 @@ public final class EgyptChecks {
         check(f.hits==2&&f.b.cue().wind==20&&f.b.cue().action==2,"bandage");
     }
     public static void main(String[] args){
-        scales();waters();offerings();dunes();daylight();projectiles();acting();weaknesses();
+        scales();plateReload();waters();offerings();dunes();daylight();projectiles();acting();weaknesses();
         System.out.println("Egypt PASS shared balance, channels, limited cups, sand, lamps, plates and landings");
     }
 }
