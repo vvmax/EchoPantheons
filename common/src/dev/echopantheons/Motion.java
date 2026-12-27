@@ -12,6 +12,12 @@ final class Motion {
         double u=0,v=0;
         y=baseY;
         switch(cue.move.shape){
+            case "charge":u=min(cue.limit,max(0,time+1)*.85);break;
+            case "veil":
+                if(cue.marks<2||time>40)return false;
+                double amount=Greek.progress(cue,time);
+                u=cue.u[1]*amount;v=cue.v[1]*amount;
+                break;
             case "lunge":{
                 double r=distance(cue,time);
                 u=r*cos(cue.turn);v=r*sin(cue.turn);

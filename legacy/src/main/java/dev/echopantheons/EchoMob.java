@@ -117,8 +117,11 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     @Override public void onLivingUpdate(){
         super.onLivingUpdate();
-        if(worldObj.isRemote)Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
-            dataWatcher.getWatchableObjectString(25));
+        if(worldObj.isRemote){
+            Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
+                dataWatcher.getWatchableObjectString(25));
+            ignoreFrustumCheck=Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
+        }
         if(kind.flying){fallDistance=0;motionY=worldObj.isAirBlock((int)Math.floor(posX),(int)posY-2,(int)Math.floor(posZ))?-.04:.07;}
     }
     @Override protected void updateAITick(){
@@ -127,7 +130,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(lifetime>0&&--lifetime==0){setDead();return;}
         Encounter.State state=life.tick(world(),kind,this);
         if(state==Encounter.State.CLOSED){setDead();return;}
-        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy())caption(life.fight.summary());
+        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy())caption(life.fight.summary()+battle.adaptation());
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
         if((ticksExisted+getEntityId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
@@ -154,7 +157,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             if(!instinct.ranged(this,foe.posX,foe.posZ,ticksExisted)&&ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)
                 getNavigator().tryMoveToEntityLiving(foe,instinct.speed(kind,healthRatio(),isInWater()));
         }
-        battle.tick(this,live&&visible(foe)&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
+        battle.tick(this,live&&(visible(foe)||mutual())&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
         if(kind.rank.equals("final"))dataWatcher.updateObject(24,battle.sealed()?1+Integer.bitCount(battle.seals):0);
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet())getNavigator().clearPathEntity();
@@ -181,11 +184,12 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(source.getSourceOfDamage() instanceof net.minecraft.entity.projectile.EntityArrow&&battle.arrow(this)){
             source.getSourceOfDamage().setDead();return false;
         }
-        amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount);
+        int category=source.isProjectile()?2:source.getSourceOfDamage()==source.getEntity()?1:0;
+        amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount,category);
         if(amount<=0)return false;
         boolean result=super.attackEntityFrom(source,amount);
         life.applied(this);
-        if(result&&source.getEntity() instanceof EntityPlayer)battle.wounded(this,hero(source.getEntity()));
+        if(result&&source.getEntity() instanceof EntityPlayer)battle.wounded(this,hero(source.getEntity()),category);
         return result;
     }
     private final Instinct instinct=new Instinct();
@@ -259,7 +263,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         return true;
     }
     public void sync(Cue cue){
-        if(cue!=null&&cue.move.shape.equals("lunge"))dataWatcher.updateObject(23,rotationYaw);
+        if(cue!=null&&(cue.move.shape.equals("lunge")||cue.move.shape.equals("tactic")||cue.move.shape.equals("veil")))dataWatcher.updateObject(23,rotationYaw);
         dataWatcher.updateObject(25,cue==null?"":cue.encode());
     }
     public Realm realm(){return world();}
@@ -267,6 +271,15 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public void release(){setDead();}
     public void charge(int slot){battle.charge(slot);state(battle.state());}
     public int charged(){return battle.charged();}
+    public void rank(int slot,double angle){
+        if(battle.greek!=null)battle.greek.assign(this,battle,slot,angle);
+    }
+    public boolean standing(){return isEntityAlive();}
+    private boolean mutual(){
+        if(!kind.id.equals("medusa")&&!kind.id.equals("athena"))return false;
+        Hero p=hero(foe);
+        return p!=null&&Sight.clear(world(),x(),y()+kind.height*.83,z(),p.x(),p.eye(),p.z(),true);
+    }
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return worldObj.isDaytime();}
     public void state(int mode){
@@ -314,6 +327,9 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public Encounter raid(){return life.fight;}
     public void healSelf(float hp){heal(hp);}
     public void mend(Object player,float hp){((EntityPlayer)player).heal(hp);}
+    public void crack(Point p,int stage){
+        worldObj.destroyBlockInWorldPartially(getEntityId(),p.x,p.y,p.z,stage);
+    }
     public void marker(double a,double b,double c,boolean active){
         ((WorldServer)worldObj).func_147487_a(active?"crit":"enchantmenttable",a,b,c,1,0,0,0,0);
     }

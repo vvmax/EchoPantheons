@@ -44,7 +44,7 @@ public final class Roster {
         int pace(){
             switch(id){
                 case "thor":case "loki":case "tyr":case "susanoo":case "sekhmet":case "ares":return 30;
-                case "solar_scarab":case "sphinx_guardian":case "oni_chieftain":case "kappa_elder":case "vodyanoy":case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
+                case "cyclops_smith":case "solar_scarab":case "sphinx_guardian":case "oni_chieftain":case "kappa_elder":case "vodyanoy":case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
                 default:return 36;
             }
         }
@@ -61,6 +61,9 @@ public final class Roster {
                 case "mokosh":return new Move("12 0 cone 5 2.7 40 magic Нить");
                 case "stribog":return new Move("12 0 cone 4 2.7 46 magic Порыв");
                 case "dazhbog":case "athena":return new Move("11 0 line 6 3.2 .68 cut Острие копья");
+                case "minotaur":return new Move("12 0 cone 5 3.2 52 cut Топор");
+                case "medusa":return new Move("11 0 cone 4 2.8 41 cut Змеи");
+                case "zeus":return new Move("11 0 cone 8 3.2 49 push Удар");
                 case "embalmed_guardian":return new Move("11 0 cone 5 3 48 cut Хопеш");
                 case "solar_scarab":return new Move("11 0 cone 4 2.7 46 cut Жвалы");
                 case "sphinx_guardian":return new Move("12 0 cone 5 3 46 cut Лапа");
@@ -80,8 +83,8 @@ public final class Roster {
         }
         public int phase(double ratio){
             if(rank.equals("final"))return ratio<=.15?4:ratio<=.45?3:ratio<=.75?2:1;
-            if(id.equals("odin")||id.equals("perun")||id.equals("amaterasu")||id.equals("ra"))return ratio<=.3000001?3:ratio<=.6000001?2:1;
-            if(id.equals("valkyrie_trial")||id.equals("draugr_jarl")||group>=1&&group<=3&&rank.equals("mini"))
+            if(id.equals("odin")||id.equals("perun")||id.equals("amaterasu")||id.equals("ra")||id.equals("zeus"))return ratio<=.3000001?3:ratio<=.6000001?2:1;
+            if(id.equals("valkyrie_trial")||id.equals("draugr_jarl")||group>=1&&group<=4&&rank.equals("mini"))
                 return ratio<=.4000001?2:1;
             return chief?(ratio<=.30?3:ratio<=.65?2:1):elite&&ratio<=.5?2:1;
         }

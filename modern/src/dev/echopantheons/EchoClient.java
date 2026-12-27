@@ -33,6 +33,9 @@ public final class EchoClient implements ClientModInitializer {
             super(ctx);mesh=new Mesh(kind);shadowRadius=kind.width*.6f;
             material=RenderTypes.entityCutout(EchoFabric.id("textures/entity/"+kind.id+".png"));
         }
+        @Override protected boolean affectedByCulling(EchoMob entity){
+            return !Mesh.Pose.distant(Traces.CLIENT.local(entity.getId()));
+        }
         public State createRenderState(){return new State();}
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
             super.extractRenderState(entity,state,partial);
@@ -46,7 +49,7 @@ public final class EchoClient implements ClientModInitializer {
             state.color=entity.hurtTime>0?0xffff8787:(entity.mode()&Battle.PETRIFIED)!=0?0xff93adce:0xffffffff;
         }
         @Override protected float getShadowRadius(State state){
-            return state.pose!=null&&(state.pose.mode&Battle.SHADE)!=0?0:super.getShadowRadius(state);
+            return state.pose!=null&&((state.pose.mode&Battle.SHADE)!=0||state.pose.hidden())?0:super.getShadowRadius(state);
         }
         @Override public void submit(State s,PoseStack stack,SubmitNodeCollector nodes,CameraRenderState camera){
             super.submit(s,stack,nodes,camera);
@@ -85,13 +88,13 @@ public final class EchoClient implements ClientModInitializer {
         void draw(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
             if(!b.visible(s.pose))return;
             stack.pushPose();
-            stack.translate(b.x,b.height(s.pose),b.depth(s.pose));
+            stack.translate(b.lateral(s.pose),b.height(s.pose),b.depth(s.pose));
             float scale=b.size(s.pose);
             if(scale!=1)stack.scale(scale,scale,scale);
             stack.rotate(Axis.ZP.rotationDegrees(b.roll(s.pose)));
             stack.rotate(Axis.YP.rotationDegrees(b.yaw(s.pose)));
             stack.rotate(Axis.XP.rotationDegrees(b.pitch(s.pose)));
-            if(b!=mesh.projectile||s.pose.flight==0)surface(b,s,stack,nodes);
+            if(b==mesh.projectile?s.pose.flight==0:!s.pose.hidden())surface(b,s,stack,nodes);
             for(Mesh.Bone child:b.children)draw(child,s,stack,nodes);
             stack.popPose();
         }

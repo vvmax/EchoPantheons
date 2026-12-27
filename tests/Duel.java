@@ -55,6 +55,8 @@ class Duel implements Battle.Fighter {
     public boolean day(){return day;}
     public int identity(){return System.identityHashCode(this);}
     public void release(){alive=false;}
+    public void rank(int slot,double angle){b.greek.assign(this,b,slot,angle);}
+    public boolean standing(){return alive;}
     public void charge(int slot){b.charge(slot);state(b.state());}
     public int charged(){return b.charged();}
     public void state(int state){mode=state;}

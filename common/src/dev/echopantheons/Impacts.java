@@ -26,7 +26,7 @@ final class Impacts {
             case "pull":victim.push(-dx*.55*scale,.08*scale,-dz*.55*scale);break;
             case "drain":from.healSelf(min(1,value));break;
             case "mud":active.slow=now+40;break;
-            case "venom":victim.medicine("poison",50,0);break;
+            case "venom":victim.medicine("poison",cast.kind.id.equals("medusa")?60:50,0);break;
             case "blind":
                 if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
             case "veil":active.sand(victim,cast.kind.id.equals("sphinx_guardian")?60:80);break;

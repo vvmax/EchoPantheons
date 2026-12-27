@@ -42,6 +42,7 @@ public final class EchoClient extends EchoForge.Proxy {
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
             Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,e.getDataWatcher().getWatchableObjectInt(21),((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,
                 Traces.CLIENT.local(e.getEntityId())).with(e.mode());
+            if(pose.hidden())shadowSize=0;
             if(e.getDataWatcher().getWatchableObjectInt(21)>0)yaw=e.getDataWatcher().getWatchableObjectFloat(23);
             double a=e.lastTickPosX+(e.posX-e.lastTickPosX)*dt,h=e.lastTickPosY+(e.posY-e.lastTickPosY)*dt,
                 v=e.lastTickPosZ+(e.posZ-e.lastTickPosZ)*dt;
@@ -84,11 +85,11 @@ public final class EchoClient extends EchoForge.Proxy {
         void draw(Mesh.Bone b,Mesh.Pose pose,Mesh mesh){
             if(!b.visible(pose))return;
             GL11.glPushMatrix();
-            GL11.glTranslatef(b.x,b.height(pose),b.depth(pose));
+            GL11.glTranslatef(b.lateral(pose),b.height(pose),b.depth(pose));
             float scale=b.size(pose);
             if(scale!=1)GL11.glScalef(scale,scale,scale);
             GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);
-            if(b!=mesh.projectile||pose.flight==0)surface(b);
+            if(b==mesh.projectile?pose.flight==0:!pose.hidden())surface(b);
             for(Mesh.Bone child:b.children)draw(child,pose,mesh);
             GL11.glPopMatrix();
         }

@@ -117,7 +117,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(state==Encounter.State.CLOSED){discard();return;}
         if(bar!=null){
             if(life.fight!=null&&tickCount%10==0&&!battle.busy())
-                bar.setName(getName().copy().append(" • "+life.fight.summary()));
+                bar.setName(getName().copy().append(" • "+life.fight.summary()+battle.adaptation()));
             bar.setProgress(getHealth()/getMaxHealth());
             if(battle.sealed()&&tickCount%5==0)bar.setName(getName().copy().append("  ✧ "+Integer.bitCount(battle.seals)+"/5"));
         }
@@ -146,7 +146,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
-        boolean sees=live&&visible(foe);
+        boolean sees=live&&(visible(foe)||mutual());
         if(live&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())){
             getLookControl().setLookAt(foe,30,30);
             if(!instinct.ranged(this,foe.getX(),foe.getZ(),tickCount)&&tickCount%10==0&&distanceToSqr(foe)>6)
@@ -176,11 +176,12 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow&&battle.arrow(this)){
             arrow.discard();return false;
         }
-        amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount);
+        int category=source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)?2:source.getDirectEntity()==source.getEntity()?1:0;
+        amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount,category);
         if(amount<=0)return false;
         boolean result=super.hurtServer(world,source,amount);
         life.applied(this);
-        if(result&&source.getEntity() instanceof Player)battle.wounded(this,hero(source.getEntity()));
+        if(result&&source.getEntity() instanceof Player)battle.wounded(this,hero(source.getEntity()),category);
         return result;
     }
     private final Instinct instinct=new Instinct();
@@ -248,7 +249,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         return true;
     }
     public void sync(Cue cue){
-        if(cue!=null&&cue.move.shape.equals("lunge"))getEntityData().set(AIM,getYRot());
+        if(cue!=null&&(cue.move.shape.equals("lunge")||cue.move.shape.equals("tactic")||cue.move.shape.equals("veil")))getEntityData().set(AIM,getYRot());
         getEntityData().set(PATTERN,cue==null?"":cue.encode());
     }
     public Realm realm(){return world();}
@@ -256,6 +257,15 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     public void release(){discard();}
     public void charge(int slot){battle.charge(slot);state(battle.state());}
     public int charged(){return battle.charged();}
+    public void rank(int slot,double angle){
+        if(battle.greek!=null)battle.greek.assign(this,battle,slot,angle);
+    }
+    public boolean standing(){return isAlive();}
+    private boolean mutual(){
+        if(!kind.id.equals("medusa")&&!kind.id.equals("athena"))return false;
+        Hero p=hero(foe);
+        return p!=null&&Sight.clear(world(),x(),y()+kind.height*.83,z(),p.x(),p.eye(),p.z(),true);
+    }
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return world().level.isBrightOutside();}
     public void state(int mode){
@@ -304,6 +314,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     public Encounter raid(){return life.fight;}
     public void healSelf(float hp){heal(hp);}
     public void mend(Object player,float hp){((Player)player).heal(hp);}
+    public void crack(Point p,int stage){
+        level().destroyBlockProgress(getId(),new net.minecraft.core.BlockPos(p.x,p.y,p.z),stage);
+    }
     public void marker(double a,double b,double c,boolean active){
         ((ServerLevel)level()).sendParticles(active?ParticleTypes.CRIT:ParticleTypes.END_ROD,a,b,c,1,0,0,0,0);
     }

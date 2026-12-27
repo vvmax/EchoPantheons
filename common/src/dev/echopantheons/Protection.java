@@ -24,7 +24,7 @@ public final class Protection {
             if(cast!=null){
                 magic|=cast.magic();
                 String shape=cast.move.shape;
-                missile|=shape.equals("hammer")||shape.equals("bolt");
+                missile|=shape.equals("hammer")||shape.equals("bolt")||shape.equals("shards")||shape.equals("boulder");
                 thunder=cast.kind.group==0&&shape.equals("ring")||cast.move.effect.equals("sky");
                 if(cast.has(Cue.FIELD))frontal=false;
                 if(cast.has(Cue.SKY)||shape.equals("sun")||shape.equals("half")||shape.equals("garden")

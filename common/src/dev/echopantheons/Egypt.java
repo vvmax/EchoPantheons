@@ -137,7 +137,7 @@ final class Egypt {
         }
         return null;
     }
-    private static void lock(Fighter f,Battle b,Cue c,int t,UUID tracked){
+    static void lock(Fighter f,Battle b,Cue c,int t,UUID tracked){
         if(t<=-14&&t%2==0&&tracked!=null&&f.realm()!=null){
             Pilgrim p=f.realm().player(tracked);
             if(p!=null&&Objectives.eligible(f,p)&&hypot(p.x()-c.x,p.z()-c.z)<20

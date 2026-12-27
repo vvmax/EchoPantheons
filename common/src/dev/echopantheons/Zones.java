@@ -27,6 +27,8 @@ public abstract class Zones {
     void vertical(double u,double v,double r,double bottom,double top,int kind){}
     void arrow(double u,double v,double length,double angle,int kind){}
     void orb(double u,double v,double h,double radius,int kind){}
+    void hoplon(double u,double v,double angle,double scale){}
+    void cloud(double u,double v,double height){}
     void screen(double u,double v,double radius){}
     void crescent(double u,double v,double angle,int tone){}
     void spindle(double a,double b,double h,double size,boolean cut){}

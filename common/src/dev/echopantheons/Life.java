@@ -60,6 +60,7 @@ public final class Life {
     }
     private void update(Realm world,Roster.Kind kind,Body b){
         double hp=fight!=null?fight.health():kind.hp*world.rules().health(kind,world.difficulty());
+        if(helper()&&kind.id.equals("spartoi_warrior"))hp*=.5;
         if(vitality==hp)return;
         float fraction=b.getMaxHealth()<=0?1:b.getHealth()/b.getMaxHealth();
         vitality=hp;
@@ -82,6 +83,9 @@ public final class Life {
         return state;
     }
     public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount){
+        return impact(world,body,battle,player,amount,1);
+    }
+    public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount,int category){
         species=battle.kind;
         attacker=null;
         if(disabled||!connect(world,battle.kind))return 0;
@@ -93,6 +97,8 @@ public final class Life {
         float nativeHit=(float)(amount*(body.getMaxHealth()/vitality));
         if(battle.egypt!=null&&body instanceof Battle.Fighter)
             nativeHit=battle.egypt.wound((Battle.Fighter)body,player,nativeHit);
+        if(battle.greek!=null&&body instanceof Battle.Fighter)
+            nativeHit=battle.greek.wound((Battle.Fighter)body,player,nativeHit,category);
         return battle.incoming(oldHP,body.getMaxHealth(),nativeHit);
     }
     /** Called both at return from hurt and before native death drops. Counts each strike once. */

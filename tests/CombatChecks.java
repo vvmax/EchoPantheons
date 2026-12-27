@@ -8,7 +8,8 @@ import javax.imageio.ImageIO;
 public final class CombatChecks implements Battle.Fighter {
     double x,y,z,height,ratio=.9;
     boolean clear=true,sky=true,path=true;
-    int action,hits,power,markers,children;
+    int action,hits,power,markers,children,turned;
+    public void petrified(Object p){turned++;}
     static final UUID PLAYER=new UUID(1,2);
     Battle b;
     public double x(){return x;}
@@ -167,8 +168,8 @@ public final class CombatChecks implements Battle.Fighter {
         f=new CombatChecks("tyr",0,1);f.run(2,0,0,-1);check(f.hits==3,"combo");
         f=new CombatChecks("tyr",2,1);while(!f.b.active())f.step(2,0,0,-1);
         check(f.b.front(3,0)&&!f.b.front(-3,0)&&f.b.parry()&&!f.b.parry(),"parry");
-        f=new CombatChecks("medusa",0,1);f.run(3,0,0,1);check(f.hits==0,"avert gaze");
-        f=new CombatChecks("medusa",0,1);f.run(3,0,0,-1);check(f.hits==1,"gaze");
+        f=new CombatChecks("medusa",0,1);f.run(3,0,0,1);check(f.turned==0&&f.hits==0,"avert gaze");
+        f=new CombatChecks("medusa",0,1);f.run(3,0,0,-1);check(f.turned==1&&f.hits==0,"gaze immobilizes once without an extra hit");
         f=new CombatChecks("runic_wolf",0,1);f.run(2,0,0,-1);
         check(f.height>1.8&&f.y==0&&f.hits==1,"leap");
         f=new CombatChecks("minotaur",0,1);f.path=false;f.run(2,0,0,-1);check(f.hits==0,"blocked charge");

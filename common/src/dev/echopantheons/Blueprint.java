@@ -127,6 +127,18 @@ public final class Blueprint {
                         add(t*d[0]+k*d[1],-1,t*d[1]+k*d[0],"water",-1,"channel",i);
                 }
             }
+            if(id.equals("ares"))posts(new int[][]{{-7,7},{7,-7}},3,"pillar");
+            if(id.equals("athena")){
+                posts(new int[][]{{-6,-6},{-6,6},{6,-6},{6,6}},3,"pillar");
+                posts(new int[][]{{-9,0},{9,0},{0,-9},{0,9}},1,"stand");
+            }
+            if(id.equals("poseidon")){
+                for(int s=-1;s<2;s+=2)for(int t=-1;t<2;t+=2)
+                    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+                        add(6*s+i,0,6*t+j,"solid",-1,"outcrop",s+2*t+3);
+                for(int i=-8;i<=8;i++)for(int s=-1;s<2;s+=2)
+                    add(4*s,-1,i,"water",-1,"tide",s<0?0:1);
+            }
             if(r.has("dark"))four(5,"ritual_lamp",0,"dark");
             if(r.has("cups"))four(5,"water_bowl",-1,"cup");
             if(r.has("rods"))four(7,marker,-1,"rod");

@@ -172,3 +172,49 @@ ATTACKS.update({
     'temple_ibis': [],
     'sand_wraith': ['26 40 bolt 3 10 .48 magic Песок'],
 })
+
+ATTACKS.update({
+    'ares': [
+        '22 36 combo 3 4 30 cut Копейная серия',
+        '28 40 dash 8 12 1 push Натиск щита',
+        '36 40 phalanx 4 3 1 cut Призрачная фаланга'],
+    'athena': [
+        '30 36 wall 4 3 0 cut Щитовые линии',
+        '24 36 tactic 7 12 .5 cut Копьё тактика',
+        '36 44 gaze 0 12 35 stone Взгляд эгиды'],
+    'poseidon': [
+        '32 36 wave 8 16 2 push Прилив',
+        '36 40 eddies 6 2 0 magic Два водоворота',
+        '28 40 fault 7 14 .5 cut Трезубец земли'],
+    'hades': [
+        '28 36 veil 8 10 .75 cut Шлем незримого',
+        '36 40 beats 7 2 0 cut Три пасти',
+        '34 40 crossing 6 12 .58 magic Трещины предела'],
+    'zeus': [
+        '30 36 fork 9 18 .5 magic Копья молний',
+        '28 40 eagle 9 18 1 cut Орлиный проход',
+        '36 40 links 8 12 .68 magic Облачные связи',
+        '50 50 height 1 16 45 magic Высота Олимпа'],
+    'medusa': [
+        '36 40 gaze 0 10 35 stone Взгляд Горгоны',
+        '24 32 bolt 3 12 .48 venom Ядовитый плевок',
+        '20 32 cone 5 3.5 35 cut Выпад волос'],
+    'minotaur': [
+        '30 40 charge 7 12 1.25 push Таран',
+        '26 36 cone 7 5 70 cut Замах',
+        '20 36 combo 3 4 50 cut Серия'],
+    'cyclops_smith': [
+        '32 50 slam 8 3 0 push Удар молота',
+        '28 36 shards 4 14 .45 cut Осколки',
+        '30 40 boulder 7 16 1 push Валун'],
+    'spartoi_warrior': [
+        '20 28 line 4 4 .56 cut Копьё',
+        '16 26 guard 0 6 55 block Щит'],
+    'spartoi_archer': ['24 26 bolt 3 16 .54 cut Выстрел'],
+    'harpy': [
+        '26 36 cone 2 7 35 gale Крик',
+        '24 30 dash 4 9 .72 cut Пикирование'],
+    'satyr': ['20 36 cone 3 3 40 push Посох'],
+    'bronze_automaton': ['26 40 fist 5 3 44 cut Кулак'],
+    'sacred_owl': [],
+})

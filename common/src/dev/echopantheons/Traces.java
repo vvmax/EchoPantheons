@@ -232,6 +232,44 @@ public final class Traces {
                 vertex(a,y+h-r,b,main);vertex(a-z,y+h,b+x,light);
             }
         }
+        private void bronze(double u,double v,double a,double r,double h,double side,double d,int tint){
+            vertex(u+d*cos(a)-side*r*sin(a),y+1.12+h*r,v+d*sin(a)+side*r*cos(a),tint);
+        }
+        @Override void hoplon(double u,double v,double a,double scale){
+            int gold=col(0xffcb63,212*scale),low=col(0x9e5431,238*scale),high=col(0xffebb2,254*scale);
+            int blue=col(0x153366,205*scale),pale=col(0x86edf2,246*scale);
+            for(int i=0;i<16;i++){
+                double p=Zones.TAU*i/16,q=p+Zones.TAU/16;
+                double x=cos(p),z=sin(p),s=cos(q),r=sin(q);
+                bronze(u,v,a,1.08,x,z,-.11,low);bronze(u,v,a,1.08,s,r,-.11,low);
+                bronze(u,v,a,1.08,s,r,.11,gold);bronze(u,v,a,1.08,x,z,.11,gold);
+                bronze(u,v,a,1.08,x,z,.11,gold);bronze(u,v,a,1.08,s,r,.11,gold);
+                bronze(u,v,a,.89,s,r,.16,i%2==0?high:low);bronze(u,v,a,.89,x,z,.16,i%2==0?high:low);
+                double l=i%2==0?.73:.38,k=i%2==0?.38:.73;
+                bronze(u,v,a,.89,x,z,.16,blue);bronze(u,v,a,.89,s,r,.16,blue);
+                bronze(u,v,a,k,s,r,.21,blue);bronze(u,v,a,l,x,z,.21,blue);
+                bronze(u,v,a,l,x,z,.21,high);bronze(u,v,a,k,s,r,.21,high);
+                bronze(u,v,a,.28,s,r,.23,gold);bronze(u,v,a,.28,x,z,.23,gold);
+                bronze(u,v,a,.28,x,z,.23,pale);bronze(u,v,a,.28,s,r,.23,pale);
+                bronze(u,v,a,.05,s,r,.39,high);bronze(u,v,a,.05,x,z,.39,high);
+            }
+        }
+        @Override void cloud(double u,double v,double height){
+            for(int j=-2;j<=2;j++){
+                double x=u+j*.61,z=v+.33*sin(j*2.35);
+                double rise=height+.12*sin(time*.12+j),top=rise+.76-abs(j)*.12;
+                int snow=col(0xe4fdff,186),base=col(0x546599,118);
+                double w=.56-.07*abs(j);
+                for(int s=-1;s<=1;s+=2){
+                    vertex(x+s*w,y+rise,z-w,base);vertex(x+s*w,y+rise,z+w,base);
+                    vertex(x+s*w,y+top,z+w,snow);vertex(x+s*w,y+top,z-w,snow);
+                    vertex(x-w,y+rise,z+s*w,base);vertex(x+w,y+rise,z+s*w,base);
+                    vertex(x+w,y+top,z+s*w,snow);vertex(x-w,y+top,z+s*w,snow);
+                }
+                vertex(x-w,y+top,z+w,snow);vertex(x+w,y+top,z+w,snow);
+                vertex(x+w,y+top,z-w,snow);vertex(x-w,y+top,z-w,snow);
+            }
+        }
         @Override void screen(double u,double v,double radius){
             for(int i=0;i<9;i++){
                 double a=Zones.TAU*i/9,b=a+Zones.TAU/9;

@@ -163,7 +163,13 @@ def athena():
             g.gem(0,17.41,1.04,3.33,'bronze','jade')
             for j in (-1,1):
                 g.bar((.21*j,16.76,0),(j*3.94,20.17,0),1.81,1.39,'gilt',top=.11)
-        else:aegis_shield(m,m.grip(E,hand,(-8,16,-7),'shield'),hand,.86)
+        else:
+            G=m.grip(E,hand,(-8,16,-7),'shield')
+            aegis_shield(m,G,hand,.86)
+            eye=Grip(m,m.bone('glare',hand,G),hand,.86)
+            for k in (-1,1):
+                eye.box(k*1.98,.61,6.17,2.24,1.31,.84,'jade',(0,0,k*11),v=2)
+                eye.box(k*1.87,.56,6.56,.74,1.53,.61,'sun',v=1)
     face(m,H,(0,37.41,.84),(10.33,9.67,9.53),'fair','umber','ice',lip='wine')
     hair(m,H,(0,37.41,.84),(10.33,9.67,9.53),'umber',13,bangs=False,curl=5)
     b(H,(0,41.01,.67),(12.37,5.87,11.54),'bronze',top=.82,style='polish',v=1)

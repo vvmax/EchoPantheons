@@ -34,7 +34,7 @@ final class Channel {
             if(!fight.record.has("fury"))return "Сехмет спокойна.";
             if(fight.record.time("drink")>p.now())return "Другая чаша ещё недоступна.";
         }else if(mode==1)return "Светильник уже горит.";
-        if(!p.data().effects.channel.hold(p,point,fight.token,bowl?16:20))return "";
+        if(!p.data().effects.channel.hold(p,point,fight.token,bowl||s.id().equals("hades")?16:20))return "";
         // Re-evaluate the block on every interaction, including the final one.
         if(!p.world().place(point,cell.block,bowl?0:1))return "Не удалось изменить состояние.";
         if(bowl){
