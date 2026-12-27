@@ -10,3 +10,22 @@ sourceSets.main.java.srcDir '../common/src'
 sourceSets.main.resources.srcDir '../common/resources'
 repositories { mavenCentral() }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+dependencies { compileOnly 'org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209' }
+
+sourceSets {
+    smoke {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+if (project.hasProperty('serverSmoke')) {
+    tasks.named('runServer') {
+        dependsOn tasks.named('smokeClasses')
+        classpath += sourceSets.smoke.output
+        workingDir = file('build/check-world')
+        doFirst {
+            workingDir.mkdirs()
+            new File(workingDir,'server.properties').text = 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\nspawn-protection=0\nview-distance=3\n'
+        }
+    }
+}
