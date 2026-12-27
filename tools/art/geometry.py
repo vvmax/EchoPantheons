@@ -1,0 +1,126 @@
+"""Articulated cut-block geometry. Model units are in a right-handed coordinate
+system with +Y up, +Z towards the viewer. Bind pivots are in model space.
+"""
+from pathlib import Path
+from math import cos,sin,pi,atan2,hypot,degrees,radians
+import struct
+import numpy as np
+from PIL import Image
+from .pigments import paint,seed
+from catalog import ASSET
+
+FACES=('front','right','back','left','top','base')
+CORNERS=np.array([[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1],
+                  [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]],float)
+PLANES=np.array([[3,0,1,2],[2,1,5,6],[6,5,4,7],[7,4,0,3],[7,3,2,6],[0,4,5,1]])
+def rot(angle):
+    u,v,w=map(radians,angle)
+    a,b,c,d,e,f=cos(u),sin(u),cos(v),sin(v),cos(w),sin(w)
+    return np.array([[c*e,b*d*e-a*f,a*d*e+b*f],[c*f,b*d*f+a*e,a*d*f-b*e],[-d,b*c,a*c]])
+
+class Body:
+    def __init__(self,id,height=48,density=1.65):
+        self.id,self.height,self.density=id,height,density
+        self.bones={}
+        self.faces=[]
+        self.bone('root')
+    def bone(self,name,pivot=(0,0,0),parent='root',angles=(0,0,0)):
+        if name=='root':parent=''
+        assert name not in self.bones and (not parent or parent in self.bones),name
+        self.bones[name]=(parent,np.asarray(pivot,dtype=float),np.asarray(angles),[])
+        return name
+
+    def box(self,bone,center,size,mat,angles=(0,0,0),*,top=1,bottom=1,shift=(0,0),
+            style=None,v=0,painted=None,skip='',matrix=None,detail=1):
+        """One low-poly volume with independent faces. Top/bottom adjust footprint."""
+        assert bone in self.bones and min(size)>0,(self.id,bone,size)
+        points=CORNERS*(np.array(size)/2)
+        for t,ids in ((top,[2,3,6,7]),(bottom,[0,1,4,5])):
+            if not isinstance(t,tuple):t=(t,t)
+            points[ids,0]*=t[0];points[ids,2]*=t[1]
+        points[[2,3,6,7],0]+=shift[0];points[[2,3,6,7],2]+=shift[1]
+        if matrix is None:matrix=rot(angles)
+        parts=self.bones[bone]
+        P=(points@matrix.T+np.asarray(center)-parts[1])[PLANES]
+        spans=np.maximum(np.linalg.norm(P[:,3]-P[:,0],axis=1),np.linalg.norm(P[:,2]-P[:,1],axis=1))
+        heights=np.maximum(np.linalg.norm(P[:,1]-P[:,0],axis=1),np.linalg.norm(P[:,2]-P[:,3],axis=1))
+        for idx,face in enumerate(FACES):
+            if face in skip:continue
+            base=mat.get(face,mat['all']) if isinstance(mat,dict) else mat
+            design=painted.get(face) if isinstance(painted,dict) else painted if idx==0 else None
+            w=max(1,round(spans[idx]*self.density*detail));h=max(1,round(heights[idx]*self.density*detail))
+            tile=(w,h,base,face,seed((len(self.faces)//6%13,face,self.id)),style,v,design)
+            self.faces.append(tile)
+            parts[3].append((P[idx],len(self.faces)-1))
+
+    def beam(self,bone,a,b,width,depth,mat,**opts):
+        p,q=np.asarray(a),np.asarray(b)
+        x,y,z=q-p
+        length=np.linalg.norm(q-p)
+        if length<.01:raise ValueError((a,b))
+        self.box(bone,(p+q)/2,(width,length,depth),mat,
+                 (degrees(atan2(z,hypot(x,y))),0,degrees(atan2(-x,y))),**opts)
+    def link(self,bone,path,mat,**opts):
+        """Polyline of blocks with individual cross sections (x,y,z,width,depth)."""
+        for p,q in zip(path,path[1:]):
+            self.beam(bone,p[:3],q[:3],p[3],p[4],mat,
+                      top=(q[3]/p[3],q[4]/p[4]),**opts)
+    def bind(self,bone):
+        parent,origin,xyz,faces=self.bones[bone]
+        R,t=self.bind(parent) if parent else (np.eye(3),np.zeros(3))
+        return R@rot(xyz),R@(origin-rot(xyz)@origin)+t
+
+    def sole(self,bone,ankle,center,size,mat,yaw=0,**opts):
+        # Resting sole is level even if the shin is already bent/rolled in bind pose.
+        R,t=self.bind(bone)
+        foot=R@ankle+t
+        rotation=rot((0,yaw,0))
+        c=R.T@([foot[0],0,foot[2]]+rotation@center-t)
+        self.box(bone,c,size,mat,matrix=R.T@rotation,**opts)
+
+    def atlas(self,size=512):
+        layers=Image.new('RGB',(size,size),(16,16,30))
+        coords=[None]*len(self.faces)
+        x=y=h=0
+        # Height-sorted rows allow a guard texel around each UV island.
+        for index in sorted(range(len(self.faces)),key=lambda i:-self.faces[i][1]):
+            rect=self.faces[index];w,l=rect[:2]
+            if x+w+2>size:
+                y+=h;h=0;x=0
+            if y+l+2>size:
+                if size>=1024:raise ValueError('texture overflow: '+self.id)
+                return self.atlas(size*2)
+            island=paint(*rect)
+            edge=np.pad(np.asarray(island),((1,1),(1,1),(0,0)),mode='edge')
+            layers.paste(Image.fromarray(edge),(x,y))
+            x1,y1,x2,y2=x+1.02,y+1.02,x+1+w-.02,y+1+l-.02
+            coords[index]=np.array([[x1,y1],[x1,y2],[x2,y2],[x2,y1]])/size
+            h=max(h,l+2)
+            x+=w+2
+        return layers,coords
+
+    def export(self,folder=ASSET):
+        atlas,coords=self.atlas()
+        (folder/'textures/entity').mkdir(parents=True,exist_ok=True)
+        (folder/'models').mkdir(parents=True,exist_ok=True)
+        (folder/'textures/entity'/self.id).parent.mkdir(exist_ok=True)
+        (folder/'models'/self.id).parent.mkdir(exist_ok=True)
+        atlas.save(folder/'textures/entity'/(self.id+'.png'),optimize=True)
+        with (folder/'models'/(self.id+'.mesh')).open('wb') as out:
+            def write(fmt,*args):out.write(struct.pack('>'+fmt,*args))
+            def string(s):
+                data=s.encode('ascii');write('H',len(data));out.write(data)
+            write('4sH',b'EP01',len(self.bones))
+            # Normalise into the client bind frame. All new rigs share a 31-unit height.
+            sign=np.array([1,-1,-1])
+            scale=sign*(31/self.height)
+            for name,(parent,origin,xyz,faces) in self.bones.items():
+                string(name);string(parent)
+                relative=(origin-self.bones[parent][1])*scale if parent else origin*scale+[0,24,0]
+                write('6fi',*relative,*(xyz*sign),len(faces))
+                if not faces:continue
+                vertices=np.array([p for p,i in faces])*scale*512
+                uv=np.array([coords[i] for p,i in faces])*16384
+                assert np.max(abs(vertices))<32767,(self.id,name)
+                out.write(np.rint(np.concatenate([vertices,uv],axis=-1)).astype('>i2').tobytes())
+        return len(self.bones),len(self.faces),atlas.size[0]

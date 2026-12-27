@@ -1,0 +1,110 @@
+package dev.echopantheons;
+
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.util.*;
+import javax.imageio.ImageIO;
+import static java.lang.Math.*;
+
+/** CPU review of the production UVs, rig, animation keys and silhouette. */
+public final class FrameStudy {
+    static final class Transform {
+        final double[] m;
+        Transform(double x,double y,double z,double pitch,double yaw,double roll){
+            double a=cos(toRadians(pitch)),b=sin(toRadians(pitch)),c=cos(toRadians(yaw)),d=sin(toRadians(yaw));
+            double e=cos(toRadians(roll)),f=sin(toRadians(roll));
+            m=new double[]{c*e,b*d*e-a*f,a*d*e+b*f,x,c*f,b*d*f+a*e,a*d*f-b*e,y,-d,b*c,a*c,z};
+        }
+        Transform(double[] v){m=v;}
+        Transform apply(Transform child){
+            double[] v=new double[12];
+            for(int i=0;i<12;i+=4)for(int j=0;j<4;j++)
+                v[i+j]=m[i]*child.m[j]+m[i+1]*child.m[j+4]+m[i+2]*child.m[j+8]+(j==3?m[i+3]:0);
+            return new Transform(v);
+        }
+        double x(double x,double y,double z){return m[0]*x+m[1]*y+m[2]*z+m[3];}
+        double y(double x,double y,double z){return m[4]*x+m[5]*y+m[6]*z+m[7];}
+        double z(double x,double y,double z){return m[8]*x+m[9]*y+m[10]*z+m[11];}
+    }
+    final BufferedImage skin,out;
+    final int w,h;
+    final double[] depth;
+    final ArrayList<double[]> triangles=new ArrayList<>();
+    final Mesh.Pose pose;
+    double left=1e6,right=-1e6,top=1e6,bottom=-1e6;
+    FrameStudy(String key,int w,int h,double yaw,double pitch,int action,float frame,float age,float speed) throws Exception {
+        this.w=w;this.h=h;
+        Roster.Kind kind=Roster.ALL.get(key);
+        Mesh mesh=new Mesh(kind);
+        try(InputStream asset=Roster.resource("textures/entity/"+key+".png")){skin=ImageIO.read(asset);}
+        out=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
+        depth=new double[w*h];
+        Arrays.fill(depth,Double.POSITIVE_INFINITY);
+        pose=age<0?null:new Mesh.Pose(kind,age,speed,action,frame);
+        Transform view=new Transform(0,0,0,pitch,0,0).apply(new Transform(0,0,0,0,yaw,0));
+        for(Mesh.Bone root:mesh.roots)gather(root,view,mesh);
+        double scale=min((w-6)/(right-left),(h-6)/(bottom-top));
+        double x=w*.5-(right+left)*.5*scale,y=h*.5-(bottom+top)*.5*scale;
+        for(double[] t:triangles)raster(t,x,y,scale);
+    }
+    void gather(Mesh.Bone b,Transform parent,Mesh mesh){
+        if(pose!=null&&pose.flight>0&&b==mesh.projectile)return;
+        Transform world=parent.apply(new Transform(b.x,b.y,b.z,pose==null?b.pitch:b.pitch(pose),
+            pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose)));
+        for(Mesh.Bone child:b.children)gather(child,world,mesh);
+        float[] p=b.vertices,n=b.normals;
+        for(int i=0;i<p.length;i+=20){
+            int k=i/20*3;
+            double nx=world.x(n[k],n[k+1],n[k+2])-world.m[3];
+            double ny=world.y(n[k],n[k+1],n[k+2])-world.m[7];
+            double nz=world.z(n[k],n[k+1],n[k+2])-world.m[11];
+            if(nz>.0001)continue;
+            double light=.68+.41*max(0,-nx*.47-ny*.73-nz*.49)+.11*max(0,nx*.9-ny*.35+nz*.3);
+            double[] a=new double[21];a[20]=light;
+            for(int j=0;j<20;j+=5){
+                int f=i+j;
+                a[j]=world.x(p[f],p[f+1],p[f+2]);
+                a[j+1]=world.y(p[f],p[f+1],p[f+2]);
+                a[j+2]=world.z(p[f],p[f+1],p[f+2]);
+                a[j+3]=p[f+3]*skin.getWidth();a[j+4]=p[f+4]*skin.getHeight();
+                left=min(left,a[j]);right=max(right,a[j]);
+                top=min(top,a[j+1]);bottom=max(bottom,a[j+1]);
+            }
+            triangles.add(a);
+        }
+    }
+    void raster(double[] t,double dx,double dy,double scale){
+        for(int i=0;i<20;i+=5){t[i]=t[i]*scale+dx;t[i+1]=t[i+1]*scale+dy;}
+        for(int j=5;j<=10;j+=5){
+            int k=j+5;
+            double a=t[j]-t[0],b=t[j+1]-t[1],c=t[k]-t[0],d=t[k+1]-t[1];
+            double det=a*d-b*c;
+            if(abs(det)<1e-8)continue;
+            int x0=max(0,(int)min(t[0],min(t[j],t[k]))),x1=min(w-1,(int)max(t[0],max(t[j],t[k])));
+            int y0=max(0,(int)min(t[1],min(t[j+1],t[k+1]))),y1=min(h-1,(int)max(t[1],max(t[j+1],t[k+1])));
+            for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+                double px=x+.5-t[0],py=y+.5-t[1];
+                double u=(px*d-py*c)/det,v=(py*a-px*b)/det,s=1-u-v;
+                if(min(min(u,v),s)<-.000001)continue;
+                double z=s*t[2]+u*t[j+2]+v*t[k+2];
+                if(z>=depth[y*w+x])continue;
+                int col=skin.getRGB((int)(s*t[3]+u*t[j+3]+v*t[k+3]),(int)(s*t[4]+u*t[j+4]+v*t[k+4]));
+                if((col>>>24)<100)continue;
+                depth[y*w+x]=z;
+                int rgb=0xff000000;
+                for(int bit=0;bit<=16;bit+=8)rgb|=min(255,(int)(((col>>bit)&255)*t[20]))<<bit;
+                out.setRGB(x,y,rgb);
+            }
+        }
+    }
+    public static void main(String[] args)throws Exception{
+        BufferedReader reader=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
+        for(String row;(row=reader.readLine())!=null;){
+            String[] p=row.trim().split(" ");
+            if(p.length<10)continue;
+            FrameStudy s=new FrameStudy(p[0],Integer.parseInt(p[1]),Integer.parseInt(p[2]),Double.parseDouble(p[3]),
+                Double.parseDouble(p[4]),Integer.parseInt(p[5]),Float.parseFloat(p[6]),Float.parseFloat(p[7]),Float.parseFloat(p[8]));
+            ImageIO.write(s.out,"png",new File(p[9]));
+        }
+    }
+}

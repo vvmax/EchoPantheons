@@ -12,8 +12,15 @@ public final class Mesh {
     public Bone projectile;
     public final float scale;
     public Mesh(Roster.Kind kind) {
-        key=kind.id;
-        scale=kind.height/(kind.flying&&kind.height<1?23:kind.id.equals("scarab_cluster")?11:kind.id.equals("nile_crocodile")?17:kind.id.equals("runic_wolf")?24:31);
+        this(kind.id,kind.height/(kind.flying&&kind.height<1?23:kind.id.equals("scarab_cluster")?11:
+            kind.id.equals("nile_crocodile")?17:kind.id.equals("runic_wolf")?24:31));
+    }
+    public static Mesh held(String item){
+        if(!Content.HELD.containsKey(item))throw new IllegalArgumentException(item);
+        return new Mesh("held/"+item,1/16f);
+    }
+    private Mesh(String key,float scale){
+        this.key=key;this.scale=scale;
         Map<String,Bone> nodes=new HashMap<>();
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(Roster.resource("models/"+key+".mesh")))){
             if(in.readInt()!=0x45503031)throw new IOException("Mesh header");

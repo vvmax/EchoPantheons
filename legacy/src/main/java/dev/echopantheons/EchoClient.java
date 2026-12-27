@@ -10,6 +10,8 @@ import org.lwjgl.opengl.GL11;
 
 public final class EchoClient extends EchoForge.Proxy {
     @Override public void renderers(){
+        for(String id:Content.HELD.keySet())
+            net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(ForgeContent.ITEMS.get(id),new HeldRelic(id));
         ForgeContent.renderId=RenderingRegistry.getNextAvailableRenderId();
         RenderingRegistry.registerBlockHandler(new ShrineRenderer());
         RenderingRegistry.registerEntityRenderingHandler(EchoMob.class,new SpiritRenderer());
@@ -40,7 +42,7 @@ public final class EchoClient extends EchoForge.Proxy {
                     GL11.glTranslatef(0,mesh.scale*17,-pose.flight);
                     GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
                     GL11.glRotatef(pose.spin,1,0,0);
-                    GL11.glTranslatef(0,9,0);
+                    GL11.glTranslatef(0,e.kind.id.equals("thor")?-8.34f:9,0);
                     surface(mesh.projectile);
                     GL11.glPopMatrix();
                 }
@@ -63,18 +65,22 @@ public final class EchoClient extends EchoForge.Proxy {
                 if(list==null){
                     list=GL11.glGenLists(1);
                     GL11.glNewList(list,GL11.GL_COMPILE);
-                    float[] v=b.vertices,n=b.normals;
-                    GL11.glBegin(GL11.GL_QUADS);
-                    for(int i=0;i<v.length;i+=5){
-                        int j=i/20*3;
-                        GL11.glNormal3f(n[j],n[j+1],n[j+2]);
-                        GL11.glTexCoord2f(v[i+3],v[i+4]);GL11.glVertex3f(v[i],v[i+1],v[i+2]);
-                    }
-                    GL11.glEnd();GL11.glEndList();lists.put(b,list);
+                    EchoClient.surface(b);
+                    GL11.glEndList();lists.put(b,list);
                 }
                 GL11.glCallList(list);
             }
 
         }
+    }
+    static void surface(Mesh.Bone b){
+        float[] v=b.vertices,n=b.normals;
+        GL11.glBegin(GL11.GL_QUADS);
+        for(int i=0;i<v.length;i+=5){
+            int j=i/20*3;
+            GL11.glNormal3f(n[j],n[j+1],n[j+2]);
+            GL11.glTexCoord2f(v[i+3],v[i+4]);GL11.glVertex3f(v[i],v[i+1],v[i+2]);
+        }
+        GL11.glEnd();
     }
 }

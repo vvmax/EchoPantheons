@@ -13,6 +13,7 @@ MOBS = {r[0]:r for r in roster()}
 SCHOOLS = 'norse slavic japanese egyptian greek'.split()
 SCHOOL_NAMES = 'Асгарда Полесья Ямато Нила Олимпа'.split()
 MARKERS = ['runestone']+[k+'_marker' for k in SCHOOLS[1:]]
+HELD = {'mjolnir':'maul','ritual_hammer':'maul'}
 objects = {}
 recipes = []
 rituals = {}
@@ -350,6 +351,7 @@ def registry(k):
     return ('minecraft:' if k in vanilla else 'echopantheons:')+k
 
 def write():
+    table('held',HELD.items())
     table('objects',[(k,*v) for k,v in objects.items()])
     table('materials',vanilla.items())
     table('powers',[(k,*v) for k,v in powers.items()])
@@ -406,7 +408,23 @@ def write():
         if cat not in BLOCKS or cat=='seed':
             parent='handheld' if cat in ('weapon','staff','tool') else 'generated'
             dump(dest/'models/item'/(k+'.json'),{'parent':'minecraft:item/'+parent,'textures':{'layer0':path}})
-        dump(dest/'items'/(k+'.json'),{'model':{'type':'minecraft:model','model':path}})
+        item_view={'type':'minecraft:model','model':path}
+        if k in HELD:
+            held='echopantheons:item/held/'+k
+            item_view={'type':'minecraft:select','property':'minecraft:display_context',
+                       'cases':[{'when':['firstperson_righthand','firstperson_lefthand',
+                                         'thirdperson_righthand','thirdperson_lefthand'],
+                                 'model':{'type':'minecraft:special','base':held,
+                                          'model':{'type':'echopantheons:armory','item':k}}}],
+                       'fallback':item_view}
+            display={}
+            for side,direction in (('right',1),('left',-1)):
+                display['firstperson_'+side+'hand']={'rotation':[-19,-72*direction,-18*direction],
+                    'translation':[-1.3,-1.7,-5],'scale':[.67]*3}
+                display['thirdperson_'+side+'hand']={'rotation':[54,-27*direction,-28*direction],
+                    'translation':[0,1.5,-1],'scale':[1.0]*3}
+            dump(dest/'models/item/held'/(k+'.json'),{'textures':{'particle':path},'display':display})
+        dump(dest/'items'/(k+'.json'),{'model':item_view})
     print(len(objects),'objects',len(recipes),'recipes',len(powers),'rewards')
 
 if __name__=='__main__':

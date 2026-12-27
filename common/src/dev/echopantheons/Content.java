@@ -13,6 +13,7 @@ public final class Content {
     public static final String[] MARKER = {"runestone","slavic_marker","japanese_marker","egyptian_marker","greek_marker"};
     public static final String[] CHIEFS = {"odin","perun","amaterasu","ra","zeus"};
     public static final String[] SEEDS = {"rice_seed","flax_seed","cucumber_seed","olive_sapling"};
+    public static final Map<String,String> HELD = new LinkedHashMap<>();
     public static final Map<String,Def> ITEMS = new LinkedHashMap<>();
     public static final Map<String,String> VANILLA = new LinkedHashMap<>();
     public static final Map<String,Rite> RITES = new LinkedHashMap<>();
@@ -26,6 +27,7 @@ public final class Content {
         } catch(IOException ex){throw new IllegalStateException(file,ex);}
     }
     static {
+        rows("held", a->HELD.put(a[0],a[1]));
         rows("materials", a->VANILLA.put(a[0],a[1]));
         rows("objects", a->ITEMS.put(a[0],new Def(a)));
         rows("powers", a->{

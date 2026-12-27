@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 
 public final class EchoClient implements ClientModInitializer {
     @Override public void onInitializeClient(){
+        Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,EchoFabric.id("armory"),HeldRelic.Definition.CODEC);
         EchoFabric.TYPES.forEach((name,type)->{
             EntityRendererProvider<EchoMob> factory=ctx->new Renderer(ctx,Roster.ALL.get(name));
             Registry.register(BuiltInClientRegistries.ENTITY_RENDERER,EchoFabric.id(name),factory);
@@ -47,7 +48,7 @@ public final class EchoClient implements ClientModInitializer {
                 stack.translate(0,mesh.scale*17,-s.pose.flight);
                 stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
                 stack.rotate(Axis.XP.rotationDegrees(s.pose.spin));
-                stack.translate(0,9,0);
+                stack.translate(0,mesh.key.equals("thor")?-8.34f:9,0);
                 surface(mesh.projectile,s,stack,nodes);
                 stack.popPose();
             }
