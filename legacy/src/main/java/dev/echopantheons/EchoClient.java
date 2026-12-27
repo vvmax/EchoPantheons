@@ -22,7 +22,8 @@ public final class EchoClient extends EchoForge.Proxy {
             if(e.kind.elite&&x*x+y*y+z*z<1024)BossStatus.setBossStatus(e,false);
             Mesh mesh=meshes.computeIfAbsent(e.kind,Mesh::new);
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
-            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,e.getDataWatcher().getWatchableObjectInt(21),e.ticksExisted-e.actionStarted);
+            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,e.getDataWatcher().getWatchableObjectInt(21),((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt);
+            if(e.getDataWatcher().getWatchableObjectInt(21)>0)yaw=e.getDataWatcher().getWatchableObjectFloat(23);
             GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
             GL11.glPushMatrix();
             try{
@@ -30,15 +31,29 @@ public final class EchoClient extends EchoForge.Proxy {
                 GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
                 bindEntityTexture(entity);
                 GL11.glTranslated(x,y,z);GL11.glRotatef(180-yaw,0,1,0);
-                GL11.glScalef(mesh.scale,-mesh.scale,mesh.scale);
+                if(pose.flight>0&&mesh.projectile!=null){
+                    GL11.glPushMatrix();
+                    GL11.glTranslatef(0,mesh.scale*17,-pose.flight);
+                    GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
+                    GL11.glRotatef(pose.spin,1,0,0);
+                    GL11.glTranslatef(0,9,0);
+                    surface(mesh.projectile);
+                    GL11.glPopMatrix();
+                }
+                GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
                 GL11.glTranslatef(0,-24,0);
-                for(Mesh.Bone root:mesh.roots)draw(root,pose);
+                for(Mesh.Bone root:mesh.roots)draw(root,pose,mesh);
             }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
         }
-        void draw(Mesh.Bone b,Mesh.Pose pose){
+        void draw(Mesh.Bone b,Mesh.Pose pose,Mesh mesh){
             GL11.glPushMatrix();
             GL11.glTranslatef(b.x,b.y,b.z);
             GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);
+            if(b!=mesh.projectile||pose.flight==0)surface(b);
+            for(Mesh.Bone child:b.children)draw(child,pose,mesh);
+            GL11.glPopMatrix();
+        }
+        void surface(Mesh.Bone b){
             if(b.vertices.length!=0){
                 Integer list=lists.get(b);
                 if(list==null){
@@ -55,8 +70,7 @@ public final class EchoClient extends EchoForge.Proxy {
                 }
                 GL11.glCallList(list);
             }
-            for(Mesh.Bone child:b.children)draw(child,pose);
-            GL11.glPopMatrix();
+
         }
     }
 }

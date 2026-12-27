@@ -33,7 +33,7 @@ public class EchoForge {
         mob.setLocationAndAngles(x,y,z,0,0);
         if(!w.blockExists((int)Math.floor(x),(int)y,(int)Math.floor(z))||!w.getCollidingBoundingBoxes(mob,mob.boundingBox).isEmpty())return false;
         if(ritual)for(Object other:w.getEntitiesWithinAABB(EchoMob.class,mob.boundingBox.expand(12,12,12)))
-            if(((EchoMob)other).kind==kind)return false;
+            if(((EchoMob)other).kind==kind||kind.elite&&((EchoMob)other).kind.elite)return false;
         return w.spawnEntityInWorld(mob);
     }
 
@@ -41,10 +41,11 @@ public class EchoForge {
         if(event.action!=PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK||event.isCanceled())return;
         World world=event.world;EntityPlayer player=event.entityPlayer;
         ItemStack paper=player.getCurrentEquippedItem();
-        if(paper==null||paper.getItem()!=Items.paper||!paper.hasDisplayName()||world.getBlock(event.x,event.y,event.z)!=Blocks.stonebrick
+        if(paper==null||!paper.hasDisplayName()||world.getBlock(event.x,event.y,event.z)!=Blocks.stonebrick
             ||world.getBlockMetadata(event.x,event.y,event.z)!=3)return;
         Roster.Kind kind=Roster.ALL.get(paper.getDisplayName().trim().toLowerCase(Locale.ROOT));
         if(kind==null||kind.rank.equals("servant")||!player.canPlayerEdit(event.x,event.y,event.z,event.face,paper))return;
+        if(paper.getItem()!=(kind.chief?Items.diamond:kind.elite?Items.gold_ingot:Items.paper))return;
         if(!world.isRemote&&place(world,kind,event.x+.5,event.y+1,event.z+.5,true)&&!player.capabilities.isCreativeMode)
             player.inventory.decrStackSize(player.inventory.currentItem,1);
         event.setCanceled(true);

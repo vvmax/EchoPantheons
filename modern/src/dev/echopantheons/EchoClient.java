@@ -33,8 +33,8 @@ public final class EchoClient implements ClientModInitializer {
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
             super.extractRenderState(entity,state,partial);
             state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)entity.getDeltaMovement().horizontalDistance(),
-                entity.getEntityData().get(EchoMob.ACTION),entity.tickCount-entity.actionStarted);
-            state.yaw=entity.getYRot(partial);
+                entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial);
+            state.yaw=entity.getEntityData().get(EchoMob.ACTION)>0?entity.getEntityData().get(EchoMob.AIM):entity.getYRot(partial);
             state.color=entity.hurtTime>0?0xffff8787:0xffffffff;
         }
         @Override public void submit(State s,PoseStack stack,SubmitNodeCollector nodes,CameraRenderState camera){
@@ -42,7 +42,16 @@ public final class EchoClient implements ClientModInitializer {
             if(s.isInvisible)return;
             stack.pushPose();
             stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
-            stack.scale(mesh.scale,-mesh.scale,mesh.scale);
+            if(s.pose.flight>0&&mesh.projectile!=null){
+                stack.pushPose();
+                stack.translate(0,mesh.scale*17,-s.pose.flight);
+                stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
+                stack.rotate(Axis.XP.rotationDegrees(s.pose.spin));
+                stack.translate(0,9,0);
+                surface(mesh.projectile,s,stack,nodes);
+                stack.popPose();
+            }
+            stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
             stack.translate(0,-24,0);
             for(Mesh.Bone b:mesh.roots)draw(b,s,stack,nodes);
             stack.popPose();
@@ -53,6 +62,11 @@ public final class EchoClient implements ClientModInitializer {
             stack.rotate(Axis.ZP.rotationDegrees(b.roll(s.pose)));
             stack.rotate(Axis.YP.rotationDegrees(b.yaw(s.pose)));
             stack.rotate(Axis.XP.rotationDegrees(b.pitch(s.pose)));
+            if(b!=mesh.projectile||s.pose.flight==0)surface(b,s,stack,nodes);
+            for(Mesh.Bone child:b.children)draw(child,s,stack,nodes);
+            stack.popPose();
+        }
+        void surface(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
             if(b.vertices.length!=0)nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
                 float[] v=b.vertices,n=b.normals;
                 for(int i=0;i<v.length;i+=5){
@@ -61,8 +75,6 @@ public final class EchoClient implements ClientModInitializer {
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(s.lightCoords).setNormal(pose,n[j],n[j+1],n[j+2]);
                 }
             });
-            for(Mesh.Bone child:b.children)draw(child,s,stack,nodes);
-            stack.popPose();
         }
     }
 }

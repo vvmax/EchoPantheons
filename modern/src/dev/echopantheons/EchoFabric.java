@@ -30,17 +30,19 @@ public final class EchoFabric implements ModInitializer {
         }
         UseBlockCallback.EVENT.register((player,world,hand,hit)->{
             ItemStack item=player.getItemInHand(hand);
-            if(!item.is(Items.PAPER)||item.getCustomName()==null||player.isSpectator()
+            if(item.getCustomName()==null||player.isSpectator()
                     ||!world.getBlockState(hit.getBlockPos()).is(Blocks.CHISELED_STONE_BRICKS))return InteractionResult.PASS;
             String name=item.getCustomName().getString().trim().toLowerCase(Locale.ROOT);
             EntityType<EchoMob> type=TYPES.get(name);
             if(type==null||Roster.ALL.get(name).rank.equals("servant"))return InteractionResult.PASS;
+            Roster.Kind kind=Roster.ALL.get(name);
+            if(!item.is(kind.chief?Items.DIAMOND:kind.elite?Items.GOLD_INGOT:Items.PAPER))return InteractionResult.PASS;
             if(!world.isClientSide()){
                 EchoMob mob=type.create(world,EntitySpawnReason.TRIGGERED);
                 if(mob==null)return InteractionResult.FAIL;
                 mob.snapTo(hit.getBlockPos().above(),player.getYRot()+180,0);
                 if(!world.noCollision(mob)||!world.getEntitiesOfClass(EchoMob.class,mob.getBoundingBox().inflate(12),
-                        other->other.getType()==type&&other.isAlive()).isEmpty()||!world.addFreshEntity(mob))return InteractionResult.FAIL;
+                        other->other.isAlive()&&(other.getType()==type||kind.elite&&other.kind.elite)).isEmpty()||!world.addFreshEntity(mob))return InteractionResult.FAIL;
                 if(!player.isCreative())item.shrink(1);
             }
             return InteractionResult.SUCCESS;

@@ -9,6 +9,7 @@ public final class Mesh {
     public final List<Bone> roots=new ArrayList<>();
     public final List<Bone> bones=new ArrayList<>();
     public final String key;
+    public Bone projectile;
     public final float scale;
     public Mesh(Roster.Kind kind) {
         key=kind.id;
@@ -21,6 +22,7 @@ public final class Mesh {
                 String name=in.readUTF(),parent=in.readUTF();
                 Bone bone=new Bone(name,in);
                 if(parent.isEmpty())roots.add(bone);else nodes.get(parent).children.add(bone);
+                if(name.equals("hammer")||name.equals("weapon"))projectile=bone;
                 nodes.put(name,bone);bones.add(bone);
             }
             if(in.read()!=-1)throw new IOException("Trailing data");
@@ -48,21 +50,28 @@ public final class Mesh {
             }
         }
         public float pitch(Pose p){
-            if(name.endsWith("_arm"))return pitch+sign*p.walk*29-p.lift*(sign<0?129:58)+p.recoil*36;
-            if(name.endsWith("_elbow"))return pitch-p.lift*32-p.recoil*16;
-            if(name.contains("_leg"))return pitch-sign*p.walk*(p.gown?9:31);
+            if(name.endsWith("_arm")){
+                if(p.quadruped)return pitch+sign*p.walk*28-p.spring*32;
+                return pitch+sign*p.walk*29-p.lift*(sign<0?115:55)-p.recoil*49
+                    -p.guard*(sign>0?81:48)-p.casting*(sign>0?53:0)+p.spring*32;
+            }
+            if(name.endsWith("_elbow"))return pitch-p.lift*16-p.recoil*11-p.guard*29;
+            if(name.contains("_leg"))return pitch-sign*p.walk*(p.gown?9:31)-sign*p.spring*31;
             if(name.endsWith("_knee"))return pitch-max(0,sign*p.walk)*(p.gown?5:21);
-            if(name.equals("cloak"))return pitch+p.breath*5+abs(p.walk)*11;
-            if(name.equals("chest"))return pitch+2*p.breath-p.lift*9+p.recoil*15;
-            if(name.equals("head"))return pitch+p.breath*2-p.lift*10;
+            if(name.equals("cloak"))return pitch+p.breath*5+abs(p.walk)*11+p.spring*26+p.lift*12;
+            if(name.equals("chest"))return pitch+2*p.breath-p.lift*9+p.recoil*15+p.spring*17+p.guard*8;
+            if(name.equals("head"))return pitch+p.breath*2-p.lift*6+p.recoil*8;
             return pitch;
         }
         public float yaw(Pose p){
             if(name.startsWith("tail"))return yaw+18*(float)sin(p.age*.18+y*.4+name.hashCode()%10);
             if(name.equals("chest"))return yaw+p.twist;
+            if(name.equals("head"))return yaw-p.twist*.68f;
+            if(name.endsWith("_arm"))return yaw-sign*p.guard*26;
             return yaw;
         }
         public float roll(Pose p){
+            if(name.endsWith("_arm")&&!p.quadruped)return roll-sign*(p.casting*53+p.spring*24)-p.twist*.55f;
             if(name.endsWith("_wing"))return roll+sign*(float)sin(p.age*.33)*24;
             if(name.equals("halo"))return roll+p.age*.68f;
             if(name.equals("head"))return roll+p.breath*2;
@@ -70,16 +79,35 @@ public final class Mesh {
         }
     }
     public static final class Pose {
-        public final float walk,age,breath,lift,recoil,twist;
-        final boolean gown;
-        public Pose(Roster.Kind kind,float age,float speed,int action,int elapsed){
-            this.age=age;walk=(float)sin(age*.57)*min(1,speed*5);breath=(float)sin(age*.104);gown=kind.id.equals("hel");
-            Roster.Move move=action>0&&action<=kind.moves.length?kind.moves[action-1]:null;
-            float t=move==null?0:min(1,elapsed/(float)move.wind);
+        public final float walk,age,breath,lift,recoil,twist,guard,casting,spring,flight,spin;
+        final boolean gown,quadruped;
+        public Pose(Roster.Kind kind,float age,float speed,int action,float elapsed){
+            this.age=age;
+            walk=(float)sin(age*.57)*min(1,speed*5);
+            breath=(float)sin(age*.104);
+            gown=kind.id.equals("hel");
+            quadruped=kind.id.equals("runic_wolf")||kind.id.equals("nile_crocodile")||kind.id.equals("sphinx_guardian");
+            Roster.Move move=action==101?Battle.KNIFE:action==102?Battle.MACE:action>0&&action<=kind.moves.length?kind.moves[action-1]:null;
+            String shape=move==null?"":move.shape;
+            boolean combo=shape.equals("combo")||shape.equals("beats");
+            boolean block=shape.equals("parry")||shape.equals("guard");
+            boolean cast=shape.equals("call")||shape.equals("storm")||shape.equals("scales")
+                    ||shape.equals("sun")||shape.equals("orbit")||shape.equals("vortex")||shape.equals("mark");
+            float t=move==null?0:min(1,max(0,elapsed/move.wind));
             float strike=elapsed-(move==null?0:move.wind);
-            lift=move==null?0:t*t*(3-2*t)*max(0,1-max(0,strike)/5);
-            recoil=move==null||strike<0?0:max(0,1-abs(strike-4)/8);
-            twist=move==null?0:(move.shape.equals("combo")||move.shape.equals("cone")?36:14)*(lift-recoil);
+            float charge=t*t*(3-2*t);
+            float beat=combo&&strike>0?strike%14:strike;
+            float swing=combo&&strike>=0?max(0,(beat-5)/9):charge;
+            if(combo&&strike>=0&&beat<5)swing=1;
+            lift=block?0:max(0,swing-max(0,beat)/5)+(combo&&beat>5?swing:0);
+            recoil=move==null||block||beat<0?0:max(0,1-abs(beat-4)/6);
+            twist=(combo||shape.equals("cone")?34:14)*(lift-recoil)
+                *(combo&&strike>=5&&strike<19?-1:1);
+            guard=block?charge:0;
+            casting=cast?charge:0;
+            spring=shape.equals("leap")&&strike>=0?(float)sin(PI*min(1,strike/12)):0;
+            flight=shape.equals("hammer")&&strike>=0&&strike<36?(float)move.hammerDistance(strike):0;
+            spin=strike*33;
         }
     }
 }

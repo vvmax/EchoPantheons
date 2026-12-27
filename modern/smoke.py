@@ -1,0 +1,71 @@
+"""Start two disposable loopback-only Fabric servers against the same temporary save."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+
+root = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('runtime', type=Path, help='Flat folder of Fabric Loader, unbundled server and runtime dependency jars')
+parser.add_argument('eula', type=Path, help='Your existing server EULA file')
+args = parser.parse_args()
+java = os.getenv('JAVA25_HOME') or os.getenv('JAVA_HOME')
+cmd = [str(Path(java) / 'bin/java') if java else 'java', '-Xmx2500m', '-cp', str(args.runtime.resolve() / '*'),
+       'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui']
+catalog = root.parent / 'common/resources/assets/echopantheons/roster.tsv'
+ids = [r.split('\t')[0] for r in catalog.read_text(encoding='utf-8').splitlines()]
+
+def phase(world, create):
+    log = world / 'server.log'
+    with log.open('w') as stream:
+        process = subprocess.Popen(cmd, cwd=world, stdin=subprocess.PIPE, stdout=stream, stderr=subprocess.STDOUT, text=True)
+        def send(s):
+            process.stdin.write(s + '\n')
+            process.stdin.flush()
+        def until(token, seconds=100):
+            for _ in range(seconds * 4):
+                if token in log.read_text():
+                    return
+                if process.poll() is not None:
+                    break
+                time.sleep(.25)
+            raise RuntimeError('Waiting for ' + token + '\n' + log.read_text()[-2400:])
+        try:
+            until('Done (')
+            send('forceload add 0 0 95 95')
+            time.sleep(3)
+            if create:
+                for i, key in enumerate(ids):
+                    send('summon echopantheons:%s %d 90 %d {Tags:["ep_test"],PersistenceRequired:1b,NoGravity:1b}' %
+                         (key, 4+10*(i % 9), 4+10*(i // 9)))
+            time.sleep(2)
+            for key in ids:
+                send('execute if entity @e[type=echopantheons:%s,tag=ep_test] run say loaded_ep_%s!' % (key, key))
+            send('say end_ep_check')
+            until('end_ep_check')
+            send('save-all flush')
+            send('stop')
+            process.wait(timeout=45)
+            data = log.read_text()
+            missing = [key for key in ids if 'loaded_ep_' + key + '!' not in data]
+            if missing or process.returncode or 'Encountered an unexpected exception' in data:
+                raise RuntimeError(str(missing) + '\n' + data[-2200:])
+            print('Spawn' if create else 'Reload', len(ids), flush=True)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=30)
+
+with tempfile.TemporaryDirectory(prefix='echopantheons-') as tmp:
+    world = Path(tmp)
+    (world / 'mods').mkdir()
+    shutil.copy(args.eula, world / 'eula.txt')
+    shutil.copy(root / 'build/deps/api.jar', world / 'mods')
+    shutil.copy(root / 'build/EchoPantheons-26.4.1-0.3.0.jar', world / 'mods')
+    (world / 'server.properties').write_text('server-ip=127.0.0.1\nserver-port=0\nwhite-list=true\n'
+        'level-type=minecraft:flat\nview-distance=3\nspawn-protection=0\n')
+    phase(world, True)
+    phase(world, False)

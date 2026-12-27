@@ -31,7 +31,8 @@ public final class Roster {
         Kind(String[] a,int index){
             number=index;id=a[0];name=a[1];group=Integer.parseInt(a[2]);rank=a[3];hp=Integer.parseInt(a[4]);
             width=Float.parseFloat(a[5]);height=Float.parseFloat(a[6]);speed=Float.parseFloat(a[7]);temper=a[8];
-            elite=hp>=100;chief=hp>=700;
+            chief=rank.equals("chief")||rank.equals("final");
+            elite=chief||rank.equals("god")||rank.equals("mini");
             flying=Arrays.asList("northern_raven","sacred_owl","temple_ibis","hitodama","harpy","karasu_tengu","echo_sentry").contains(id);
             String[] defs=a[9].isEmpty()?new String[0]:a[9].split(";");
             moves=new Move[defs.length];
@@ -52,10 +53,14 @@ public final class Roster {
             damage=Integer.parseInt(a[3]);reach=Double.parseDouble(a[4]);width=Double.parseDouble(a[5]);
             effect=a[6];name=a[7];
         }
+        public double hammerDistance(double tick){
+            return reach*Math.min(18,Math.min(tick+1,36-tick))/18.;
+        }
         public int duration(){
             switch(shape){
                 case "ring":return (int)Math.ceil(reach/.42);
                 case "hammer":return 36;
+                case "leap":return 13;
                 case "bolt":case "dash":case "wave":return (int)Math.ceil(reach/.85);
                 case "combo":case "beats":return 29;
                 case "vortex":case "wind":case "half":case "garden":return 80;

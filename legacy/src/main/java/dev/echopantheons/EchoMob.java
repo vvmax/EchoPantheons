@@ -17,7 +17,6 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     private EntityPlayer foe;
     private boolean illusion;
     private int lifetime,sun,stun;
-    int actionStarted;
     public EchoMob(World world){this(world,Roster.ALL.get("thor"));}
     public EchoMob(World world,Roster.Kind type){
         super(world);configure(type);
@@ -29,6 +28,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     @Override protected boolean canDespawn(){return false;}
     @Override protected void entityInit(){
         super.entityInit();dataWatcher.addObject(20,"thor");dataWatcher.addObject(21,0);
+        dataWatcher.addObject(22,0);dataWatcher.addObject(23,0f);dataWatcher.addObject(24,0);
     }
     private void configure(Roster.Kind type){
         kind=type;battle=new Battle(type);setSize(type.width,type.height);
@@ -45,10 +45,11 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             Roster.Kind k=Roster.ALL.get(dataWatcher.getWatchableObjectString(20));
             if(k!=null&&k!=kind)configure(k);
         }
-        if(id==21)actionStarted=ticksExisted;
+
     }
     @Override public String getCommandSenderName(){
         if(kind==null)return "Echo";
+        if(dataWatcher.getWatchableObjectInt(24)>0)return kind.name+" "+(dataWatcher.getWatchableObjectInt(24)-1)+"/5";
         return hasCustomNameTag()?getCustomNameTag():StatCollector.translateToLocal("entity.echopantheons."+kind.id+".name");
     }
     @Override public void writeEntityToNBT(NBTTagCompound n){
@@ -59,7 +60,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         Roster.Kind type=Roster.ALL.get(n.getString("EchoId"));
         if(type!=null)configure(type);
         super.readEntityFromNBT(n);battle.restore(n.getInteger("EchoStep"),n.getInteger("EchoSeals"));
-        lifetime=n.getInteger("EchoLife");illusion=n.getBoolean("EchoClone");
+        lifetime=n.getInteger("EchoLife");illusion=n.getBoolean("EchoClone");battle.illusion(illusion);if(lifetime>0)experienceValue=0;
     }
     private boolean valid(EntityPlayer p){
         return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&getDistanceSqToEntity(p)<1024;
@@ -72,7 +73,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         super.updateAITick();
         if(worldObj.isRemote)return;
         if(lifetime>0&&--lifetime==0){setDead();return;}
-        if(illusion||kind.moves.length==0)return;
+        if(kind.moves.length==0)return;
         if(kind.id.equals("mountain_troll")&&worldObj.isDaytime()&&sky(this)){
             if(++sun>=100){sun=0;stun=60;}
         }else sun=0;
@@ -82,14 +83,21 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             foe=worldObj.getClosestVulnerablePlayerToEntity(this,kind.elite?28:14);
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
-        if(live&&!battle.busy()){
+        if(live&&!battle.busy()&&!battle.sealed()){
             getLookHelper().setLookPositionWithEntity(foe,30,30);
-            if(ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)getNavigator().tryMoveToEntityLiving(foe,1.05);
+            if(ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)getNavigator().tryMoveToEntityLiving(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
         }
         battle.tick(this,live&&visible(foe)&&getDistanceSqToEntity(foe)<(kind.elite?400:121),live?foe.posX:x(),live?foe.posZ:z());
-        if(battle.busy())getNavigator().clearPathEntity();
-        if(battle.active())for(Object obj:worldObj.playerEntities){
+        if(kind.rank.equals("final"))dataWatcher.updateObject(24,battle.sealed()?1+Integer.bitCount(battle.seals):0);
+        if(battle.marking())for(Object obj:worldObj.playerEntities){
+            EntityPlayer p=(EntityPlayer)obj;
+            if(valid(p)&&getDistanceSqToEntity(p)<=400&&visible(p))battle.extraMark(p.posX,p.posZ);
+        }
+        if(battle.busy()||battle.sealed())getNavigator().clearPathEntity();
+        if(battle.active()||battle.sealed())for(Object obj:worldObj.playerEntities){
             EntityPlayer p=(EntityPlayer)obj;if(!valid(p))continue;
+            battle.channel(p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ);
+            if(!battle.active())continue;
             Vec3 look=p.getLookVec();
             battle.affect(this,p,p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ,look.xCoord,look.zCoord,p.onGround);
         }
@@ -106,7 +114,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             }
         }
         if(kind.hp>1000)amount*=1000f/kind.hp;
-        if(battle.sealed())amount*=.2f;
+        amount=battle.incoming(getHealth(),getMaxHealth(),amount);
+        if(amount<=0)return false;
         return super.attackEntityFrom(source,stun>0?amount*1.25f:amount);
     }
     @Override protected boolean interact(EntityPlayer p){
@@ -126,17 +135,26 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         return worldObj.canBlockSeeTheSky(MathHelper.floor_double(p.posX),MathHelper.floor_double(p.posY+1),MathHelper.floor_double(p.posZ));
     }
     public void face(double a,double b){renderYawOffset=rotationYawHead=rotationYaw=(float)Math.toDegrees(Math.atan2(-a,b));}
-    public void move(double a,double b,boolean jump){
-        double ax=a-x(),az=b-z(),length=Math.hypot(ax,az);
-        if(length>24||!worldObj.blockExists(MathHelper.floor_double(a),(int)y(),MathHelper.floor_double(b)))return;
+    public boolean move(double a,double h,double b){
+        double ax=a-x(),az=b-z(),ay=h-y(),length=Math.sqrt(ax*ax+ay*ay+az*az);
+        if(length>28)return false;
         int n=(int)Math.ceil(length/.45);
-        for(int i=1;i<=n;i++)if(!worldObj.getCollidingBoundingBoxes(this,boundingBox.getOffsetBoundingBox(ax*i/n,0,az*i/n)).isEmpty())return;
-        setPositionAndUpdate(a,y(),b);if(jump)motionY=.35;
+        for(int i=1;i<=n;i++){
+            double u=ax*i/n,v=ay*i/n,w=az*i/n;
+            if(!worldObj.blockExists(MathHelper.floor_double(x()+u),MathHelper.floor_double(y()+v),MathHelper.floor_double(z()+w))
+                    ||!worldObj.getCollidingBoundingBoxes(this,boundingBox.getOffsetBoundingBox(u,v,w)).isEmpty())return false;
+        }
+        setPositionAndUpdate(a,h,b);motionX=motionY=motionZ=0;
+        return true;
     }
     public void marker(double a,double b,double c,boolean active){
         ((WorldServer)worldObj).func_147487_a(active?"crit":"enchantmenttable",a,b,c,1,0,0,0,0);
     }
     public void signal(int action,int wind){
+        if(action>0){
+            dataWatcher.updateObject(22,(int)worldObj.getTotalWorldTime());
+            dataWatcher.updateObject(23,rotationYaw);
+        }
         if(action>=0)dataWatcher.updateObject(21,action);
         if(action!=0)playSound(action>0?"random.orb":"random.explode",.8f,action>0?.6f:1.45f);
     }
@@ -147,7 +165,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         }
         if(count>=cap)return;
         EchoMob child=new EchoMob(worldObj,Roster.ALL.get(type));
-        child.setLocationAndAngles(a,y(),b,0,0);child.lifetime=200;child.illusion=type.equals("loki");child.foe=foe;
+        child.setLocationAndAngles(a,y(),b,0,0);child.illusion=type.equals("loki");child.foe=foe;
+        child.experienceValue=0;child.battle.illusion(child.illusion);child.lifetime=child.illusion?136:200;
         if(worldObj.getCollidingBoundingBoxes(child,child.boundingBox).isEmpty())worldObj.spawnEntityInWorld(child);
     }
     public void strike(Object player,Roster.Move m,double a,double b,int power){
@@ -166,6 +185,6 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         }
     }
     @Override protected void dropFewItems(boolean byPlayer,int looting){
-        if(lifetime==0&&!illusion&&byPlayer&&kind.elite)dropItem(kind.chief?Items.nether_star:Items.quartz,kind.chief?1:3);
+        if(lifetime==0&&!illusion&&byPlayer&&kind.elite)dropItem(kind.chief?Items.gold_ingot:Items.quartz,kind.chief?5:3);
     }
 }
