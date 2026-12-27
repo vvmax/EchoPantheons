@@ -33,7 +33,7 @@ abstract class WorkbenchCheck {
                 total++;
             }
         }
-        if(blanks==0||Content.RECIPES.size()!=184)throw new AssertionError("Wrong number of recipes");
+        if(blanks!=10||Content.RECIPES.size()!=192||total!=451)throw new AssertionError("Wrong number of recipes");
         System.out.println("ECHO_WORKBENCH_PASS "+Content.RECIPES.size()+" recipes, "+blanks+" blanks, "+total+" grids");
     }
 }

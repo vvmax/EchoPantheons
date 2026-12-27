@@ -74,6 +74,11 @@ public final class JournalChecks {
         }
         for(String id:Content.ITEMS.keySet()){
             Journal.open(p,"item:"+id,null);LanguageChecks.validate(p.page,p.lang());render(p.page);p.data().owe(id,1);
+            for(String source:Content.SOURCES.getOrDefault(id,Collections.emptySet()))
+                find(p.page,language.mob(Roster.ALL.get(source)));
+            if(id.equals("thor_seal"))find(p.page,language.mob(Roster.ALL.get("odin")));
+            if(id.equals("shell_chip"))find(p.page,language.item("cucumber"));
+            if(id.equals("honey_offering"))find(p.page,language.mob(Roster.ALL.get("thor")));
         }
         for(String key:Content.VANILLA.keySet())p.data().owe(key,1);
         for(String id:new String[]{"home","regions","bestiary","rituals","recipes","map","charm","claims","school:challenges"}){

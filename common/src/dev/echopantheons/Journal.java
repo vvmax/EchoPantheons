@@ -831,8 +831,30 @@ public final class Journal {
             if(id.equals("olive_sapling"))page.text(lang.tr("Также примените 4 дубовых саженца и самородок золота на отдельной мраморной чаше.","Or offer 4 oak saplings and a gold nugget at a separate Marble Bowl."));
             else page.text(lang.tr("Пшеницу или семена с соответствующим знаком принимает и чаша источника вне алтаря.","A Spring Bowl away from an altar takes wheat or seeds with the matching sign."));
         }
-        String source=Content.SOURCE.get(id);
-        if(source!=null)link(LINK,"@"+source,lang.tr("Источник • ","Source • ")+lang.mob(Roster.ALL.get(source)),"creature:"+source);
+        if(id.equals("shell_chip")){
+            page.text(lang.tr("Молодой каппа даст осколок за один огурец раз в сутки. Если рядом есть чаша или надпись, он покажет дорогу.",
+                "Trade a cucumber for a shard with a Kappa Scout once a day. It can also lead you to a nearby bowl or inscription."));
+            item("cucumber");
+        }
+        if(id.equals("mail_scrap"))
+            page.text(lang.tr("У кузнеца двергов можно обменять 4 железных слитка на 2 лоскута.",
+                "Trade 4 iron ingots for 2 scraps at a Dvergr Smith."));
+        for(String source:Content.SOURCES.getOrDefault(id,Collections.emptySet())){
+            Rite r=Content.RITES.get(source);
+            String label=r!=null&&r.rewards.containsKey(id)?lang.tr("Личная награда • ","Personal reward • "):lang.tr("Добыча • ","Drops • ");
+            link(LINK,"@"+source,label+lang.mob(Roster.ALL.get(source)),"creature:"+source);
+        }
+        for(Rite r:Content.RITES.values())for(Map<String,Integer> cost:r.prices)if(cost.containsKey(id)){
+            link(LINK,"@"+r.kind.id,lang.tr("Дар • ","Offering • ")+lang.mob(r.kind)+" ×"+cost.get(id),"rite:"+r.kind.id);
+            break;
+        }
+        if(d.cat.equals("seal")||id.equals("convergence_lens")){
+            for(Rite r:Content.RITES.values())if(r.sockets().length>0){
+                boolean needed=r.finale()&&id.equals("convergence_lens");
+                for(String boss:r.sockets())needed|=id.equals(boss+"_seal");
+                if(needed)link(LINK,"@"+r.kind.id,lang.tr("Настройка • ","Attunement • ")+lang.mob(r.kind),"rite:"+r.kind.id);
+            }
+        }
         if(d.armor){
             int worn=player instanceof Hero?((Hero)player).armor(d.group):0;
             page.head(lang.region(d.group)+lang.tr(" • надето "," • worn ")+worn+"/4");

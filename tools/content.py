@@ -343,6 +343,17 @@ cyclops_smith|Циклопическая сталь/Линза кузнеца|fo
     else:
         craft(key,' '.join(prizes+[extra]))
 
+# Local finds are optional substitutes. Keep the primary routes first so
+# the supply planner never asks for a mob drop on an uncharted world.
+craft('norse_sign','cold_ash:2 paper')
+craft('linen_strip:4','swamp_thread:2 wheat')
+craft('slavic_sign','pale_ash:2 oak_sapling')
+craft('japanese_sign','mountain_feather:2 paper')
+craft('water_bowl','shell_chip:2 clay_ball')
+craft('ritual_scarab','chitin_chip:2 gold_nugget lapis_lazuli')
+craft('travel_ration:2','olive:2 bread')
+craft('greek_sign','rough_feather:2 paper')
+
 BLOCKS = {'block','tree','altar','seed','fixture'}
 def dump(path,obj):
     path.parent.mkdir(parents=True,exist_ok=True)

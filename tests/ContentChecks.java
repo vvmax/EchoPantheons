@@ -10,11 +10,12 @@ public final class ContentChecks {
     public static void main(String[] args){
         Set<String> ingredients=new HashSet<>(Content.VANILLA.keySet());
         Set<String> rewards=new HashSet<>();
-        Set<String> craftable=new HashSet<>();
+        Set<String> craftable=new HashSet<>(),used=new HashSet<>();
         for(Content.Recipe r:Content.RECIPES){
             require(r.slots.length<=9&&(!r.shaped||r.slots.length==9),r.output);
             require(r.count>0&&r.count<=64&&Content.ITEMS.containsKey(r.output),r.output);
             if(!r.shaped)require(craftable.add(new TreeMap<>(r.ingredients).toString()),"Duplicate "+r.output);
+            used.addAll(r.ingredients.keySet());
             for(String s:r.ingredients.keySet())require(Content.ITEMS.containsKey(s)||Content.VANILLA.containsKey(s),s);
         }
         // No rare mob drops or natural structures are prerequisites for any school.
@@ -26,13 +27,25 @@ public final class ContentChecks {
         for(Content.Rite r:Content.RITES.values()){
             String id=r.kind.id;
             require(r.kind.elite&&Content.LOOT.containsKey(id),id);
-            for(Map<String,Integer> price:r.prices)require(ingredients.containsAll(price.keySet()),"Locked "+id+" "+price);
+            for(Map<String,Integer> price:r.prices){
+                require(ingredients.containsAll(price.keySet()),"Locked "+id+" "+price);
+                used.addAll(price.keySet());
+            }
             for(String socket:r.sockets())require(Content.RITES.get(socket).rewards.containsKey(socket+"_seal"),"Seal "+socket);
             if(!r.mini()&&!r.finale())require(r.rewards.containsKey(id+"_seal"),id);
             rewards.addAll(r.rewards.keySet());
         }
+        used.add("home_token"); // Invitation at an Oak Idol.
+        for(Content.Def d:Content.ITEMS.values())if(d.cat.equals("material"))
+            require(used.contains(d.id),"No use for "+d.id);
         ingredients.addAll(rewards);
-        for(Content.Loot loot:Content.LOOT.values())for(String drop:loot.drops)ingredients.add(drop.split(":")[0]);
+        Content.LOOT.forEach((mob,loot)->{
+            for(String drop:loot.drops){
+                String key=drop.split(":")[0];
+                require(Content.SOURCES.get(key).contains(mob),"Missing "+mob+" for "+key);
+                ingredients.add(key);
+            }
+        });
         for(String item:Content.HELD.keySet()){
             Mesh weapon=Mesh.held(item);
             require(weapon.bones.size()==1&&weapon.roots.get(0).vertices.length>0,"Hand geometry "+item);

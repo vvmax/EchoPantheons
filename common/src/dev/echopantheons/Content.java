@@ -19,7 +19,12 @@ public final class Content {
     public static final Map<String,Rite> RITES = new LinkedHashMap<>();
     public static final Map<String,Loot> LOOT = new LinkedHashMap<>();
     public static final List<Recipe> RECIPES = new ArrayList<>();
-    public static final Map<String,String> SOURCE = new LinkedHashMap<>();
+    // Common loot may come from several species. Keep every link in the
+    // order of the catalog, with personal rewards before ordinary drops.
+    static final Map<String,Set<String>> SOURCES=new LinkedHashMap<>();
+    private static void source(String key,String mob){
+        SOURCES.computeIfAbsent(key,k->new LinkedHashSet<>()).add(mob);
+    }
 
     static void rows(String file,Consumer<String[]> reader) {
         try(BufferedReader br=new BufferedReader(new InputStreamReader(Roster.resource(file+".tsv"),StandardCharsets.UTF_8))) {
@@ -42,12 +47,12 @@ public final class Content {
         rows("rituals", a->{
             Rite r=new Rite(a);
             RITES.put(a[0],r);
-            for(String k:r.rewards.keySet())SOURCE.put(k,a[0]);
+            for(String k:r.rewards.keySet())source(k,a[0]);
         });
         rows("spoils", a->{
             Loot l=new Loot(a);
             LOOT.put(a[0],l);
-            for(String k:l.drops)SOURCE.putIfAbsent(k.split(":")[0],a[0]);
+            for(String k:l.drops)source(k.split(":")[0],a[0]);
         });
     }
 
