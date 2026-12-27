@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 dest=$(mktemp -d)
 trap 'rm -rf "$dest"' EXIT
-javac -encoding UTF-8 -d "$dest" common/src/dev/echopantheons/*.java tests/*.java
+javac -encoding UTF-8 -d "$dest" common/src/dev/echopantheons/*.java tests/*.java tools/TrialStudy.java
 java -cp "$dest:common/resources" dev.echopantheons.CombatChecks
 java -cp "$dest:common/resources" dev.echopantheons.RestartChecks
 java -cp "$dest:common/resources" dev.echopantheons.ChoreographyChecks

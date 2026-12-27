@@ -281,7 +281,7 @@ public final class Battle {
     }
     private int neutral(){
         if(!kind.elite)return 0;
-        if(finale!=null)return sealed()||phase>=3?0:26;
+        if(finale!=null)return sealed()||phase>=3?0:36;
         if(kind.chief)return phase==1?36:26;
         if(kind.rank.equals("mini"))return phase==1?40:30;
         return phase==1?45:22;

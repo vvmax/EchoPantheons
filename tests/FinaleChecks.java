@@ -120,6 +120,12 @@ public final class FinaleChecks {
             check(f.sample(c,-c.wind,3,0)==Zones.VOID,"early tell is harmless");
             last=c.action;
             f.finish();
+            // The interval is separate from the move's own recovery. Stay
+            // outside melee range so a normal swing cannot extend it.
+            f.at(11,0);
+            f.skip(c.move.recovery+36);
+            check(!f.b.busy()&&!f.b.quiet(),"full neutral pause in phase I");
+            if(i<13){f.next();check(f.b.busy(),"neutral pause ran long");}
         }
         f.health=.45f;f.at(2,0);
         f.next();check(f.b.transitioning()&&f.b.phase()==2&&f.b.sealed(),"shield trigger");
