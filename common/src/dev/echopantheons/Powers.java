@@ -27,7 +27,7 @@ final class Powers {
     static void tick(Hero p){
         Condition s=p.state();
         if(s.pending!=null&&s.pending.update(p))s.pending=null;
-        if(s.air&&p.now()>s.airborne+2&&p.grounded())s.landed(p);
+        s.flight(p);
     }
     private static int wind(String id){
         switch(id){
@@ -126,7 +126,7 @@ final class Powers {
         boolean air=!horn;
         if(s.root>now||s.stone>now){p.overlay(p.tr("§7Сначала освободитесь","§7Break free first"));return false;}
         if(horn&&!p.grounded()){p.overlay(p.tr("§7Нужна опора","§7Find firm ground first"));return false;}
-        if(air&&(s.air||!p.ready("airborne"))){p.overlay(p.tr("§7Дождитесь приземления и передышки","§7Land and rest first"));return false;}
+        if(air&&(p.data().has("flight")||!p.ready("airborne"))){p.overlay(p.tr("§7Дождитесь приземления и передышки","§7Land and rest first"));return false;}
         if(!step){
             if(p.grounded()){p.overlay(p.tr("§7Плащ можно раскрыть в воздухе","§7Open the cloak in midair"));return false;}
             s.glide=now+60;spark(p,d.id,WARD,15);
@@ -157,7 +157,11 @@ final class Powers {
                 swing.line(p,0,distance+.35,.68,horn?5:6,1,false);
             }
         }
-        if(air){s.air=true;s.airborne=now;p.delay("airborne",60);}
+        if(air){
+            p.data().flag("flight",true);
+            p.data().flag("aloft",!p.grounded());
+            p.delay("airborne",Condition.AIR_REST);
+        }
         return true;
     }
     static void missed(Hero p){

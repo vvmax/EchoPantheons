@@ -11,7 +11,7 @@ public final class Condition {
     long nextMeter;
     final long[] times=new long[15];
     Powers.Action pending;
-    long nextUse,airborne,swung=-1,connected=-100;
+    long nextUse,swung=-1,connected=-100;
     boolean swinging;
     void input(Hero p,boolean swing){
         if(swing&&!swinging){
@@ -24,26 +24,37 @@ public final class Condition {
             swung=-1;
         }
     }
-    boolean aloft;
     int held=-1;
     String guard="";
     long lastCut=-20,buoy,swamped;
     long ice,slow,veil,root,stone,heat,tailwind,bent,glide,cloak,lure,reflect,parry,riposte,storm,rageEnd;
     String mirror="";
-    boolean air,hostile,braced,negated;
+    boolean hostile,braced,negated;
     private double speed=Double.NaN;
+    static final int AIR_REST=60;
     double gaze,decoyX,decoyY,decoyZ;
     int rage,smash,cover,knots;
     long looked=-1,escape=-1,lastHeat=-1,lastFrame=-1,lastCharge=-1;
     double shove=1;
     float counter=3;
 
-    void landed(Hero p){
-        air=false;
-        if(aloft&&p.armor(2)==4&&p.ready("landing")){
-            p.heal(1);p.delay("landing",400);
+    /** A relog can outlast the cooldown without a landing. The profile keeps
+     * the jump until the server actually sees a landing or the player dies. */
+    void flight(Hero p){
+        Archive.Profile d=p.data();
+        if(!d.has("flight"))return;
+        if(!p.grounded()){
+            if(!d.has("aloft"))d.flag("aloft",true);
+            return;
         }
-        aloft=false;
+        // A dash starts with the old onGround value for a couple of ticks.
+        if(d.delay("airborne",p.now())>AIR_REST-3)return;
+        boolean heal=d.has("aloft")&&p.armor(2)==4&&p.ready("landing");
+        d.endFlight();
+        if(heal){
+            p.delay("landing",400);
+            p.heal(1);
+        }
     }
     public void release(Hero p){
         if(held>=0){
@@ -126,7 +137,6 @@ public final class Condition {
             if(p.armor(1)>=4&&p.ready("linen")){tailwind=now+40;p.delay("linen",240);}
         }
         if(rageEnd<=now)rage=0;
-        if(air&&!p.grounded())aloft=true;
         Powers.tick(p);
         if(glide>now){
             if(p.grounded())glide=0;

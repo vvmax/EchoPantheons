@@ -186,6 +186,17 @@ public final class PowerChecks {
         use(p);check(!p.ready("tengu_fan"),"new step on ground");
         p=setup("wind_mantle");use(p);check(p.ready("wind_mantle"),"grounded mantle");
         p.midair=true;p.vy=-.8;p.tick(5);use(p);p.tick(1);check(p.vy==-.12,"fall clamp");
+        // The airborne action and shared cooldown survive independently.
+        p.armor[2]=4;p.life=13;p.logout();
+        p.world.archive.read(p.world.archive.snapshot());
+        p.tick(70);
+        p.hold("tengu_fan");z=p.z();use(p);
+        check(p.ready("airborne")&&p.ready("tengu_fan")&&p.z()==z,"relog allowed midair dash");
+        p.midair=false;p.tick(5);
+        check(p.hp()==14&&!p.data().has("flight")&&!p.data().has("aloft"),"lost or repeated landing");
+        p.midair=true;use(p);check(!p.ready("tengu_fan"),"landing did not release next dash");
+        p.keep=true;Protection.died(p);p.logout();p.midair=false;p.tick(401);
+        check(p.hp()==14&&!p.data().has("flight"),"respawn counted as landing");
         p=setup("horn_ward");Dummy t=target(p,2.1);use(p);check(t.damage==5,"charge one");
         p=setup("wind_knot_amulet");double x=p.x();z=p.z();p.vx=.32;use(p);
         check(p.x()>x+2.4&&p.z()==z,"wind knot follows motion before look");

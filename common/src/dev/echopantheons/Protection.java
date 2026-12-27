@@ -100,6 +100,7 @@ public final class Protection {
         return true;
     }
     public static void died(Hero p){
+        p.data().endFlight();
         if(p.keep()||p.creative()||p.observer())return;
         if(p.data().charm().equals("funerary_amulet")){
             int points=p.xp()/2;

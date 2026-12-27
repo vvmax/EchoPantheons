@@ -103,6 +103,6 @@ public final class FabricCombat {
     public static void death(ServerPlayer p){
         var self=new FabricWorld.Visitor(p);
         Protection.died(self);
-        self.data().disconnect();
+        self.logout();
     }
 }
