@@ -144,9 +144,92 @@ public final class RitualChecks {
         p.take(35,64);p.data().claim(p,"pantheon_codex");
         check(p.count("pantheon_codex")==1&&p.data().pending("pantheon_codex")==0,"codex delivery");
     }
+    static void signal(){
+        for(String id:new String[]{"cyclops_smith","valkyrie_trial","mountain_troll","oni_chieftain","vodyanoy","daitengu"}){
+            SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+            Site s=prepare(w,p,id);
+            Cell trigger=s.scheme().find("call",0);
+            Point q=trigger.at(s.pos);
+            for(String key:trigger.block.equals("anvil")?
+                    new String[]{"anvil","chipped_anvil","damaged_anvil"}:new String[]{trigger.block}){
+                w.place(q,key,0);
+                s.set("sequence",0);
+                int[] before=p.counts.clone();
+                Ritual.begin(p,s);
+                check(!s.active()&&w.attempts==0&&Arrays.equals(before,p.counts),"missing signal "+key);
+                int n=s.rite().has("gong")?3:1;
+                for(int i=1;i<=n;i++){
+                    check(Journal.block(p,q),"server ignored "+key);
+                    check(s.number("sequence")==i,"signal count "+key);
+                    check(Ritual.preview(p,s).valid()==(i==n),"premature signal "+key);
+                }
+                check(Arrays.equals(before,p.counts),"signal charged items "+key);
+                if(trigger.block.equals("anvil")){
+                    check(!Journal.block(p,q),"ordinary repairs blocked");
+                    check(p.inbox.get(p.inbox.size()-1).contains("Наковальня"),"untranslated anvil");
+                }
+            }
+        }
+    }
+    static void changedArena(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        Site s=prepare(w,p,"thor");int[] before=p.counts.clone();
+        w.onSpawn=()->w.storm=false;
+        Ritual.begin(p,s);
+        check(!s.active()&&w.alive==0&&w.attempts==1&&Arrays.equals(before,p.counts),"late storm");
+        w.storm=true;
+        w.onSpawn=()->w.place(CENTER.offset(0,3),"air",0);
+        Ritual.begin(p,s);
+        check(!s.active()&&w.alive==0&&w.attempts==2&&Arrays.equals(before,p.counts),"late ring change");
+        check(p.wear(p.selected())==0,"failed cast wore the hammer");
+        w.place(CENTER.offset(0,3),"runestone",0);w.onSpawn=()->{};
+        Ritual.begin(p,s);check(s.active()&&w.alive==1,"retry lost lock");
+    }
+    static void oldPage(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        Site s=prepare(w,p,"kappa_elder");
+        check(Journal.block(p,CENTER),"choice altar");
+        check(p.pay("cucumber:2"),"remove previous offering");
+        p.supply(s.rite().prices.get(1));
+        int[] before=p.counts.clone();
+        JournalChecks.click(p,"Начать испытание");
+        check(!s.active()&&w.attempts==0&&Arrays.equals(before,p.counts),"unapproved alternate price");
+        JournalChecks.click(p,"Начать испытание");
+        check(s.active()&&w.attempts==1&&p.count("cod")==0,"alternate confirmation");
+        SandboxWorld other=new SandboxWorld();Guest guest=other.guest();
+        Site first=prepare(other,guest,"valkyrie_trial");
+        check(Journal.block(guest,CENTER),"open focus");
+        other.archive.forget(CENTER);
+        Site replaced=other.archive.register(CENTER);
+        replaced.set("type",first.id());replaced.set("sequence",1);
+        JournalChecks.click(guest,"Начать испытание");
+        check(!replaced.active()&&other.attempts==0&&guest.count("feather")==1,"stale altar page");
+    }
+    static void inscription(){
+        BuildingChecks.TestLand w=new BuildingChecks.TestLand();Guest p=w.guest();
+        Site s=prepare(w,p,"valkyrie_trial");s.flag("natural",true);
+        Point q=CENTER.offset(-2,13);s.set("slab",q.toString());
+        w.place(q,"unloaded",0);
+        Ritual.visit(p,CENTER);
+        check(!p.data().known(s.id())&&w.at(q).equals("unloaded"),"assumed missing");
+        w.place(q,"inscription",0);
+        Ritual.visit(p,CENTER);check(!p.data().known(s.id()),"reading from too far away");
+        w.place(q,"air",0);
+        Ritual.visit(p,CENTER);
+        check(p.data().known(s.id())&&p.data().has("hint."+s.id()),"restore missing hint");
+        check(w.at(q).equals("inscription")&&Garden.harvest(Content.ITEMS.get("inscription"),w.mode(q),.5f).isEmpty(),
+            "cannot farm repaired inscription");
+        Guest qReader=w.guest();qReader.position=q;
+        check(Journal.block(qReader,q)&&qReader.data().known(s.id())&&qReader.data().has("hint."+s.id()),"restored text");
+        w.place(q,"chest",0);
+        Guest next=w.guest();Ritual.visit(next,CENTER);
+        check(w.at(q).equals("chest")&&next.data().known(s.id()),"must not replace a chest");
+        w.place(q,"air",0);w.containers.add(q);Ritual.visit(next,CENTER);
+        check(w.at(q).equals("air"),"must not replace a block entity");
+    }
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())attempt(id);
-        errors();
+        errors();signal();changedArena();oldPage();inscription();
         System.out.println("Rites OK: 41 layouts, puzzles, locks, costs, refunds, saved attunements, relocation");
     }
 }

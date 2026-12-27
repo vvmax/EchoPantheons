@@ -16,7 +16,7 @@ public final class Ritual {
         return key.equals("pantheon_altar")||key.equals("challenge_focus")||key.equals("runic_altar");
     }
     public static boolean usable(Pilgrim p,Site s){
-        return s!=null&&s.named()&&p.world().dimension()==0&&p.reach(s.pos)
+        return s!=null&&s.named()&&!s.has("packing")&&p.world().dimension()==0&&p.reach(s.pos)
             &&p.world().archive().site(s.pos)==s&&p.world().at(s.pos).equals(s.scheme().controller);
     }
     public static Site visit(Pilgrim p,Point pos){
@@ -33,9 +33,28 @@ public final class Ritual {
         Profile d=p.data();
         d.set("last."+s.id(),pos.toString());
         if(s.found())d.flag("visited."+s.pos,true);
-        // A missing entrance slab cannot strand a player without the instructions.
-        if(!s.has("slab")||!w.at(Point.parse(s.get("slab"))).equals("inscription"))d.discover(s.id());
+        if(!s.has("slab"))d.discover(s.id());
+        else{
+            Point marker=Point.parse(s.get("slab"));
+            String state=w.at(marker);
+            // Do not mistake an unloaded entrance for a lost inscription.
+            if(!state.equals("unloaded")&&!state.equals("inscription")){
+                // A house or a protected entrance never prevents recovery of the text.
+                read(p,s);
+                if(state.equals("air")&&s.found()&&!s.active()&&marker.distanceSq(pos)<=28*28
+                        &&w.solid(marker.plus(0,-1,0))&&p.allowed(marker)
+                        &&(!(w instanceof Land)||!((Land)w).container(marker)))
+                    w.place(marker,"inscription",s.rite().kind.group+8);
+            }
+        }
         return s;
+    }
+    static void read(Pilgrim p,Site target){
+        Profile d=p.data();
+        if(target.rite().mini())d.flag("hint."+target.id(),true);
+        if(!d.known(target.id()))Chime.DISCOVERY.send(p);
+        d.discover(target.id());d.set("last."+target.id(),target.pos.toString());
+        d.flag("visited."+target.pos,true);
     }
     public static String dedicate(Pilgrim p,Point pos,String id){
         Realm w=p.world();
@@ -46,9 +65,14 @@ public final class Ritual {
         if(prior!=null)return p.tr("У места уже есть посвящение.","This site is already dedicated.");
         boolean tablet=bp.controller.equals("pantheon_altar");
         if(tablet&&!p.hand().equals("dedication_tablet")&&!p.creative())return p.tr("Возьмите в руку табличку посвящения.","Hold a dedication tablet.");
-        int group=bp.rite.kind.group;
-        if(w.mode(pos)!=group&&!w.place(pos,bp.controller,group))return p.tr("Не удалось изменить алтарь.","Could not change this altar.");
-        if(tablet&&!p.creative()&&!p.consume("dedication_tablet"))return p.tr("Табличка недоступна.","Tablet unavailable.");
+        int group=bp.rite.kind.group,previous=w.mode(pos);
+        if(previous!=group&&!w.place(pos,bp.controller,group))return p.tr("Не удалось изменить алтарь.","Could not change this altar.");
+        if(w.archive().site(pos)!=null||!w.at(pos).equals(bp.controller)||w.mode(pos)!=group)return invalid(p);
+        if(p.world().archive()!=w.archive()||p.world().dimension()!=0||!p.reach(pos)
+                ||tablet&&!p.creative()&&!p.consume("dedication_tablet")){
+            if(previous!=group)w.place(pos,bp.controller,previous);
+            return invalid(p);
+        }
         Site s=w.archive().register(pos);
         s.set("type",id);s.set("owner",p.id().toString());
         p.data().discover(id);
@@ -61,7 +85,6 @@ public final class Ritual {
     public static String pack(Pilgrim p,Site site){
         if(!usable(p,site))return invalid(p);
         if(site.active())return locked(p);
-        if(site.has("packing"))return invalid(p);
         if(!p.creative()&&site.has("owner")&&!site.get("owner").equals(p.id().toString()))
             return p.tr("Перенести посвящение может только его владелец.","Only the owner can move this altar.");
         boolean space=false;
@@ -139,6 +162,8 @@ public final class Ritual {
         if(!usable(p,site))return invalid(p);
         if(site.active())return locked(p);
         if(site.attuned())return p.tr("Печати уже установлены.","Seals already installed.");
+        if(!p.world().rules().enabled(site.id()))
+            return p.tr("Встреча отключена на сервере.","This encounter is disabled on this server.");
         Map<String,Integer> price=sealPrice(site);
         if(price.isEmpty())return p.tr("Этому алтарю печати не нужны.","This altar needs no seals.");
         for(Cell c:site.scheme().cells)if(c.role.equals("seal")){
@@ -212,12 +237,15 @@ public final class Ritual {
     }
     /** The larger radius only permits read-only blueprints, never a remote start. */
     static Check preview(Pilgrim p,Site s,boolean fromBook){
+        return preview(p,s,fromBook,null);
+    }
+    private static Check preview(Pilgrim p,Site s,boolean fromBook,String reservation){
         Check check=new Check(p);
         if(fromBook?!visible(p,s):!usable(p,s)){check.add(invalid(p));return check;}
         Realm w=p.world(); Rite r=s.rite();Blueprint bp=s.scheme();Point o=s.pos;
         check.cost=price(p,s);
-        if(s.active()){check.add(locked(p));return check;}
-        if(r.finale()&&Passages.free(w)<0)check.add(p.tr("Четыре арены уже заняты. Подношение не требуется до освобождения места.","All four arenas are occupied. Keep your offering until one is free."));
+        if(s.active()&&!s.get("active").equals(reservation)){check.add(locked(p));return check;}
+        if(reservation==null&&r.finale()&&Passages.free(w)<0)check.add(p.tr("Четыре арены уже заняты. Подношение не требуется до освобождения места.","All four arenas are occupied. Keep your offering until one is free."));
         if(w.difficulty()==0)check.add(p.tr("На мирной сложности призыв отключён.","Rituals are disabled on Peaceful."));
         if(!w.rules().enabled(s.id()))check.add(p.tr("Встреча отключена на сервере.","This encounter is disabled on this server."));
         if(w.now()<s.time("ready"))check.add(p.tr("До следующей встречи ","Available again in ")+waitTime(p.lang(),s.time("ready")-w.now()));
@@ -274,8 +302,10 @@ public final class Ritual {
         if(r.has("drums")&&s.number("sequence")<3)c.add(c.lang.tr("Сыграйте ритм • низкий, высокий, низкий.","Play the rhythm • low, high, low."));
         if(r.has("statues")&&s.number("sequence")<4)c.add(c.lang.tr("Поверните чаши • север, восток, юг, запад.","Turn the bowls • north, east, south, west."));
         if(r.has("gong")&&s.number("sequence")<3)c.add(c.lang.tr("Трижды ударьте молотом по гонгу.","Hit the gong three times with the hammer."));
-        if((r.has("bell")||r.has("drum")||r.has("basket")||r.has("forge"))&&!s.has("sequence"))
-            c.add(c.lang.tr("Сначала коснитесь • ","First touch • ")+s.scheme().find("call",0).title(c.lang));
+        Cell call=s.scheme().find("call",0);
+        if(call!=null&&!r.has("gong")&&!s.has("sequence")){
+            c.add(c.lang.tr("Сначала коснитесь • ","First touch • ")+call.title(c.lang));
+        }
         if(r.has("vessel")&&!s.has("confirm"))c.add(c.lang.tr("Подтвердите разбивание ритуального сосуда.","Confirm that you want to break the jar."));
         if(r.has("tomb")||r.has("sarcophagus")||r.has("sunjar")||r.has("veil")||r.has("riddle"))
             if(!s.has("confirm"))c.add(c.lang.tr("Подтвердите действие на камне испытания.","Confirm the action at the Trial Stone."));
@@ -362,8 +392,13 @@ public final class Ritual {
         try{
             created=w.summon(s,checks.spawn,key,p);
             if(created==null)return p.tr("Мир отклонил появление. Предметы сохранены.","The world refused the summon. You kept all items.");
-            if(p.world().archive()!=w.archive()||!usable(p,s)||!key.toString().equals(s.get("active"))||(!tool.isEmpty()&&!p.hand().equals(tool))
-                    ||!p.pay(checks.cost))return p.tr("Условия изменились. Подношение сохранено.","Conditions changed. You kept the offering.");
+            // Other server listeners can move a player or edit an arena during a spawn.
+            // Revalidate the actual conditions at the commit point, without taking a second room.
+            String changed=p.tr("Условия изменились. Подношение сохранено.","Conditions changed. You kept the offering.");
+            if(p.world().archive()!=w.archive()||!key.toString().equals(s.get("active")))return changed;
+            Check finalCheck=preview(p,s,false,key.toString());
+            if(!finalCheck.valid()||!checks.spawn.equals(finalCheck.spawn)||!checks.cost.equals(finalCheck.cost)
+                    ||!p.pay(checks.cost))return changed;
             paid=true;
             if(!s.rite().finale())Encounter.open(w,s,s.pos,key);
             if(!tool.isEmpty())p.damage(p.selected(),1);
@@ -444,7 +479,7 @@ public final class Ritual {
         String id=w.at(q);
         int mode=w.mode(q);
         Cell cell=s==null?null:s.scheme().relative(s.pos,q);
-        String role=cell!=null&&cell.block.equals(id)?cell.role:"";
+        String role=cell!=null&&cell.matches(id)?cell.role:"";
         if(s!=null&&s.active()&&(role.equals("cup")&&s.id().equals("sekhmet")||
             role.equals("fire")&&(s.id().equals("ra")||s.id().equals("hades"))))return Channel.use(p,s,cell,q,mode);
         if(id.equals("reflector")){
@@ -503,10 +538,12 @@ public final class Ritual {
             return p.tr("Размечено • ","Marked • ")+Integer.bitCount(s.number("arranged"))+p.tr(". Списание при начале.",". Offering due at the start.");
         }
         if(role.equals("call")){
+            // Keep the anvil usable for repairs once the signal has been given.
+            if(s.rite().has("forge")&&s.has("sequence"))return null;
             if(s.rite().has("gong")&&!p.hand().equals("ritual_hammer"))return p.tr("Возьмите ритуальный молот.","Hold the Ritual Hammer.");
             int count=s.rite().has("gong")?3:1;
             int hits=Math.min(count,s.number("sequence")+1);
-            (s.rite().has("gong")?Chime.MALLET:Chime.DRUM).send(p);
+            (s.rite().has("gong")||s.rite().has("forge")?Chime.MALLET:s.rite().has("trial")?Chime.ENTRY:Chime.DRUM).send(p);
             s.set("sequence",hits);
             return p.tr("Сигнал • ","Signal • ")+hits+"/"+count+(hits==count?p.tr(". Вернитесь к камню испытания.",". Return to the Trial Stone."):"");
         }

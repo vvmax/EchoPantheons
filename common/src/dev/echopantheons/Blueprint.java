@@ -29,9 +29,11 @@ public final class Blueprint {
         public Point at(Point origin){return origin.plus(offset.x,offset.y,offset.z);}
         public boolean correct(Realm w,Point p){
             if(block.equals("solid"))return w.solid(p);
-            String actual=w.at(p);
-            if(block.equals("anvil"))return actual.equals(block)||actual.equals("chipped_anvil")||actual.equals("damaged_anvil");
-            return actual.equals(block)&&(mode<0||w.mode(p)==mode);
+            return matches(w.at(p))&&(mode<0||w.mode(p)==mode);
+        }
+        boolean matches(String actual){
+            return block.equals(actual)||block.equals("anvil")&&
+                (actual.equals("chipped_anvil")||actual.equals("damaged_anvil"));
         }
         String title(Language lang){
             if(block.equals("solid"))return lang.tr("Твёрдый блок","Solid block");

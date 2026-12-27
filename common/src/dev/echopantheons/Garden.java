@@ -62,7 +62,8 @@ public final class Garden {
     }
     public static Map<String,Integer> harvest(Content.Def d,int age,float roll){
         Map<String,Integer> items=new LinkedHashMap<>();
-        if(d.fixture)return items;
+        // A restored entrance is readable by everyone, but cannot be farmed as a crafted block.
+        if(d.fixture||d.id.equals("inscription")&&age>=8)return items;
         if(d.seed&&age==3&&!d.id.equals("olive_sapling")){
             items.put(d.id.replace("_seed",""),2);
             items.put(d.id,roll<.5f?2:1);

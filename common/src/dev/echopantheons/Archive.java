@@ -114,8 +114,8 @@ public final class Archive {
         Condition effects=new Condition();
         long lastClick=Long.MIN_VALUE;
         long toolPrepared;
-        String toolSite="";
-        public void disconnect(){session=null;effects=new Condition();toolPrepared=0;toolSite="";lastClick=Long.MIN_VALUE;}
+        Site toolSite;
+        public void disconnect(){session=null;effects=new Condition();toolPrepared=0;toolSite=null;lastClick=Long.MIN_VALUE;}
         public boolean known(String id){return has("lore."+id);}
         public boolean seen(String id){return has("seen."+id);}
         public void observe(String id,int move){

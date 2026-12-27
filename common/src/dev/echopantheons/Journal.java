@@ -22,6 +22,8 @@ public final class Journal {
     private final Deque<String> history=new ArrayDeque<>();
     private final int dimension;
     private final Point anchor;
+    private Site inspected;
+    private Map<String,Integer> quoted;
     private long expires;
     private String path,feedback="";
     private Page page;
@@ -58,6 +60,7 @@ public final class Journal {
 
     private Journal(Pilgrim p,String page,Point pos){
         anchor=pos;path=page;dimension=p.world().dimension();
+        if(anchor!=null&&dimension==0)inspected=p.world().archive().site(anchor);
     }
     public static void open(Pilgrim p){open(p,"home",null);}
     public static void open(Pilgrim p,String path,Point pos){
@@ -138,7 +141,7 @@ public final class Journal {
     }
     private Site localSite(){
         Site s=site();
-        return Ritual.usable(player,s)?s:null;
+        return s==inspected&&Ritual.usable(player,s)?s:null;
     }
     private Site hintSite(String name){
         if(player.world().dimension()!=0)return null;
@@ -262,8 +265,9 @@ public final class Journal {
                 d.discover(val);go("rite:"+val);return;
             }
             case "dedicate":{
-                if(anchor==null||s!=null){feedback=Ritual.invalid(player);return;}
+                if(anchor==null||site()!=null){close(Ritual.invalid(player));return;}
                 feedback=Ritual.dedicate(player,anchor,val);
+                inspected=site();
                 if(localSite()!=null){path="altar";history.clear();}
                 return;
             }
@@ -292,6 +296,10 @@ public final class Journal {
             case "check":path="altar";break;
             case "start":{
                 if(!s.scheme().tool.isEmpty())return;
+                if(quoted==null||!quoted.equals(Ritual.price(player,s))){
+                    feedback=lang.tr("Состав дара изменился. Проверьте стоимость и подтвердите ещё раз.",
+                        "The offering has changed. Check the cost and confirm again.");break;
+                }
                 feedback=Ritual.begin(player,s);
                 if(s.active()){page.clear=true;close(feedback);}
                 break;
@@ -1017,16 +1025,20 @@ public final class Journal {
         if(c.valid()){
             if(b.tool.isEmpty()){
                 if(r.finale())page.text(lang.tr("Плата за открытие врат. Выход до начала боя не возвращает дар.","Pay to open the gate. Leaving before the fight forfeits your offering."));
+                quoted=c.cost;
                 link(BUTTON,b.controller,r.finale()?lang.tr("Открыть врата","Open gate"):lang.tr("Начать испытание","Begin trial"),"!start");
             }else{
-                player.data().toolSite=s.pos+"."+s.id();
+                player.data().toolSite=s;
                 player.data().toolPrepared=player.now()+600;
                 page.add(CARD,b.tool,lang.tr("Закройте окно и примените инструмент к алтарю в течение 30 с.","Close this window and use the tool on the altar within 30s."),-1);
             }
         }
         link(LINK,"inscription",lang.tr("Схема постройки","Building plan"),"plan:"+s.id());
         link(LINK,"pantheon_codex",lang.tr("Рецепты и условия","Recipes and requirements"),"rite:"+s.id());
-        if(!player.data().known(s.id()))page.add(PORTRAIT,s.id(),Chronicle.page(r.kind,lang).advice,-1);
+        if(!player.data().known(s.id())){
+            page.add(PORTRAIT,s.id(),Chronicle.page(r.kind,lang).advice,-1);
+            if(s.has("slab"))page.text(lang.tr("Прочитайте плиту преданий у входа • ","Read the entrance inscription at ")+Point.parse(s.get("slab")).label());
+        }
         if(!c.highlight.isEmpty())link(LINK,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+s.id());
         else link(lang.tr("Выключить подсветку","Turn off highlights"),"!hide");
         link(lang.tr("Проверить заново","Check again"),"!check");
@@ -1148,8 +1160,8 @@ public final class Journal {
             Profile d=p.data();
             String tool=s.scheme().tool;
             if(!s.active()&&!tool.isEmpty()&&p.hand().equals(tool)&&d.toolPrepared>p.now()
-                &&d.toolSite.equals(pos+"."+s.id())){
-                d.toolPrepared=0;d.toolSite="";d.session=null;
+                &&d.toolSite==s){
+                d.toolPrepared=0;d.toolSite=null;d.session=null;
                 p.notice("§6"+p.lang().mob(s.rite().kind)+" §7• §f"+Ritual.begin(p,s));
                 if(s.active()){Page empty=new Page();empty.clear=true;empty.hide=true;p.display(empty);}
                 return true;
@@ -1171,16 +1183,17 @@ public final class Journal {
                 if(d<distance){target=s;distance=d;}
             }
             if(target!=null){
-                if(target.rite().mini())p.data().flag("hint."+target.id(),true);
-                p.data().discover(target.id());p.data().set("last."+target.id(),target.pos.toString());
-                if(!p.data().has("visited."+target.pos))Chime.DISCOVERY.send(p);
-                p.data().flag("visited."+target.pos,true);
+                Ritual.read(p,target);
                 open(p,"rite:"+target.id(),target.pos);
             }else open(p,"rituals",null);
             return true;
         }
         String action=Ritual.touch(p,pos);
-        if(action!=null){if(!action.isEmpty())p.notice("§6"+p.lang().item(id)+" §7• §f"+action);return true;}
+        if(action!=null){
+            String name=id.equals("anvil")||id.endsWith("_anvil")?p.tr("Наковальня","Anvil"):p.lang().item(id);
+            if(!action.isEmpty())p.notice("§6"+name+" §7• §f"+action);
+            return true;
+        }
         return false;
     }
     public static boolean allowBreak(Pilgrim p,Point pos){

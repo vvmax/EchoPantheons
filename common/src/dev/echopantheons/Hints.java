@@ -40,7 +40,6 @@ public final class Hints {
     static boolean same(String key,int state,Blueprint.Cell c,boolean floor,boolean solid){
         if(c==null)return floor?solid||key.equals("water"):key.equals("air");
         if(c.block.equals("solid"))return solid;
-        if(c.block.equals("anvil"))return key.equals("anvil")||key.equals("chipped_anvil")||key.equals("damaged_anvil");
-        return key.equals(c.block)&&(c.mode<0||state==c.mode);
+        return c.matches(key)&&(c.mode<0||state==c.mode);
     }
 }
