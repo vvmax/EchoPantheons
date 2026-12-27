@@ -31,6 +31,7 @@ public final class Furnishing {
         if(id.equals("rift_gate")||id.equals("rift_heart")||id.equals("rift_pylon"))return 12;
         if(id.equals("rift_wall"))return meta>=4?12:6;
         if(id.equals("rift_floor"))return meta>=7?12:meta==6?8:4;
+        if(id.equals("waystone"))return 12;
         if(id.equals("seal_pedestal")&&meta>0)return 9;
         return 0;
     }

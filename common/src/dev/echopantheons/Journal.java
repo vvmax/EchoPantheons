@@ -158,6 +158,17 @@ public final class Journal {
         Site s=localSite();
         switch(parts[0]){
             case "back":path=history.removeLast();return;
+            case "forgetRoad":
+                Waystones.forget(d,Integer.parseInt(val));feedback="Метка удалена из вашей Летописи.";return;
+            case "saveRoad":
+                feedback=Waystones.visit(player,anchor)<0?"Освободите место в списке.":"Знак записан.";return;
+            case "fuel":
+                feedback=Waystones.charge(player,anchor);return;
+            case "travel":{
+                String reason=Waystones.depart(player,anchor,Integer.parseInt(val));
+                if(reason!=null){feedback=reason;return;}
+                close("Стойте на месте, пока откроется путь.");return;
+            }
             case "buy":{
                 Market.Contact npc=vendor();
                 if(!Market.available(npc,player)){close("Подойдите к собеседнику.");return;}
@@ -289,6 +300,7 @@ public final class Journal {
             case "group":catalogue(Integer.parseInt(val));break;
             case "item":object(val);break;
             case "map":findings();break;
+            case "roads":roads(val.equals("edit"));break;
             case "charm":charm();break;
             case "claims":claims();break;
             case "recovery":recovery(Integer.parseInt(val));break;
@@ -520,6 +532,10 @@ public final class Journal {
         }
         if(id.equals("blank_crown")||id.equals("woven_crown"))
             page.text("Раздел «Мастерская» на свободном алтаре. Для плетения нужны пустой венец и два разных оберега из списка.");
+        if(id.equals("waystone")){
+            page.text("Установите два знака в обычном мире. ПКМ записывает место в Летопись и открывает список ранее посещённых знаков. Одна жемчужина Края даёт четыре перехода. Во время боя путь закрыт.");
+            link(LINK,"waystone","Мои путевые знаки","roads");
+        }
         if(id.equals("heart_of_legends"))
             page.text("Откройте мастерскую на свободном алтаре с оружием в руке. Одно улучшение на предмет.");
         if(d.id.equals("dedication_tablet"))page.text("ПКМ в воздухе открывает выбор имени. После выбора используйте табличку на пустом алтаре.");
@@ -560,11 +576,52 @@ public final class Journal {
         if(player.world().dimension()!=0)return "Указатель ведёт в обычный мир.";
         return new Regions.Bearing(Point.parse(d.get("track")),"",d.get("trackName"),!d.has("estimated")).describe(player.pos());
     }
+    private void roads(boolean edit){
+        Profile d=player.data();
+        boolean here=Waystones.nearby(player,anchor);
+        int current=here?Waystones.index(d,anchor):-1,n=Waystones.fuel(d);
+        boolean connected=here&&Waystones.known(player,current);
+        title(5,edit?"Удалить метку":"Путевые знаки","Личный запас • "+n+"/"+Waystones.USES);
+        if(here&&!edit){
+            if(connected){
+                page.text("Вы у знака "+(current+1)+" • "+anchor.label());
+                if(n==0)link(BUTTON,"ender_pearl","4 перехода за жемчуг Края","!fuel");
+            }else{
+                page.text("В Летописи восемь мест. Удалите старую метку, если список заполнен.");
+                link(BUTTON,"waystone","Запомнить этот знак","!saveRoad");
+            }
+        }
+        if(edit)page.text("Нажатие удаляет запись только у вас. Блок и заряд сохранятся.");
+        else if(!connected)page.text("ПКМ по знаку в обычном мире добавляет его в список. Для перехода подойдите к знакомому знаку.");
+        int count=0;
+        boolean missing=false;
+        for(int i=0;i<Waystones.CAPACITY;i++){
+            Point q=Waystones.point(d,i);if(q==null)continue;
+            count++;
+            String label="№"+(i+1)+"  •  "+q.label();
+            if(edit){link(WARN,"waystone",label,"!forgetRoad:"+i);continue;}
+            if(i==current)continue;
+            if(!Waystones.known(player,i)){
+                missing=true;
+                page.add(CARD,"waystone","×  "+label,-1);
+            }
+            else if(connected&&n>0)link(BUTTON,"waystone","К знаку "+label,"!travel:"+i);
+            else link(LINK,"waystone",label,"!track:"+q);
+        }
+        if(!edit){
+            if(missing)page.text("× Знак убрали или заменили. Посетите новый знак, чтобы снова открыть путь.");
+            if(count<=1)page.text("Для первого маршрута посетите два разных знака.");
+            if(connected)page.text("Один переход расходует один заряд. После выбора стойте на месте. Во время боя путь закрыт.");
+            if(count>0)link("Изменить список • "+count+"/"+Waystones.CAPACITY,"roads:edit");
+            item("waystone","Рецепт путевых знаков");
+        }else link("Готово","roads");
+    }
     private void findings(){
         title(5,"Карта находок","Последние места • X, Y, Z");
         if(player.data().has("track")){
             page.text(direction());link("Снять указатель","!clearMap");
         }
+        link(LINK,"waystone","Путевые знаки • "+Waystones.fuel(player.data())+" из "+Waystones.USES,"roads");
         page.head("Поиск следов • до 4096 м");
         for(int i=0;i<5;i++)link(LINK,Content.SCHOOL[i]+"_sign",Content.REGION[i],"!locate:"+i);
         page.text("Если место ещё не найдено, указатель ведёт к возможной площадке. Там может оказаться другой биом. Вернитесь к карте, чтобы обновить направление.");
@@ -813,6 +870,11 @@ public final class Journal {
         if(w.dimension()!=0)return false;
         Def held=Content.ITEMS.get(p.hand());
         if(held!=null&&held.block&&p.crouching())return false;
+        if(id.equals(Waystones.BLOCK)){
+            if(!Waystones.nearby(p,pos))return false;
+            Waystones.visit(p,pos);
+            open(p,"roads",pos);return true;
+        }
         if(id.equals("slavic_marker")&&p.hand().equals("home_token")){
             p.notice(Ecology.invite(p,pos));return true;
         }

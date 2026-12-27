@@ -50,11 +50,11 @@ final class FabricWorld extends FabricContent.Field implements Transit {
             net.minecraft.world.level.ChunkPos.containing(pos(point)),radius+1);
         return true;
     }
-    @Override public boolean cross(Pilgrim passenger,Point to,float yaw){
+    @Override public boolean cross(Pilgrim passenger,Point to,float yaw,float pitch){
         if(!border(to)||!ready(to.x,to.z))return false;
         ServerPlayer p=((Visitor)passenger).player;
         p.stopRiding();
-        if(!p.teleportTo(level,to.x+.5,to.y+.06,to.z+.5,Set.of(),yaw,0,true))return false;
+        if(!p.teleportTo(level,to.x+.5,to.y+.06,to.z+.5,Set.of(),yaw,pitch,true))return false;
         p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.fallDistance=0;
         return p.level()==level;
     }

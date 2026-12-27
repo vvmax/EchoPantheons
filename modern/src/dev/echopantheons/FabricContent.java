@@ -204,6 +204,11 @@ final class FabricContent {
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){
             builder.add(MODE);
         }
+        @Override protected void affectNeighborsAfterRemoval(BlockState state,ServerLevel level,BlockPos pos,boolean moved){
+            if(def.id.equals(Waystones.BLOCK)&&!level.getBlockState(pos).is(this))
+                Waystones.removed(new FabricWorld(level),FabricWorld.point(pos));
+            super.affectNeighborsAfterRemoval(state,level,pos,moved);
+        }
         @Override protected boolean canSurvive(BlockState s,LevelReader l,BlockPos p){
             if(!def.seed)return true;
             Block below=l.getBlockState(p.below()).getBlock();

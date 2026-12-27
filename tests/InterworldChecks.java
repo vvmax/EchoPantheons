@@ -6,7 +6,7 @@ import static dev.echopantheons.Observatory.*;
 import static dev.echopantheons.SandboxWorld.*;
 
 public final class InterworldChecks {
-    static final class Plane extends SandboxWorld implements Transit {
+    static class Plane extends SandboxWorld implements Transit {
         Plane far;
         int writes,peak,requests,retired;
         boolean sleeping,denied,blocked;
@@ -28,7 +28,7 @@ public final class InterworldChecks {
         public boolean request(Point point,int radius){requests++;return !denied;}
         public void release(Point point,int radius){retired++;}
         public boolean border(Point p){return true;}
-        public boolean cross(Pilgrim passenger,Point to,float yaw){
+        public boolean cross(Pilgrim passenger,Point to,float yaw,float pitch){
             Guest p=(Guest)passenger;
             check(!sleeping&&at(to).equals("air")&&solid(to.plus(0,-1,0)),"safe destination "+to);
             p.world.players.remove(p);p.world=this;p.position=to;players.add(p);return true;

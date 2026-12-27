@@ -186,7 +186,7 @@ final class Passages {
             }
         }finally{running=false;}
     }
-    private static boolean safe(Transit w,Point p){
+    static boolean safe(Transit w,Point p){
         if(!w.border(p)||!w.ready(p.x,p.z)||!w.at(p).equals("air")||!w.at(p.plus(0,1,0)).equals("air"))return false;
         Point below=p.plus(0,-1,0);
         if(!w.solid(below))return false;

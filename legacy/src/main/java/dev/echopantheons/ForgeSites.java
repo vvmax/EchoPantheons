@@ -29,6 +29,7 @@ public final class ForgeSites {
     @SubscribeEvent public void end(TickEvent.WorldTickEvent event){
         if(event.phase!=TickEvent.Phase.END||!(event.world instanceof WorldServer)||event.world.provider.dimensionId!=0)return;
         ForgeWorld w=new ForgeWorld(event.world);
+        w.retireVisits();
         w.archive().builds.tick(w);
         w.archive().ecology.tick(w);
     }

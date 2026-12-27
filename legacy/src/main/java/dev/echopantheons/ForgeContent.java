@@ -287,6 +287,11 @@ public final class ForgeContent {
             setLightOpacity(Furnishing.tile(d.id)?255:0);
             bounds(0);
         }
+        @Override public void breakBlock(World w,int x,int y,int z,Block prior,int meta){
+            if(!w.isRemote&&def.id.equals(Waystones.BLOCK)&&!w.restoringBlockSnapshots&&!w.captureBlockSnapshots)
+                Waystones.removed(new ForgeWorld(w),new Point(x,y,z));
+            super.breakBlock(w,x,y,z,prior,meta);
+        }
         @Override public void onBlockAdded(World w,int x,int y,int z){
             if(w.isRemote||w.provider.dimensionId!=0||w.captureBlockSnapshots||w.restoringBlockSnapshots||Portable.placements.isEmpty())return;
             Point pos=new Point(x,y,z);

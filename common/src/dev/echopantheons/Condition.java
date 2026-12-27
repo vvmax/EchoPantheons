@@ -6,6 +6,7 @@ import static java.lang.Math.*;
  * expiration times for cooldowns, control immunity and earned rewards. */
 public final class Condition {
     final Channel channel=new Channel();
+    Waystones.Route route;
     Meter lastMeter;
     long nextMeter;
     final long[] times=new long[15];
@@ -102,6 +103,7 @@ public final class Condition {
         long now=p.now();
         if(now==lastFrame)return;
         lastFrame=now;
+        if(route!=null)route.tick(p);
         if(held>=0){
             if(!p.holdingGuard()||!guard.equals(p.hand())||!p.ready("shield"))release(p);
             else if(++held>=60){release(p);p.lower();p.overlay("§7Щит • передышка 2 с");}

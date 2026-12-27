@@ -9,5 +9,6 @@ public interface Transit extends Land {
     boolean request(Point point,int radius);
     default void release(Point point,int radius){}
     boolean border(Point p);
-    boolean cross(Pilgrim passenger,Point to,float yaw);
+    default boolean cross(Pilgrim passenger,Point to,float yaw){return cross(passenger,to,yaw,0);}
+    boolean cross(Pilgrim passenger,Point to,float yaw,float pitch);
 }

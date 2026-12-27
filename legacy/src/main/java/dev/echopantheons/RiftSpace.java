@@ -116,20 +116,20 @@ public final class RiftSpace extends WorldProvider {
 
     /** Vanilla's teleporter searches for or builds Nether portals. A passage
      * has an explicit, previously verified receiving pad on the other side. */
-    static boolean cross(EntityPlayerMP p,WorldServer level,final Point pad,final float yaw){
+    static boolean cross(EntityPlayerMP p,WorldServer level,final Point pad,final float yaw,final float pitch){
         if(!BookPackets.connected(p))return false;
         p.mountEntity(null);
         if(p.worldObj!=level){
             Teleporter route=new Teleporter(level){
                 @Override public void placeInPortal(Entity e,double x,double y,double z,float heading){
-                    e.setLocationAndAngles(pad.x+.5,pad.y+.06,pad.z+.5,yaw,0);
+                    e.setLocationAndAngles(pad.x+.5,pad.y+.06,pad.z+.5,yaw,pitch);
                 }
             };
             MinecraftServer.getServer().getConfigurationManager().transferPlayerToDimension(p,level.provider.dimensionId,route);
         }
         if(p.worldObj!=level)return false;
         p.motionX=p.motionY=p.motionZ=0;p.fallDistance=0;
-        p.playerNetServerHandler.setPlayerLocation(pad.x+.5,pad.y+.06,pad.z+.5,yaw,0);
+        p.playerNetServerHandler.setPlayerLocation(pad.x+.5,pad.y+.06,pad.z+.5,yaw,pitch);
         return true;
     }
 }

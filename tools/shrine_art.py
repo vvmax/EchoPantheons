@@ -83,6 +83,22 @@ for i,(base,trim,gem,light) in enumerate(PALETTE):
 
 tiles(dest)
 
+# Alternating cold and warm edges make the suspended star readable at icon size.
+for key,colors in {
+    'heartglass':('#34316f','#595da2','#4abfff','#a1fff1','#ecffef'),
+    'roseglass':('#502660','#93457d','#e57aba','#ffafd3','#fff2da'),
+    'sunbrass':('#562f35','#994929','#e69140','#ffda7c','#fff0b4'),
+}.items():
+    im=Image.new('RGB',(16,16));d=ImageDraw.Draw(im)
+    for y in range(16):
+        for x in range(16):
+            p=min(x,15-x,y,15-y)
+            facet=0 if p==0 else 1 if x+y>22 else 2 if x>y else 3
+            if p==0 and x+y<13:facet=2
+            if 10<=x+y<=11 and p>0 or p==1 and x+y<11:facet=4
+            d.point((x,y),colors[facet])
+    im.save(dest/(key+'.png'))
+
 rows=[]
 def build(k,variant):
     parts=[]
@@ -209,9 +225,39 @@ def build(k,variant):
             for x in (1,13):
                 box('electrum',x,0,5,x+2,7,11);box('electrum',x+.5,7,7,x+1.5,11,9)
             step('moonstone' if school<5 else 'coals',7,14,2)
-    elif k in ('seal_pedestal','waystone'):
-        base('marble' if k=='seal_pedestal' else 'shadow')
-        step('slate' if k=='seal_pedestal' else 'shadow',4,5,8)
+    elif k=='waystone':
+        # The star hangs inside two open compass arcs. The two pairs of
+        # cardinal points have different heights and enamel inlays.
+        step('deepstone',1.5,0,1.5)
+        step('electrum',2.5,1.5,.75);step('blackstone',3,2.25,1.25)
+        step('opal',4,3.5,.75)
+        for turn in (False,True):
+            def arc(mat,u,y,w,h,d):
+                v=(16-d)/2
+                if turn:box(mat,v,y,u,16-v,y+h,u+w)
+                else:box(mat,u,y,v,u+w,y+h,16-v)
+            for s in (-1,1):
+                def jaw(mat,offset,y,width,h,d):
+                    arc(mat,8+offset*s-width/2,y,width,h,d)
+                jaw('sunbrass',4.2,3.45,2,1.2,2.8)
+                jaw('deepstone',5.54,4.35,1.74,2.6,2.44)
+                jaw('electrum',6.5,6.35,1.55,5.3 if not turn else 2.4,1.75)
+                jaw('sunbrass',6.48,7.23,1.81,1.52,2.5)
+                if turn:
+                    jaw('heartglass',6.47,8.75,1,1.45,1.32)
+                else:
+                    jaw('electrum',5.67,11.65,1.57,1.81,1.66)
+                    jaw('sunbrass',4.36,13.43,2.12,1.47,1.65)
+                    jaw('roseglass',3.31,14.9,1.27,1.1,1.31)
+        tile('heartglass',1.48,5,9.3)
+        tile('heartglass',2.51,6.75,5.68)
+        tile('heartglass',4.05,7.89,3.47)
+        box('heartglass',3.25,8.93,7.2,12.75,10.36,8.8)
+        box('heartglass',7.09,8.9,3.25,8.91,10.41,12.75)
+        tile('moonstone',1.06,14.3,1.31)
+    elif k=='seal_pedestal':
+        base('marble')
+        step('slate',4,5,8)
         step('gold',3,13,1);ring('black_iron',2,14,2,12,2)
         step('rune'+str(variant-1) if variant else 'coals',3,14,1.5)
         plate('inlay'+str(variant-1) if variant else 'black_iron',6,3,6,4)
@@ -272,7 +318,7 @@ def build(k,variant):
 def write():
     for k,(_,cat,_,_,_) in objects.items():
         if cat not in BLOCKS:continue
-        n=6 if k in ('pantheon_altar','challenge_focus','runestone') else 7 if k in ('seal_pedestal','waystone','rift_pylon') else 4 if cat=='seed' or k=='reflector' else 3 if k=='water_bowl' else 2 if k in ('ritual_lamp','ritual_drum') else 1
+        n=6 if k in ('pantheon_altar','challenge_focus','runestone') else 7 if k in ('seal_pedestal','rift_pylon') else 4 if cat=='seed' or k=='reflector' else 3 if k=='water_bowl' else 2 if k in ('ritual_lamp','ritual_drum') else 1
         if k=='pantheon_altar':n=7
         if k=='rift_gate':n=2
         if k=='rift_pylon':n=16

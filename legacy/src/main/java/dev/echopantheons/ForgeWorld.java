@@ -19,6 +19,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
     static Rules settings=Rules.DEFAULT;
     public static final class Ledger extends WorldSavedData {
         final Archive archive=new Archive(this::markDirty);
+        final Map<ChunkCoordIntPair,Long> visits=new HashMap<>();
         public Ledger(String name){super(name);}
         @Override public void readFromNBT(NBTTagCompound nbt){
             Map<String,String> rows=new HashMap<>();
@@ -53,7 +54,12 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         for(int x=cx-radius;x<=cx+radius;x++)for(int z=cz-radius;z<=cz+radius;z++){
             if(!chunks.chunkExists(x,z)){
                 // An existing home or waystone can be read by Forge's ChunkIOExecutor.
-                chunks.loadChunk(x,z,()->{});return true;
+                // The player can disconnect before arrival. Let vanilla unload
+                // the chunk after the grace period even if nobody showed up.
+                ChunkCoordIntPair pair=new ChunkCoordIntPair(x,z);
+                Ledger store=ledger();
+                chunks.loadChunk(x,z,()->store.visits.put(pair,level.getTotalWorldTime()+140));
+                return true;
             }
         }
         return true;
@@ -67,8 +73,8 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             if(w.theChunkProviderServer.chunkExists(x,z)&&!w.getPlayerManager().func_152621_a(x,z))
                 w.theChunkProviderServer.unloadChunksIfNotNearSpawn(x,z);
     }
-    @Override public boolean cross(Pilgrim passenger,Point to,float yaw){
-        return border(to)&&ready(to.x,to.z)&&RiftSpace.cross(((Visitor)passenger).player,(WorldServer)level,to,yaw);
+    @Override public boolean cross(Pilgrim passenger,Point to,float yaw,float pitch){
+        return border(to)&&ready(to.x,to.z)&&RiftSpace.cross(((Visitor)passenger).player,(WorldServer)level,to,yaw,pitch);
     }
     @Override public long seed(){return level.getSeed();}
     @Override public int surface(int x,int z){
@@ -128,7 +134,24 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         for(Map.Entry<String,Integer> e:items.entrySet())box.setInventorySlotContents(2+5*n++,ForgeContent.stack(e.getKey(),e.getValue()));
         box.markDirty();return true;
     }
-    @Override public Archive archive(){
+    void retireVisits(){
+        WorldServer w=(WorldServer)level;
+        long tick=w.getTotalWorldTime();
+        if(tick%20!=0)return;
+        Iterator<Map.Entry<ChunkCoordIntPair,Long>> it=ledger().visits.entrySet().iterator();
+        while(it.hasNext()){
+            Map.Entry<ChunkCoordIntPair,Long> entry=it.next();
+            if(tick<entry.getValue())continue;
+            ChunkCoordIntPair pair=entry.getKey();
+            it.remove();
+            int x=pair.chunkXPos,z=pair.chunkZPos;
+            if(w.theChunkProviderServer.chunkExists(x,z)&&!w.getPlayerManager().func_152621_a(x,z)
+                    &&!w.getPersistentChunks().containsKey(pair))
+                w.theChunkProviderServer.unloadChunksIfNotNearSpawn(x,z);
+        }
+    }
+    @Override public Archive archive(){return ledger().archive;}
+    private Ledger ledger(){
         World root=DimensionManager.getWorld(0);
         Ledger ledger=(Ledger)root.mapStorage.loadData(Ledger.class,NAME);
         if(ledger==null){
@@ -136,7 +159,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             root.mapStorage.setData(NAME,ledger);
             ledger.markDirty();
         }
-        return ledger.archive;
+        return ledger;
     }
     @Override public Rules rules(){return settings;}
     @Override public long now(){return DimensionManager.getWorld(0).getTotalWorldTime();}
