@@ -214,10 +214,37 @@ public final class Ritual {
         return s.found()&&!s.has("started")&&(r.has("tomb")||r.has("gong")||r.has("trial")
             ||r.has("sarcophagus")||r.has("sunjar")||r.has("veil"));
     }
+    static final String STORM="storm_charm";
+    static boolean weatherRite(Rite r){return r.has("rain")||r.has("storm");}
+    static boolean dry(Realm w,Rite r){
+        return weatherRite(r)&&!w.thunder()&&(!r.has("rain")||!w.raining());
+    }
+    static boolean pending(Pilgrim p,Site s){
+        Profile d=p.data();
+        return d.stormSite==s&&d.stormUntil>p.now();
+    }
+    /** The choice belongs to the player approving the extra cost. Another
+     * user touching the same altar never inherits that charge or permission. */
+    static String storm(Pilgrim p,Site s,boolean enable){
+        if(!usable(p,s)||s.active()||!weatherRite(s.rite()))return invalid(p);
+        Profile d=p.data();
+        d.clearTool();
+        if(!enable){d.clearStorm();return p.tr("Ждём погоды.","Waiting for weather.");}
+        if(!dry(p.world(),s.rite()))return p.tr("Погода уже подходит.","The weather already fits.");
+        if(!p.creative()&&p.count(STORM)<1)return p.tr("Нужен Знак грозы в сумке.","Bring a Storm Sign.");
+        d.stormSite=s;d.stormUntil=p.now()+1200;
+        return p.tr("Знак готов на минуту. Расход при успешном вызове.","Ready for one minute. Spent on a successful summon.");
+    }
     public static Map<String,Integer> price(Pilgrim p,Site site){
         if(first(site))return Collections.emptyMap();
-        for(Map<String,Integer> cost:site.rite().prices)if(p.plan(cost)!=null)return cost;
-        return site.rite().prices.get(0);
+        Rite rite=site.rite();
+        Map<String,Integer> selected=rite.prices.get(0);
+        if(rite.prices.size()>1)for(Map<String,Integer> cost:rite.prices)
+            if(p.plan(cost)!=null){selected=cost;break;}
+        if(!dry(p.world(),rite)||!pending(p,site))return selected;
+        Map<String,Integer> total=new LinkedHashMap<>(selected);
+        total.put(STORM,1);
+        return total;
     }
     public static String waitTime(Language lang,long ticks){
         long seconds=(Math.max(0,ticks)+19)/20;
@@ -316,8 +343,10 @@ public final class Ritual {
             long wait=Math.floorMod(start(r)-day,24000);
             c.add(c.lang.tr("Нужно • ","Requires • ")+window(c.lang,r)+c.lang.tr(". До окна ",". Begins in ")+waitTime(c.lang,wait));
         }
-        if(r.has("storm")&&!w.thunder())c.add(c.lang.tr("Дождитесь грозы. Обычного дождя мало.","Wait for a thunderstorm. Rain alone is insufficient."));
-        if(r.has("rain")&&!w.raining()&&!w.thunder())c.add(c.lang.tr("Нужен дождь или гроза.","Wait for rain or a storm."));
+        if(dry(w,r)&&!c.cost.containsKey(STORM)){
+            if(r.has("storm"))c.add(c.lang.tr("Дождитесь грозы или примените Знак грозы.","Wait for a thunderstorm or use a Storm Sign."));
+            else c.add(c.lang.tr("Нужен дождь, гроза или Знак грозы.","Wait for rain or use a Storm Sign."));
+        }
         if(r.has("clear")&&(w.raining()||w.thunder()))c.add(c.lang.tr("Дождитесь ясной погоды.","Wait for clear skies."));
         if(r.has("open")&&!w.sky(o.plus(0,1,0)))c.add(c.lang.tr("Над центром закрыто небо.","Clear the sky above the centre."));
         if((r.has("roof")||r.has("scales"))&&w.sky(o.plus(0,1,0)))c.add(c.lang.tr("Постройте крышу над алтарём.","Build a roof over the altar."));
@@ -483,6 +512,12 @@ public final class Ritual {
             s.set("sequence",0);s.set("arranged",0);s.set("confirm","");
             reset(w,s,false);
             p.data().meet(s.id());
+            if(p.data().stormSite==s)p.data().clearStorm();
+            if(p.data().toolSite==s)p.data().clearTool();
+            if(checks.cost.containsKey(STORM)&&p instanceof Hero){
+                double x=s.pos.x+.5,y=s.pos.y+1,z=s.pos.z+.5;
+                ((Hero)p).show(new Flourish(STORM,Flourish.STORM,w.now(),72,x,y,z,x,y+4.5,z));
+            }
             if(s.rite().finale())Chime.START.send(p);
             return s.rite().finale()?p.tr("Врата откроются через 5 с. Нажмите на алтарь ещё раз.","The gate opens in 5s. Use the altar again."):p.tr("Испытание начато • ","Trial started • ")+p.lang().mob(s.rite().kind);
         }finally{

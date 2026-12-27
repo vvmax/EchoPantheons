@@ -24,6 +24,7 @@ final class SoundKey {
     }
     static String relic(Flourish f){
         switch(f.kind){
+            case Flourish.STORM:return "combat.charge";
             case Flourish.BURST:return "combat.hit";
             case Flourish.REBOUND:return "combat.reflect";
             case Flourish.CANCEL:return "combat.cancel";

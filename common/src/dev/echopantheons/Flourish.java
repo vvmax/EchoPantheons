@@ -6,14 +6,14 @@ import java.io.*;
 /** A single cosmetic event with two world-space endpoints. The server decides
  * every hit and collision. Clients interpolate the mesh and draw the trail. */
 final class Flourish {
-    static final int WIND=0,FLY=1,BACK=2,BURST=3,ARC=4,BEAM=5,WAVE=6,DASH=7,DECOY=8,WARD=9,THORN=10,STOP=11,CANCEL=12,REBOUND=13;
+    static final int WIND=0,FLY=1,BACK=2,BURST=3,ARC=4,BEAM=5,WAVE=6,DASH=7,DECOY=8,WARD=9,THORN=10,STOP=11,CANCEL=12,REBOUND=13,STORM=14;
     final String key;
     final int kind,duration;
     final double x,y,z,a,b,c;
     final long start;
     int owner;
     Flourish(String id,int kind,long time,int duration,double x,double y,double z,double a,double b,double c){
-        if(!Content.ITEMS.containsKey(id)||kind<0||kind>REBOUND||duration<1||duration>200||
+        if(!Content.ITEMS.containsKey(id)||kind<0||kind>STORM||kind==STORM&&!id.equals(Ritual.STORM)||duration<1||duration>200||
             ((kind==FLY||kind==BACK||kind==STOP)&&!missile(id))||
             !Double.isFinite(x+y+z+a+b+c)||Math.abs(a-x)+Math.abs(b-y)+Math.abs(c-z)>100)
             throw new IllegalArgumentException("Invalid ability cue");

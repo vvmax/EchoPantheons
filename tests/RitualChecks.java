@@ -252,6 +252,65 @@ public final class RitualChecks {
         check(Ritual.redeem(w,one,"pantheon_altar",tag),"placement refused");
         check(w.archive.site(one).attuned()&&w.archive.site(two)==null&&w.archive.existing(ticket)==null,"receipt not consumed once");
     }
+    static void localStorm(){
+        for(String id:new String[]{"thor","perun","raijin","susanoo"}){
+            SandboxWorld w=new SandboxWorld();Guest p=w.guest(),ally=w.guest();
+            Site s=prepare(w,p,id);
+            w.storm=false;w.rain=false;
+            Ritual.storm(p,s,true);
+            check(!Ritual.pending(p,s)&&!Ritual.preview(p,s).valid(),id+" missing sign");
+            p.give(Ritual.STORM,1,"");ally.give(Ritual.STORM,1,"");
+            int[] prior=p.counts.clone();
+            check(!Ritual.preview(p,s).valid(),id+" inventory alone must not spend");
+            Ritual.storm(p,s,true);
+            check(Ritual.pending(p,s)&&Ritual.preview(p,s).valid(),id+" substitute");
+            check(!Ritual.price(ally,s).containsKey(Ritual.STORM)&&!Ritual.pending(ally,s),id+" party consent");
+            w.now+=1200;
+            check(!Ritual.preview(p,s).valid(),id+" expired");
+            Ritual.storm(p,s,true);p.data().disconnect();
+            check(!Ritual.pending(p,s),id+" relog");
+            Ritual.storm(p,s,true);
+            w.fail=true;Ritual.begin(p,s);
+            check(w.attempts==1&&!s.active()&&Arrays.equals(p.counts,prior)&&p.fx.isEmpty(),id+" rejection");
+            w.fail=false;w.onSpawn=()->w.storm=true;
+            Ritual.begin(p,s);
+            check(w.alive==0&&!s.active()&&Arrays.equals(p.counts,prior),id+" weather changed while summoning");
+            w.storm=false;w.onSpawn=()->{};
+            p.language=Language.EN;
+            Journal.open(p,"altar",CENTER);LanguageChecks.validate(p.page,p.lang());
+            JournalChecks.click(p,"Cancel Storm Sign");
+            check(!Ritual.pending(p,s),id+" cancelled");
+            JournalChecks.click(p,"Use Storm Sign");
+            JournalChecks.render(p.page);LanguageChecks.validate(p.page,p.lang());
+            if(s.scheme().tool.isEmpty())JournalChecks.click(p,"Begin trial");
+            else Journal.block(p,CENTER);
+            check(s.active()&&w.alive==1&&!w.storm&&!w.rain&&p.count(Ritual.STORM)==0,id+" local payment");
+            check(!Ritual.pending(p,s)&&p.fx.size()==1,id+" storm cue");
+            Flourish storm=Flourish.decode(p.fx.get(0).encode(61));
+            check(storm.kind==Flourish.STORM&&storm.x==CENTER.x+.5&&storm.start==w.now,"wrong sign");
+            int[] points={0};
+            Trails.draw(new Flourish[]{storm},(x,y,z,rgba)->{
+                check(Double.isFinite(x+y+z)&&Math.abs(x-storm.x)<3&&Math.abs(z-storm.z)<3&&y>=storm.y-.01,"cloud bounds");
+                points[0]++;
+            },w.now+19,p.x(),p.eye(),p.z());
+            check(points[0]>100&&points[0]%4==0&&points[0]<1800,"storm geometry");
+        }
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        Site s=prepare(w,p,"thor");p.give(Ritual.STORM,1,"");
+        w.storm=false;
+        Journal.open(p,"altar",CENTER);JournalChecks.click(p,"Применить Знак грозы");
+        w.storm=true;
+        Journal.block(p,CENTER);
+        check(!s.active()&&p.count(Ritual.STORM)==1,"tool quote changed");
+        Journal.block(p,CENTER);
+        check(s.active()&&p.count(Ritual.STORM)==1&&p.fx.isEmpty(),"natural storm priority");
+        SandboxWorld other=new SandboxWorld();Guest q=other.guest();
+        Site z=prepare(other,q,"zeus");
+        Ritual.storm(q,z,true);
+        check(!Ritual.pending(q,z)&&q.count(Ritual.STORM)==1,"Zeus still needs a single sign");
+        Ritual.begin(q,z);
+        check(z.active()&&q.count(Ritual.STORM)==0&&q.fx.size()==1,"Olympian storm");
+    }
     static void changedArena(){
         SandboxWorld w=new SandboxWorld();Guest p=w.guest();
         Site s=prepare(w,p,"thor");int[] before=p.counts.clone();
@@ -324,7 +383,7 @@ public final class RitualChecks {
     }
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())attempt(id);
-        errors();signal();fixtures();sockets();nestedPlacement();changedArena();ranges();oldPage();inscription();
+        errors();signal();fixtures();sockets();nestedPlacement();localStorm();changedArena();ranges();oldPage();inscription();
         System.out.println("Rites OK: 41 layouts, puzzles, locks, costs, refunds, saved attunements, relocation");
     }
 }

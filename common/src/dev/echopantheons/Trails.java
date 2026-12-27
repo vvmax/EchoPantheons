@@ -171,6 +171,35 @@ final class Trails {
         dx-=u*t;dy-=v*t;dz-=w*t;
         return dx*dx+dy*dy+dz*dz<=4096;
     }
+    // A small storm in the sky over the altar. No weather change, damage,
+    // fire, extra entities or repeated packets. Blocks still occlude the sign.
+    private static void storm(Glyphs.Sink out,Flourish f,double t,boolean steady,boolean simple){
+        double strength=min(1,min(t/10.,(f.duration-t)/16.));
+        if(strength<=0)return;
+        double x=f.x,y=f.b,z=f.z;
+        int silver=tint(0xa6c9eb,.74*strength),blue=tint(0x75b6ff,.7*strength);
+        for(int k=0;k<6;k++){
+            double a=PI*k/3+t*.014,r=(1.34+.23*(k%2))*strength;
+            double u=x+r*cos(a),v=z+r*sin(a);
+            double h=y+.15*sin(t*.06+k*.9);
+            Glyphs.tile(out,u-.86,h,v-.7,1.72,1.4,tint(k%2==0?0x3e5380:0x55658c,.84*strength));
+            if(!simple)Glyphs.tile(out,u-.54,h+.25,v-.45,1.08,.9,tint(0x75849f,.65*strength));
+            ring(out,x,y-.26,z,r+.8,a,.74,.048,k%2==0?silver:blue);
+        }
+        // Sparse streaks at the rim leave the approaching boss in plain view.
+        int drops=simple?9:24;
+        for(int k=0;k<drops;k++){
+            double a=k*2.4,r=1.36+.29*sin(k*7.3);
+            double u=x+r*cos(a),v=z+r*sin(a),h=y-.2-((k*.91+t*.17)%3.5);
+            ray(out,u,h,v,u-.035,h-.32,v+.04,.013,blue);
+        }
+        double stroke=steady?.44:max(0,1-min(abs(t-19),abs(t-46))/8);
+        if(stroke<=0)return;
+        int light=tint(steady?0xb7d8fc:0xfff5bc,stroke*strength);
+        ray(out,x+.41,y-.11,z-.24,x-.46,y-1.6,z+.21,.068,light);
+        ray(out,x-.46,y-1.6,z+.21,x+.26,y-1.53,z-.12,.06,light);
+        ray(out,x+.26,y-1.53,z-.12,x,f.y,z,.055,light);
+    }
     static void draw(Flourish[] list,Glyphs.Sink out,double age,double eyeX,double eyeY,double eyeZ){
         boolean steady=ClientPrefs.LOCAL.steady(),simple=ClientPrefs.LOCAL.simple();
         for(Flourish f:list){
@@ -205,6 +234,9 @@ final class Trails {
                     }
                     break;
                 }
+                case STORM:
+                    storm(out,f,t,steady,simple);
+                    break;
                 case WIND:case WARD:case REBOUND:case DECOY:
                     boolean inside=f.kind==DECOY&&eyeY-y>-.1&&eyeY-y<2.35
                         &&(x-eyeX)*(x-eyeX)+(z-eyeZ)*(z-eyeZ)<.64;

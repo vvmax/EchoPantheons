@@ -307,6 +307,7 @@ public final class Journal {
             case "confirm":feedback=Ritual.confirm(player,s);break;
             case "swear":feedback=Ritual.swear(player,s,Integer.parseInt(val));break;
             case "check":path="altar";break;
+            case "storm":feedback=Ritual.storm(player,s,val.equals("on"));path="altar";break;
             case "start":{
                 if(!s.scheme().tool.isEmpty())return;
                 if(quoted==null||!quoted.equals(Ritual.price(player,s))){
@@ -423,8 +424,8 @@ public final class Journal {
         Kind k=Roster.ALL.get(id);
         boolean justStarting=!chosen&&id.equals("thor")&&won==0&&enabled("draugr_jarl");
         if(k!=null){
-            String note=justStarting?lang.tr("Начните с любого пантеона. Тор приходит лишь в грозу. Для тренировки подойдёт ярл.",
-                "Choose any pantheon. Thor needs a storm. Try the Jarl for practice."):
+            String note=justStarting?lang.tr("Тору нужна гроза или Знак грозы. Для тренировки подойдёт ярл. Можно начать с любого пантеона.",
+                "Thor needs thunder or a Storm Sign. Try the Jarl for practice. You can start with any pantheon."):
                 k.id.equals("nameless")?lang.tr("Пять печатей и линза открывают путь в Междумирье.","Five seals and a lens open the Interworld."):
                 k.chief?lang.tr("Установите четыре печати на общем алтаре.","Install four seals at the shared altar."):
                 k.rank.equals("mini")?lang.tr("Потренируйтесь в железной броне.","Try this trial in iron armour."):Ritual.window(lang,Content.RITES.get(id))+".";
@@ -625,6 +626,7 @@ public final class Journal {
         page.status(d.defeated(id),lang.tr("Победа","Defeated"));
         if(!d.known(id))page.text(lang.tr("Чтобы открыть запись для копирования, прочитайте надпись или выберите имя в табличке. Знание не требуется для самого вызова.","Read an inscription or select the name on a tablet to copy this entry. You can perform the ritual before you learn it."));
         else link(LINK,"paper",lang.tr("Скопировать за лист бумаги","Copy for one sheet of paper"),"!copy:"+id);
+        forecast(r);
         if(!b.tool.isEmpty()){page.head(lang.tr("Инструмент • тратит 1 прочности","Tool • costs 1 durability"));item(b.tool);}
         if(b.sockets.length>0){
             page.head(lang.tr("Постоянные печати","Permanent seals"));
@@ -699,10 +701,17 @@ public final class Journal {
         page.head(lang.tr("Дар на один бой","Offering per fight"));
         price(list.offering);
         page.text(Ritual.window(lang,r));
+        forecast(r);
         link(BUTTON,b.controller,lang.tr("Схема постройки","Building plan"),"plan:"+id);
         link(LINK,"@"+id,lang.tr("К ритуалу","Go to ritual"),"rite:"+id);
     }
 
+    private void forecast(Rite r){
+        if(!Ritual.weatherRite(r))return;
+        page.text(lang.tr("Можно обойтись без ожидания погоды. У алтаря выберите Знак грозы. Он добавится к дару только на одну попытку.",
+            "Skip the weather wait by choosing a Storm Sign at the altar. It is an extra offering for one attempt."));
+        item(Ritual.STORM);
+    }
     private void sitePreparation(Rite r){
         if(r.has("sand"))page.text(lang.tr("Вне пустыни замените песком 16 блоков пола в квадрате 15 × 15 вокруг центра.",
             "Outside a desert, replace 16 floor blocks with sand in the 15 × 15 square around the centre."));
@@ -810,6 +819,9 @@ public final class Journal {
             page.text(lang.tr("Установите два знака в обычном мире. ПКМ записывает место в Летопись и открывает список ранее посещённых знаков. Одна жемчужина Края даёт четыре перехода. Во время боя путь закрыт.","Place two waystones in the Overworld. Use one to record its location and see previously visited stones. Each ender pearl buys four trips. Combat locks travel."));
             link(LINK,"waystone",lang.tr("Мои путевые знаки","My waystones"),"roads");
         }
+        if(id.equals(Ritual.STORM))page.text(lang.tr(
+            "Для Зевса входит в дар. Для Тора, Перуна, Сусаноо и Райдзина заменяет ожидание погоды. Выберите знак у алтаря на 60 с. Знак спишется при вызове, только если погода не подойдёт. Погода в мире не изменится.",
+            "Part of the offering to Zeus. For Thor, Perun, Susanoo or Raijin, select a sign at the altar for 60s. The summon spends it only if the weather does not match. World weather stays unchanged."));
         if(id.equals("heart_of_legends"))
             page.text(lang.tr("Откройте мастерскую на свободном алтаре с оружием в руке. Одно улучшение на предмет.","Open the workshop at an idle altar while holding the weapon. Each weapon can take one upgrade."));
         if(d.id.equals("dedication_tablet"))page.text(lang.tr("ПКМ в воздухе открывает выбор имени. После выбора используйте табличку на пустом алтаре.","Use in the air to choose a name. Use the tablet on a blank altar to dedicate it."));
@@ -1086,6 +1098,16 @@ public final class Journal {
         Ritual.Check c=Ritual.preview(player,s);
         page.status(c.valid(),c.status());
         page.text(lang.tr("Дар • ","Offering • ")+(c.cost.isEmpty()?lang.tr("первое испытание без платы","first trial free"):lang.describe(c.cost)));
+        if(Ritual.weatherRite(r)&&enabled(s.id())){
+            if(Ritual.pending(player,s)){
+                page.text(lang.tr("Знак действует ещё ","Sign ready for ")+Ritual.waitTime(lang,player.data().stormUntil-player.now())+
+                    lang.tr(". При подходящей погоде он останется у вас.",". Suitable weather saves it."));
+                link(LINK,Ritual.STORM,lang.tr("Отменить Знак грозы","Cancel Storm Sign"),"!storm:off");
+            }else if(Ritual.dry(player.world(),r)){
+                link(BUTTON,Ritual.STORM,lang.tr("Применить Знак грозы • +1 к дару","Use Storm Sign • costs 1 extra"),"!storm:on");
+                item(Ritual.STORM,lang.tr("Как изготовить знак","How to craft the sign"));
+            }
+        }
         if(b.sockets.length>0){
             if(s.attuned())page.status(true,lang.tr("Печати уже установлены","Seals already installed"));
             else if(enabled(s.id()))link(BUTTON,"seal_pedestal",lang.tr("Установить печати","Install seals"),"attune");
@@ -1103,7 +1125,7 @@ public final class Journal {
                 quoted=c.cost;
                 link(BUTTON,b.controller,r.finale()?lang.tr("Открыть врата","Open gate"):lang.tr("Начать испытание","Begin trial"),"!start");
             }else{
-                player.data().toolSite=s;
+                player.data().toolSite=s;player.data().toolCost=c.cost;
                 player.data().toolPrepared=player.now()+600;
                 page.add(CARD,b.tool,lang.tr("Закройте окно и примените инструмент к алтарю в течение 30 с.","Close this window and use the tool on the altar within 30s."),-1);
             }
@@ -1236,7 +1258,9 @@ public final class Journal {
             String tool=s.scheme().tool;
             if(!s.active()&&!tool.isEmpty()&&p.hand().equals(tool)&&d.toolPrepared>p.now()
                 &&d.toolSite==s){
-                d.toolPrepared=0;d.toolSite=null;d.session=null;
+                boolean same=Ritual.price(p,s).equals(d.toolCost);
+                d.clearTool();d.session=null;
+                if(!same){open(p,"altar",pos);return true;}
                 p.notice("§6"+p.lang().mob(s.rite().kind)+" §7• §f"+Ritual.begin(p,s));
                 if(s.active()){Page empty=new Page();empty.clear=true;empty.hide=true;p.display(empty);}
                 return true;

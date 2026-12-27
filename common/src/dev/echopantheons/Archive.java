@@ -117,9 +117,13 @@ public final class Archive {
         Condition effects=new Condition();
         long lastClick=Long.MIN_VALUE;
         long toolPrepared;
-        Site toolSite;
+        Site toolSite,stormSite;
+        long stormUntil;
+        Map<String,Integer> toolCost;
+        void clearTool(){toolPrepared=0;toolSite=null;toolCost=null;}
+        void clearStorm(){stormSite=null;stormUntil=0;}
         void endFlight(){flag("flight",false);flag("aloft",false);}
-        public void disconnect(){session=null;effects=new Condition();toolPrepared=0;toolSite=null;lastClick=Long.MIN_VALUE;}
+        public void disconnect(){session=null;effects=new Condition();clearTool();clearStorm();lastClick=Long.MIN_VALUE;}
         public boolean known(String id){return has("lore."+id);}
         public boolean seen(String id){return has("seen."+id);}
         public void observe(String id,int move){
