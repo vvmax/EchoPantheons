@@ -112,12 +112,15 @@ public final class EchoClient implements ClientModInitializer {
         }
         void surface(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
             int tint=(s.pose.mode&Battle.SHADE)!=0&&mesh.key.equals("tsukuyomi")?0xff94ceff:s.color;
-            if(b.vertices.length!=0)nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
+            if(b.vertices.length==0)return;
+            int base=Mesh.light(s.lightCoords,s.pose.reflection(b));
+            int bright=Mesh.light(base,s.pose.runeLight());
+            nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
                 float[] v=b.vertices,n=b.normals;
                 for(int i=0;i<v.length;i+=5){
                     int j=i/20*3;
                     buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(tint).setUv(v[i+3],v[i+4])
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(s.lightCoords).setNormal(pose,n[j],n[j+1],n[j+2]);
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(i<b.glowStart?base:bright).setNormal(pose,n[j],n[j+1],n[j+2]);
                 }
             });
         }

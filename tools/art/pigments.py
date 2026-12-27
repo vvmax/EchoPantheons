@@ -184,4 +184,7 @@ def emblem(rows,palette,center=(.5,.5),scale=1,mirror=False):
                 if isinstance(value,tuple) and len(value)==2:value=color(*value)
                 x=x0+(width-i-1 if mirror else i)*scale;y=y0+j*scale
                 d.rectangle((x,y,x+scale-1,y+scale-1),fill=value)
+    # Small seals can be lit independently of the object carrying them.
+    stamp.lit=any(c in palette and isinstance(palette[c],tuple) and len(palette[c])==2
+                  and palette[c][0] in GLOW for row in rows for c in row)
     return stamp

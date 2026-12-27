@@ -354,6 +354,39 @@ public final class ChoreographyChecks {
         check(moves==165&&close==41,"attack coverage");
         System.out.println(moves+" move clips, "+close+" melee clips and "+variants+" alternates with recovery");
     }
+    static void lighting(){
+        for(int b=0;b<=255;b++)for(int target=0;target<=15;target++){
+            int light=0x94d20800|b;
+            int value=Mesh.light(light,target);
+            check((value&~255)==(light&~255)&&(value&255)==max(b,target*16),"overwriting sky/extra light");
+        }
+        int faces=0,inlay=0;
+        for(Roster.Kind k:Roster.ALL.values()){
+            Mesh m=new Mesh(k);
+            int glow=0,all=0;
+            for(Mesh.Bone b:m.bones){
+                check(b.glowStart>=0&&b.glowStart<=b.vertices.length&&b.glowStart%20==0,k.id+" split");
+                glow+=(b.vertices.length-b.glowStart)/20;
+                all+=b.vertices.length/20;
+            }
+            check(glow*2<all,k.id+" emissive fraction "+glow+"/"+all);
+            faces+=all;inlay+=glow;
+        }
+        Roster.Kind k=Roster.ALL.get("susanoo");
+        Mesh.Bone blade=joint(new Mesh(k),"weapon");
+        check(blade.glowStart>0&&blade.glowStart<blade.vertices.length,"Kusanagi inlay");
+        Cue c=new Cue(k,2,1,1,7,67,3,.6,-.8,5);
+        Mesh.Pose still=new Mesh.Pose(k,25,0,0,0);
+        Mesh.Pose launch=new Mesh.Pose(k,25,0,2,c.wind,c);
+        check(still.weaponLight()==0&&still.runeLight()<launch.runeLight(),"idle glow");
+        check(launch.weaponLight()>=8&&launch.runeLight()==15,"strike");
+        Mesh body=new Mesh(k);
+        check(launch.reflection(blade)>launch.reflection(joint(body,"head"))&&
+            launch.reflection(joint(body,"right_leg"))==0,"falloff");
+        launch.fallen=20;
+        check(launch.weaponLight()==0&&launch.runeLight()==0,"defeat");
+        System.out.println(inlay+"/"+faces+" luminous faces, light channels preserved");
+    }
     static void trails(){
         int casts=0,sweeps=0;
         for(Roster.Kind k:Roster.ALL.values()){
@@ -422,7 +455,7 @@ public final class ChoreographyChecks {
         }
     }
     public static void main(String[] args){
-        coverage();charges();trails();
+        coverage();charges();trails();lighting();
         acting();recovery();thunder();north();slavic();drums();grips();
         archery("draugr_archer");archery("spartoi_archer");
     }

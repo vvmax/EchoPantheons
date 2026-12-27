@@ -6,7 +6,7 @@ from math import cos,sin,pi,atan2,hypot,degrees,radians
 import struct
 import numpy as np
 from PIL import Image
-from .pigments import paint,seed
+from .pigments import paint,seed,GLOW
 from catalog import ASSET
 
 FACES=('front','right','back','left','top','base')
@@ -146,6 +146,18 @@ class Body:
             x+=w+2
         return layers,coords
 
+    def luminous(self,name,index):
+        w,h,mat,face,salt,style,variant,design=self.faces[index]
+        # Cloth, foliage and the bulk of a flame retain their shadow.
+        # Only the gem, its inlay or the small engraved plate may brighten.
+        if style in ('cloth','sash','pelt','wood','plume'):return False
+        if mat in GLOW:return True
+        if mat=='blush' and (name in ('segment_3','coronet_2','omen_glass') or self.id=='worn/heavens'):
+            return True
+        handle=name in ('hammer','weapon','shield','knife','club','ankh') or self.id.startswith('held/')
+        if handle and mat=='ice' and style!='panel':return True
+        return handle and w*h<=196 and bool(getattr(design,'lit',False))
+
     def export(self,folder=ASSET):
         self.cull()
         atlas,coords=self.atlas()
@@ -158,14 +170,20 @@ class Body:
             def write(fmt,*args):out.write(struct.pack('>'+fmt,*args))
             def string(s):
                 data=s.encode('ascii');write('H',len(data));out.write(data)
-            write('4sH',b'EP01',len(self.bones))
+            write('4sH',b'EP02',len(self.bones))
             # Normalise into the client bind frame. All new rigs share a 31-unit height.
             sign=np.array([1,-1,-1])
             scale=sign*(31/self.height)
             for name,(parent,origin,xyz,faces) in self.bones.items():
                 string(name);string(parent)
                 relative=(origin-self.bones[parent][1])*scale if parent else origin*scale+[0,24,0]
-                write('6fi',*relative,*(xyz*sign),len(faces))
+                # Two contiguous spans, one atlas and the same vertex count.
+                # Neither renderer needs a second pass over ordinary faces.
+                unlit,lit=[],[]
+                for p,i in faces:
+                    (lit if self.luminous(name,i) else unlit).append((p,i))
+                faces=unlit+lit
+                write('6fiH',*relative,*(xyz*sign),len(faces),len(lit))
                 if not faces:continue
                 vertices=np.array([p for p,i in faces])*scale*512
                 uv=np.array([coords[i] for p,i in faces])*16384

@@ -85,7 +85,7 @@ public final class Signs implements Meter.Canvas {
                 GL11.glTranslated(a-x,b-y,c-z);
                 GL11.glRotatef(yaw,0,1,0);GL11.glRotatef(pitch,1,0,0);GL11.glRotatef(roll,0,1,0);
                 GL11.glScalef(size/16,-size/16,-size/16);
-                EchoClient.surface(held.computeIfAbsent(id,k->Mesh.held(k).roots.get(0)));
+                Surface.draw(held.computeIfAbsent(id,k->Mesh.held(k).roots.get(0)),11,15);
                 GL11.glPopMatrix();
             },age);
             GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_LIGHTING);

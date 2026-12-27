@@ -10,7 +10,6 @@ final class HeldRelic implements IItemRenderer {
     private final Mesh.Bone model;
     private final ResourceLocation texture;
     private final boolean shield,longArm;
-    private int list;
     HeldRelic(String id){
         String shape=Content.HELD.get(id);
         shield=shape.equals("shield");
@@ -62,13 +61,7 @@ final class HeldRelic implements IItemRenderer {
                 scale=(shield?1.55f:1.6f)/16;
             }
             GL11.glScalef(scale,-scale,-scale);
-            if(list==0){
-                list=GL11.glGenLists(1);
-                GL11.glNewList(list,GL11.GL_COMPILE);
-                EchoClient.surface(model);
-                GL11.glEndList();
-            }
-            GL11.glCallList(list);
+            Surface.draw(model,guard?7:0,guard?15:10);
         }finally{
             GL11.glPopMatrix();
             GL11.glPopAttrib();

@@ -27,7 +27,7 @@ public final class Mesh {
     private Mesh(String key,float scale){
         this.key=key;this.scale=scale;
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(Roster.resource("models/"+key+".mesh")))){
-            if(in.readInt()!=0x45503031)throw new IOException("Mesh header");
+            if(in.readInt()!=0x45503032)throw new IOException("Mesh header");
             int count=in.readUnsignedShort();
             for(int i=0;i<count;i++){
                 String name=in.readUTF(),parent=in.readUTF();
@@ -40,11 +40,18 @@ public final class Mesh {
         } catch(IOException e){throw new IllegalStateException(key,e);}
         MotionBook.validate(this);
     }
+    // Block light in both clients occupies the low byte. Preserve daylight,
+    // smoothly interpolated lights, and any extra channels provided by mods.
+    static int light(int packed,int minimum){
+        return (packed&~255)|max(packed&255,minimum<<4);
+    }
     public static final class Bone {
         public final String name;
         Bone parent;
         public final float x,y,z,pitch,yaw,roll;
         public final float[] vertices,normals;
+        final int glowStart;
+        final int falloff;
         public final List<Bone> children=new ArrayList<>();
         private final int sign,joint,index,scout,wyrm,hound,chip,pit;
         private Bone(String name,DataInputStream in,int index)throws IOException{
@@ -57,7 +64,17 @@ public final class Mesh {
             wyrm=name.startsWith("wyrm_")?name.charAt(5)-'0':-1;
             scout=name.length()==7&&name.startsWith("scout_")?name.charAt(6)-'0':-1;
             x=in.readFloat();y=in.readFloat();z=in.readFloat();pitch=in.readFloat();yaw=in.readFloat();roll=in.readFloat();
-            int faces=in.readInt();
+            int faces=in.readInt(),lit=in.readUnsignedShort();
+            if(faces<lit||faces>65535)throw new IOException("Invalid light span on "+name);
+            glowStart=(faces-lit)*20;
+            switch(name){
+                case "weapon":case "shield":case "club":case "knife":case "hammer":case "ankh":case "loosed":
+                case "sun_ball":case "sun":case "sun_orb":case "halo":case "core":falloff=0;break;
+                case "right_elbow":case "left_elbow":case "right_hand":case "left_hand":falloff=1;break;
+                case "right_arm":case "left_arm":case "jaw":case "head":case "muzzle":falloff=2;break;
+                case "chest":case "cloak":case "rider":falloff=3;break;
+                default:falloff=15;
+            }
             vertices=new float[faces*20];normals=new float[faces*3];
             for(int i=0;i<vertices.length;i++)vertices[i]=in.readShort()/(i%5<3?512f:16384f);
             for(int i=0;i<faces;i++){
@@ -415,6 +432,26 @@ public final class Mesh {
         final float projected,elevation,aim;
         MotionBook.Frame frame;
         float hit,fallen,still;
+        /** Inlays gather light during the tell. A little of that light
+         * reaches the grip, forearms, face, then shoulders of the caster. */
+        int runeLight(){
+            if((mode&Battle.PETRIFIED)!=0)return 0;
+            if(fallen>0)return max(0,round(10*(1-fallen/20)));
+            if(frame!=null&&frame.trail!=null)return 15;
+            if(cue!=null)return round(10+5*min(1,max(0,1+strike/20)));
+            if(rift!=null)return 12;
+            return id.equals("hitodama")?13:7;
+        }
+        int weaponLight(){
+            if(fallen>0||(mode&Battle.PETRIFIED)!=0)return 0;
+            if(frame!=null&&frame.trail!=null)return 10;
+            if(cue!=null)return round(4+5*min(1,max(0,1+strike/16)));
+            if(rift!=null)return 7;
+            return 0;
+        }
+        int reflection(Bone b){
+            return b.falloff==15?0:max(0,weaponLight()-b.falloff);
+        }
         float facing(float current,float aim){
             if(still<=0)return current;
             float diff=(aim-current)%360;

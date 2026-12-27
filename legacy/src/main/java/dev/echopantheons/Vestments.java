@@ -11,11 +11,9 @@ import org.lwjgl.opengl.GL11;
 final class Vestments extends ModelBiped {
     private static final Map<String,Vestments> CACHE=new HashMap<>();
     private final Mesh mesh;
-    private final int[] lists;
 
     private Vestments(String id){
         mesh=Mesh.worn(id);
-        lists=new int[mesh.roots.get(0).children.size()];
     }
     static ModelBiped model(String id,EntityLivingBase wearer){
         Vestments model=CACHE.get(id);
@@ -43,7 +41,6 @@ final class Vestments extends ModelBiped {
     }
     @Override public void render(Entity entity,float step,float amount,float age,float yaw,float pitch,float unit){
         setRotationAngles(step,amount,age,yaw,pitch,unit,entity);
-        int i=0;
         for(Mesh.Bone part:mesh.roots.get(0).children){
             GL11.glPushMatrix();
             if(isChild){
@@ -54,13 +51,7 @@ final class Vestments extends ModelBiped {
             }
             joint(part.name).postRender(unit);
             GL11.glScalef(unit,unit,unit);
-            if(lists[i]==0){
-                lists[i]=GL11.glGenLists(1);
-                GL11.glNewList(lists[i],GL11.GL_COMPILE);
-                EchoClient.surface(part);
-                GL11.glEndList();
-            }
-            GL11.glCallList(lists[i++]);
+            Surface.draw(part,0,9);
             GL11.glPopMatrix();
         }
     }

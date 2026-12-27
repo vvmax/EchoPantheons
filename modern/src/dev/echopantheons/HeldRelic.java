@@ -42,12 +42,13 @@ final class HeldRelic implements NoDataSpecialModelRenderer {
         stack.pushPose();
         stack.translate(.5f,.5f,.5f);
         stack.scale(1/16f,-1/16f,-1/16f);
+        int bright=Mesh.light(light,10);
         nodes.submitCustomGeometry(stack,foil?shimmer:solid,(pose,buffer)->{
             float[] v=model.vertices,n=model.normals;
             for(int i=0;i<v.length;i+=5){
                 int j=i/20*3;
                 buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(-1).setUv(v[i+3],v[i+4])
-                    .setOverlay(overlay).setLight(light).setNormal(pose,n[j],n[j+1],n[j+2]);
+                    .setOverlay(overlay).setLight(i<model.glowStart?light:bright).setNormal(pose,n[j],n[j+1],n[j+2]);
             }
         });
         stack.popPose();

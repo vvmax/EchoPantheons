@@ -10,7 +10,7 @@ import org.lwjgl.opengl.GL11;
 
 public final class Diadem {
     private static final ResourceLocation ATLAS=new ResourceLocation(Roster.DOMAIN,"textures/entity/worn/heavens.png");
-    private int list;
+    private final Mesh.Bone head=Mesh.diadem().roots.get(0).children.get(0);
     static void setup(){MinecraftForge.EVENT_BUS.register(new Diadem());}
     @SubscribeEvent public void onPlayer(RenderPlayerEvent.Specials.Post event){
         EntityPlayer player=event.entityPlayer;
@@ -24,14 +24,7 @@ public final class Diadem {
             GL11.glScalef(1/16f,1/16f,1/16f);
             String key=ForgeContent.key(player.getEquipmentInSlot(4));
             GL11.glTranslatef(0,-Honors.lift(key,player.ticksExisted+event.partialRenderTick),0);
-            if(list==0){
-                Mesh.Bone head=Mesh.diadem().roots.get(0).children.get(0);
-                list=GL11.glGenLists(1);
-                GL11.glNewList(list,GL11.GL_COMPILE);
-                EchoClient.surface(head);
-                GL11.glEndList();
-            }
-            GL11.glCallList(list);
+            Surface.draw(head,0,9);
         }finally{
             GL11.glPopAttrib();
             GL11.glPopMatrix();
