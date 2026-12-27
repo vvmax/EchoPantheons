@@ -100,11 +100,17 @@ final class MotionBook {
     }
     static int choose(Cue c,int action){
         if(c==null)return action;
+        if(action==2&&c.kind.id.equals("raijin")){
+            int pattern=2*(c.special&3)+(c.variant&1)+(c.phase>1?8:0);
+            return pattern==0?2:60+pattern;
+        }
         if(action==3&&c.kind.id.equals("hel")){
             boolean opposite=(((c.variant&1)==0?1:-1)*sin(c.turn))<0;
             if(c.phase>1)return opposite?63:62;
             if(opposite)return 61;
         }
+        if(action==2&&c.kind.id.equals("tsukuyomi")&&c.phase>1)return 61;
+        if(action==3&&c.kind.id.equals("susanoo")&&c.phase>1)return 61;
         if(action==1&&c.kind.id.equals("odin")&&c.phase>1)return 61;
         if(action==2&&c.kind.id.equals("veles")&&c.phase>1)return 61;
         if(action==2&&c.kind.id.equals("stribog")&&(c.variant&1)!=0)return 61;

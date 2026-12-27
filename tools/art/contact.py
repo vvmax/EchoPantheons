@@ -134,3 +134,67 @@ def palm(m,lead=11,side=-1,*,high=.6):
     strike=pose(19,-26,5,(-109+(0.6-high)*135,-14,-9),(21,-6,-37),-8,11)
     follow=pose(16,-34,3,(-91,-11,-16),(18,-2,-27),-26,3)
     return score(m,lead,(-lead*.63,pull),(-3,draw),(0,strike),(3,follow),(10,{}))
+
+def locate(p,key,center,orient,size=1):
+    """Place a prop in world space even if its parent is tilted."""
+    parent,pivot,_,_=p.m.bones[key]
+    r,t=p.world(parent)
+    change=r.T@(center-t)-(pivot-p.pivot(parent))
+    p.aim(key,orient)
+    p.joints[key]=(*p.joints[key],*change,size)
+    return p
+
+def axis_grip(p,bone,tip,hold,point,pole):
+    """Keep the end of a tool on a world-space point instead of dictating
+    its rotation. The wrist lies on the sphere about the point near hold."""
+    from .motion import align
+    turn=align(vec(0,tip,0),point-hold)
+    place=point-turn@vec(0,tip,0)
+    p.arm(bone,place,pole)
+    p.aim(bone,turn)
+    return p
+
+def couple(p,tool,offhand,wrist,angle,down,poles):
+    """Two hands on one rigid haft. Project the primary grip into the
+    intersection of both arms' workspaces before solving either elbow."""
+    axis=rot(angle)
+    grips=[]
+    for b,f in ((tool,0),(offhand,down)):
+        shift=axis@vec(0,f,0)
+        lower=p.m.bones[b][0];upper=p.m.bones[lower][0]
+        anchor=p.world(upper)[1]-shift
+        limit=np.linalg.norm(p.pivot(lower)-p.pivot(upper))+np.linalg.norm(p.pivot(b)-p.pivot(lower))
+        grips.append((b,shift,anchor,limit-.14))
+    for j in range(12):
+        changed=False
+        for b,shift,anchor,limit in grips:
+            d=wrist-anchor
+            r=np.linalg.norm(d)
+            if r>limit:
+                wrist=anchor+d*(limit/r)
+                changed=True
+        if not changed:break
+    for (b,shift,anchor,limit),pole in zip(grips,poles):
+        p.arm(b,wrist+shift,pole)
+    p.aim(tool,axis)
+    return p
+
+def sequence(m,lead,controls,solver,subdivision=2):
+    """Interpolate the controls before applying constraints. Use dense,
+    linear samples just during motion and two keys for a hold."""
+    take=Take(m,lead,linear=True).key(-lead,{})
+    time,control=controls[0]
+    take.key(time,solver(*control))
+    for t,target in controls[1:]:
+        if target is None:
+            take.key(t,{})
+        elif target==control:
+            take.key(t,solver(*target))
+        else:
+            n=max(1,int((t-time)*subdivision))
+            for i in range(1,n+1):
+                f=i/n;alpha=f*f*(3-2*f)
+                row=[np.array(a)*(1-alpha)+np.array(b)*alpha for a,b in zip(control,target)]
+                take.key(time+f*(t-time),solver(*row))
+        time,control=t,target
+    return take

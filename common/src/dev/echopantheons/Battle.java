@@ -340,9 +340,15 @@ public final class Battle {
     }
     void start(Fighter f,int action,int stage,double tx,double tz){
         phase=stage;waited=stepBack=0;
-        if(kind.id.equals("amaterasu")&&action==3&&f.raid()!=null){
-            Point center=f.raid().center;
-            f.blink(center.x+.5,center.y+1.01,center.z+.5);
+        if(kind.id.equals("amaterasu")&&action==3){
+            double cx=f.x(),cz=f.z();
+            if(f.raid()!=null){
+                Point center=f.raid().center;
+                cx=center.x+.5;cz=center.z+.5;
+                f.blink(cx,center.y+1.01,cz);
+            }
+            Point mirror=Blueprint.get(kind.id).find("mirror",sequence%4).offset;
+            tx=cx+mirror.x;tz=cz+mirror.z;
         }
         double a=tx-f.x(),b=tz-f.z(),d=hypot(a,b);
         double fx=d<.001?1:a/d,fz=d<.001?0:b/d;

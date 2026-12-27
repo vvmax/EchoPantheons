@@ -107,6 +107,18 @@ final class Japan {
         int shift=beat==0?0:beat==1?1:beat==2?3:2;
         return (c.special+((c.variant&1)==0?shift:4-shift))&3;
     }
+    static int drum(String shape,int phase,Cue cue,float t){
+        if(shape.equals("ring"))return 3;
+        if(shape.equals("rhythm")){
+            int beat=min(phase==1?2:3,max(0,(int)((t+10)/16)));
+            return cue==null?(beat==0?0:beat==1?2:6):2*sector(cue,beat);
+        }
+        if(shape.equals("drums")){
+            if(t<7||t>=99)return 1;
+            if(t>=35&&t<57)return 5;
+        }
+        return -1;
+    }
     static String rhythm(Cue c,int current){
         StringBuilder text=new StringBuilder("Барабаны  ");
         for(int i=0;i<(c.phase==1?3:4);i++){

@@ -80,10 +80,12 @@ def fujin():
         hand=fist(m,E,p,5.43,'scale','gilt',s)
         r,t=m.bind(E);u,v=m.bind(C)
         q=u.T@(r@hand+t-v)
+        m.bone(side+'_handle',hand,E)
         hands.append((s,q))
         b(E,(hand[0],hand[1],hand[2]),(3.71,3.93,6.27),'bone',(0,0,0),style='sash',v=2)
     F=m.bone('bag',(0,36,-8),C)
     for s,q in hands:
+        m.bone(('left' if s>0 else 'right')+'_knot',q,F)
         r=(s*21.31,38.44,-4.41)
         m.beam(F,q,r,3.37,3.73,'bone',top=1.21,style='sash',v=2)
         b(F,r,(7.69,7.46,7.79),'wine',(-12,0,21*s),style='sash')
@@ -289,6 +291,7 @@ def susanoo():
         hand=fist(m,E,p,4.37,'hide','iron',s,open=s>0)
         if s<0:kusanagi(m,m.grip(E,hand,(31,-11,48)),hand)
         else:
+            m.bone('bracer',hand,E)
             for j in range(3):bead(m,E,(8.01+(j-1)*1.78,17,2.87),.71,'jade')
     # A scabbard hangs behind the opposite hip.
     m.beam(C,(7.12,19.76,3.74),(15.46,9.71,-18.48),2.57,2.74,'pitch')

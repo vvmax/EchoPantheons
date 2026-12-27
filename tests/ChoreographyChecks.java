@@ -211,6 +211,64 @@ public final class ChoreographyChecks {
             check(abs(aim-angle)<.05,"sun shield misaligned "+t+" "+(aim-angle));
         }
     }
+    static double percussion(Mesh m,Cue c,int tick,int number,String hand){
+        Mesh.Pose p=new Mesh.Pose(c.kind,37,0,c.action,c.wind+tick,c);
+        Mesh.Bone drum=joint(m,"drum_"+number),stick=joint(m,hand+"_bachi");
+        check(joint(m,"chime_"+number).visible(p),"drum cue out of sync");
+        double s=31./52;
+        double[] a=point(drum,p,0,0,-s*3.66*5.74/5),o=point(drum,p,0,0,0);
+        double length=gap(a,o),mismatch=10,offset=0;
+        for(int i=0;i<stick.vertices.length;i+=5){
+            float[] data=stick.vertices;
+            if(data[i+1]>-9.75*s)continue;
+            double[] v=point(stick,p,data[i],data[i+1],data[i+2]);
+            double height=0;
+            for(int j=0;j<3;j++)height+=(v[j]-a[j])*(a[j]-o[j])/length;
+            if(height<mismatch){mismatch=height;offset=gap(a,v);}
+        }
+        check(offset*m.scale<.41,"off drum: "+number+" "+(offset*m.scale));
+        return abs(mismatch)*m.scale;
+    }
+    static void drums(){
+        Roster.Kind k=Roster.ALL.get("raijin");Mesh m=new Mesh(k);
+        double maxGap=0;
+        Cue c=new Cue(k,1,1,1,0,80,0,0,1,11);
+        for(String hand:new String[]{"left","right"})maxGap=max(maxGap,percussion(m,c,0,3,hand));
+        for(int phase=1;phase<=2;phase++)for(int variant=0;variant<8;variant++){
+            c=new Cue(k,2,phase,variant,0,80,0,0,1,11);c.special=variant/2;
+            for(int j=0;j<(phase==1?3:4);j++){
+                int dir=Japan.sector(c,j);
+                maxGap=max(maxGap,percussion(m,c,16*j,dir*2,dir<2?"right":"left"));
+            }
+        }
+        c=new Cue(k,3,1,1,0,80,0,0,1,11);
+        for(int t:new int[]{0,50,114})maxGap=max(maxGap,percussion(m,c,t,t==50?5:1,t==50?"left":"right"));
+        System.out.printf(Locale.ROOT,"All 16 sector orders, spirit strikes and double strike. Max pad error %.4f m%n",maxGap);
+        check(maxGap<.005,"missed drum skin");
+    }
+    static void grips(){
+        double handle=0,sword=0;
+        Roster.Kind k=Roster.ALL.get("fujin");
+        Mesh m=new Mesh(k);
+        for(int action:new int[]{0,1,2,3,Cue.MELEE,110}){
+            Cue c=action==0||action>=110?null:new Cue(k,action,1,0,0,64,0,1,0,8);
+            for(float t=0;t<=(action==110?20:action==0?25:100);t+=.125){
+                Mesh.Pose p=new Mesh.Pose(k,t,.17f,action,t,c);
+                if(action==110)p.fallen=t;
+                for(String side:new String[]{"right","left"})
+                    handle=max(handle,gap(center(m,side+"_knot",p),center(m,side+"_handle",p))*m.scale);
+            }
+        }
+        k=Roster.ALL.get("susanoo");m=new Mesh(k);
+        Cue c=new Cue(k,1,1,1,0,64,0,0,1,7);
+        for(float t=-20;t<=19;t+=.125){
+            Mesh.Pose p=new Mesh.Pose(k,10,0,1,c.wind+t,c);
+            double[] v=point(joint(m,"weapon"),p,0,4.53*31/49,0);
+            sword=max(sword,gap(v,center(m,"bracer",p))*m.scale);
+        }
+        System.out.printf(Locale.ROOT,"Wind sack %.4f m; Kusanagi %.4f m%n",handle,sword);
+        check(handle<.017&&sword<.02,"missed double grip");
+    }
     static void acting(){
         int fallen=0,talk=0;
         Performance act=new Performance();
@@ -258,7 +316,7 @@ public final class ChoreographyChecks {
         check(actor.apply(new Mesh.Pose(k,140,0,0,0),0,140,0,0,0,0).frame==null,"stuck after release");
     }
     public static void main(String[] args){
-        acting();recovery();thunder();north();slavic();
+        acting();recovery();thunder();north();slavic();drums();grips();
         archery("draugr_archer");archery("spartoi_archer");
     }
 }

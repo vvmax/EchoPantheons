@@ -79,7 +79,7 @@ final class Pattern {
                 // Thor drives the bottom edge of the hammer into the ground
                 // in front of his right knee. The warning shares that origin.
                 boolean slam=c.kind.id.equals("thor");
-                double u=slam?1.48:0,v=slam?.26:0;
+                double u=slam?1.48:c.kind.id.equals("raijin")?22*c.kind.height/52.:0,v=slam?.26:0;
                 if(preview){
                     out.ring(u,v,r,.12,PATH);
                     for(int i=0;i<8;i++)out.arrow(u,v,2.4,i*PI/4,HAZARD);
@@ -119,7 +119,13 @@ final class Pattern {
                 }
                 if(!active)return;
                 out.box(max(0,x-1),-w,min(r,x+front),w,HAZARD);
-                if(missile&&!c.projectile())out.orb(x,0,max(.25,c.origin()+c.pitch*x),.22,IMPACT);
+                if(missile&&!c.projectile()){
+                    out.orb(x,0,max(.25,c.origin()+c.pitch*x),.22,IMPACT);
+                    if(out.client&&id.equals("hitodama"))for(int i=1;i<=7;i++){
+                        double a=x-i*.17;
+                        if(a>0)out.orb(a,sin(i*.87+t)*.12,max(.25,c.origin()+c.pitch*a)+.027*i,.18-.019*i,GUIDE);
+                    }
+                }
                 return;
             }
             case "sweep":{

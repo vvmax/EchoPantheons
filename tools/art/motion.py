@@ -47,7 +47,7 @@ class Pose:
         return r@rot(v[:3]),t+r@(p-(self.pivot(parent) if parent else 0)+offset)
     def aim(self,b,R):
         self.joints[b]=euler(self.world(self.m.bones[b][0])[0].T@R)
-    def arm(self,tip,goal,pole):
+    def arm(self,tip,goal,pole,*,near=False):
         """Bend towards an elbow target. The wrist stays on the reachable
         sphere if the artist pulls it beyond the length of the two links."""
         fore=self.m.bones[tip][0]
@@ -64,9 +64,11 @@ class Pose:
         side=unit(guide-axis*(axis@guide))
         center=(d*d+u*u-v*v)/(2*d)
         elbow=axis*center+side*sqrt(max(0,u*u-center*center))
-        turn=align(a,frame.T@elbow)
+        upper_base=rot(self.local(upper)[:3]) if near else np.eye(3)
+        lower_base=rot(self.local(fore)[:3]) if near else np.eye(3)
+        turn=align(upper_base@a,frame.T@elbow)@upper_base
         self.joints[upper]=(*euler(turn),*self.local(upper)[3:])
-        self.joints[fore]=euler(align(b,(frame@turn).T@(axis*d-elbow)))
+        self.joints[fore]=euler(align(lower_base@b,(frame@turn).T@(axis*d-elbow))@lower_base)
         return shoulder+axis*d
 
 def state(angle):

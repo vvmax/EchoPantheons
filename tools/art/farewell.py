@@ -13,7 +13,7 @@ yuki_onna ra sand_wraith nameless echo_sentry karakasa_obake""".split())
 CROUCH={'sphinx_guardian','runic_wolf','nile_crocodile'}
 SHELL={'solar_scarab','scarab_cluster','rune_leech'}
 SMALL={'sacred_owl','temple_ibis','northern_raven','kodama','domovoy','forest_lesser','polevik'}
-PROPS={'weapon','knife','key','club','shield','bow','hammer','grain','bobbin','oak','bag'}
+PROPS={'weapon','knife','key','club','shield','bow','hammer','grain','bobbin','oak'}
 
 def shape(m):
     # Exclude sockets and effects that are never visible in the rest pose.
@@ -75,6 +75,8 @@ def farewell(m):
                 down=sign==s
                 towards(side+'_leg',(10 if down else -79,s*15,s*10),kneel)
                 towards(side+'_knee',(79 if down else 83,0,-s*6),kneel)
+            if key=='fujin':
+                for arm in ('right_arm','right_elbow','left_arm','left_elbow'):j[arm]=m.bones[arm][2]
             if key=='thor':add('right_arm',-3*impact-21*bow,12*bow,-23*bow)
             if key=='odin':
                 for bird in ('hugin','munin'):

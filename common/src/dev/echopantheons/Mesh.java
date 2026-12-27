@@ -137,7 +137,7 @@ public final class Mesh {
             if(name.equals("eagle"))return 1+.17f*p.swoop;
             if(name.equals("balance"))return max(.01f,min(1,(p.strike+50)/12));
             if(name.equals("sun")&&p.shape.equals("noon"))return 1+max(0,min(1,(p.strike+48)/48))*.85f;
-            if(name.length()==6&&name.startsWith("drum_")&&p.drum==name.charAt(5)-'0')return 1.18f+.06f*p.breath;
+            if(name.length()==6&&name.startsWith("drum_")&&p.drum==name.charAt(5)-'0')return 1.18f;
             if(name.equals("bag")&&p.shape.equals("inhale"))return 1+min(.19f,max(0,(p.strike+30)/350));
             if(name.startsWith("surge_"))return min(1.3f,.23f+max(0,(p.bite(name)+19)*.089f));
             if(name.startsWith("orochi_")){
@@ -234,19 +234,7 @@ public final class Mesh {
                 if(name.endsWith("_arm"))return pitch-25;
             }
             if(name.equals("bowl_water"))return pitch-1.6f*p.breath;
-            if(p.drum>=0){
-                float pulse=(float)cos(p.strike*PI/8);
-                if(name.equals("drum_ring"))return pitch+3*pulse;
-                if(name.endsWith("_bachi"))return pitch-16+sign*37*pulse;
-                if(name.endsWith("_arm"))return pitch-19+sign*26*pulse;
-                if(name.endsWith("_elbow"))return pitch-12+sign*16*pulse;
-                if(name.equals("chest"))return pitch+5*abs(pulse);
-            }
-            if(p.id.equals("fujin")){
-                if(name.equals("bag"))return pitch+p.breath*5-p.lift*11;
-                if(name.endsWith("_arm"))return pitch-p.lift*16+p.recoil*21;
-                if(name.equals("chest")&&p.shape.equals("inhale"))return pitch+11+p.breath*4;
-            }
+            if(p.id.equals("fujin")&&(name.equals("bag")||name.endsWith("_arm")||name.endsWith("_elbow")))return pitch;
             if(name.endsWith("_cloven"))return pitch-sign*p.walk*(z>0?24:-22);
             if(name.equals("herd"))return pitch-4*p.lift+14*p.recoil;
             if(name.contains("_stride")||name.contains("_fetlock")){
@@ -365,8 +353,7 @@ public final class Mesh {
             if(p.shape.equals("scales")&&name.endsWith("_arm"))return roll-sign*(sign>0?29:3)*p.casting;
             if(name.equals("thunder_sign"))return roll+p.breath*12;
             if(name.equals("magatama"))return roll+p.breath*2+p.twist*.21f;
-            if(p.drum>=0&&name.endsWith("_arm"))return roll+sign*(float)sin(p.strike*.34)*11;
-            if(p.id.equals("fujin")&&name.endsWith("_arm"))return roll-sign*p.lift*8;
+            if(p.id.equals("fujin")&&name.endsWith("_arm"))return roll;
             if(name.endsWith("_aero"))return roll+sign*(float)sin(p.age*.62)*34;
             if(name.equals("kite"))return roll+17*(float)cos(.157*(p.strike-15));
             if(p.mounted){
@@ -503,7 +490,7 @@ public final class Mesh {
             send=shape.equals("phalanx")?0:Hoplite.send(timing);
             swoop=shape.equals("eagle")?min(1,max(0,(strike+13)/13)):0;
             travel=shape.equals("eagle")?(float)min(cue==null?18:cue.limit,max(0,(strike+1)*.85))*31/kind.height:0;
-            drum=shape.equals("rhythm")?(cue==null?3:2*Japan.sector(cue,min(phase==1?2:3,max(0,(int)((strike+10)/16))))):id.equals("raijin")&&shape.equals("ring")?3:-1;
+            drum=id.equals("raijin")?Japan.drum(shape,phase,cue,strike):-1;
             boolean change=id.equals("loki")&&shape.equals("dash")&&strike>=-9;
             hound=change&&strike<15;
             bird=change&&strike>=15;

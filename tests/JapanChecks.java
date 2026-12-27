@@ -75,6 +75,7 @@ public final class JapanChecks {
     }
     static void solar(){
         Duel f=ritual();Cue c=f.start(3,2);
+        check(c.u[c.special]>0&&abs(c.v[c.special])<.001,"shield faces the chosen fixture");
         f.skip(39);check(f.b.incoming(200,720,20)==20,"premature shield");
         f.next();check(f.b.incoming(200,720,20)==4,"shield");
         Blueprint layout=f.fight.altar.scheme();
