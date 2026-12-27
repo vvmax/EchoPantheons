@@ -195,15 +195,14 @@ final class Slavic {
             if(out.client)out.vertical(c.u[i],c.v[i],1.29,.1,2.1,safe?SAFE:HAZARD);
         }
     }
+    static double width(double u,int dir){return dir*2.47*sin(.67*u);}
+    static double slope(double u,int dir){return dir*2.47*.67*cos(.67*u);}
+    static double advance(double t,double range){return range*min(1,(t+1)/24);}
     private static void shadow(Zones out,double r,double w,double t,int dir){
-        if(out.client)for(int i=0;i<24;i++){
-            double a=r*i/24,b=r*(i+1)/24;
-            out.strip(a,dir*2.47*sin(.67*a),b,dir*2.47*sin(.67*b),w,t<0?HAZARD:PATH);
-        }
+        if(out.client)out.serpent(r,w,dir,t<0?HAZARD:PATH);
         if(t<0)return;
-        double x=r*min(1,(t+1)/24),z=dir*2.47*sin(.67*x);
-        out.box(x-1,z-w,x+1,z+w,HAZARD);
-        out.orb(x,z,.56,.51,HAZARD);
+        double x=advance(t,r),z=width(x,dir);
+        out.disc(x,z,w,HAZARD);
     }
     static boolean emit(Cue c,double time,Zones out){
         int tick=(int)floor(time);
@@ -246,7 +245,6 @@ final class Slavic {
                 return true;
             case "spindle":
                 if(!c.gone(0)){
-                    if(out.client)out.silk(c.u[0],c.v[0],0,0,1.35,true);
                     out.disc(c.u[0],c.v[0],r,tick==20?IMPACT:tick<0?NEXT:out.client?HAZARD:PATH);
                     Objectives.knot(out,c,0,1.35,.54);
                 }else if(out.client)out.disc(c.u[0],c.v[0],r,GUIDE);

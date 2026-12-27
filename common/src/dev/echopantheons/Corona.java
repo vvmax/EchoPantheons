@@ -13,8 +13,10 @@ final class Corona {
         return p.rift!=null&&p.rift.king&&(p.rift.crest>=0||(p.mode&(Finale.CROWNED|Finale.ERASED|Finale.OPEN))!=0);
     }
     static void anchor(Motion a,Mesh.Bone target,Mesh.Pose p,double scale,double yaw){
-        double x=target.lateral(p),y=target.height(p),z=target.depth(p);
-        for(Mesh.Bone b=target.parent;b!=null;b=b.parent){
+        at(a,target,p,scale,yaw,0,0,0);
+    }
+    static void at(Motion a,Mesh.Bone target,Mesh.Pose p,double scale,double yaw,double x,double y,double z){
+        for(Mesh.Bone b=target;b!=null;b=b.parent){
             double pitch=toRadians(b.pitch(p)),turn=toRadians(b.yaw(p)),roll=toRadians(b.roll(p)),s=b.size(p);
             double j=y*cos(pitch)-z*sin(pitch),k=y*sin(pitch)+z*cos(pitch);
             double i=x*cos(turn)+k*sin(turn);

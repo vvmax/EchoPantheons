@@ -142,6 +142,75 @@ public final class ChoreographyChecks {
             check(MotionBook.take("hel",slot)!=null,"half");
         }
     }
+    static void slavic(){
+        Roster.Kind k=Roster.ALL.get("veles");
+        Mesh m=new Mesh(k);
+        Cue c=new Cue(k,2,2,1,-1,70,2,.8,-.6,10);
+        Zones.Test field=new Zones.Test();
+        for(int i=-1;i<=272;i++){
+            double t=i*.25;
+            Mesh.Pose p=new Mesh.Pose(k,20,0,2,(float)(c.wind+t),c);
+            if(t<0||t>=24&&t<44||t>=68){
+                check(p.serpent==null,"serpent between strikes");continue;
+            }
+            double[] v=center(m,"wyrm_0",p);
+            double u=-v[2]*m.scale,w=-v[0]*m.scale;
+            check(field.sample(c,t,c.wx(u,w),c.wz(u,w))==Zones.HAZARD,"snake head off cue");
+            double slope=Slavic.slope(u,t>=44?-1:1);
+            for(double gap:new double[]{.998,1.002}){
+                double d=gap/sqrt(1+slope*slope);
+                int zone=field.sample(c,t,c.wx(u-slope*d,w+d),c.wz(u-slope*d,w+d));
+                check((zone==Zones.HAZARD)==(gap<1),"serpent flank "+t+" "+gap);
+            }
+            if(t==(int)t){
+                int same=t>=44?-1:1;
+                check(abs(u-Slavic.advance(t>=44?t-44:t,14))<.001&&abs(w-Slavic.width(u,same))<.001,"reversal");
+            }
+        }
+        k=Roster.ALL.get("leshy");m=new Mesh(k);
+        c=new Cue(k,Cue.KNIFE,1,1,0,70,0,.8,-.6,6);
+        Mesh.Pose hand=new Mesh.Pose(k,22,0,c.action,c.wind-.001f,c);
+        Mesh.Pose shot=new Mesh.Pose(k,22,0,c.action,c.wind,c);
+        Mesh.Bone a=joint(m,"thorn"),b=joint(m,"loosed");
+        check(a.visible(hand)&&!b.visible(hand)&&!a.visible(shot)&&b.visible(shot),"thorn handoff");
+        for(int i=0;i<a.vertices.length;i+=5){
+            double[] v=point(a,hand,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
+            double[] w=point(b,shot,b.vertices[i],b.vertices[i+1],b.vertices[i+2]);
+            check(gap(v,w)*m.scale<.024,"thorn jump");
+        }
+        k=Roster.ALL.get("stribog");m=new Mesh(k);
+        double error=0;
+        for(int j:new int[]{1,3}){
+            c=new Cue(k,j,1,0,0,70,0,1,0,9);
+            for(float i=j==1?-11:-13;i<=(j==1?4:122);i+=.25f){
+                Mesh.Pose p=new Mesh.Pose(k,18,0,j,c.wind+i,c);
+                double s=31./49;
+                double[] tip=point(joint(m,"weapon"),p,2.35*1.07*s,-5.42*1.07*s,0);
+                double[] lips=point(joint(m,"head"),p,0,-1.97*s,-7.23*s);
+                error=max(error,gap(tip,lips)*m.scale);
+            }
+        }
+        System.out.printf(Locale.ROOT,"Stribog horn max error %.4f m%n",error);
+        check(error<.02,"missed mouthpiece");
+        k=Roster.ALL.get("perun");m=new Mesh(k);
+        c=new Cue(k,1,1,0,0,70,0,1,0,9);
+        for(int t:new int[]{0,20}){
+            Mesh.Pose p=new Mesh.Pose(k,t,0,1,c.wind+t,c);
+            Motion edge=new Motion();Ribbons.pin(edge,m,p,180,"weapon",-13.16,19.83,0,51);
+            check(abs(edge.y)<.02&&abs(edge.x)<.22&&edge.z< -2,"axe edge misses");
+        }
+        k=Roster.ALL.get("dazhbog");m=new Mesh(k);
+        c=new Cue(k,1,1,0,0,70,0,0,-1,9);
+        for(float t=0;t<60;t+=.25f){
+            Mesh.Pose p=new Mesh.Pose(k,t,0,1,c.wind+t,c);
+            Motion n=new Motion(),tip=new Motion();
+            Ribbons.pin(n,m,p,180,"shield",0,0,0,51);
+            Ribbons.pin(tip,m,p,180,"shield",0,0,1,51);
+            double aim=atan2(tip.x-n.x,n.z-tip.z);
+            double angle=PI*.5*(Pattern.progress(t,c.duration)-.5);
+            check(abs(aim-angle)<.05,"sun shield misaligned "+t+" "+(aim-angle));
+        }
+    }
     static void acting(){
         int fallen=0,talk=0;
         Performance act=new Performance();
@@ -189,7 +258,7 @@ public final class ChoreographyChecks {
         check(actor.apply(new Mesh.Pose(k,140,0,0,0),0,140,0,0,0,0).frame==null,"stuck after release");
     }
     public static void main(String[] args){
-        acting();recovery();thunder();north();
+        acting();recovery();thunder();north();slavic();
         archery("draugr_archer");archery("spartoi_archer");
     }
 }

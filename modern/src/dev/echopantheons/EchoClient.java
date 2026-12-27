@@ -61,10 +61,10 @@ public final class EchoClient implements ClientModInitializer {
             if(s.isInvisible)return;
             stack.pushPose();
             Mesh.Pose original=s.pose;
-            if(Corona.visible(original)){
+            if(Ribbons.visible(original)){
                 float yaw=s.yaw;double x=s.x,y=s.y,z=s.z;
                 nodes.submitCustomGeometry(stack,RenderTypes.debugQuads(),(pose,buffer)->
-                    Corona.draw(mesh,original,yaw,x,y,z,(a,b,c,color)->
+                    Ribbons.draw(mesh,original,yaw,x,y,z,(a,b,c,color)->
                         buffer.addVertex(pose,(float)a,(float)b,(float)c).setColor(color)));
             }
             for(int i=0;i<original.reflections();i++){

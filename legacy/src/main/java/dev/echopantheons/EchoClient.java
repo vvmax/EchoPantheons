@@ -51,7 +51,7 @@ public final class EchoClient extends EchoForge.Proxy {
             double a=e.lastTickPosX+(e.posX-e.lastTickPosX)*dt,h=e.lastTickPosY+(e.posY-e.lastTickPosY)*dt,
                 v=e.lastTickPosZ+(e.posZ-e.lastTickPosZ)*dt;
             if(pose.project(path,a,h,v)){x+=path.x-a;y+=path.y-h;z+=path.z-v;}
-            if(Corona.visible(pose)){
+            if(Ribbons.visible(pose)){
                 GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_DEPTH_BUFFER_BIT);
                 GL11.glPushMatrix();
                 try{
@@ -62,7 +62,7 @@ public final class EchoClient extends EchoForge.Proxy {
                     GL11.glDepthMask(false);
                     net.minecraft.client.renderer.Tessellator t=net.minecraft.client.renderer.Tessellator.instance;
                     t.startDrawingQuads();
-                    Corona.draw(mesh,pose,yaw,a,h,v,(i,j,k,color)->{
+                    Ribbons.draw(mesh,pose,yaw,a,h,v,(i,j,k,color)->{
                         t.setColorRGBA_I(color&0xffffff,color>>>24);t.addVertex(i,j,k);
                     });
                     t.draw();

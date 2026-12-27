@@ -57,6 +57,11 @@ public final class BoundsStudy {
                     if(act>=110)p.frame=clip.at(t);
                     if(act==110)p.fallen=t;
                     Box box=sample(m,p);
+                    if(c!=null&&c.move.shape.equals("leap")&&t>0&&t<12){
+                        double lift=7.6*(t/12.)*(1-t/12.)/m.scale;
+                        box.bottom-=lift;
+                        box.top-=lift;
+                    }
                     if(box.bottom>low){low=box.bottom;joint=box.heel;at=t;}
                     if(-box.front>reach){reach=-box.front;tip=box.tip;}
                     if(abs(t)<.001)hit=-box.front;

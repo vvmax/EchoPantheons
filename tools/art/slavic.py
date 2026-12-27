@@ -90,6 +90,22 @@ def veles():
     b(T,(18,36.1,2.11),(5.21,4.11,8.39),'scale',(6,-11,0),bottom=.76,style='scale')
     for s,_ in sides():b(T,(18+s*1.82,36.66,5.57),(1.33,1.29,1.42),'sun')
     b(T,(17,34.63,6.49),(.41,.44,3.83),'wine',(9,0,0))
+    # A cast shadow with the same eye and nose profile as the mantle snake.
+    h=m.bone('wyrm_0',(0,12,0))
+    b(h,(0,13.2,0),(12.71,9.13,15.4),'pitch',top=.72,style='scale')
+    b(h,(0,12.15,5.02),(10.67,6.33,10.12),'scale',top=.74,style='scale')
+    b(h,(0,7.53,4.76),(11.12,2.77,11.44),'bronze',(14,0,0),bottom=.57)
+    for s,_ in sides():
+        b(h,(s*4.77,14.74,6.14),(2.93,2.42,3.17),'sun')
+        b(h,(s*4.36,16.33,5.73),(5.76,1.81,5.12),'verdigris',(6,0,s*21))
+        b(h,(s*3.93,8.41,8.25),(1.98,5.23,1.84),'bone',(11,0,0),bottom=.12)
+        m.beam(h,(s*4,15,0),(s*8,21,-8),3.14,3.31,'copper',top=.11)
+    b(h,(0,8.06,11.32),(.68,.76,8.17),'scarlet',(-6,0,0))
+    for j in range(1,10):
+        part=m.bone('wyrm_'+str(j),(0,12,0))
+        w=11.26-j*.51
+        b(part,(0,12,0),(w,w*.79,13),'scale' if j%2 else 'pitch',top=.72,bottom=.78,style='scale')
+        b(part,(0,12+w*.34,1),(w*.48,2.51,7.88),'bronze' if j%3==0 else 'verdigris',(13,0,0),top=.52)
     return m
 
 def mokosh():
@@ -404,6 +420,14 @@ def leshy():
             sprig(m,W,(x-8.73,y+22,z),-1,1.37)
             toadstool(m,W,(x-4.9,y+23,z),3.24,21)
             b(W,(x-1.19,y+18,z+.33),(3.23,4.18,3.1),'jade',(0,0,22),top=.52,bottom=.37)
+        else:
+            for B in (m.bone('thorn',hand,E),m.bone('loosed',(0,8,0))):
+                x,y,z=m.bones[B][1]
+                b(B,(x,y-.94,z),(2.63,11.87,2.44),'bark',bottom=.53,style='wood')
+                b(B,(x,y-8.42,z),(3.58,6.11,3.73),'bone',bottom=.06)
+                for j in (-1,1):
+                    b(B,(x+j*1.63,y+3.26,z),(1.73,6.41,1.47),'leaf',(0,0,-29*j),top=.16)
+                b(B,(x,y-5.73,z),(3.74,2.28,3.91),'jade',bottom=.75)
     b(H,(0,36.69,3.92),(12.47,12.33,10.8),'bark',bottom=.83,style='wood')
     b(H,(0,36.59,8.53),(10.67,6.14,3.12),'umber',bottom=(.73,.91),v=-1)
     b(H,(0,35.81,10.69),(2.83,5.69,4.82),'bark',(-25,0,-5),top=.54,style='wood',v=1)
@@ -569,6 +593,12 @@ def kikimora():
     b(C,(0,21,0),(11.81,14.67,9.33),'moss',bottom=.73,style='woven')
     b(C,(0,26.86,-3),(12.9,10.66,9.23),'peat',top=.78,style='pelt')
     sedge(m,C,(3,30,-5))
+    mud=m.bone('loosed',(0,9,0))
+    b(mud,(0,9,0),(8.44,8.54,10.61),'peat',(7,-9,16),bottom=.65,top=.76)
+    for i in range(6):
+        a=i*pi/3
+        b(mud,(4*cos(a),9+4*sin(a),2.71-i),(3.63,3.24,3.86),'moss' if i%2 else 'umber',
+          (4,7,60*i),top=.54,v=i%3)
     b(C,(0,16.51,0),(11.62,2.38,9.34),'umber',style='leather')
     face(m,H,(0,29.52,6.38),(10.51,9.87,8.94),'undead','moss','sun',style='snarl',lip='peat')
     hair(m,H,(0,29.55,6.38),(10.71,10.13,9.17),'pine',13,curl=-11,bias=-1)
@@ -631,6 +661,12 @@ def nav_shadow():
     b(H,(0,39.82,.38),(12.16,5.44,10.51),'pitch',top=.71,style='sash')
     b(H,(0,38.52,5.32),(10.93,3.47,1.21),'violet',(0,0,8),painted=stitch('pearl','spirit'))
     b(H,(0,35.42,4.64),(3.36,.98,.89),'spirit')
+    orb=m.bone('loosed',(0,9,0))
+    b(orb,(0,9,0),(6.13,6.13,7.52),'spirit',(29,21,45))
+    for j in range(7):
+        a=j*2*pi/7
+        b(orb,(sin(a)*4.01,9+cos(a)*4.01,-1.47),(3.44,1.89,10.7),'violet' if j%2 else 'pitch',
+          (13,0,-360*j/7),style='sash')
     for i in range(-3,4):
         t=i*.81
         m.link('root',[(sin(t)*3.76,17,cos(t)*2.87,3.37,2.79),(sin(t)*4.91-1.57,10+i%2,cos(t)*3.17,3.04,2.21),

@@ -5,7 +5,7 @@ from art.forge import manifest
 from art.motion import write_cast
 from art.archery import shot
 from art.social import answer
-from art import north_moves
+from art import north_moves, slavic_moves
 from art.farewell import farewell
 
 def assemble():
@@ -16,6 +16,7 @@ def assemble():
         actions[110]=farewell(model)
         if key.endswith('_archer'):actions[1]=shot(model)
         if panel=='north':actions.update(north_moves.moves(model))
+        if panel=='slavic':actions.update(slavic_moves.moves(model))
         if actions:actors.append((model,actions))
     return actors
 

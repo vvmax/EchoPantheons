@@ -41,12 +41,13 @@ public final class Cue {
         flags=move.flags;limit=(float)move.reach;
     }
     static Move resolve(Kind k,int action,int phase){
-        if(action==KNIFE)return Battle.KNIFE;
+        if(action==KNIFE)return k.id.equals("leshy")?THORN:Battle.KNIFE;
         if(action==MELEE)return k.touch(phase);
         if(action==PHASE)return SHIFT;
         if(action<1||action>k.moves.length)throw new IllegalArgumentException("Invalid action index");
         return k.moves[action-1];
     }
+    private static final Move THORN=new Move("12 10 bolt 4 14 .56 cut Шип");
     private static final Move SHIFT=new Move("30 0 shift 0 3 0 change Переход");
     public boolean magic(){return (flags&MAGIC)!=0;}
     public boolean has(int bit){return (flags&bit)!=0;}
@@ -59,10 +60,12 @@ public final class Cue {
     public double heading(){return atan2(dz,dx);}
     boolean archery(){return move.shape.equals("bolt")&&kind.id.endsWith("_archer");}
     boolean projectile(){
-        return archery()||action==KNIFE&&kind.id.equals("loki")||kind.id.equals("mountain_troll")&&action==1;
+        return archery()||action==KNIFE||action==1&&(kind.id.equals("mountain_troll")
+            ||kind.id.equals("kikimora")||kind.id.equals("nav_shadow"));
     }
     static double origin(Kind k){
         switch(k.id){
+            case "kikimora":return k.height*23.4/41.;
             case "mountain_troll":return k.height*25.1/43.;
             case "draugr_archer":return k.height*31/39.;
             case "spartoi_archer":return k.height*27/39.;

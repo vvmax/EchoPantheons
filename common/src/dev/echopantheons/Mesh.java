@@ -9,6 +9,7 @@ public final class Mesh {
     public final List<Bone> roots=new ArrayList<>();
     public final List<Bone> bones=new ArrayList<>();
     public final String key;
+    final Map<String,Bone> nodes=new HashMap<>();
     public Bone projectile;
     public final float scale;
     public Mesh(Roster.Kind kind) {
@@ -25,7 +26,6 @@ public final class Mesh {
     }
     private Mesh(String key,float scale){
         this.key=key;this.scale=scale;
-        Map<String,Bone> nodes=new HashMap<>();
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(Roster.resource("models/"+key+".mesh")))){
             if(in.readInt()!=0x45503031)throw new IOException("Mesh header");
             int count=in.readUnsignedShort();
@@ -46,11 +46,12 @@ public final class Mesh {
         public final float x,y,z,pitch,yaw,roll;
         public final float[] vertices,normals;
         public final List<Bone> children=new ArrayList<>();
-        private final int sign,joint,index,scout;
+        private final int sign,joint,index,scout,wyrm;
         private Bone(String name,DataInputStream in,int index)throws IOException{
             this.index=index;
             this.name=name;joint=Hoplite.index(name);
             sign=name.startsWith("right")||name.contains("_right_")?-1:1;
+            wyrm=name.startsWith("wyrm_")?name.charAt(5)-'0':-1;
             scout=name.length()==7&&name.startsWith("scout_")?name.charAt(6)-'0':-1;
             x=in.readFloat();y=in.readFloat();z=in.readFloat();pitch=in.readFloat();yaw=in.readFloat();roll=in.readFloat();
             int faces=in.readInt();
@@ -67,6 +68,8 @@ public final class Mesh {
         }
         private boolean keyed(Pose p){return p!=null&&p.frame!=null&&p.frame.animates(index);}
         public boolean visible(Pose p){
+            if(wyrm>=0)return p!=null&&p.serpent!=null&&p.serpent.size[wyrm]>.01f;
+            if(name.equals("thorn"))return p!=null&&p.dart&&p.strike>=-10&&p.strike<0;
             if(scout>=0)return p!=null&&p.ravens!=null&&p.ravens[scout].spread>.005f;
             if(name.equals("hugin")||name.equals("munin"))return p==null||p.ravens==null||p.ravens[0].spread<.99f;
             if(name.equals("boulder"))return p!=null&&p.stone&&p.strike> -27&&p.strike<0;
@@ -92,8 +95,9 @@ public final class Mesh {
         }
         public float lateral(Pose p){
             if(keyed(p))return x+p.frame.read(index,3);
+            if(wyrm>=0&&p!=null&&p.serpent!=null)return p.serpent.x[wyrm];
             if(scout>=0&&p!=null&&p.ravens!=null)return p.ravens[scout].x;
-            if(name.equals("loosed")&&p!=null)return (p.stone?3.9f:p.dart?-2.583f:-2.46f)*max(0,1-p.strike*.5f);
+            if(name.equals("loosed")&&p!=null)return (p.stone?3.9f:p.dart?p.id.equals("loki")?-2.583f:2.385f:p.arrow?-2.46f:0)*max(0,1-p.strike*.5f);
             if(p!=null&&p.rift!=null){
                 if(p.rift.lit(name))return x*(1+p.rift.rise*.14f)+p.rift.upX;
                 if(name.startsWith("coronet_"))return x*(1+.78f*p.rift.fade);
@@ -104,6 +108,7 @@ public final class Mesh {
         }
         public float depth(Pose p){
             if(keyed(p))return z+p.frame.read(index,5);
+            if(wyrm>=0&&p!=null&&p.serpent!=null)return p.serpent.z[wyrm];
             if(scout>=0&&p!=null&&p.ravens!=null)return p.ravens[scout].z;
             if(name.equals("loosed")&&p!=null)return -p.projected;
             if(p!=null&&p.hit!=0&&name.equals("root"))return z+.85f*p.hit;
@@ -116,6 +121,8 @@ public final class Mesh {
             return z;
         }
         public float size(Pose p){
+            if(wyrm>=0&&p.serpent!=null)return p.serpent.size[wyrm];
+            if(name.equals("thorn"))return min(1,max(.01f,(p.strike+10)/4));
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].spread;
             if(name.equals("boulder"))return max(.01f,min(1,(p.strike+27)/7));
             if(p.ravens!=null&&(name.equals("hugin")||name.equals("munin")))return 1-p.ravens[0].spread;
@@ -142,6 +149,7 @@ public final class Mesh {
         }
         public float height(Pose p){
             if(keyed(p))return y+p.frame.read(index,4);
+            if(wyrm>=0&&p!=null&&p.serpent!=null)return p.serpent.y[wyrm];
             if(scout>=0&&p!=null&&p.ravens!=null)return p.ravens[scout].y;
             if(name.equals("munin")&&p!=null)return y+.78f*(float)sin(p.age*.57);
             if(name.equals("kite")&&p!=null&&p.bird)return y-3.92f;
@@ -164,7 +172,7 @@ public final class Mesh {
         }
         public float pitch(Pose p){
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].pitch;
-            if(name.equals("loosed"))return p.stone?53+p.strike*27:p.dart?-90+40*p.strike:p.aim;
+            if(name.equals("loosed"))return p.stone?53+p.strike*27:p.dart?-90+(p.id.equals("loki")?40*p.strike:p.aim*min(1,p.strike*.5f)):p.aim;
             if(name.equals("sight_line"))return p.aim*max(0,min(1,min((p.strike+19)/13,(14-p.strike)/10)));
             float angle=keyed(p)?p.frame.read(index,0):pitchBase(p);
             if(p.hit!=0)angle+=Performance.flinch(name,p);
@@ -296,6 +304,7 @@ public final class Mesh {
             return pitch;
         }
         public float yaw(Pose p){
+            if(wyrm>=0&&p.serpent!=null)return p.serpent.yaw[wyrm];
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].yaw;
             if(name.equals("loosed")&&p.stone)return -18-p.strike*13;
             if(name.equals("coin"))return (keyed(p)?p.frame.read(index,1):yaw)+p.age*8;
@@ -327,6 +336,7 @@ public final class Mesh {
         }
         public float roll(Pose p){
             if(name.equals("loosed")&&p.stone)return -21+p.strike*17;
+            if(name.equals("loosed")&&!p.arrow)return p.strike*(p.dart?18:32);
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].roll;
             if(p.ravens!=null&&name.startsWith("scout_")&&name.endsWith("_wing"))
                 return sign*p.ravens[name.charAt(6)-'0'].wing;
@@ -380,6 +390,7 @@ public final class Mesh {
         final boolean hoplite,shaft,arrow,stone,dart;
         final float saddle;
         final RavenPose[] ravens;
+        final Serpent serpent;
         final float projected,elevation,aim;
         MotionBook.Frame frame;
         float hit,fallen,still;
@@ -394,7 +405,7 @@ public final class Mesh {
             if(cue==null)return false;
             if(cue.projectile()||cue.kind.id.equals("odin")&&cue.action==2)return true;
             switch(cue.move.shape){
-                case "hammer":case "fault":case "eagle":case "eight":case "echo":return true;
+                case "sweep":case "snake":case "hammer":case "fault":case "eagle":case "eight":case "echo":return true;
                 default:return false;
             }
         }
@@ -464,12 +475,14 @@ public final class Mesh {
             ravens=shape.equals("twins")&&id.equals("odin")&&strike>=-30?
                 new RavenPose[]{new RavenPose(cue,strike,age,0),new RavenPose(cue,strike,age,1)}:null;
             arrow=shape.equals("bolt")&&id.endsWith("_archer");
-            dart=action==Cue.KNIFE&&id.equals("loki");
-            float distance=(stone||arrow||dart)&&strike>=0?(float)(cue==null?min(move.reach,(strike+1)*.85+(stone?.95:0)):
+            dart=action==Cue.KNIFE;
+            serpent=shape.equals("snake")?Serpent.cast(strike,phase,kind.height):null;
+            boolean projectile=arrow||dart||stone||shape.equals("bolt")&&(id.equals("kikimora")||id.equals("nav_shadow"));
+            float distance=projectile&&strike>=0?(float)(cue==null?min(move.reach,(strike+1)*.85+(stone?.95:0)):
                 strike>=cue.duration?0:min(cue.limit,Motion.distance(cue,strike))):0;
             projected=distance*31/kind.height;
-            aim=arrow&&cue!=null?-(float)toDegrees(atan(cue.pitch)):0;
-            elevation=arrow||stone||dart?(float)((cue==null?Cue.origin(kind):cue.origin()+distance*cue.pitch*(stone||dart?min(1,strike*.5f):1))*31/kind.height):0;
+            aim=projectile&&cue!=null?-(float)toDegrees(atan(cue.pitch)):0;
+            elevation=projectile?(float)((cue==null?Cue.origin(kind):cue.origin()+distance*cue.pitch*(stone||dart?min(1,strike*.5f):1))*31/kind.height):0;
             winged=kind.flying;
             if(winged){
                 flap=WingPose.beat(id,age);

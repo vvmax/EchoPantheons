@@ -148,6 +148,37 @@ public final class Traces {
                 band(a-s,b-s,a+s,b+s,.078,.026,ink(style));band(a-s,b+s,a+s,b-s,.078,.026,ink(style));
             }
         }
+        // Adjacent spans share the same two rail vertices. Closing the
+        // inside edges of each span individually obscures the direction.
+        @Override void serpent(double length,double radius,int dir,int style){
+            double x=0,z=0,m=0,n=0;
+            for(int i=0;i<=48;i++){
+                double u=i*length/48,v=Slavic.width(u,dir);
+                double slope=Slavic.slope(u,dir),w=radius/sqrt(1+slope*slope);
+                double a=u-slope*w,b=v+w,c=u+slope*w,d=v-w;
+                if(i==0)cap(u,v,atan(slope)+PI,radius,style);
+                if(i>0){
+                    face(x,z,m,n,c,d,a,b,fill(style));
+                    edge(x,z,a,b,style);edge(m,n,c,d,style);
+                }
+                if(i%8==4){
+                    double j=.46*w,k=j*slope;
+                    band(u-j+k,v-k-j,u,v,.09,.024,ink(style));
+                    band(u-j-k,v-k+j,u,v,.09,.024,ink(style));
+                }
+                if(i==48)cap(u,v,atan(slope),radius,style);
+                x=a;z=b;m=c;n=d;
+            }
+        }
+        private void cap(double a,double b,double theta,double r,int style){
+            double x=a+r*sin(theta),z=b-r*cos(theta);
+            for(int i=1;i<=12;i++){
+                double q=theta+(i/12.-.5)*PI,u=a+r*cos(q),v=b+r*sin(q);
+                edge(x,z,u,v,style);
+                face(a,b,x,z,u,v,a,b,fill(style));
+                x=u;z=v;
+            }
+        }
         @Override void strip(double a,double b,double x,double z,double r,int style){
             double dx=x-a,dz=z-b,d=sqrt(dx*dx+dz*dz);
             if(d<.001)return;

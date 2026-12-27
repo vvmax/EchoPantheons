@@ -106,6 +106,8 @@ final class MotionBook {
             if(opposite)return 61;
         }
         if(action==1&&c.kind.id.equals("odin")&&c.phase>1)return 61;
+        if(action==2&&c.kind.id.equals("veles")&&c.phase>1)return 61;
+        if(action==2&&c.kind.id.equals("stribog")&&(c.variant&1)!=0)return 61;
         return action;
     }
     // A wall shortens the flight, never the number of frames in a catch.
