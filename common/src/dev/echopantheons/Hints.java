@@ -40,6 +40,10 @@ public final class Hints {
     static boolean same(String key,int state,Blueprint.Cell c,boolean floor,boolean solid){
         if(c==null)return floor?solid||key.equals("water"):key.equals("air");
         if(c.block.equals("solid"))return solid;
-        return c.matches(key)&&(c.mode<0||state==c.mode);
+        if(!c.matches(key))return false;
+        // A placed empty bowl or unmarked sign is still a pending interaction.
+        if(Ritual.markedBowl(c.role))return state==2;
+        if(c.role.equals("rune")||c.role.equals("statue"))return state==c.index+1;
+        return c.mode<0||state==c.mode;
     }
 }

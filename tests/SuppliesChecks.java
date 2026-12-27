@@ -17,7 +17,7 @@ public final class SuppliesChecks {
                 check(p.give(recipe.output,recipe.count,"")==recipe.count,"no space for "+recipe.output);
             }
         }
-        check(p.pay(list.build)&&p.pay(list.equipment)&&p.pay(list.attune)&&p.pay(list.offering),"incomplete packing list");
+        check(p.pay(list.build)&&p.pay(list.terrain)&&p.pay(list.equipment)&&p.pay(list.attune)&&p.pay(list.offering),"incomplete packing list");
         check(p.pay(list.spare),"missing spare");
         for(int count:p.counts)check(count==0,"unaccounted item");
     }
@@ -35,6 +35,11 @@ public final class SuppliesChecks {
             check(list.materials.equals(Content.cost("stone_bricks:16 lapis_lazuli:3 iron_ingot:15 stick:2 glass_bottle sugar wheat gold_nugget")),"first summon "+list.materials);
             check(list.spare.equals(Content.cost("runestone:3")),"share first runestone batch");
         }
+        if(id.equals("veles"))check(list.build.get("oak_log")==8&&list.terrain.get("oak_log")==1,"oak inside radius");
+        if(id.equals("set"))check(list.terrain.get("sand")==16&&list.materials.get("sand")>16,"sand for signs and floor");
+        if(id.equals("mokosh"))check(list.water==1,"one source");
+        if(id.equals("anubis")||id.equals("hel")||id.equals("hades"))check(list.solids>=1,"roof");
+        if(list.water>0)check(list.equipment.get("bucket")==1,"reuse the bucket");
         int radius=b.planRadius(),unit=119/(radius*2+1);
         for(Blueprint.Cell cell:b.cells){
             check(Math.abs(cell.offset.x)<=radius&&Math.abs(cell.offset.z)<=radius,"off map "+id);
@@ -53,6 +58,21 @@ public final class SuppliesChecks {
             check(count==list.crafts.size(),"missing step "+id);
         }
         paths++;
+    }
+    static void terrain(){
+        for(String id:new String[]{"veles","mokosh"}){
+            SandboxWorld w=new SandboxWorld();
+            Guest p=w.guest();
+            Archive.Site s=RitualChecks.prepare(w,p,id);
+            boolean oak=id.equals("veles");
+            Point q=CENTER.plus(5,oak?0:-1,2);
+            w.place(q,oak?"air":"water",oak?0:3);
+            check(!Ritual.preview(p,s).valid(),id+" missed "+(oak?"distant oak":"flowing water"));
+            w.place(CENTER.plus(0,7,0),oak?"oak_log":"water",0);
+            check(!Ritual.preview(p,s).valid(),"outside sphere");
+            w.place(CENTER.plus(0,6,0),oak?"oak_log":"water",0);
+            check(Ritual.preview(p,s).valid(),"top of sphere");
+        }
     }
     static void guidance(){
         SandboxWorld w=new SandboxWorld();Guest p=w.guest();
@@ -92,7 +112,7 @@ public final class SuppliesChecks {
     public static void main(String[] args){
         for(Rite r:Content.RITES.values())for(int c=0;c<r.prices.size();c++)plan(Blueprint.get(r.kind.id),c);
         check(paths==42,"expected 41 rites plus alternate offering");
-        guidance();pinRoad();
+        terrain();guidance();pinRoad();
         System.out.println("SUPPLIES_PASS paths="+paths+" diagrams, inventories, pinned goals and waystones");
     }
 }

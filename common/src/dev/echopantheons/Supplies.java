@@ -11,6 +11,8 @@ final class Supplies {
         attune=new LinkedHashMap<>(),offering,materials=new LinkedHashMap<>(),spare=new LinkedHashMap<>();
     final Map<Recipe,Integer> crafts=new LinkedHashMap<>();
     int solids,water,anvils;
+    // From scratch on an exposed stone floor. The site may already meet these conditions.
+    final Map<String,Integer> terrain=new LinkedHashMap<>();
     final int school;
     private static void add(Map<String,Integer> list,String key,int count){
         if(count>0)list.merge(key,count,Integer::sum);
@@ -25,13 +27,19 @@ final class Supplies {
                 default:add(build,cell.block,1);break;
             }
         }
+        // The four corner posts are outside the six-block check for a living oak.
+        if(r.has("oak"))add(terrain,"oak_log",1);
+        if(r.has("sand"))add(terrain,"sand",16);
+        if(r.has("roof")||r.has("scales"))solids++;
+        if(r.has("water"))water++;
+        if(water>0)add(equipment,"bucket",1);
         if(b.controller.equals("pantheon_altar"))add(build,"dedication_tablet",1);
         if(!b.tool.isEmpty())add(equipment,b.tool,1);
         if(r.has("gong"))add(equipment,"ritual_hammer",1);
         for(String socket:b.sockets)add(attune,socket+"_seal",1);
         if(r.finale())add(attune,"convergence_lens",1);
         offering=r.prices.get(choice);
-        for(Map<String,Integer> part:Arrays.asList(build,equipment,attune,offering))
+        for(Map<String,Integer> part:Arrays.asList(build,terrain,equipment,attune,offering))
             part.forEach((key,n)->expand(key,n,0));
     }
     /** Prefer each school's signs. The linen alternative keeps every manual

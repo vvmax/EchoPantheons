@@ -632,10 +632,11 @@ public final class Journal {
         price(list.materials);
         if(list.anvils>0)page.text(lang.tr("Наковальня • ","Anvil • ")+list.anvils);
         if(list.solids>0)page.text(lang.tr("Дополнительные прочные блоки • ","Extra solid blocks • ")+list.solids);
-        if(list.water>0)page.text(lang.tr("Вода • заполните ячеек ","Water cells to fill • ")+list.water);
+        if(list.water>0)page.text(lang.tr("Ячеек с водой • ","Water cells • ")+list.water+
+            lang.tr(". Хватит одного ведра, если набирать воду из источника.",". Refill one bucket at a water source."));
         if(r.layout=='W')page.text(lang.tr("Четыре раза наполните ведро и полейте чаши.","Refill a water bucket four times to fill the bowls."));
-        page.text(lang.tr("Основание и рельеф в расчёт не входят. Сверьте площадку со схемой.",
-            "Floor and terrain are excluded. Check the site against the plan."));
+        page.text(lang.tr("Расчёт для пустой площадки. Основной пол не входит в список.",
+            "For a bare site. The base floor is excluded."));
         page.head(lang.tr("2. Сделайте по порядку","2. Craft in order"));
         list.crafts.forEach((recipe,runs)->{
             item(recipe.output,lang.item(recipe.output)+" ×"+(recipe.count*runs)+(runs>1?lang.tr(" • партий "," • batches ")+runs:""));
@@ -644,6 +645,13 @@ public final class Journal {
         if(!list.spare.isEmpty())page.text(lang.tr("Останется • ","Left over • ")+lang.describe(list.spare));
         page.head(lang.tr("3. Постройте и настройте","3. Build and prepare"));
         price(list.build);
+        if(!list.terrain.isEmpty()||r.has("water")||r.has("roof")||r.has("scales")){
+            page.head(lang.tr("Если место ещё не подходит","If the site needs work"));
+            page.text(lang.tr("Уже учтено в сырье. Пропустите, если условие выполнено.",
+                "Included above. Skip any conditions the site already meets."));
+            price(list.terrain);
+            sitePreparation(r);
+        }
         if(!list.attune.isEmpty()){
             page.head(lang.tr("Настройка • один раз","Attunement • once"));
             price(list.attune);
@@ -657,6 +665,17 @@ public final class Journal {
         page.text(Ritual.window(lang,r));
         link(BUTTON,b.controller,lang.tr("Схема постройки","Building plan"),"plan:"+id);
         link(LINK,"@"+id,lang.tr("К ритуалу","Go to ritual"),"rite:"+id);
+    }
+
+    private void sitePreparation(Rite r){
+        if(r.has("sand"))page.text(lang.tr("Вне пустыни замените песком 16 блоков пола в квадрате 15 × 15 вокруг центра.",
+            "Outside a desert, replace 16 floor blocks with sand in the 15 × 15 square around the centre."));
+        if(r.has("oak"))page.text(lang.tr("Нужен дуб в радиусе 6. Восемь брёвен по углам слишком далеко. Пример для девятого • 5, 0, 2.",
+            "An oak log must be within 6 blocks. The eight corner logs are too far. Try 5, 0, 2 for the ninth."));
+        if(r.has("water"))page.text(lang.tr("Нужен источник воды в радиусе 6. Пример • 5, −1, 2. Под водой оставьте твёрдое дно.",
+            "Place a water source within 6 blocks. Try 5, −1, 2. Leave a solid bottom underneath."));
+        if(r.has("roof")||r.has("scales"))page.text(lang.tr("Перекройте небо над центром непрозрачным блоком. Пример • 0, 6, 0.",
+            "Block the sky above the centre with an opaque block. Try 0, 6, 0."));
     }
 
     private void plan(String id){
@@ -676,8 +695,7 @@ public final class Journal {
             item("dedication_tablet");
         }
         page.text(Ritual.window(lang,r)+".");
-        if(r.has("sand"))page.text(lang.tr("Вне пустыни замените 16 блоков основания на песок в радиусе 7.","Outside a desert, replace 16 floor blocks within 7 blocks of the centre with sand."));
-        if(r.has("water")||r.has("oak"))page.text(lang.tr("В радиусе 6 нужен ","Within 6 blocks place ")+(r.has("oak")?lang.tr("ствол дуба.","an oak log."):lang.tr("источник воды.","a water source.")));
+        sitePreparation(r);
         if(r.layout=='W')page.text(lang.tr("Заполните четыре чаши вёдрами воды один раз. Под алтарём устройте бассейн 3 x 3 на глубине одного блока.","Fill four bowls with water buckets once. Make a 3 × 3 pool one block deep beneath the altar."));
         if(r.has("pool"))page.text(lang.tr("Бассейн глубиной ","Pool depth • ")+(r.has("basket")?2:1)+lang.tr(" бл. Внизу нужен непрерывный твёрдый пол. Сделайте ступени с востока и запада."," blocks. Use a solid continuous floor underneath. Add steps to the east and west."));
         if(r.has("sarcophagus")||r.has("veil")||r.has("sunjar")||r.has("tomb")||r.has("riddle")||r.has("vessel"))

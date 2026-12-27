@@ -188,11 +188,19 @@ public final class RitualChecks {
                 check(!Ritual.preview(p,s).valid(),"retuning must replay the affected beats");
             }
             if(role.equals("rune")||role.equals("statue")||role.equals("drums")){
+                p.position=CENTER;
+                check(Ritual.preview(p,s).highlight.contains(q),id+" lost next sign");
+                if(!role.equals("drums")){
+                    check(!Hints.same(cell.block,0,cell,false,true),"blank sign hidden in overlay");
+                    check(Hints.same(cell.block,2,cell,false,true),"marked sign remains in overlay");
+                }
                 for(int i=1;i<(role.equals("drums")?3:4);i++){
                     p.position=s.scheme().find(role,i).at(CENTER);Ritual.touch(p,p.position);
                 }
             }else{
                 check(Ritual.preview(p,s).highlight.contains(q),"lost bowl not highlighted");
+                check(!Hints.same(cell.block,0,cell,false,true),"empty bowl hidden in overlay");
+                check(Hints.same(cell.block,2,cell,false,true),"marked bowl remains in overlay");
                 p.position=q;
                 p.hold(role.equals("scale")?"ritual_scarab":role.equals("obol")?"obol":
                     role.equals("rice")?"rice_drink":"red_grain_drink");

@@ -312,8 +312,9 @@ public final class Ritual {
         if(r.has("oak")||r.has("water")){
             String id=r.has("oak")?"oak_log":"water";
             boolean found=false;
-            outer:for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++)for(int y=-2;y<=3;y++)
-                if(x*x+z*z+y*y<=36&&w.block(o.x+x,o.y+y,o.z+z).equals(id)){found=true;break outer;}
+            outer:for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++)for(int y=-6;y<=6;y++)
+                if(x*x+z*z+y*y<=36&&w.block(o.x+x,o.y+y,o.z+z).equals(id)
+                        &&(r.has("oak")||w.source(o.x+x,o.y+y,o.z+z))){found=true;break outer;}
             if(!found)c.add(c.lang.tr("В радиусе 6 нужен ","Within 6 blocks place ")+(r.has("oak")?c.lang.tr("ствол дуба.","an oak log."):c.lang.tr("источник воды.","a water source.")));
         }
         if(r.has("sand")&&!w.desert(o)){
@@ -338,9 +339,18 @@ public final class Ritual {
     private static void puzzles(Pilgrim p,Site s,Check c){
         Rite r=s.rite();
         if(!sworn(p,s)||r.has("oath")&&!s.has("oath"))c.add(c.lang.tr("Примите одно условие Тюра.","Take one of Týr's oaths."));
-        if(r.has("runes")&&sequence(p.world(),s,"rune")<4)c.add(c.lang.tr("Руны по сторонам света • вода, перо, зверь, человек.","Runes clockwise from north • water, feather, beast, human."));
-        if(r.has("drums")&&sequence(p.world(),s,"drums")<3)c.add(c.lang.tr("Сыграйте ритм • низкий, высокий, низкий.","Play the rhythm • low, high, low."));
-        if(r.has("statues")&&sequence(p.world(),s,"statue")<4)c.add(c.lang.tr("Поверните чаши • север, восток, юг, запад.","Turn the bowls • north, east, south, west."));
+        String role=r.has("runes")?"rune":r.has("statues")?"statue":r.has("drums")?"drums":"";
+        if(!role.isEmpty()){
+            int next=sequence(p.world(),s,role),total=role.equals("drums")?3:4;
+            if(next<total){
+                Cell cell=s.scheme().find(role,next);
+                Point pos=cell.at(s.pos);
+                String marker=role.equals("drums")?cell.title(c.lang):
+                    role.equals("rune")?c.lang.rune(next):c.lang.dir(next);
+                c.add(c.lang.tr("Дальше • ","Next • ")+(next+1)+"/"+total+" • "+marker+" • "+pos.label());
+                c.mark(pos);
+            }
+        }
         if(r.has("gong")&&s.number("sequence")<3)c.add(c.lang.tr("Трижды ударьте молотом по гонгу.","Hit the gong three times with the hammer."));
         Cell call=s.scheme().find("call",0);
         if(call!=null&&!r.has("gong")&&!s.has("sequence")){
@@ -366,7 +376,7 @@ public final class Ritual {
         }
         return bits;
     }
-    private static boolean markedBowl(String role){
+    static boolean markedBowl(String role){
         return role.equals("rice")||role.equals("scale")||role.equals("cup")||role.equals("obol");
     }
     private static boolean empty(String name){

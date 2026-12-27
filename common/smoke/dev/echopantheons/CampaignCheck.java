@@ -99,7 +99,7 @@ abstract class CampaignCheck {
     }
     private Site prepare(Blueprint b){
         Rite r=b.rite;
-        move(ALTAR.offset(2,2));
+        move(ALTAR.offset(-1,2));
         weather(r);
         for(Cell cell:b.cells){
             if(!cell.block.equals("solid")&&!cell.block.equals("water")&&!cell.block.equals("anvil"))
@@ -107,7 +107,14 @@ abstract class CampaignCheck {
             place(cell.at(ALTAR),cell.block.equals("solid")?"stone":cell.block);
         }
         if(r.has("roof")||r.has("scales"))place(ALTAR.plus(0,6,0),"stone");
-        if(r.has("sand"))for(int i=0;i<16;i++)place(ALTAR.plus(i/4,-1,i%4),"sand");
+        if(r.has("oak")){
+            check(p.pay("oak_log"),"oak within six blocks");
+            place(ALTAR.offset(5,2),"oak_log");
+        }
+        if(r.has("sand")){
+            check(p.pay("sand:16"),"sand floor");
+            for(int i=0;i<16;i++)place(ALTAR.plus(i/4,-1,i%4),"sand");
+        }
         if(r.has("water"))place(ALTAR.plus(5,-1,2),"water");
         if(b.controller.equals("pantheon_altar"))hold("dedication_tablet");
         if(!b.controller.equals("runic_altar"))Ritual.dedicate(p,ALTAR,current);
@@ -138,7 +145,7 @@ abstract class CampaignCheck {
                     break;
                 case "pool":
                     // Refill the same bucket at the test water source.
-                    if(p.count("bucket")>0)check(p.pay("bucket"),"refill bucket");
+                    check(p.pay("bucket"),"refill bucket");
                     give("water_bucket",1);hold("water_bucket");Ritual.touch(p,q);
                     check(p.count("bucket")==1,"water bucket remainder");
                     break;
@@ -153,7 +160,7 @@ abstract class CampaignCheck {
                     break;
             }
         }
-        move(ALTAR.offset(2,2));
+        move(ALTAR.offset(-1,2));
         if(!b.tool.isEmpty())hold(b.tool);
         return s;
     }

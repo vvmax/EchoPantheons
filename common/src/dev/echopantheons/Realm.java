@@ -21,6 +21,8 @@ public interface Realm extends Garden.Soil {
         return !gaze||!id.contains("glass")&&!id.equals("ice");
     }
     default boolean desert(Point p){return false;}
+    /** Only tested after the block was identified as water. */
+    default boolean source(int x,int y,int z){return mode(x,y,z)==0;}
     /** A created, reversible encounter. A null result means the world refused the spawn. */
     interface Arrival {void cancel();}
     Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner);

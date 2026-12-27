@@ -122,6 +122,10 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         for(ServerPlayer p:level.players())list.add(new Visitor(p));
         return list;
     }
+    @Override public boolean source(int x,int y,int z){
+        BlockPos at=new BlockPos(x,y,z);
+        return level.hasChunkAt(at)&&level.getFluidState(at).isSource();
+    }
     @Override public boolean desert(Point p){
         return loaded(p)&&level.getBiome(pos(p)).is(net.minecraft.world.level.biome.Biomes.DESERT);
     }
