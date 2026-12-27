@@ -110,7 +110,43 @@ public final class EncounterChecks implements Life.Body {
         for(int i=0;i<1220;i++)step();
         check(!s.active()&&!p.data().defeated(kind.id),"abandonment");
     }
+    static void delivery(){
+        SandboxWorld w=new SandboxWorld();
+        Guest p=new Guest(w){
+            boolean nested;
+            @Override public int give(String id,int count,String tag){
+                check(!nested,"re-entrant delivery");
+                nested=true;
+                if(id.equals("star_shard")){
+                    check(data().claim(this,id)==0,"repeated claim");
+                    data().owe(id,1);
+                    count=Math.min(2,count);
+                }else if(id.equals("pantheon_altar")){
+                    check(!data().collect(this,tag),"duplicate parcel");
+                }
+                nested=false;
+                return super.give(id,count,tag);
+            }
+        };
+        Profile d=p.data();
+        Guest other=w.guest();
+        d.owe("star_shard",4);
+        check(d.claim(other,"star_shard")==0,"wrong owner");
+        p.observer=true;
+        check(d.claim(p,"star_shard")==0,"spectator");
+        p.observer=false;
+        check(d.claim(p,"star_shard")==2&&d.pending("star_shard")==3,"lost concurrent grant");
+        check(p.count("star_shard")==2,"extra shards");
+        String receipt="shrine."+UUID.randomUUID();
+        String tag=receipt+"|odin|4";
+        w.archive.global(receipt).set("type","odin");
+        w.archive.global(receipt).set("seals",4);
+        d.set("recovery."+receipt,tag);
+        check(!d.collect(other,tag)&&d.collect(p,tag)&&!d.collect(p,tag),"parcel ownership");
+        check(Collections.frequency(Arrays.asList(p.tags),tag)==1,"one parcel");
+    }
     public static void main(String[] args){
+        delivery();
         new EncounterChecks("thor").group();
         new EncounterChecks("draugr_jarl").failures();
         new EncounterChecks("zeus").abandonment();

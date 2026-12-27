@@ -78,6 +78,7 @@ public final class Archive {
     /** NBT strings have a size limit. Split opaque native item data into ASCII fragments. */
     public static class Row {
         private final Runnable dirty;
+        boolean redeeming; // In-flight inventory callback, never serialized.
         private final Map<String,String> values=new HashMap<>();
         Row(Runnable dirty){this.dirty=dirty;}
         public String get(String key){return values.getOrDefault(key,"");}
@@ -138,12 +139,16 @@ public final class Archive {
         }
         public boolean collect(Pilgrim p,String tag){
             String[] parts=tag.split("\\|",-1);
-            if(!Ritual.portable(tag)||parts.length!=3||!tag.equals(get("recovery."+parts[0])))return false;
+            if(retrieving||p.data()!=this||!p.alive()||p.observer()||!Ritual.portable(tag)
+                    ||parts.length!=3||!tag.equals(get("recovery."+parts[0])))return false;
             Blueprint scheme=Blueprint.get(parts[1]);
             if(scheme==null||p.world().archive().existing(parts[0])==null)return false;
-            if(p.give(scheme.controller,1,tag)!=1)return false;
-            set("recovery."+parts[0],"");
-            return true;
+            retrieving=true;
+            try{
+                if(p.give(scheme.controller,1,tag)!=1)return false;
+                set("recovery."+parts[0],"");
+                return true;
+            }finally{retrieving=false;}
         }
         public int pending(String key){return number("due."+key);}
         public void owe(String key,int amount){
@@ -157,12 +162,16 @@ public final class Archive {
         }
         public int claim(Pilgrim p,String key){
             int due=pending(key);
-            if(due<=0)return 0;
+            if(due<=0||retrieving||p.data()!=this||!p.alive()||p.observer())return 0;
             int n=Math.min(64,due);
-            int delivered=p.give(key,n,"");
-            if(delivered<0||delivered>n)throw new IllegalStateException("Inventory rejected transfer");
-            set("due."+key,due-delivered);
-            return delivered;
+            // Inventory listeners can grant more of the same reward or re-enter this menu.
+            retrieving=true;
+            try{
+                int delivered=p.give(key,n,"");
+                if(delivered<0||delivered>n)throw new IllegalStateException("Inventory rejected transfer");
+                if(delivered>0)add("due."+key,-delivered);
+                return delivered;
+            }finally{retrieving=false;}
         }
         public String charm(){return get("amulet");}
         public boolean busy(long now){return time("combat")>now;}

@@ -123,9 +123,13 @@ public final class Ritual {
         String[] parts=tag.split("\\|",-1);
         if(parts.length!=3)return false;
         Row packed=w.archive().existing(parts[0]);
-        if(packed==null||!packed.get("type").equals(parts[1]))return false;
+        if(packed==null||packed.redeeming||!packed.get("type").equals(parts[1])
+                ||!Integer.toString(packed.number("seals")).equals(parts[2]))return false;
         Blueprint scheme=Blueprint.get(packed.get("type"));
-        return scheme!=null&&scheme.controller.equals(block);
+        if(scheme==null||!scheme.controller.equals(block))return false;
+        if(packed.has("seals"))for(Cell c:scheme.cells)
+            if(c.role.equals("seal")&&claimed(w,pos,c.at(pos)))return false;
+        return true;
     }
     public static boolean redeem(Realm w,Point pos,String block,String tag){
         if(!validTicket(w,pos,block,tag)||!w.at(pos).equals(block))return false;
@@ -133,23 +137,42 @@ public final class Ritual {
         Row packed=w.archive().existing(parts[0]);
         Blueprint scheme=Blueprint.get(packed.get("type"));
         int group=scheme.rite.kind.group;
-        if(w.mode(pos)!=group&&!w.place(pos,block,group))return false;
-        Site s=w.archive().register(pos);
-        for(String key:PACKED)s.set(key,packed.get(key));
-        w.archive().remove(parts[0]);
-        refresh(w,s);
-        return true;
+        // A block update may invoke another mod before the placement returns. Only
+        // one caller may redeem this receipt, including during those callbacks.
+        packed.redeeming=true;
+        try{
+            if(w.mode(pos)!=group&&!w.place(pos,block,group))return false;
+            if(w.archive().existing(parts[0])!=packed||w.archive().site(pos)!=null
+                    ||!w.at(pos).equals(block)||w.mode(pos)!=group)return false;
+            Site s=w.archive().register(pos);
+            for(String key:PACKED)s.set(key,packed.get(key));
+            w.archive().remove(parts[0]);
+            refresh(w,s);
+            return true;
+        }finally{packed.redeeming=false;}
+    }
+    /** Imprints belong to a position even if its controller chunk is sleeping. */
+    private static boolean claimed(Realm w,Point owner,Point socket){
+        for(Site other:w.archive().near(socket,9)){
+            if(!other.attuned()||!other.named()||other.pos.equals(owner))continue;
+            Cell c=other.scheme().relative(other.pos,socket);
+            if(c!=null&&c.role.equals("seal"))return true;
+        }
+        return false;
     }
     private static void clearSeals(Realm w,Site s){
-        if(s.attuned())for(Cell c:s.scheme().cells)if(c.role.equals("seal")&&c.correct(w,c.at(s.pos)))
-            w.place(c.at(s.pos),c.block,0);
+        if(!s.attuned())return;
+        for(Cell c:s.scheme().cells)if(c.role.equals("seal")){
+            Point q=c.at(s.pos);
+            if(c.correct(w,q)&&!claimed(w,s.pos,q))w.place(q,c.block,0);
+        }
     }
     public static void refresh(Realm w,Site s){
         if(!s.attuned())return;
         for(Cell c:s.scheme().cells)if(c.role.equals("seal")){
             Point p=c.at(s.pos);
             int mode=Roster.ALL.get(s.scheme().sockets[c.index]).group+1;
-            if(c.correct(w,p)&&w.mode(p)!=mode)w.place(p,c.block,mode);
+            if(c.correct(w,p)&&w.mode(p)!=mode&&!claimed(w,s.pos,p))w.place(p,c.block,mode);
         }
     }
     public static Map<String,Integer> sealPrice(Site s){
@@ -169,7 +192,7 @@ public final class Ritual {
         for(Cell c:site.scheme().cells)if(c.role.equals("seal")){
             Point q=c.at(site.pos);
             if(!c.correct(p.world(),q)||!p.allowed(q))return p.tr("Нужно свободное гнездо • ","An empty socket is needed at ")+q.label();
-            if(p.world().mode(q)!=0)return p.tr("Это гнездо уже используется • ","Socket already in use at ")+q.label();
+            if(p.world().mode(q)!=0||claimed(p.world(),site.pos,q))return p.tr("Это гнездо уже используется • ","Socket already in use at ")+q.label();
         }
         if(!p.pay(price))return missing(p,price);
         site.set("seals",site.scheme().sockets.length);
@@ -260,6 +283,10 @@ public final class Ritual {
             Point target=c.at(o);
             if(c.correct(w,target))n[0]++;
             else check.mark(target);
+            if(c.role.equals("seal")&&s.attuned()&&claimed(w,o,target)){
+                check.mark(target);
+                check.add(p.tr("Гнездо занято другим алтарём • ","A different altar owns this socket • ")+target.label());
+            }
         }
         counts.forEach((key,n)->{if(n[0]!=n[1])check.add(key+" • "+n[0]+"/"+n[1]);});
         if(bp.sockets.length>0&&!s.attuned())check.add(p.tr("Сначала установите печати в гнёзда.","Install the seals in the sockets first."));
@@ -295,12 +322,25 @@ public final class Ritual {
             if(sand<16)c.add(c.lang.tr("Песок в основании • ","Sand in the floor • ")+sand+"/16");
         }
     }
+    // A replacement rune is a blank, not the one the party activated. Keep
+    // previews read-only. Replaying a sequence resumes at the first missing step.
+    private static int sequence(Realm w,Site s,String role){
+        int count=s.number("sequence");
+        if(!role.equals("rune")&&!role.equals("statue")&&!role.equals("drums"))return count;
+        for(int i=0;i<count;i++){
+            Cell cell=s.scheme().find(role,i);
+            if(cell==null)return i;
+            Point q=cell.at(s.pos);
+            if(!cell.correct(w,q)||!role.equals("drums")&&w.mode(q)!=i+1)return i;
+        }
+        return count;
+    }
     private static void puzzles(Pilgrim p,Site s,Check c){
         Rite r=s.rite();
         if(!sworn(p,s)||r.has("oath")&&!s.has("oath"))c.add(c.lang.tr("Примите одно условие Тюра.","Take one of Týr's oaths."));
-        if(r.has("runes")&&s.number("sequence")<4)c.add(c.lang.tr("Руны по сторонам света • вода, перо, зверь, человек.","Runes clockwise from north • water, feather, beast, human."));
-        if(r.has("drums")&&s.number("sequence")<3)c.add(c.lang.tr("Сыграйте ритм • низкий, высокий, низкий.","Play the rhythm • low, high, low."));
-        if(r.has("statues")&&s.number("sequence")<4)c.add(c.lang.tr("Поверните чаши • север, восток, юг, запад.","Turn the bowls • north, east, south, west."));
+        if(r.has("runes")&&sequence(p.world(),s,"rune")<4)c.add(c.lang.tr("Руны по сторонам света • вода, перо, зверь, человек.","Runes clockwise from north • water, feather, beast, human."));
+        if(r.has("drums")&&sequence(p.world(),s,"drums")<3)c.add(c.lang.tr("Сыграйте ритм • низкий, высокий, низкий.","Play the rhythm • low, high, low."));
+        if(r.has("statues")&&sequence(p.world(),s,"statue")<4)c.add(c.lang.tr("Поверните чаши • север, восток, юг, запад.","Turn the bowls • north, east, south, west."));
         if(r.has("gong")&&s.number("sequence")<3)c.add(c.lang.tr("Трижды ударьте молотом по гонгу.","Hit the gong three times with the hammer."));
         Cell call=s.scheme().find("call",0);
         if(call!=null&&!r.has("gong")&&!s.has("sequence")){
@@ -310,11 +350,25 @@ public final class Ritual {
         if(r.has("tomb")||r.has("sarcophagus")||r.has("sunjar")||r.has("veil")||r.has("riddle"))
             if(!s.has("confirm"))c.add(c.lang.tr("Подтвердите действие на камне испытания.","Confirm the action at the Trial Stone."));
         int n=s.id().equals("susanoo")?8:r.has("cups")?4:r.has("scales")?2:r.has("flames")?1:0;
-        int bits=s.number("arranged");
+        int bits=n==0?0:arranged(p.world(),s,c);
         if(n>0&&Integer.bitCount(bits)<n)c.add(c.lang.tr("Распределите дар по чашам • ","Show the offering to the bowls • ")+Integer.bitCount(bits)+"/"+n);
         if(s.time("turn")>p.now())c.add(c.lang.tr("Зеркало ещё поворачивается.","The mirror is still turning."));
     }
 
+    private static int arranged(Realm w,Site s,Check preview){
+        int bits=0;
+        for(Cell cell:s.scheme().cells){
+            if(!markedBowl(cell.role))continue;
+            Point q=cell.at(s.pos);
+            int bit=1<<cell.index;
+            if((s.number("arranged")&bit)!=0&&cell.correct(w,q)&&w.mode(q)==2)bits|=bit;
+            else if(preview!=null)preview.mark(q);
+        }
+        return bits;
+    }
+    private static boolean markedBowl(String role){
+        return role.equals("rice")||role.equals("scale")||role.equals("cup")||role.equals("obol");
+    }
     private static boolean empty(String name){
         return name.equals("air")||name.equals("water")||name.equals("short_grass")
             ||name.equals("tall_grass")||name.equals("snow")||name.equals("fern");
@@ -467,10 +521,11 @@ public final class Ritual {
     }
     public static boolean fixed(Realm w,Point p){
         if(w.dimension()!=0)return false;
-        Site s=associated(w,p);
-        if(s==null)return false;
-        Cell cell=s.scheme().relative(s.pos,p);
-        return s.active()||cell.role.equals("seal")&&s.attuned();
+        for(Site s:w.archive().near(p,13))if(s.named()&&(s.active()||s.attuned())){
+            Cell cell=s.scheme().relative(s.pos,p);
+            if(cell!=null&&cell.matches(w.at(p))&&(s.active()||cell.role.equals("seal")))return true;
+        }
+        return false;
     }
     public static String touch(Pilgrim p,Point q){
         Realm w=p.world();
@@ -508,13 +563,14 @@ public final class Ritual {
             return mode==0?p.tr("Зажжён","Lit"):p.tr("Потушен","Extinguished");
         }
         if(id.equals("ritual_drum")&&p.crouching()&&(s==null||!s.active())){
-            if(!w.place(q,id,1-mode))return p.tr("Барабан недоступен.","Drum unavailable.");
+            if(!w.place(q,id,1-mode)||!w.at(q).equals(id)||w.mode(q)!=1-mode)return p.tr("Барабан недоступен.","Drum unavailable.");
+            if(role.equals("drums")&&s.number("sequence")>cell.index)s.set("sequence",cell.index);
             (mode==0?Chime.HIGH:Chime.LOW).send(p);
             return mode==0?p.tr("Высокий тон","High note"):p.tr("Низкий тон","Low note");
         }
         if(id.equals("water_bowl")&&(role.equals("pool")||role.isEmpty())&&p.hand().equals("water_bucket")){
             if(mode==1)return p.tr("Чаша полна.","Bowl already full.");
-            if(!w.place(q,id,1))return p.tr("Чашу нельзя наполнить.","Cannot fill the bowl.");
+            if(!w.place(q,id,1)||!w.at(q).equals(id)||w.mode(q)!=1)return p.tr("Чашу нельзя наполнить.","Cannot fill the bowl.");
             if(!p.consume("water_bucket")){w.place(q,id,mode);return p.tr("Ведро недоступно.","Bucket unavailable.");}
             if(!p.creative())p.data().award(p,"bucket",1);
             Chime.OFFER.send(p);
@@ -527,15 +583,16 @@ public final class Ritual {
         }
         if(s.active())return null;
         if(role.equals("pool"))return mode==1?p.tr("Вода в чаше есть.","This bowl holds water."):p.tr("Наполните чашу ведром воды.","Fill the bowl with a water bucket.");
-        if(role.equals("rice")||role.equals("scale")||role.equals("cup")||role.equals("obol")){
+        if(markedBowl(role)){
             String key=role.equals("rice")?"rice_drink":role.equals("scale")?(cell.index==0?"feather":"ritual_scarab"):
                 role.equals("obol")?"obol":"red_grain_drink";
             if(!p.hand().equals(key)&&!p.creative())return p.tr("Покажите чаше • ","Show the bowl • ")+p.lang().item(key);
             int bit=1<<cell.index;
-            if(mode!=2&&!w.place(q,id,2))return p.tr("Чаша недоступна.","Bowl unavailable.");
-            if((s.number("arranged")&bit)==0)Chime.OFFER.send(p);
+            if(mode!=2&&(!w.place(q,id,2)||!cell.correct(w,q)||w.mode(q)!=2))
+                return p.tr("Чаша недоступна.","Bowl unavailable.");
+            if(mode!=2||(s.number("arranged")&bit)==0)Chime.OFFER.send(p);
             s.set("arranged",s.number("arranged")|bit);
-            return p.tr("Размечено • ","Marked • ")+Integer.bitCount(s.number("arranged"))+p.tr(". Списание при начале.",". Offering due at the start.");
+            return p.tr("Размечено • ","Marked • ")+Integer.bitCount(arranged(w,s,null))+p.tr(". Списание при начале.",". Offering due at the start.");
         }
         if(role.equals("call")){
             // Keep the anvil usable for repairs once the signal has been given.
@@ -549,14 +606,16 @@ public final class Ritual {
         }
         if(role.equals("rune")||role.equals("drums")||role.equals("statue")){
             int target=role.equals("drums")?3:4;
-            int next=s.number("sequence");
+            int next=sequence(w,s,role);
             if(next>=target)return p.tr("Последовательность готова.","Sequence complete.");
             if(cell.index!=next||!cell.correct(w,q)){
                 s.set("sequence",0);
                 reset(w,s,false);
                 return p.tr("Повторите порядок. Подношение не потрачено.","Try the sequence again. You kept the offering.");
             }
-            if(!role.equals("drums"))w.place(q,id,next+1);
+            if(!role.equals("drums")&&mode!=next+1&&(!w.place(q,id,next+1)
+                    ||!cell.correct(w,q)||w.mode(q)!=next+1))
+                return p.tr("Знак не изменился. Повторите касание.","The marker did not change. Try again.");
             s.set("sequence",next+1);
             (role.equals("drums")?(mode==0?Chime.LOW:Chime.HIGH):Chime.OFFER).send(p);
             String sound=role.equals("drums")?(mode==0?p.tr("Низкий","Low"):p.tr("Высокий","High")):role.equals("rune")?

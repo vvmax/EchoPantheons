@@ -171,6 +171,78 @@ public final class RitualChecks {
             }
         }
     }
+    static void fixtures(){
+        for(String[] pair:new String[][]{{"loki","rune"},{"athena","statue"},{"raijin","drums"},
+                {"susanoo","rice"},{"anubis","scale"},{"sekhmet","cup"},{"hades","obol"}}){
+            String id=pair[0],role=pair[1];
+            SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+            Site s=prepare(w,p,id);
+            int[] before=p.counts.clone();
+            Cell cell=s.scheme().find(role,role.equals("obol")?0:1);
+            Point q=cell.at(CENTER);
+            w.place(q,cell.block,0);
+            Ritual.begin(p,s);
+            check(!s.active()&&w.attempts==0&&Arrays.equals(before,p.counts),id+" used a stale fixture");
+            if(role.equals("drums")){
+                p.position=q;p.crouch=true;Ritual.touch(p,q);p.crouch=false;
+                check(!Ritual.preview(p,s).valid(),"retuning must replay the affected beats");
+            }
+            if(role.equals("rune")||role.equals("statue")||role.equals("drums")){
+                for(int i=1;i<(role.equals("drums")?3:4);i++){
+                    p.position=s.scheme().find(role,i).at(CENTER);Ritual.touch(p,p.position);
+                }
+            }else{
+                check(Ritual.preview(p,s).highlight.contains(q),"lost bowl not highlighted");
+                p.position=q;
+                p.hold(role.equals("scale")?"ritual_scarab":role.equals("obol")?"obol":
+                    role.equals("rice")?"rice_drink":"red_grain_drink");
+                Ritual.touch(p,q);
+            }
+            p.position=CENTER;
+            check(Ritual.preview(p,s).valid(),id+" cannot re-arm");
+            check(Arrays.equals(before,p.counts),id+" consumed an extra offering");
+        }
+    }
+    static void sockets(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        Site installed=prepare(w,p,"odin");
+        Point socket=installed.scheme().find("seal",1).at(CENTER);
+        Point overlap=CENTER.offset(10,0);
+        String ticket="shrine."+UUID.randomUUID();
+        Row packed=w.archive.global(ticket);packed.set("type","zeus");packed.set("seals",4);
+        String tag=ticket+"|zeus|4";
+        check(!Ritual.validTicket(w,overlap,"pantheon_altar",tag),"overlapping socket");
+        check(w.mode(socket)==1&&w.archive.existing(ticket)==packed,"rollback changed imprint");
+        w.place(overlap,"pantheon_altar",4);
+        Site adjacent=w.archive.register(overlap);adjacent.set("type","zeus");
+        for(Cell cell:adjacent.scheme().cells)if(cell.role.equals("seal"))
+            w.place(cell.at(overlap),cell.block,0);
+        p.supply(Ritual.sealPrice(adjacent));
+        int[] before=p.counts.clone();p.position=overlap;
+        Ritual.attune(p,adjacent);
+        check(!adjacent.attuned()&&Arrays.equals(before,p.counts),"double attunement");
+        Ritual.refresh(w,installed);
+        check(w.mode(socket)==1&&Ritual.fixed(w,socket),"imprint lost");
+        w.place(CENTER,"unloaded",0);
+        check(Ritual.fixed(w,socket),"sleeping controller released a seal");
+        check(!Ritual.validTicket(w,CENTER.offset(0,40),"pantheon_altar",ticket+"|zeus|0"),"wrong seals");
+    }
+    static void nestedPlacement(){
+        final Point one=CENTER,two=CENTER.offset(36,0);
+        String ticket="shrine."+UUID.randomUUID(),tag=ticket+"|zeus|4";
+        SandboxWorld w=new SandboxWorld(){
+            @Override public boolean set(int x,int y,int z,String id,int mode){
+                boolean result=super.set(x,y,z,id,mode);
+                if(one.equals(new Point(x,y,z))&&mode==4)
+                    check(!Ritual.redeem(this,two,id,tag),"receipt redeemed twice during a world callback");
+                return result;
+            }
+        };
+        w.place(one,"pantheon_altar",0);w.place(two,"pantheon_altar",0);
+        Row packed=w.archive.global(ticket);packed.set("type","zeus");packed.set("seals",4);
+        check(Ritual.redeem(w,one,"pantheon_altar",tag),"placement refused");
+        check(w.archive.site(one).attuned()&&w.archive.site(two)==null&&w.archive.existing(ticket)==null,"receipt not consumed once");
+    }
     static void changedArena(){
         SandboxWorld w=new SandboxWorld();Guest p=w.guest();
         Site s=prepare(w,p,"thor");int[] before=p.counts.clone();
@@ -229,7 +301,7 @@ public final class RitualChecks {
     }
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())attempt(id);
-        errors();signal();changedArena();oldPage();inscription();
+        errors();signal();fixtures();sockets();nestedPlacement();changedArena();oldPage();inscription();
         System.out.println("Rites OK: 41 layouts, puzzles, locks, costs, refunds, saved attunements, relocation");
     }
 }
