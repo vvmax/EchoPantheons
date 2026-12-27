@@ -53,6 +53,19 @@ public final class EchoClient extends EchoForge.Proxy {
                 if(e.hurtTime==0&&(pose.mode&Battle.PETRIFIED)!=0)GL11.glColor4f(.58f,.68f,.81f,1);
                 else GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
                 bindEntityTexture(entity);
+                for(int i=0;i<pose.reflections();i++){
+                    Mesh.Pose echo=pose.reflection(i);
+                    if(echo==null)continue;
+                    Cue c=pose.cue;
+                    GL11.glPushMatrix();GL11.glColor4f(.58f,.81f,1,1);
+                    GL11.glTranslated(x+c.wx(c.u[i],c.v[i])-a,y+c.floor-h,z+c.wz(c.u[i],c.v[i])-v);
+                    GL11.glRotatef(180-yaw,0,1,0);
+                    GL11.glScalef(mesh.scale,-mesh.scale,mesh.scale);
+                    GL11.glTranslatef(0,-24,0);
+                    for(Mesh.Bone root:mesh.roots)draw(root,echo,mesh);
+                    GL11.glPopMatrix();
+                    GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
+                }
                 GL11.glTranslated(x,y,z);GL11.glRotatef(180-yaw,0,1,0);
                 if(pose.flight>0&&mesh.projectile!=null){
                     GL11.glPushMatrix();

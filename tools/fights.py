@@ -86,3 +86,45 @@ ATTACKS.update({
     'polevik': ['20 28 cone 2 2.6 43 push Сноп'],
     'domovoy': [],
 })
+
+ATTACKS.update({
+    'fujin': [
+        '26 32 four 6 14 .5 cut Веер ветров',
+        '30 40 inhale 7 12 35 cut Вдох мешка',
+        '32 40 springs 5 1.5 0 magic Воздушные ступени'],
+    'raijin': [
+        '28 32 ring 7 12 .71 magic Кольцо грома',
+        '40 40 rhythm 5 11 41 magic Три доли',
+        '36 40 drums 4 2 0 magic Духи барабанов'],
+    'tsukuyomi': [
+        '26 32 crescent 6 16 .5 magic Лунный серп',
+        '32 40 echo 4 16 .5 magic Эхо движения',
+        '40 40 dusk 1 11 0 magic Ночная сторона'],
+    'susanoo': [
+        '26 34 tide 8 16 1 push Разрез прилива',
+        '24 40 combo 4 4 50 cut Штормовой меч',
+        '48 50 eight 6 14 .68 cut Восемь голов'],
+    'amaterasu': [
+        '32 36 beams 8 16 .54 magic Зеркальные лучи',
+        '30 40 orbit 7 13 .77 magic Кольца магатама',
+        '40 40 reflect 0 5 0 light Возврат солнца',
+        '40 40 eclipse 1 13 0 magic Короткое затмение'],
+    'oni_chieftain': [
+        '28 36 cone 8 5 60 cut Удар канабо',
+        '30 36 leap 7 2.5 0 push Прыжок они',
+        '26 32 dash 6 12 1.25 push Разгон'],
+    'daitengu': [
+        '22 32 cone 5 9 30 side Веер',
+        '26 32 dash 6 12 1 push Воздушный проход',
+        '30 36 ledge 5 12 1 side Уступы'],
+    'kappa_elder': [
+        '18 28 cone 4 3.1 51 push Подсечка',
+        '24 32 line 4 9 .5 cut Струя',
+        '24 32 dash 5 9 .88 push Водный рывок'],
+    'karasu_tengu': ['20 30 dash 4 9 .65 push Пикирование ворона'],
+    'kappa_scout': ['20 30 cone 3 2.6 45 push Толчок каппы'],
+    'kodama': [],
+    'hitodama': ['24 42 bolt 2 8 .55 magic Искра'],
+    'karakasa_obake': ['20 30 leap 3 1.5 0 cut Прыжок зонта'],
+    'yuki_onna': ['28 42 cone 4 7 35 frost Снежное дыхание'],
+})

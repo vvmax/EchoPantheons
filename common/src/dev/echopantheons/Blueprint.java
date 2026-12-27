@@ -111,7 +111,9 @@ public final class Blueprint {
                 add(x,1,z,"oak_log",-1,"stump",i);
             }
             if(id.equals("mokosh"))posts(new int[][]{{-7,-7},{7,-7},{-7,7},{7,7}},3,"loom");
-            if(id.equals("stribog")||id.equals("fujin"))posts(new int[][]{{-5,-5},{5,-5},{-5,5},{5,5}},2,"shelter");
+            if(id.equals("fujin")||id.equals("raijin"))posts(new int[][]{{-5,-5},{5,-5},{0,6}},2,"shelter");
+            if(id.equals("tsukuyomi")||id.equals("amaterasu"))posts(new int[][]{{-6,-6},{6,-6},{-6,6},{6,6}},3,"pillar");
+            if(id.equals("stribog"))posts(new int[][]{{-5,-5},{5,-5},{-5,5},{5,5}},2,"shelter");
             if(id.equals("dazhbog"))for(int i=0;i<4;i++)roof(i<2?-6:6,i%2==0?-6:6,i);
             if(r.has("dark"))four(5,"ritual_lamp",0,"dark");
             if(r.has("cups"))four(5,"water_bowl",-1,"cup");

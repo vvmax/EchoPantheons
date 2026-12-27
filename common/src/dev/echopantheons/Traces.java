@@ -232,6 +232,35 @@ public final class Traces {
                 vertex(a,y+h-r,b,main);vertex(a-z,y+h,b+x,light);
             }
         }
+        /** Raised silver edge and a tapered indigo fuller. Unfired blades
+         * stay close to the floor, clear of the reflections' hands. */
+        @Override void crescent(double u,double v,double angle,int tone){
+            boolean live=tone==IMPACT;
+            int edge=col(live?0xffefcf:0x9de7ff,live?255:168);
+            int sky=col(live?0xff659b:0x5479e8,live?246:117);
+            int dark=col(live?0x68194d:0x1b2b59,live?254:132);
+            int shine=col(0xfffffa,live?248:146);
+            double a=u,b=v,c=u,d=v,h=0;
+            for(int i=0;i<=18;i++){
+                double t=(i-9)/9.,alpha=angle+t*1.05,ds=.49*(1-t*t);
+                double l=live?1.09+t*.47:.36+t*.22;
+                double x=u+(2.6+ds)*cos(alpha),z=v+(2.6+ds)*sin(alpha);
+                double p=u+(2.6-ds)*cos(alpha),q=v+(2.6-ds)*sin(alpha);
+                if(i>0){
+                    double s=(a+c)*.5,r=(b+d)*.5,k=(x+p)*.5,m=(z+q)*.5;
+                    vertex(a,y+h,b,shine);vertex(x,y+l,z,edge);
+                    vertex(k,y+l+.132,m,edge);vertex(s,y+h+.132,r,shine);
+                    vertex(c,y+h,d,dark);vertex(p,y+l,q,dark);
+                    vertex(k,y+l+.132,m,sky);vertex(s,y+h+.132,r,sky);
+                    vertex(a,y+h,b,edge);vertex(x,y+l,z,edge);
+                    vertex(k,y+l-.117,m,sky);vertex(s,y+h-.117,r,sky);
+                    vertex(c,y+h,d,dark);vertex(p,y+l,q,dark);
+                    vertex(k,y+l-.117,m,sky);vertex(s,y+h-.117,r,sky);
+                    if(i%3==0)orb(k,m,l+.132,i==9?.144:.064,live?SHIELD:GUIDE);
+                }
+                a=x;b=z;c=p;d=q;h=l;
+            }
+        }
         @Override void spindle(double a,double b,double h,double size,boolean cut){
             Threads.draw(out,cue,time,a,b,y+h,size,cut);
         }

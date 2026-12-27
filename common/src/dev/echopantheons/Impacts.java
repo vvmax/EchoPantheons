@@ -31,7 +31,7 @@ final class Impacts {
                 if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
             case "veil":active.sand(victim,80);break;
             case "bind":case "root":active.root(victim,cast.kind.id.equals("tyr")?16:cast.move.shape.equals("roots")?20:24);break;
-            case "frost":active.frost(victim,cast.kind.id.equals("frost_wight")?40:60);break;
+            case "frost":active.frost(victim,cast.kind.id.equals("frost_wight")||cast.kind.id.equals("yuki_onna")?40:60);break;
             case "fire":
                 if(active.heat<=now){active.lastHeat=now;active.cover=0;}
                 active.heat=now+(cast.kind.id.equals("poludnitsa")?61:81);break;

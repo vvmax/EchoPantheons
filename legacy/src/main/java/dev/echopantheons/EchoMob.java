@@ -177,6 +177,9 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             if(!kind.temper.equals("passive"))foe=p;
             if(battle.defend(this,p,hero(p)))return false;
         }
+        if(source.getSourceOfDamage() instanceof net.minecraft.entity.projectile.EntityArrow&&battle.arrow(this)){
+            source.getSourceOfDamage().setDead();return false;
+        }
         amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount);
         if(amount<=0)return false;
         boolean result=super.attackEntityFrom(source,amount);
@@ -260,6 +263,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public Realm realm(){return world();}
     public int identity(){return getUniqueID().hashCode();}
     public void release(){setDead();}
+    public void charge(int slot){battle.charge(slot);state(battle.state());}
+    public int charged(){return battle.charged();}
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return worldObj.isDaytime();}
     public void state(int mode){

@@ -379,6 +379,7 @@ public final class Ritual {
             Point q=cell.at(s.pos);
             if(!w.at(q).equals(cell.block))continue;
             String role=cell.role;
+            if(role.equals("mirror")&&finished&&w.mode(q)!=cell.mode)w.place(q,cell.block,cell.mode);
             if(role.equals("dark")&&finished||role.equals("fire")&&finished)w.place(q,cell.block,1);
             if(role.equals("cup"))w.place(q,cell.block,finished?0:2);
             if(role.equals("obol")||role.equals("rice")||role.equals("scale")||role.equals("rune")
@@ -437,10 +438,21 @@ public final class Ritual {
         Cell cell=s==null?null:s.scheme().relative(s.pos,q);
         String role=cell!=null&&cell.block.equals(id)?cell.role:"";
         if(id.equals("reflector")){
+            Encounter raid=null;
+            if(s!=null&&s.active()){
+                raid=Encounter.resume(w,s.get("active"));
+                if(raid==null||!raid.accepts(p.id())||!raid.involved(p))return "Идёт испытание.";
+                if(!role.equals("mirror")||raid.record.number("reflector")!=cell.index+1||raid.record.has("returned"))
+                    return "Зеркало не освещено.";
+            }
             if(s!=null&&s.time("turn")>w.now())return "Зеркало поворачивается.";
             int next=(mode+1)%4;
             if(!w.place(q,id,next))return "Зеркало заело.";
             if(s!=null)s.set("turn",w.now()+6);
+            if(raid!=null&&next==cell.mode){
+                raid.record.flag("returned",true);raid.objective(p.id());
+                return "Солнце отражено";
+            }
             return "Поворот на 90° • "+Blueprint.DIR[next]+(cell!=null&&cell.mode==next?" • к центру":"");
         }
         if(id.equals("ritual_lamp")){

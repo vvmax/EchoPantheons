@@ -23,6 +23,8 @@ public final class Battle {
         default int identity(){return 0;}
         default List<Fighter> children(String type){return Collections.emptyList();}
         default void release(){}
+        default void charge(int slot){}
+        default int charged(){return -1;}
         default void waitHere(int ticks){}
         default double alliedCover(Cue cue){return cue.move.reach;}
         default boolean day(){return false;}
@@ -57,19 +59,33 @@ public final class Battle {
     private boolean illusion,blocked,reflected,dirty,resuming;
     private int clock,rest=10,pause,sequence,phase=1,last,waited,melee,calls,ride,age;
     private int stun,sun,immune,stone,cursor,follow,disguise;
-    static final int SHADE=1,PETRIFIED=2,DAZED=4,BEAST=8;
+    static final int SHADE=1,PETRIFIED=2,DAZED=4,BEAST=8,FOLDED=16,SPIRIT=32,BOW=64;
     private double x,y,z,dx,dz,range;
     public void illusion(boolean enabled){illusion=enabled;}
     public Cue cue(){return cast;}
     public boolean staggered(){return stun>0;}
-    public int state(){return (illusion?SHADE:0)|(stone>0?PETRIFIED:stun>0?DAZED:0);}
+    public int state(){
+        int mode=(illusion?SHADE:0)|(stone>0?PETRIFIED:stun>0?DAZED:0);
+        if(immune>0&&kind.id.equals("karakasa_obake"))mode|=FOLDED;
+        if(stun>0&&kind.id.equals("kappa_elder"))mode|=BOW;
+        if(charged()>=0)mode|=SPIRIT;
+        return mode;
+    }
+    void charge(int slot){if(kind.id.equals("hitodama")&&slot>=0&&slot<2)cursor=slot+1;}
+    int charged(){return cursor>0&&kind.id.equals("hitodama")&&immune==0?cursor-1:-1;}
+    public boolean arrow(Fighter f){
+        if(!kind.id.equals("karakasa_obake")||immune>0||busy())return false;
+        immune=30;f.state(state());f.signal(-1,0);return true;
+    }
     /** A successful attack can reveal the original Loki only once per set. */
     public void cancel(Fighter f){
+        if(busy()&&kind.group==2)Japan.close(f,cast);
         restore(sequence,seals);
         f.state(state());f.signal(0,0);f.sync(null);
     }
     public void wounded(Fighter f,Hero striker){
         if(striker==null||!striker.eligible())return;
+        if(charged()>=0){immune=75;f.state(state());}
         if(guarding()&&kind.id.equals("perun")&&!front(striker.x(),striker.z())){
             reflected=true;weaken(40);f.caption("Уязвимость +20%");
             if(f.raid()!=null)f.raid().objective(striker.id());
@@ -91,8 +107,29 @@ public final class Battle {
         stun=ticks;stone=petrified?ticks:0;rest=pause=follow=0;
         f.state(state());f.caption(label);
     }
+    private void bow(Fighter f){
+        for(Pilgrim p:f.realm().players()){
+            if(!(p instanceof Hero))continue;
+            Hero hero=(Hero)p;UUID id=p.id();
+            double d=hypot(f.x()-p.x(),f.z()-p.z());
+            if(!p.crouching()||d<3||d>6||abs(f.y()-p.y())>1.5||!Objectives.eligible(f,p)||
+                    !hero.faces(f.x(),f.z(),.93)||abs(hero.lookY())>.81||
+                    !Sight.clear(f.realm(),p.x(),hero.eye(),p.z(),f.x(),f.y()+1.1,f.z(),false)){
+                channel.remove(id);continue;
+            }
+            int steps=station.getOrDefault(id,-2)==age-1?channel.getOrDefault(id,0)+1:1;
+            station.put(id,age);channel.put(id,steps);
+            if(steps>=20){
+                channel.clear();station.clear();immune=240;weaken(50);
+                daze(f,50,false,"Поклон • уязвимость +25%");
+                if(f.raid()!=null)f.raid().objective(id);
+                break;
+            }
+        }
+    }
     public boolean pause(Fighter f){
-        if(immune>0)immune--;
+        if(immune>0&&--immune==0)f.state(state());
+        if(stun==0&&immune==0&&!busy()&&kind.id.equals("kappa_elder")&&f.realm()!=null)bow(f);
         if(stun>0){
             if(stone>0)stone--;
             if(--stun==0){f.state(state());f.caption("");}
@@ -160,7 +197,9 @@ public final class Battle {
     private final Map<UUID,Integer> station=new HashMap<>();
     private static double sealAngle(int index){return index*PI*.4-PI*.5;}
     public float incoming(float health,float maxHealth,float amount){
+        if(active()&&move.shape.equals("reflect")&&!cast.gone(6))amount*=.2f;
         if(stone>0)amount*=1.25f;
+        if(vulnerable>0&&(kind.id.equals("kappa_elder")||kind.id.equals("amaterasu")))return amount*1.25f;
         if(!kind.rank.equals("final"))return vulnerable>0?amount*1.2f:amount;
         if(seals==31)return vulnerable>0?amount*1.2f:amount;
         if(health<=maxHealth*.75f)amount*=.2f;
@@ -227,7 +266,8 @@ public final class Battle {
     }
     private static boolean summons(Move m){return m.shape.equals("call")||m.shape.equals("mirror");}
     private boolean possible(Move m,double distance){
-        if(summons(m)&&calls>0)return false;
+        if((summons(m)||m.shape.equals("drums"))&&calls>0)return false;
+        if(m.shape.equals("reflect")&&ride>0)return false;
         if(kind.id.equals("loki")&&m.shape.equals("swap")&&disguise<=m.wind)return false;
         switch(m.shape){
             case "gaze":case "combo":case "cone":case "line":case "bolt":case "pierce":
@@ -239,6 +279,11 @@ public final class Battle {
     }
     private int choose(double distance){
         int n=kind.moves.length,offset=0;
+        if(kind.id.equals("amaterasu")&&phase>=3){
+            if(last==4)return (sequence/3)%2+1;
+            if(last==1||last==2)return ride==0?3:0;
+            return 4;
+        }
         if(kind.rank.equals("final")){
             switch(phase){
                 case 1:n=5;break;
@@ -274,6 +319,10 @@ public final class Battle {
     }
     void start(Fighter f,int action,int stage,double tx,double tz){
         phase=stage;waited=0;
+        if(kind.id.equals("amaterasu")&&action==3&&f.raid()!=null){
+            Point center=f.raid().center;
+            f.blink(center.x+.5,center.y+1.01,center.z+.5);
+        }
         double a=tx-f.x(),b=tz-f.z(),d=hypot(a,b);
         double fx=d<.001?1:a/d,fz=d<.001?0:b/d;
         double r=min(d,kind.elite?24:8);
@@ -287,11 +336,18 @@ public final class Battle {
         if(action==follow&&kind.id.equals("leshy")&&action==1&&(used&1)!=0){c.wind=20;c.flags|=Cue.ECHO;}
         marked=null;
         if(kind.group==1)marked=Slavic.prepare(f,c,tx,tz);
+        if(kind.group==2){
+            Japan.prepare(f,c);
+            if(action==follow&&(kind.id.equals("fujin")||kind.id.equals("amaterasu"))&&action==1)c.wind=20;
+            if(action==follow&&kind.id.equals("daitengu"))c.flags|=Cue.ECHO;
+        }
         follow=0;
         resetPose(c);
         if(action<Cue.PHASE){
             last=action;sequence=sequence==Integer.MAX_VALUE?3:sequence+1;
             if(summons(move))calls=400;
+            if(move.shape.equals("drums"))calls=200;
+            if(move.shape.equals("reflect"))ride=400;
             if(action==4&&kind.id.equals("odin"))ride=240;
         }
         if(action==Cue.MELEE)melee=kind.pace();
@@ -316,6 +372,19 @@ public final class Battle {
                     follow=action+1;pause=0;
                 }
             }
+            if(kind.group==2){
+                Japan.close(f,cast);
+                if(kind.id.equals("fujin")&&action==2&&phase>1||
+                        kind.id.equals("amaterasu")&&action==2&&phase==2){
+                    follow=1;rest=pause=0;
+                }
+                if(kind.id.equals("oni_chieftain")&&action==3&&phase>1||
+                        kind.id.equals("daitengu")&&action==2&&phase>1&&!cast.has(Cue.ECHO)){
+                    follow=2;rest=pause=0;
+                }
+                if(kind.id.equals("tsukuyomi")&&action==1){follow=2;pause=0;}
+                if(kind.id.equals("karasu_tengu")&&action==1)weaken(30);
+            }
             if(kind.id.equals("perun")&&phase>=3&&action==1){
                 follow=2;rest=16;pause=0;
             }
@@ -336,7 +405,10 @@ public final class Battle {
             resuming=false;dirty=true;f.face(dx,dz);f.signal(cast.action,cast.wind);
         }else if(!busy()){
             int next=sealed()?2:kind.phase(f.healthRatio());
-            if(kind.elite&&!illusion&&next>phase)start(f,Cue.PHASE,phase+1,tx,tz);
+            if(kind.elite&&!illusion&&next>phase){
+                if(kind.id.equals("amaterasu")&&phase==2)last=0;
+                start(f,Cue.PHASE,phase+1,tx,tz);
+            }
             else if(rest>0){rest--;return;}
             else if(pause>0){
                 pause--;
@@ -368,6 +440,12 @@ public final class Battle {
             if(phase>1&&clock==43)f.caption("Разворот • 8 → 5");
         }
         if(kind.group==1)Slavic.tick(this,f,cast,clock,marked);
+        if(kind.group==2){
+            Japan.tick(this,f,cast,clock);
+            if(clock>=0&&Japan.returned(f,cast)){
+                daze(f,100,false,"Солнце возвращено • уязвимость +25%");weaken(100);return;
+            }
+        }
         if(move.shape.equals("half")&&phase>1&&clock==20)f.caption("Смена половины • 1 с");
         if(clock<0||transitioning())return;
         execute(f);
@@ -418,12 +496,13 @@ public final class Battle {
         }
     }
     private static boolean repeats(String s){
-        return s.equals("wind")||s.equals("half")||s.equals("sun")||s.equals("storm")||s.equals("garden");
+        return s.equals("eclipse")||s.equals("dusk")||s.equals("wind")||s.equals("half")||s.equals("sun")||s.equals("storm")||s.equals("garden");
     }
     public void affect(Fighter f,Object player,UUID uuid,double px,double py,double pz,
                        double lookX,double lookZ,boolean grounded){
         if(!busy()||blocked||transitioning()||abs(py-cast.floor)>4)return;
         if(kind.group==1&&Slavic.current(f,cast,clock,player,px,py,pz))return;
+        if(kind.group==2&&Japan.current(f,cast,clock,player,px,py,pz))return;
         if(!active()||hit.contains(uuid))return;
         double a=px-x,b=pz-z;
         String s=move.shape;
@@ -437,6 +516,7 @@ public final class Battle {
         }
         if(result!=Zones.HAZARD&&result!=Zones.IMPACT)return;
         if((s.equals("ring")||s.equals("wave"))&&!grounded&&py-cast.floor>=.75)return;
+        if(kind.group==2&&Japan.screened(f,cast,clock,test.part,px,py,pz))return;
         if(kind.group==1&&Slavic.special(f,cast,player,clock,px,py,pz))return;
         if((cast.has(Cue.SKY)||s.equals("sun")&&!cast.has(Cue.FIELD))&&!f.exposed(player,cast))return;
         if(!cast.has(Cue.FIELD)&&!cast.has(Cue.PIERCING)&&!f.visible(player,cast))return;
@@ -453,7 +533,7 @@ public final class Battle {
             exposure.put(uuid,steps);if(steps<100)return;
             }
         }
-        if(s.equals("rails")){
+        if(s.equals("rails")||s.equals("beams")||s.equals("orbit")&&kind.id.equals("amaterasu")){
             int parts=touched.getOrDefault(uuid,0),bit=1<<test.part;
             if((parts&bit)!=0||clock-contact.getOrDefault(uuid,-12)<12)return;
             touched.put(uuid,parts|bit);contact.put(uuid,clock);

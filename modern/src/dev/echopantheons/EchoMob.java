@@ -172,6 +172,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             if(!kind.temper.equals("passive"))foe=p;
             if(battle.defend(this,p,hero(p)))return false;
         }
+        if(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow&&battle.arrow(this)){
+            arrow.discard();return false;
+        }
         amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount);
         if(amount<=0)return false;
         boolean result=super.hurtServer(world,source,amount);
@@ -249,6 +252,8 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     public Realm realm(){return world();}
     public int identity(){return getUUID().hashCode();}
     public void release(){discard();}
+    public void charge(int slot){battle.charge(slot);state(battle.state());}
+    public int charged(){return battle.charged();}
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return world().level.isBrightOutside();}
     public void state(int mode){

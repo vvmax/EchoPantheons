@@ -148,13 +148,19 @@ def raijin():
             b(H,(s*(2.34+j*1.67),44.27-j*.39,-.66),(4.13,7.34,7.31),'pitch',
               (-28,0,-s*(17+j*19)),top=.27,style='hair',v=j%2-1)
     ring=m.bone('drum_ring',(0,32,-10),'root',(6,0,0))
-    rim(m,ring,(0,31,-11.41),23.31,1.77,1.77,'gilt',count=18,start=-101,end=101)
+    rim(m,ring,(0,31,-11.41),26.35,1.77,1.77,'gilt',count=18,start=-88,end=88)
     for i in range(-3,4):
-        t=i*.567
-        p=(sin(t)*23.31,31+cos(t)*23.31,-11.43)
+        t=i*.503
+        p=(sin(t)*26.35,31+cos(t)*26.35,-11.43)
         D=m.bone('drum_'+str(i+3),p,ring,(-6,-i*7.5,-i*3))
         drum_body(m,D,p,5.74)
-    for s,_ in sides():m.beam(ring,(s*7,28,-5),(s*23.22,29,-11.48),2.67,2.82,'umber')
+        A=m.bone('chime_'+str(i+3),p,D,(0,0,-i*29))
+        rim(m,A,(p[0],p[1],p[2]+4.83),5.51,1.14,.91,'storm',count=10,alt='ice')
+        b(A,(p[0],p[1]+7.39,p[2]+4.83),(3.68,3.68,1.67),'storm',(0,0,45),style='shine')
+        b(A,(p[0],p[1]+7.39,p[2]+5.91),(1.96,1.96,.68),'snow',(0,0,45))
+        for s in (-1,1):
+            b(A,(p[0]+s*3.47,p[1]+6.35,p[2]+4.74),(1.42,3.92,1.03),'gilt',(0,0,20*s),top=.34)
+    for s,_ in sides():m.beam(ring,(s*7,28,-5),(s*26.22,32,-11.48),2.67,2.82,'umber')
     return m
 
 def night_silk(im,side):
@@ -645,6 +651,11 @@ def hitodama():
     m=Body('hitodama',25,1.8);b=m.box
     C=m.bone('chest',(0,9,0),'root',(2,0,-8))
     T=m.bone('tail',(0,12,-2),C)
+    mark=m.bone('thunder_sign',(0,29,0),'root')
+    for s in (-1,1):
+        m.beam(mark,(0,35,0),(s*6,29,0),1.6,1.6,'gilt')
+        m.beam(mark,(s*6,29,0),(0,23,0),1.6,1.6,'gilt')
+    b(mark,(0,29,0),(4.1,4.1,3.83),'ember',(0,0,45),style='shine')
     m.link(T,[(0,10,-1,8.17,7.53),(3.45,16,-3,6.42,5.51),(-1.27,20.33,-5,3.56,3.38),
               (-1.83,23,-7.41,1.81,1.91),(1.54,25,-9.41,.21,.23)],'ghost',style='cloth')
     b(C,(0,9,0),(11.74,9.24,10.42),'ghost',top=(.84,.77),bottom=.78,style='cloth')

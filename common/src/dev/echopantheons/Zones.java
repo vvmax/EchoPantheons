@@ -27,6 +27,7 @@ public abstract class Zones {
     void vertical(double u,double v,double r,double bottom,double top,int kind){}
     void arrow(double u,double v,double length,double angle,int kind){}
     void orb(double u,double v,double h,double radius,int kind){}
+    void crescent(double u,double v,double angle,int tone){}
     void spindle(double a,double b,double h,double size,boolean cut){}
     void silk(double u,double v,double x,double z,double height,boolean cut){}
     /** Server-side, reusable. Boundaries are inclusive and a safe area wins

@@ -28,6 +28,10 @@ final class Sequence {
     static int run(Move move){return (int)ceil(move.reach/.85);}
     static boolean trigger(Cue c,int tick){
         switch(c.move.shape){
+            case "rhythm":return tick%16==0;
+            case "echo":return c.kind.id.equals("tsukuyomi")&&tick%20==0;
+            case "drums":return tick==50||tick==114;
+            case "ledge":return tick==20;
             case "eight":
                 for(int i=0;i<8;i++)if(tick==bite(i,c.phase))return true;
                 return false;
@@ -48,6 +52,25 @@ final class Sequence {
     }
     static int length(String id,Move move,int phase){
         String s=move.shape;
+        if(id.equals("fujin")){
+            if(s.equals("inhale"))return 41;
+            if(s.equals("springs"))return 11;
+        }
+        if(id.equals("raijin")){
+            if(s.equals("rhythm"))return phase>1?49:33;
+            if(s.equals("drums"))return 120;
+        }
+        if(id.equals("tsukuyomi")){
+            if(s.equals("crescent"))return 20;
+            if(s.equals("echo"))return phase>1?60:40;
+            if(s.equals("dusk"))return 80;
+        }
+        if(id.equals("amaterasu")){
+            if(s.equals("reflect"))return 160;
+            if(s.equals("beams"))return 60;
+            if(s.equals("eclipse"))return 80;
+        }
+        if(id.equals("daitengu")&&s.equals("ledge"))return 21;
         if(id.equals("veles")&&s.equals("snake"))return phase>1?68:24;
         if(id.equals("mokosh")){
             if(s.equals("weave"))return 80;

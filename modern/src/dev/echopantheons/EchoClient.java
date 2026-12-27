@@ -52,6 +52,21 @@ public final class EchoClient implements ClientModInitializer {
             super.submit(s,stack,nodes,camera);
             if(s.isInvisible)return;
             stack.pushPose();
+            Mesh.Pose original=s.pose;
+            for(int i=0;i<original.reflections();i++){
+                Mesh.Pose echo=original.reflection(i);
+                if(echo==null)continue;
+                Cue c=original.cue;
+                stack.pushPose();
+                stack.translate(c.wx(c.u[i],c.v[i])-s.x,c.floor-s.y,c.wz(c.u[i],c.v[i])-s.z);
+                stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
+                stack.scale(mesh.scale,-mesh.scale,mesh.scale);
+                stack.translate(0,-24,0);
+                s.pose=echo;
+                for(Mesh.Bone b:mesh.roots)draw(b,s,stack,nodes);
+                s.pose=original;
+                stack.popPose();
+            }
             stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
             if(s.pose.flight>0&&mesh.projectile!=null){
                 stack.pushPose();
@@ -81,11 +96,12 @@ public final class EchoClient implements ClientModInitializer {
             stack.popPose();
         }
         void surface(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
+            int tint=(s.pose.mode&Battle.SHADE)!=0&&mesh.key.equals("tsukuyomi")?0xff94ceff:s.color;
             if(b.vertices.length!=0)nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
                 float[] v=b.vertices,n=b.normals;
                 for(int i=0;i<v.length;i+=5){
                     int j=i/20*3;
-                    buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(s.color).setUv(v[i+3],v[i+4])
+                    buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(tint).setUv(v[i+3],v[i+4])
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(s.lightCoords).setNormal(pose,n[j],n[j+1],n[j+2]);
                 }
             });

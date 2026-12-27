@@ -44,7 +44,7 @@ public final class Roster {
         int pace(){
             switch(id){
                 case "thor":case "loki":case "tyr":case "susanoo":case "sekhmet":case "ares":return 30;
-                case "vodyanoy":case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
+                case "oni_chieftain":case "kappa_elder":case "vodyanoy":case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
                 default:return 36;
             }
         }
@@ -61,6 +61,8 @@ public final class Roster {
                 case "mokosh":return new Move("12 0 cone 5 2.7 40 magic Нить");
                 case "stribog":return new Move("12 0 cone 4 2.7 46 magic Порыв");
                 case "dazhbog":case "athena":return new Move("11 0 line 6 3.2 .68 cut Острие копья");
+                case "kappa_elder":return new Move("11 0 cone 3 2.5 46 push Толчок");
+                case "oni_chieftain":return new Move("12 0 cone 6 3.3 48 cut Канабо");
                 case "fujin":return new Move("10 0 cone 5 2.7 43 push Ладонь");
                 case "raijin":return new Move("10 0 cone 6 2.6 43 push Палочка");
                 case "tsukuyomi":return new Move("12 0 cone 5 2.7 40 magic Осколок зеркала");
@@ -74,8 +76,8 @@ public final class Roster {
         }
         public int phase(double ratio){
             if(rank.equals("final"))return ratio<=.15?4:ratio<=.45?3:ratio<=.75?2:1;
-            if(id.equals("odin")||id.equals("perun"))return ratio<=.3000001?3:ratio<=.6000001?2:1;
-            if(id.equals("valkyrie_trial")||id.equals("draugr_jarl")||group==1&&rank.equals("mini"))
+            if(id.equals("odin")||id.equals("perun")||id.equals("amaterasu"))return ratio<=.3000001?3:ratio<=.6000001?2:1;
+            if(id.equals("valkyrie_trial")||id.equals("draugr_jarl")||(group==1||group==2)&&rank.equals("mini"))
                 return ratio<=.4000001?2:1;
             return chief?(ratio<=.30?3:ratio<=.65?2:1):elite&&ratio<=.5?2:1;
         }
