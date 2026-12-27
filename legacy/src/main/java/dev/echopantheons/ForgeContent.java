@@ -69,13 +69,19 @@ public final class ForgeContent {
     private static boolean base(String id){
         return id.equals("iron_axe")||id.equals("iron_sword")||id.equals("blank_shield");
     }
+    static boolean precious(ItemStack stack){
+        if(stack==null||!stack.hasTagCompound())return false;
+        // A vanilla anvil can leave only its repair cost after an ordinary repair.
+        NBTTagCompound tags=stack.getTagCompound();
+        return !tags.hasNoTags()&&!(tags.hasKey("RepairCost",3)&&tags.func_150296_c().size()==1);
+    }
     static final class PlainRecipe extends ShapelessRecipes {
         PlainRecipe(ItemStack output,List<Object> slots){super(output,slots);}
         @Override public boolean matches(InventoryCrafting grid,World world){
             if(!super.matches(grid,world))return false;
             for(int i=0;i<grid.getSizeInventory();i++){
                 ItemStack s=grid.getStackInSlot(i);
-                if(s!=null&&base(key(s))&&(s.isItemEnchanted()||s.hasDisplayName()||!tag(s).isEmpty()))return false;
+                if(s!=null&&base(key(s))&&precious(s))return false;
             }
             return true;
         }

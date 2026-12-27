@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import java.io.*;
 import java.util.*;
 import net.minecraft.core.*;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -265,8 +264,7 @@ final class FabricWorld extends FabricContent.Field implements Transit {
             FabricContent.tag(item(slot),value);player.getInventory().setChanged();
         }
         @Override public boolean precious(int slot){
-            ItemStack s=item(slot);
-            return s.isEnchanted()||s.has(DataComponents.CUSTOM_NAME)||!FabricContent.tag(s).isEmpty();
+            return FabricContent.precious(item(slot));
         }
         @Override public int amount(int slot){return item(slot).getCount();}
         @Override public int wear(int slot){return item(slot).getDamageValue();}

@@ -95,6 +95,10 @@ final class FabricContent {
         if(item==null||item==Items.AIR)throw new IllegalArgumentException(id);
         return new ItemStack(item,count);
     }
+    static boolean precious(ItemStack stack){
+        return stack.isEnchanted()||stack.has(DataComponents.CUSTOM_NAME)||stack.has(DataComponents.CUSTOM_DATA)
+            ||!stack.getOrDefault(DataComponents.LORE,ItemLore.EMPTY).lines().isEmpty();
+    }
     static String tag(ItemStack stack){
         return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getStringOr("Echo","");
     }

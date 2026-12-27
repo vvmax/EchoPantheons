@@ -372,7 +372,8 @@ def write():
     def ingredient(key):
         if key in ('iron_sword','iron_axe','blank_shield'):
             return {'fabric:type':'fabric:components','base':registry(key),
-                    'components':{'!minecraft:custom_name':{},'minecraft:enchantments':{}}}
+                    'components':{'!minecraft:custom_name':{},'!minecraft:custom_data':{},
+                                  'minecraft:enchantments':{},'minecraft:lore':[]}}
         return registry(key)
     seen={}
     number=Counter()

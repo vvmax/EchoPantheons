@@ -77,6 +77,7 @@ public final class WorldCheck {
             Transit rift=root.other(1,true);
             if(rift==null||rift.dimension()!=1||rift.archive()!=root.archive()||rift.other(0,false).dimension()!=0)
                 throw new AssertionError("Interworld must use the overworld ledger");
+            new ForgeWorkbench(w).run();
             relocation(w);
             guard(w);
             int n=0;

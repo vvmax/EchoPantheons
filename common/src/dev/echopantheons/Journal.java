@@ -790,7 +790,7 @@ public final class Journal {
             page.head((++i>1?lang.tr("Или • ","Or • "):"")+(r.shaped?lang.tr("По схеме","Follow the pattern"):lang.tr("Любой порядок","Any order")));
             page.add(RECIPE,Integer.toString(Content.RECIPES.indexOf(r)),"",-1);
             if(r.ingredients.containsKey("iron_sword")||r.ingredients.containsKey("iron_axe")||r.ingredients.containsKey("blank_shield"))
-                page.text(lang.tr("Заготовка должна быть без чар и собственного имени.","Use an unenchanted item with no custom name."));
+                page.text(lang.tr("Возьмите обычную заготовку без чар, имени, описания и особых меток. Износ и ремонт допустимы.","Use a plain item without enchantments, a custom name, lore or tags. Worn and repaired items work."));
             price(r.ingredients);
         }
         Set<String> products=new LinkedHashSet<>();

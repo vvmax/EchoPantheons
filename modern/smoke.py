@@ -14,10 +14,26 @@ parser.add_argument('runtime', type=Path, help='Flat folder of Fabric Loader, un
 parser.add_argument('eula', type=Path, help='Your existing server EULA file')
 args = parser.parse_args()
 java = os.getenv('JAVA25_HOME') or os.getenv('JAVA_HOME')
-cmd = [str(Path(java) / 'bin/java') if java else 'java', '-Xmx2500m', '-cp', str(args.runtime.resolve() / '*'),
+cmd = [str(Path(java) / 'bin/java') if java else 'java', '-Xmx2500m', '-Dechopantheons.verify=true', '-cp', str(args.runtime.resolve() / '*'),
        'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui']
 catalog = root.parent / 'common/resources/assets/echopantheons/roster.tsv'
 ids = [r.split('\t')[0] for r in catalog.read_text(encoding='utf-8').splitlines()]
+
+def install_checks(world):
+    def binary(name):
+        return str(Path(java) / 'bin' / name) if java else name
+    classes = world / 'test-classes'
+    classes.mkdir()
+    sources = sorted(str(f) for base in (root, root.parent / 'common') for f in (base / 'smoke').rglob('*.java'))
+    cp = os.pathsep.join([str(root / 'build/deps/*'), str(world / 'mods/*')])
+    subprocess.run([binary('javac'), '--release', '25', '-encoding', 'UTF-8', '-proc:none', '-cp', cp,
+                    '-d', classes] + sources, check=True)
+    (classes / 'fabric.mod.json').write_text(json.dumps({
+        'schemaVersion': 1, 'id': 'echotest', 'name': 'Echo world test', 'version': '1.0.0',
+        'environment': 'server', 'entrypoints': {'main': ['dev.echopantheons.WorldCheck']},
+        'depends': {'echopantheons': '*'}
+    }))
+    subprocess.run([binary('jar'), 'cf', world / 'mods/echotest.jar', '-C', classes, '.'], check=True)
 
 def phase(world, create):
     log = world / 'server.log'
@@ -36,6 +52,7 @@ def phase(world, create):
             raise RuntimeError('Waiting for ' + token + '\n' + log.read_text()[-2400:])
         try:
             until('Done (')
+            until('ECHO_WORKBENCH_PASS')
             send('forceload add 0 0 95 95')
             send('execute in echopantheons:interworld run forceload add 8 8')
             time.sleep(3)
@@ -62,6 +79,9 @@ def phase(world, create):
                 raise RuntimeError('Interworld failed to persist')
             if missing or process.returncode or 'Encountered an unexpected exception' in data:
                 raise RuntimeError(str(missing) + '\n' + data[-2200:])
+            for line in data.splitlines():
+                if 'ECHO_WORKBENCH_PASS' in line:
+                    print(line[line.index('ECHO_WORKBENCH_PASS'):], flush=True)
             print('Spawn' if create else 'Reload', len(ids), flush=True)
         finally:
             if process.poll() is None:
@@ -76,5 +96,6 @@ with tempfile.TemporaryDirectory(prefix='echopantheons-') as tmp:
     shutil.copy(root / ("build/EchoPantheons-26.4.1-" + json.loads((root / "resources/fabric.mod.json").read_text())["version"] + ".jar"), world / 'mods')
     (world / 'server.properties').write_text('server-ip=127.0.0.1\nserver-port=0\nwhite-list=true\n'
         'level-type=minecraft:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":62},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\nview-distance=3\nspawn-protection=0\n')
+    install_checks(world)
     phase(world, True)
     phase(world, False)

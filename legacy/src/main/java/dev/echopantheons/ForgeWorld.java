@@ -333,8 +333,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             ForgeContent.tag(item(slot),value);player.inventory.markDirty();
         }
         @Override public boolean precious(int slot){
-            ItemStack s=item(slot);
-            return s!=null&&(s.isItemEnchanted()||s.hasDisplayName()||!ForgeContent.tag(s).isEmpty());
+            return ForgeContent.precious(item(slot));
         }
         @Override public int amount(int slot){return item(slot)==null?0:item(slot).stackSize;}
         @Override public int wear(int slot){return item(slot)==null?0:item(slot).getItemDamage();}
