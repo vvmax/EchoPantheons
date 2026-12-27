@@ -190,8 +190,13 @@ public final class Encounter {
             Map<String,Integer> rewards=altar.rite().rewards;
             rewards.forEach(profile::owe);
             if(nearby){
-                for(String name:rewards.keySet())profile.claim(p,name);
-                p.notice("§6Победа • "+kind.name+" §f"+Content.describe(rewards)+"§7. Остаток доступен в Летописи.");
+                boolean pending=false;
+                for(String name:rewards.keySet()){
+                    profile.claim(p,name);
+                    pending|=profile.pending(name)>0;
+                }
+                p.notice("§6Победа • "+kind.name+" §f"+Content.describe(rewards)
+                    +(pending?"§7. Остаток доступен в Летописи.":"."));
             }
             winners++;
         }

@@ -49,6 +49,8 @@ public final class Instinct {
     }
     public int sight(Kind k){
         switch(k.id){
+            case Retinue.GUARD:return 24;
+            case Retinue.LEECH:return 9;
             case "draugr_archer":case "spartoi_archer":return 20;
             case "runic_wolf":case "karasu_tengu":case "mummy_spearman":case "harpy":case "upyr":return 18;
             case "forest_lesser":case "scarab_cluster":case "karakasa_obake":return 12;

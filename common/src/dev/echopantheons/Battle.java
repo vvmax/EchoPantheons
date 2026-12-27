@@ -167,6 +167,7 @@ public final class Battle {
     public boolean checking(){return active()||busy()&&finale!=null&&cast.action==Convergence.SAND_SHADOW||busy()&&clock>=-10&&kind.id.equals("stribog")&&move.shape.equals("fan")&&phase>1;}
     public boolean transitioning(){return busy()&&cast.action==Cue.PHASE;}
     public boolean quiet(){return !busy()&&rest>0;}
+    boolean restingGuard(){return quiet()&&last==2&&kind.id.equals(Retinue.GUARD);}
     public int phase(){return phase;}
     public boolean weakened(){return vulnerable>0;}
     void weaken(int ticks){vulnerable=max(vulnerable,ticks);}
@@ -269,6 +270,11 @@ public final class Battle {
     }
     private int choose(double distance){
         int n=kind.moves.length,offset=0;
+        if(kind.id.equals(Retinue.GUARD)){
+            if(distance<=6&&ride==0&&(distance>3.5||last==1))return 2;
+            return distance<=3.5?1:0;
+        }
+        if(kind.id.equals(Retinue.LEECH))return distance<=9&&calls==0?1:0;
         if(kind.id.equals("solar_scarab")&&phase==2)return last==1?2:distance<=12.4?1:0;
         if(kind.id.equals("ra")){
             if(phase==3&&last!=4&&calls==0)return 4;
@@ -347,6 +353,8 @@ public final class Battle {
         if(action<Cue.PHASE){
             last=action;sequence=sequence==Integer.MAX_VALUE?3:sequence+1;
             if(summons(move)||sealed())calls=400;
+            if(action==2&&kind.id.equals(Retinue.GUARD))ride=120;
+            if(kind.id.equals(Retinue.LEECH))calls=60;
             if(move.shape.equals("drums"))calls=200;
             if(move.shape.equals("night"))calls=240;
             if(move.shape.equals("phalanx"))calls=400;

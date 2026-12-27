@@ -13,6 +13,7 @@ public final class Life {
         void baseHealth(double max);
         double x();double y();double z();
         void recall(Point origin);
+        default String uid(){return Integer.toHexString(System.identityHashCode(this));}
     }
     public String token="",master="",parent="";
     public boolean herd;
@@ -34,6 +35,7 @@ public final class Life {
     private UUID attacker;
     private boolean disabled,rewarding,settled;
     private Roster.Kind species;
+    private Retinue retinue;
     private int age;
     private Realm realm;
 
@@ -49,7 +51,14 @@ public final class Life {
     public boolean linked(){return !token.isEmpty();}
     public boolean helper(){return !master.isEmpty()||!parent.isEmpty();}
     public String owner(){return linked()?token:master;}
-    public boolean accepts(UUID id){return !linked()||fight!=null&&fight.accepts(id);}
+    public boolean accepts(UUID id){
+        if(retinue!=null)return retinue.accepts(id);
+        return !linked()||fight!=null&&fight.accepts(id);
+    }
+    boolean attend(Realm w,Battle.Fighter actor,boolean casting){
+        return retinue!=null&&retinue.attend(w,actor,casting);
+    }
+    void detach(){if(retinue!=null)retinue.leave();}
     public void saved(){if(fight!=null&&fight.living())fight.persist();}
     public boolean prizes(Roster.Kind kind){return !disabled&&!helper()&&(!kind.elite||rewarding);}
     public int exp(Roster.Kind kind){
@@ -75,6 +84,10 @@ public final class Life {
     public State tick(Realm world,Roster.Kind kind,Body body){
         species=kind;
         if(disabled||!connect(world,kind))return State.CLOSED;
+        if(!master.isEmpty()&&kind.rank.equals("servant")){
+            if(retinue==null)retinue=new Retinue(body.uid(),Retinue.LEECH.equals(kind.id));
+            if(!retinue.ready(world,master)){detach();return State.CLOSED;}
+        }
         if(age++%20==0){
             if(!Ecology.checkIn(world,this)){disabled=true;return State.CLOSED;}
             if(!world.rules().enabled(kind.id)||world.difficulty()==0&&(kind.temper.equals("hostile")||kind.elite||helper())){
@@ -117,7 +130,7 @@ public final class Life {
     }
     public void cancel(Realm world){
         disabled=true;
-        Ecology.release(world,this);
+        detach();Ecology.release(world,this);
         if(fight==null&&linked())fight=Encounter.resume(world,token);
         if(fight!=null)fight.finish(world,false);
     }
@@ -126,7 +139,7 @@ public final class Life {
         settled=true;
         applied(body);
         if(disabled)return;
-        Ecology.release(world,this);
+        detach();Ecology.release(world,this);
         if(species!=null&&!species.elite&&!helper()&&killer!=null&&killer.eligible()
             &&!species.temper.equals("passive"))killer.data().win(species.id);
         if(fight!=null&&fight.living())rewarding=fight.finish(world,true);

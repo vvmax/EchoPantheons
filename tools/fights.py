@@ -232,7 +232,7 @@ ATTACKS.update({
         '34 60 sand 9 20 1.25 cut Песок и небесная тень',
         '40 60 refraction 12 18 1.5 magic Зеркало и солнце'],
     'echo_sentry': [
-        '20 19 line 4 3.5 .68 cut Осколок копья',
+        '20 18 line 4 3.5 .68 cut Осколок копья',
         '24 30 dash 5 6 .75 push Рывок стража'],
-    'rune_leech': ['24 35 bolt 2 9 .46 magic Плевок паразита'],
+    'rune_leech': ['24 24 bolt 2 9 .46 magic Плевок паразита'],
 })

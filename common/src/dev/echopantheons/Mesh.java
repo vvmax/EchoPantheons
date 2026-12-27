@@ -90,7 +90,7 @@ public final class Mesh {
         public float depth(Pose p){
             if(p!=null&&p.rift!=null){
                 if(p.rift.lit(name))return z-5*p.rift.rise;
-                if(name.equals("core"))return z-p.rift.opening*3.1f;
+                if(name.equals("core"))return z-p.rift.opening*2.6f;
             }
             if(name.equals("eagle")&&p!=null)return z*(1-p.swoop)-p.travel-p.swoop*max(0,6-p.travel);
             if(name.equals("barge")&&p!=null&&(p.mode&Egypt.LANDED)!=0)return z+14.4f;

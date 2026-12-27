@@ -33,7 +33,7 @@ public final class Roster {
             width=Float.parseFloat(a[5]);height=Float.parseFloat(a[6]);speed=Float.parseFloat(a[7]);temper=a[8];
             chief=rank.equals("chief")||rank.equals("final");
             elite=chief||rank.equals("god")||rank.equals("mini");
-            flying=Arrays.asList("northern_raven","sacred_owl","temple_ibis","hitodama","harpy","karasu_tengu","echo_sentry").contains(id);
+            flying=Arrays.asList("northern_raven","sacred_owl","temple_ibis","hitodama","harpy","karasu_tengu").contains(id);
             String[] defs=a.length==9&&temper.equals("passive")?new String[0]:a[9].split(";");
             light=touch();strong=id.equals("thor")?new Move("10 0 cone 9 3 48 push Взмах"):light;
             moves=new Move[defs.length];

@@ -128,7 +128,7 @@ final class Convergence {
         if(!out.client)return;
         out.arrow(u,v,22,angle,kind);
         if(t>=0)for(int i=2;i<24;i+=3)
-            out.orb(u+i*cos(angle),v+i*sin(angle),1.04,.21,IMPACT);
+            out.orb(u+i*cos(angle),v+i*sin(angle),.65,.085,GUIDE);
     }
     private static void roots(Zones out,Cue c,double u,double v,double angle,double t){
         for(int i=0;i<2;i++)if(!c.gone(i)){

@@ -82,16 +82,16 @@ final class RiftPose {
         if(king){
             if(lit(name))return bone.y*(1+rise*.14f)+upY;
             if(name.equals("root"))return bone.y-.24f-p.breath*.27f-fade*17;
-            if(name.equals("core"))return bone.y+opening*4.71f+p.breath*.4f;
+            if(name.equals("core"))return bone.y+opening*2.35f+p.breath*.4f;
             if(name.startsWith("coronet_"))return bone.y*(1+.78f*fade);
         }
-        if(sentry&&name.equals("root"))return bone.y-.87f-.63f*p.breath+.62f*p.lift;
+        if(sentry&&name.equals("root"))return bone.y-1.6f-.73f*p.breath+.75f*p.lift;
         return bone.y;
     }
     float size(String name,Mesh.Pose p){
         if(!king)return 1;
         if(lit(name))return 1+rise*(.42f+.04f*p.breath);
-        if(name.equals("core"))return 1+opening*(.42f+.07f*p.breath)+fade*1.6f;
+        if(name.equals("core"))return 1+opening*(.61f+.07f*p.breath)+fade*1.6f;
         if(name.equals("root"))return 1-.95f*ease((fade-.34f)/.66f);
         if(name.startsWith("coronet_"))return 1-.7f*fade;
         return 1;

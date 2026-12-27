@@ -151,7 +151,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
                 return;
             }
         }
-        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy()&&!battle.sealed())caption(life.fight.summary()+battle.adaptation());
+        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy()&&!battle.sealed()&&(battle.finale==null||!battle.weakened()))caption(life.fight.summary()+battle.adaptation());
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
         if((ticksExisted+getEntityId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
@@ -160,12 +160,14 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(still>0){still--;halt();return;}
         if(illusion&&kind.id.equals("leshy")){halt();return;}
         if(kind.moves.length==0)return;
+        boolean stationed=life.attend(world(),this,battle.busy());
+        if(stationed&&ticksExisted%10==0)foe=null;
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&ticksExisted%10==0){
             int sight=instinct.sight(kind);
             double best=sight*sight;
             for(Object obj:worldObj.playerEntities){
                 EntityPlayer candidate=(EntityPlayer)obj;
-                if(!valid(candidate))continue;
+                if(!valid(candidate)||stationed&&!visible(candidate))continue;
                 double d=getDistanceSqToEntity(candidate);
                 if(d<=best){foe=candidate;best=d;}
             }
@@ -173,14 +175,14 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
-        if(live&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())){
+        if(live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
             getLookHelper().setLookPositionWithEntity(foe,30,30);
             if(!instinct.ranged(this,foe.posX,foe.posZ,ticksExisted)&&ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)
                 getNavigator().tryMoveToEntityLiving(foe,instinct.speed(kind,healthRatio(),isInWater()));
         }
         battle.tick(this,live&&(visible(foe)||mutual())&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
         battle.publish(this);
-        if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet())getNavigator().clearPathEntity();
+        if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet()||battle.restingGuard())getNavigator().clearPathEntity();
         if(battle.checking())for(Object obj:worldObj.playerEntities){
             EntityPlayer p=(EntityPlayer)obj;if(!valid(p))continue;
             Vec3 look=p.getLookVec();
@@ -288,7 +290,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     public Realm realm(){return world();}
     public int identity(){return getUniqueID().hashCode();}
-    public void release(){setDead();}
+    public void release(){life.detach();setDead();}
     public void charge(int slot){battle.charge(slot);state(battle.state());}
     public int charged(){return battle.charged();}
     public void rank(int slot,double angle){
@@ -306,7 +308,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(life.herd)mode|=Battle.BEAST;
         dataWatcher.updateObject(27,mode);}
     int mode(){return dataWatcher.getWatchableObjectInt(27);}
-    private String uid(){return getUniqueID().toString();}
+    public String uid(){return getUniqueID().toString();}
     private java.util.List<EchoMob> neighbors(double r){
         return worldObj.getEntitiesWithinAABB(EchoMob.class,boundingBox.expand(r,r,r));
     }
@@ -324,7 +326,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public java.util.List<Battle.Fighter> children(String type){
         String owner=uid();
         java.util.List<Battle.Fighter> result=new java.util.ArrayList<>();
-        for(EchoMob child:neighbors(32))if(child.lifetime>0&&child.isEntityAlive()&&child.kind.id.equals(type)
+        for(EchoMob child:neighbors(battle.finale==null?32:48))if(child.lifetime!=0&&child.isEntityAlive()&&child.kind.id.equals(type)
             &&child.life.parent.equals(owner))result.add(child);
         return result;
     }
@@ -367,10 +369,11 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public void summon(String type,double a,double b,int cap){
         if(!world().ready((int)Math.floor(a),(int)Math.floor(b))||children(type).size()>=cap)return;
         EchoMob child=new EchoMob(worldObj,Roster.ALL.get(type));
-        child.setLocationAndAngles(a,y(),b,0,0);child.illusion=type.equals("loki")||type.equals("leshy");child.foe=foe;
+        double h=battle.finale!=null&&life.fight!=null?life.fight.center.y+.02:y();
+        child.setLocationAndAngles(a,h,b,0,0);child.illusion=type.equals("loki")||type.equals("leshy");child.foe=foe;
         child.life.master=life.owner();child.life.parent=uid();
         child.experienceValue=0;child.battle.illusion(child.illusion);
-        child.lifetime=child.illusion?(type.equals("loki")?160:100):kind.id.equals("veles")?240:200;
+        child.lifetime=battle.finale!=null&&life.linked()?-1:child.illusion?(type.equals("loki")?160:100):kind.id.equals("veles")?240:200;
         if(kind.id.equals("veles")&&type.equals("forest_lesser"))child.life.herd=true;
         child.state(child.battle.state());
         if(worldObj.getCollidingBoundingBoxes(child,child.boundingBox).isEmpty())worldObj.spawnEntityInWorld(child);

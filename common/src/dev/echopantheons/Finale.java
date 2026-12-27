@@ -16,7 +16,7 @@ final class Finale {
     int mode(){return mode;}
 
     static boolean locked(Encounter e,int slot,long now){
-        return e.record.time("parasite."+slot)>now;
+        return Retinue.locked(e.record,slot,now);
     }
     private static void set(Realm w,Point p,int mode){
         if(w.loaded(p)&&w.at(p).equals(PYLON)&&w.mode(p)!=mode)w.place(p,PYLON,mode);
@@ -94,6 +94,7 @@ final class Finale {
         return text.append("§f  ").append(Integer.bitCount(marks)).append("/5").toString();
     }
     static void release(Fighter f){
+        if(f.raid()!=null)f.raid().record.flag("dismissed",true);
         for(Fighter actor:f.children("rune_leech"))actor.release();
         for(Fighter actor:f.children("echo_sentry"))actor.release();
     }
@@ -130,13 +131,17 @@ final class Finale {
             for(int i=0;i<5;i++)illuminate(w,e.center,i,(marks&1<<i)!=0);
         }
         int next=marks<<LIT;
-        if(marks!=ALL)next|=ERASED;
+        if(marks!=ALL){
+            Retinue.wave(e,f);
+            next|=ERASED;
+            for(int i=0;i<5;i++)if(locked(e,i,w.now()))next|=1<<(STEP+i);
+        }
         else if(b.phase()==4)next|=CROWNED;
         if(marks==ALL&&(b.weakened()||f.healthRatio()<=.150001||b.phase()==3&&b.quiet()))next|=OPEN;
         if(next!=mode){mode=next;f.state(b.state());}
         if(w.now()%5==0){
             if(marks!=ALL)f.caption(status(e,w.now(),marks)+(b.busy()?" • "+b.label():""));
-            else if(b.weakened())f.caption(b.phase()==4?"Ядро • урон +25%":"Ядро • урон +20%");
+            else if(b.weakened())f.caption((b.busy()?b.label()+" • ":"Ядро • ")+(b.phase()==4?"урон +25%":"урон +20%"));
             else if(!b.busy()&&b.phase()==3&&b.quiet())f.caption("Ядро опустилось");
         }
         return 0;

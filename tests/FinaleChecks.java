@@ -219,8 +219,78 @@ public final class FinaleChecks {
             check(n[0]%4==0&&n[0]<4000,"bounded light geometry");
         }
     }
+    static final class Servant extends Duel implements Life.Body{
+        Life life=new Life();float nativeMax,nativeHP;
+        Servant(Trial leader,String species,int slot){
+            super(species,leader.world);life.master=leader.life.token;
+            Point outside=Retinue.outside(leader.center,slot);
+            x=outside.x+.5;y=outside.y;z=outside.z+.5;
+            if(slot==0)z-=4;
+            nativeHP=nativeMax=b.kind.hp;
+            p.position=leader.center.offset(1,2);
+        }
+        public void recall(Point origin){throw new AssertionError();}
+        public float getHealth(){return nativeHP;}
+        public float getMaxHealth(){return nativeMax;}
+        public void setHealth(float h){nativeHP=h;}
+        public void baseHealth(double h){nativeMax=(float)h;}
+        boolean step(){
+            check(life.tick(world,b.kind,this)==Encounter.State.READY,"servant connected");
+            return life.attend(world,this,false);
+        }
+    }
+    static void servants(){
+        Trial f=create();
+        f.hit(4000,0);f.tick();
+        check(f.summons.size()==2&&f.children(Retinue.GUARD).size()==1,"both reinforcements");
+        Servant a=new Servant(f,Retinue.LEECH,0),b=new Servant(f,Retinue.LEECH,2);
+        a.step();b.step();
+        check(!Finale.locked(f.fight,0,f.world.now)&&Finale.locked(f.fight,2,f.world.now),"approach vs attachment");
+        for(int i=1;i<30;i++){
+            f.tick();check(a.step()&&b.step(),"keeping post "+i);
+        }
+        check(Finale.locked(f.fight,0,f.world.now),"arrived");
+        check(a.life.accepts(f.p.id())&&!a.life.accepts(new UUID(3,4)),"bound to group");
+        f.reload();f.tick();
+        a.life=new Life();a.life.master=f.life.token;
+        check(a.step()&&b.step()&&Finale.locked(f.fight,0,f.world.now),"reclaim after reload");
+        check(!a.life.prizes(a.b.kind)&&a.life.exp(a.b.kind)==0,"no XP");
+        a.life.finish(f.world,a,f.p);a.life.finish(f.world,a,f.p);
+        check(!Finale.locked(f.fight,0,f.world.now)&&Finale.locked(f.fight,2,f.world.now),"local release on death");
+        check(f.fight.record.number("m0.adds")==1,"one add credit");
+        b.life.cancel(f.world);check(!Finale.locked(f.fight,2,f.world.now),"discard");
+        f.fight.record.set("signs",1);
+        Servant next=new Servant(f,Retinue.LEECH,0);
+        next.step();
+        check(!f.fight.record.has("claw.0")&&f.fight.record.number("signs")==1,"never erase again");
+        long second=f.fight.record.time("reinforce");
+        while(f.world.now<second-1)f.tick();
+        check(f.summons.size()==2,"wave every 20 seconds");
+        f.tick();check(f.summons.size()==4,"second wave");
+        for(int i=0;i<401;i++)f.tick();
+        check(f.summons.size()==4,"two of each");
+        f.fight.record.set("signs",31);f.tick();f.hp=150;
+        f.b.start(f,Cue.PHASE,4,f.p.x(),f.p.z());
+        for(Duel child:f.summons)check(!child.standing(),"dismiss");
+        check(next.life.tick(f.world,next.b.kind,next)==Encounter.State.CLOSED,"no late add after unload");
+        Duel g=new Duel(Retinue.GUARD);g.at(6,0);
+        while(!g.b.busy())g.next();
+        check(g.b.cue().action==2&&g.b.cue().wind==24,"rush");
+        g.finish();
+        check(g.hits==1&&g.last==5&&g.b.restingGuard()&&Math.abs(g.x-g.p.x())<.05,"dash landing");
+        g.skip(29);check(g.b.restingGuard(),"stationary vulnerability");
+        g.at(8,0);g.skip(2);check(g.b.cue().action==1,"close attack");
+        Duel h=new Duel(Retinue.GUARD);h.path=false;h.at(6,0);
+        h.start(2,1);h.finish();check(h.hits==0,"cover stops rush");
+        Duel shot=new Duel(Retinue.LEECH);shot.at(8,0);shot.start(1,1);
+        shot.skip(59);check(shot.hits==1&&shot.last==2&&!shot.b.busy(),"one spit");
+        shot.next();check(shot.b.busy()&&shot.b.cue().wind==24,"spit every 3 s");
+        shot=new Duel(Retinue.LEECH);shot.at(8,0);
+        shot.world.place(CENTER.offset(3,0),"stone",0);shot.start(1,1);shot.finish();
+        check(shot.hits==0,"low cover blocks leech");
+    }
     public static void main(String[] args){
-        signs();sequence();geometry();lights();
-        System.out.println("Finale PASS 4 phases, 8 moves, contact limits, 5 tethers, held interaction, HP floor, dissolution and XP");
+        signs();sequence();geometry();lights();servants();
+        System.out.println("Finale PASS 4 phases, 8 moves, contact limits, 5 tethers, sentries, parasite ownership, held interaction, HP floor, dissolution and XP");
     }
 }
