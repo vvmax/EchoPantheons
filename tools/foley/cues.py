@@ -185,7 +185,7 @@ def compose(roster,objects):
         actor('hurt',hurt,'Ранение','Hurt')
         actor('end',end,'Поражение','Defeat')
         if temper!='hostile' and rank=='mob':
-            actor('reply',idle,'Отклик','Responds',1.17)
+            actor('reply','hiss' if key=='nile_crocodile' else idle,'Отклик','Responds',1.17)
         if rank in ('god','chief','final','mini'):
             tone=('signal','reed','peal','judgment','bronze','void')[group]
             actor('tell.shift',tone,'Смена фазы','Phase shift')

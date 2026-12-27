@@ -139,6 +139,7 @@ public final class Market {
                 }
             }
             c.receive(p,destination!=null);
+            Chime.TRADE.send(p);
             if(destination!=null){
                 c.lead(destination);
                 p.data().set("track",destination.toString());

@@ -16,6 +16,7 @@ public final class DefenseChecks {
         p.tick(10);check(!p.exact()&&p.guarding(),"ordinary window");
         straight.magic=true;
         check(Protection.reduce(p,straight,10)==10&&p.wear[0]==6,"magic ignores block");
+        check(p.chimes.size()==2&&p.chimes.get(0)==Chime.BLOCK,"only successful blocks");
         p.tick(50);check(!p.guarding()&&!p.using&&!p.raise(),"lower after 3s");
         p.hold("guardian_shield");p.tick(39);check(!p.raise(),"slot can't reset rest");
         p.tick(1);check(p.raise(),"new guard");p.using=true;
@@ -54,6 +55,7 @@ public final class DefenseChecks {
         check(Math.abs(s.gaze-51)<.01,"aegis and armor");
         p.armor[0]=2;p.data().set("amulet","burial_ward");s.frost(p,120);
         check(s.ice==p.now()+20,"max duration reduction");
+        check(p.chimes.contains(Chime.ROOT)&&p.chimes.contains(Chime.KNOT)&&p.chimes.contains(Chime.ICE),"control feedback");
         p.data().disconnect();
         check(p.state().held<0&&p.state().ice==0,"no leftover controls");
         p.tick(1);check(p.delta==0,"speed reset");

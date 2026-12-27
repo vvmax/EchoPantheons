@@ -52,6 +52,7 @@ public final class Ritual {
         s.set("type",id);s.set("owner",p.id().toString());
         p.data().discover(id);
         visit(p,pos);
+        Chime.ENTRY.send(p);
         return "Место посвящено • "+bp.rite.kind.name;
     }
 
@@ -147,6 +148,7 @@ public final class Ritual {
         if(!p.pay(price))return missing(p,price);
         site.set("seals",site.scheme().sockets.length);
         refresh(p.world(),site);
+        Chime.SEAL.send(p);
         return "Печати установлены навсегда. Для повтора нужен только дар.";
     }
     public static String missing(Pilgrim p,Map<String,Integer> price){
@@ -368,6 +370,7 @@ public final class Ritual {
             s.set("sequence",0);s.set("arranged",0);s.set("confirm","");
             reset(w,s,false);
             p.data().meet(s.id());
+            if(s.rite().finale())Chime.START.send(p);
             return s.rite().finale()?"Врата откроются через 5 с. Нажмите на алтарь ещё раз.":"Испытание начато • "+s.rite().kind.name;
         }finally{
             if(!paid){
@@ -455,22 +458,28 @@ public final class Ritual {
             if(s!=null)s.set("turn",w.now()+6);
             if(raid!=null&&next==cell.mode){
                 raid.record.flag("returned",true);raid.objective(p.id());
+                Chime.GLASS.send(p);
                 return "Солнце отражено";
             }
             return "Поворот на 90° • "+Blueprint.DIR[next]+(cell!=null&&cell.mode==next?" • к центру":"");
         }
         if(id.equals("ritual_lamp")){
             if(s!=null&&s.active())return "Светильник связан с испытанием.";
-            return w.place(q,id,1-mode)?(mode==0?"Зажжён":"Потушен"):"Светильник недоступен.";
+            if(!w.place(q,id,1-mode))return "Светильник недоступен.";
+            if(mode==0)Chime.FLARE.send(p);
+            return mode==0?"Зажжён":"Потушен";
         }
         if(id.equals("ritual_drum")&&p.crouching()&&(s==null||!s.active())){
-            return w.place(q,id,1-mode)?(mode==0?"Высокий тон":"Низкий тон"):"Барабан недоступен.";
+            if(!w.place(q,id,1-mode))return "Барабан недоступен.";
+            (mode==0?Chime.HIGH:Chime.LOW).send(p);
+            return mode==0?"Высокий тон":"Низкий тон";
         }
         if(id.equals("water_bowl")&&(role.equals("pool")||role.isEmpty())&&p.hand().equals("water_bucket")){
             if(mode==1)return "Чаша полна.";
             if(!w.place(q,id,1))return "Чашу нельзя наполнить.";
             if(!p.consume("water_bucket")){w.place(q,id,mode);return "Ведро недоступно.";}
             if(!p.creative())p.data().award(p,"bucket",1);
+            Chime.OFFER.send(p);
             return "Чаша наполнена навсегда.";
         }
         if(s==null||cell==null||role.isEmpty())return null;
@@ -486,6 +495,7 @@ public final class Ritual {
             if(!p.hand().equals(key)&&!p.creative())return "Покажите чаше • "+Content.name(key);
             int bit=1<<cell.index;
             if(mode!=2&&!w.place(q,id,2))return "Чаша недоступна.";
+            if((s.number("arranged")&bit)==0)Chime.OFFER.send(p);
             s.set("arranged",s.number("arranged")|bit);
             return "Размечено • "+Integer.bitCount(s.number("arranged"))+". Списание при начале.";
         }
@@ -493,6 +503,7 @@ public final class Ritual {
             if(s.rite().has("gong")&&!p.hand().equals("ritual_hammer"))return "Возьмите ритуальный молот.";
             int count=s.rite().has("gong")?3:1;
             int hits=Math.min(count,s.number("sequence")+1);
+            (s.rite().has("gong")?Chime.MALLET:Chime.DRUM).send(p);
             s.set("sequence",hits);
             return "Сигнал • "+hits+"/"+count+(hits==count?". Вернитесь к камню испытания.":"");
         }
@@ -507,6 +518,7 @@ public final class Ritual {
             }
             if(!role.equals("drums"))w.place(q,id,next+1);
             s.set("sequence",next+1);
+            (role.equals("drums")?(mode==0?Chime.LOW:Chime.HIGH):Chime.OFFER).send(p);
             String sound=role.equals("drums")?(mode==0?"Низкий":"Высокий"):role.equals("rune")?
                 Blueprint.RUNES[next]:Blueprint.DIR[next];
             return sound+" • "+(next+1)+"/"+target;

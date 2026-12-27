@@ -82,7 +82,12 @@ public final class Meter {
         if(data.length==0)return;
         if(data[0]==1)current=decode(data);
         else if(data[0]==Honors.PACKET)Honors.receive(data);
-        else Trails.add(Flourish.decode(data));
+        else if(data[0]==Chime.PACKET)Soundscape.CLIENT.confirm(Chime.decode(data));
+        else{
+            Flourish effect=Flourish.decode(data);
+            Soundscape.CLIENT.effect(effect);
+            Trails.add(effect);
+        }
     }
     static void reset(){current=NONE;}
     public static boolean dust(long now){return current.ends[4]>now;}

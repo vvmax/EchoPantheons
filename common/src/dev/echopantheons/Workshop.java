@@ -35,6 +35,7 @@ final class Workshop {
         if(!p.pay(price(d)))return "Нужно "+Content.describe(Content.cost(price(d)))+".";
         p.mend(p.selected(),n);
         if(improved)p.activate("forge_ward",1200,1,true);
+        (improved?Chime.FORGE:Chime.REPAIR).send(p);
         return "Восстановлено • "+n;
     }
     static String ascend(Hero p,String expected){
@@ -44,6 +45,7 @@ final class Workshop {
         if(!p.tag().isEmpty())return "На оружии уже есть знак.";
         if(!p.pay("heart_of_legends"))return "Нужно Сердце преданий.";
         p.tag(p.selected(),"ascended");
+        Chime.REPAIR.send(p);
         return "Сердце преданий вплетено в оружие.";
     }
     static String pair(String a,String b){
@@ -65,6 +67,7 @@ final class Workshop {
         if(!p.roomFor("woven_crown",1,tag)||p.give("woven_crown",1,tag)!=1)return "Нужно свободное место.";
         // The output cannot match any ingredient. Inventory access is synchronous on the server.
         if(!p.pay(price))throw new IllegalStateException("Inventory changed during weaving");
+        Chime.REPAIR.send(p);
         return "Создан венец • "+describe(tag);
     }
 }

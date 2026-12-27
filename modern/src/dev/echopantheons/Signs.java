@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.*;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,8 +29,19 @@ final class Signs implements Meter.Canvas {
     public void icon(String key,int x,int y){hud.item(icons.computeIfAbsent(key,k->FabricContent.stack(k,1)),x,y);}
     public void box(int x,int y,int w,int h,int color){hud.fill(x,y,x+w,y+h,color);}
 
+    private static void play(Soundscape.Note n,float volume,double x,double y,double z){
+        SoundSource category=n.key.startsWith("entity.")?(n.friendly?SoundSource.NEUTRAL:SoundSource.HOSTILE):
+            n.key.startsWith("rite.")?SoundSource.BLOCKS:SoundSource.PLAYERS;
+        var source=new SimpleSoundInstance(EchoFabric.id(n.key),category,volume,n.pitch,
+            SoundInstance.createUnseededRandom(),false,0,SoundInstance.Attenuation.LINEAR,x,y,z,false);
+        Minecraft.getInstance().getSoundManager().play(source);
+    }
     static void tick(Minecraft client){
         var level=client.level;
+        var listener=client.getCameraEntity();
+        if(level!=null&&listener!=null)
+            Soundscape.CLIENT.flush(level,listener.getX(),listener.getEyeY(),listener.getZ(),Signs::play);
+        else Soundscape.CLIENT.flush(null,0,0,0,Signs::play);
         Trails.tick(level,level==null?0:level.getGameTime());
         Traces.CLIENT.tick(level,level==null?0:level.getGameTime(),id->level.getEntity(id) instanceof EchoMob);
         if(level==null||level.dimension()!=Level.OVERWORLD){Hints.reset();return;}

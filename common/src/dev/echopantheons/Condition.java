@@ -60,6 +60,7 @@ public final class Condition {
     }
     public void frost(Hero p,int ticks){
         double resistance=(p.armor(0)>=2?.25:0)+.5*p.passive("burial_ward")+.4*p.passive("burial_wrap");
+        if(ice<=p.now())Chime.ICE.send(p);
         ice=max(ice,p.now()+duration(min(ticks,80),resistance));
     }
     public void sand(Hero p,int ticks){
@@ -71,6 +72,7 @@ public final class Condition {
         if(!p.ready("control")||stone>p.now()||root>p.now())return false;
         double resist=(p.armor(1)>=2?.25:0)+.5*p.passive("forest_ward");
         int length=duration(min(24,ticks),resist);
+        Chime.ROOT.send(p);
         root=p.now()+length;knots=2;p.delay("control",length+120);
         p.overlay("§6"+tip);
         return true;
@@ -80,7 +82,7 @@ public final class Condition {
         if(escape+4>p.now()&&escape!=-1)return true;
         escape=p.now();
         p.overlay(--knots==0?"§aКорни разрезаны":"§6Корни • ещё удар");
-        if(knots==0){root=p.now();p.delay("control",120);}
+        if(knots==0){root=p.now();p.delay("control",120);Chime.KNOT.send(p);}
         return true;
     }
     /** Called only while a gaze has an unobstructed path to this player's eyes. */

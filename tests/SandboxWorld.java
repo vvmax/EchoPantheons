@@ -97,7 +97,11 @@ class SandboxWorld implements Realm {
         }
         void show(Flourish f){fx.add(f);}
         final List<Meter> updates=new ArrayList<>();
-        void meter(byte[] message){updates.add(Meter.decode(message));}
+        final List<Chime> chimes=new ArrayList<>();
+        void meter(byte[] message){
+            if(message[0]==Chime.PACKET)chimes.add(Chime.decode(message));
+            else updates.add(Meter.decode(message));
+        }
         boolean cultivate(Point q){
             return Garden.grow(world,world.at(q),q.x,q.y,q.z,true);
         }

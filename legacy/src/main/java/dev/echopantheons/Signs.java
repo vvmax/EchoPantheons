@@ -51,7 +51,15 @@ public final class Signs implements Meter.Canvas {
         }
     }
     static void setup(){MinecraftForge.EVENT_BUS.register(new Signs());}
+    private static void play(Soundscape.Note n,float volume,double x,double y,double z){
+        Minecraft.getMinecraft().getSoundHandler().playSound(new net.minecraft.client.audio.PositionedSoundRecord(
+            new ResourceLocation(Roster.DOMAIN,n.key),volume,n.pitch,(float)x,(float)y,(float)z));
+    }
     static void tick(Minecraft client){
+        Entity listener=client.renderViewEntity;
+        if(client.theWorld!=null&&listener!=null)
+            Soundscape.CLIENT.flush(client.theWorld,listener.posX,listener.posY+listener.getEyeHeight(),listener.posZ,Signs::play);
+        else Soundscape.CLIENT.flush(null,0,0,0,Signs::play);
         Trails.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime());
         Traces.CLIENT.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime(),
             id->client.theWorld.getEntityByID(id) instanceof EchoMob);

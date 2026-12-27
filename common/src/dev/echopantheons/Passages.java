@@ -126,6 +126,7 @@ final class Passages {
         }
         row.set("open",Math.max(1,root.now()));
         Pilgrim owner=root.player(UUID.fromString(row.get("owner")));
+        if(owner!=null)Chime.GATE.send(owner);
         if(owner!=null)owner.notice("§bВрата открыты. Нажмите на алтарь, затем на знак в центре Междумирья.");
     }
     static void end(Transit root){

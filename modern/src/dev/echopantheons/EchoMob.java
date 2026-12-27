@@ -5,7 +5,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.*;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.*;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.*;
@@ -42,13 +42,21 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         battle.cancel(this);
     }
     static final EntityDataAccessor<String> PATTERN=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.STRING);
+    @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource damage){return null;}
+    @Override protected SoundEvent getDeathSound(){return null;}
     @Override public void tick(){
         super.tick();
         if(level().isClientSide()&&(kind.flying||kind.aquatic))animateMotion();
         if(level().isClientSide()){
             int start=getEntityData().get(START);
             Traces.CLIENT.watch(level(),getId(),kind,start,getEntityData().get(PATTERN));
-            performance.tick(kind,start,(int)level().getGameTime(),Traces.CLIENT.local(getId()));
+            Cue c=Traces.CLIENT.local(getId());
+            int now=(int)level().getGameTime();
+            performance.tick(kind,start,now,c);
+            if(!isSilent()){
+                if(voice==null)voice=new Voice(Soundscape.CLIENT,getId());
+                voice.tick(kind,now,start,c,hurtTime,getHealth()<=0?1:deathTime,getEntityData().get(GESTURE),mode(),getX(),getY(),getZ());
+            }
         }
     }
     static final EntityDataAccessor<Integer> GESTURE=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
@@ -259,6 +267,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         return v.level()==level()&&distanceToSqr(v)<=36&&visible(v);
     }
     final Performance performance=new Performance();
+    private Voice voice;
     private void signalGesture(int slot){
         getEntityData().set(GESTURE,Performance.signal(level().getGameTime(),slot));
     }
@@ -268,7 +277,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     @Override public void receive(Pilgrim p,boolean guide){
         instinct.trade(this,p);signalGesture(guide?Performance.GUIDE:Performance.ACCEPT);
     }
-    @Override public void lead(Point destination){instinct.lead(destination);call("thanks");}
+    @Override public void lead(Point destination){instinct.lead(destination);}
     @Override public void halt(){getNavigation().stop();}
     @Override public void walk(double a,double h,double b,double speed){
         if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
@@ -286,8 +295,8 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         setDeltaMovement(vx,vy,vz);
     }
     @Override public void call(String sound){
-        boolean hiss=sound.equals("hiss");
-        playSound(hiss?SoundEvents.FIRE_EXTINGUISH:SoundEvents.AMETHYST_BLOCK_CHIME,.7f,hiss?.62f:1.52f);
+        // A zero gesture slot is an audible reply without a new pose.
+        signalGesture(Performance.DEFEAT);
     }
     private void seed(){
         for(var drop:level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,getBoundingBox().inflate(2,2,2))){
@@ -414,7 +423,6 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             getEntityData().set(AIM,getYRot());
         }
         if(action>=0)getEntityData().set(ACTION,action);
-        if(action!=0)playSound(action>0?SoundEvents.AMETHYST_BLOCK_CHIME:SoundEvents.PLAYER_ATTACK_SWEEP,1,action>0?.6f:1f);
         if(action>=0&&!battle.sealed())caption(battle.label()+(life.fight==null?"":life.fight.warning(world().now())));
     }
     public void summon(String type,double a,double b,int cap){

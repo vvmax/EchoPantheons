@@ -71,6 +71,7 @@ public final class Protection {
                 s.shove=p.hand().equals("stonehide_shield")?.2:.6;
                 stopped=min(12,.6*amount);
                 p.damage(p.selected(),1+(int)floor(stopped/4));
+                Chime.BLOCK.send(p);
                 p.overlay((exact?"§6Точный блок":"§eБлок")+" • "+Math.round(stopped*10)/10.+" HP");
             }
         }
@@ -94,6 +95,7 @@ public final class Protection {
             ||!p.ready("fate_amulet")||p.data().get("mark").equals("spent"))return false;
         p.data().set("mark","spent");p.delay("fate_amulet",6000);p.delay("rescued",20);
         p.wearCharm(4);
+        Chime.FATE.send(p);
         p.hp(4);p.notice("§6Узел судьбы развязался. Вы спасены.");
         return true;
     }
@@ -114,7 +116,9 @@ public final class Protection {
         int now=p.xp();
         int n=(int)min(100000,min((long)due,Integer.MAX_VALUE-(long)now));
         if(n<1)return false;
-        p.data().add("saved.xp",-n);p.xp(n);return true;
+        p.data().add("saved.xp",-n);p.xp(n);
+        Chime.RECOVER.send(p);
+        return true;
     }
     public static String recharge(Pilgrim p){
         Profile d=p.data();

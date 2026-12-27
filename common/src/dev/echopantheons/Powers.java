@@ -183,6 +183,7 @@ final class Powers {
                     Action action=new Action(p,axe,0);
                     if(pay(p,axe)){
                         s.storm=0;
+                        Chime.AXE.send(p);
                         action.chain(p,victim,2,6,6);
                     }
                 }

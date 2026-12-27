@@ -138,14 +138,24 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         motionX=motionY=motionZ=0;
         fallDistance=0;
     }
+    @Override protected String getHurtSound(){return null;}
+    @Override protected String getDeathSound(){return null;}
+    // 1.7 calls playSound even when a native damage sound is absent.
+    @Override public void playSound(String key,float gain,float pitch){
+        if(key!=null)super.playSound(key,gain,pitch);
+    }
     @Override public void onLivingUpdate(){
         super.onLivingUpdate();
         if(worldObj.isRemote){
             if(kind.flying||kind.aquatic)animateMotion();
             Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
                 dataWatcher.getWatchableObjectString(25));
-            performance.tick(kind,dataWatcher.getWatchableObjectInt(22),(int)worldObj.getTotalWorldTime(),Traces.CLIENT.local(getEntityId()));
-            ignoreFrustumCheck=performance.returning()||(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
+            Cue c=Traces.CLIENT.local(getEntityId());
+            int start=dataWatcher.getWatchableObjectInt(22),now=(int)worldObj.getTotalWorldTime();
+            performance.tick(kind,start,now,c);
+            if(voice==null)voice=new Voice(Soundscape.CLIENT,getEntityId());
+            voice.tick(kind,now,start,c,hurtTime,getHealth()<=0?1:deathTime,dataWatcher.getWatchableObjectInt(28),mode(),posX,posY,posZ);
+            ignoreFrustumCheck=performance.returning()||(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(c);
         }
     }
     @Override protected void updateAITick(){
@@ -279,6 +289,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         return v.worldObj==worldObj&&getDistanceSqToEntity(v)<=36&&visible(v);
     }
     final Performance performance=new Performance();
+    private Voice voice;
     private void signalGesture(int slot){
         dataWatcher.updateObject(28,Performance.signal(worldObj.getTotalWorldTime(),slot));
     }
@@ -288,7 +299,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     @Override public void receive(Pilgrim p,boolean guide){
         instinct.trade(this,p);signalGesture(guide?Performance.GUIDE:Performance.ACCEPT);
     }
-    @Override public void lead(Point destination){instinct.lead(destination);call("thanks");}
+    @Override public void lead(Point destination){instinct.lead(destination);}
     @Override public void halt(){getNavigator().clearPathEntity();}
     @Override public void walk(double a,double h,double b,double speed){
         if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
@@ -306,8 +317,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         motionX=vx;motionY=vy;motionZ=vz;
     }
     @Override public void call(String sound){
-        boolean hiss=sound.equals("hiss");
-        playSound(hiss?"mob.cat.hiss":"random.orb",.7f,hiss?.62f:1.52f);
+        // A zero gesture slot is an audible reply without a new pose.
+        signalGesture(Performance.DEFEAT);
     }
     private void seed(){
         for(Object item:worldObj.getEntitiesWithinAABB(EntityItem.class,boundingBox.expand(2,2,2))){
@@ -438,7 +449,6 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             dataWatcher.updateObject(23,rotationYaw);
         }
         if(action>=0)dataWatcher.updateObject(21,action);
-        if(action!=0)playSound(action>0?"random.orb":"random.explode",.8f,action>0?.6f:1.45f);
     }
     public void summon(String type,double a,double b,int cap){
         if(!world().ready((int)Math.floor(a),(int)Math.floor(b))||children(type).size()>=cap)return;

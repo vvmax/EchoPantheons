@@ -39,6 +39,7 @@ final class Objectives {
             }else{
                 c.breakAt(index);
                 if(from.raid()!=null)from.raid().objective(p.id());
+                Chime.KNOT.send(player);
                 player.overlay("§bСвязь разорвана");
                 from.signal(-1,0);
             }

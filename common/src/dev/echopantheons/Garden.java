@@ -29,6 +29,7 @@ public final class Garden {
         if(!p.roomFor(yield,n,""))return "Освободите одно место.";
         if(!p.pay(price))return "Нужно "+Content.describe(Content.cost(price))+".";
         p.data().award(p,yield,n);
+        Chime.GARDEN.send(p);
         return "Получено • "+Content.name(yield)+" ×"+n;
     }
     public static boolean fertile(String id,String below){

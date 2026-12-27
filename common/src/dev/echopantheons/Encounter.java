@@ -102,6 +102,7 @@ public final class Encounter {
             record.set("uuid"+index,id.toString());record.add("count",1);
             team.put(id,new Credit(index));
             player.data().meet(kind.id);
+            if(warmup>0)Chime.START.send(player);
             player.notice("§6"+kind.name+" §7• §f"+summary());
         }
         player.data().set("encounter",token);
@@ -173,6 +174,7 @@ public final class Encounter {
             if(profile.get("encounter").equals(token))profile.set("encounter","");
             Pilgrim p=present.get(id);
             if(!won){
+                if(p!=null)Chime.DISMISS.send(p);
                 if(p!=null)p.notice("§7Испытание завершено без награды. Повтор через минуту.");
                 continue;
             }
@@ -196,6 +198,7 @@ public final class Encounter {
                     profile.claim(p,name);
                     pending|=profile.pending(name)>0;
                 }
+                Chime.WIN.send(p);
                 p.notice("§6Победа • "+kind.name+" §f"+Content.describe(rewards)
                     +(pending?"§7. Остаток доступен в Летописи.":"."));
                 if(firstCrown)p.notice("§e"+Honors.NAME+" §f• J → Награды → Галерея побед");

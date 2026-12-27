@@ -140,6 +140,7 @@ final class Waystones {
                 if(!moved)d.set(FUEL,n);
             }
             if(!moved){p.notice("Переход отменён. Заряд сохранён.");return;}
+            Chime.TRAVEL.send(p);
             p.delay("roads",100);
             p.overlay("§bПутевой знак "+(slot+1)+" • осталось "+(n-1)+"/"+USES);
         }

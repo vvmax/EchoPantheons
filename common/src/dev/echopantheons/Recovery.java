@@ -76,6 +76,7 @@ final class Recovery {
             if(slot<0||++checked>48)break;
             if(deliver(p,key,slot))n++;
         }
+        if(n>0)Chime.RECOVER.send(p);
         if(n>0)return "Возвращено стопок • "+n+". Осталось • "+count(d)+".";
         if(vacancy(p)<0)return "Освободите место. Вещи остаются в сундуке.";
         return "Стопка недоступна. Сохранённые данные оставлены в сундуке.";

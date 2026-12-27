@@ -218,11 +218,17 @@ public final class Journal {
             case "remove":feedback=player.remove(false);return;
             case "hide":page.clear=true;feedback="Подсветка выключена.";return;
             case "parcel":feedback=d.collect(player,val)?"Алтарь возвращён.":"Нужно свободное место.";return;
-            case "claim":feedback=d.claim(player,val)>0?"Получено • "+Content.name(val):"Освободите место в инвентаре.";return;
+            case "claim":
+                if(d.claim(player,val)>0){
+                    Chime.AWARD.send(player);
+                    feedback="Получено • "+Content.name(val);
+                }else feedback="Освободите место в инвентаре.";
+                return;
             case "all":{
                 int n=0;
                 for(String id:Content.ITEMS.keySet())n+=d.claim(player,id);
                 for(String id:Content.VANILLA.keySet())n+=d.claim(player,id);
+                if(n>0)Chime.AWARD.send(player);
                 feedback=n>0?"Получено предметов • "+n:"Нужны свободные места.";return;
             }
             case "copy":{
@@ -238,6 +244,7 @@ public final class Journal {
                     feedback="Держите табличку посвящения в руке.";return;
                 }
                 if(player.hand().equals("dedication_tablet"))player.tag(player.selected(),"dedicate."+val);
+                if(!d.known(val))Chime.ENTRY.send(player);
                 d.discover(val);go("rite:"+val);return;
             }
             case "dedicate":{
@@ -894,6 +901,7 @@ public final class Journal {
         if(key.equals("copied_page")){
             String tag=p.tag();
             if(tag.startsWith("page.")&&Content.RITES.containsKey(tag.substring(5))){
+                if(!p.data().known(tag.substring(5)))Chime.ENTRY.send(p);
                 p.data().discover(tag.substring(5));open(p,"rite:"+tag.substring(5),null);
             }else p.notice("На странице нет записи.");
             return true;
@@ -949,6 +957,7 @@ public final class Journal {
             for(Site s:w.archive().near(pos,28)){
                 if(s.has("camp")&&s.get("slab").equals(pos.toString())){
                     int group=s.number("school")-1;
+                    if(!p.data().has("visited."+s.pos))Chime.DISCOVERY.send(p);
                     p.data().flag("visited."+s.pos,true);p.data().set("last.camp"+group,s.pos.toString());
                     open(p,"school:bestiary"+group,pos);return true;
                 }
@@ -960,6 +969,7 @@ public final class Journal {
             if(target!=null){
                 if(target.rite().mini())p.data().flag("hint."+target.id(),true);
                 p.data().discover(target.id());p.data().set("last."+target.id(),target.pos.toString());
+                if(!p.data().has("visited."+target.pos))Chime.DISCOVERY.send(p);
                 p.data().flag("visited."+target.pos,true);
                 open(p,"rite:"+target.id(),target.pos);
             }else open(p,"rituals",null);
