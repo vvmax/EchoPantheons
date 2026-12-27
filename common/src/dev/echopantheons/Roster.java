@@ -34,7 +34,7 @@ public final class Roster {
             chief=rank.equals("chief")||rank.equals("final");
             elite=chief||rank.equals("god")||rank.equals("mini");
             flying=Arrays.asList("northern_raven","sacred_owl","temple_ibis","hitodama","harpy","karasu_tengu","echo_sentry").contains(id);
-            String[] defs=a[9].isEmpty()?new String[0]:a[9].split(";");
+            String[] defs=a.length==9&&temper.equals("passive")?new String[0]:a[9].split(";");
             moves=new Move[defs.length];
             for(int i=0;i<defs.length;i++)moves[i]=new Move(defs[i]);
         }

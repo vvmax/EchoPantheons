@@ -53,5 +53,3 @@ def nose(m):
         before=len(m.meshes['head']['faces'])
         m.add('sculpted nose nostril cavity','head',np.array(vertices),faces,'leather')
         for f in m.meshes['head']['faces'][before:]:f['_part']='sculpted nose nostril cavity'
-
-

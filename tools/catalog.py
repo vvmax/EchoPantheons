@@ -92,7 +92,7 @@ def roster():
 if __name__=='__main__':
  rows=list(roster())
  assert len(rows)==len(set(x[0] for x in rows))==73,len(rows)
- (ASSET/'roster.tsv').write_text(''.join('\t'.join(map(str,row))+'\n' for row in rows))
+ (ASSET/'roster.tsv').write_text(''.join('\t'.join(map(str,row)).rstrip('\t')+'\n' for row in rows))
  for lang in ['ru_ru','en_us']:
   names={r[0]:(r[1] if lang=='ru_ru' else r[0].replace('_',' ').title()) for r in rows}
   for version in ['modern','legacy/src/main']:
