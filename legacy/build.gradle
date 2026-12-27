@@ -29,3 +29,10 @@ if (project.hasProperty('serverSmoke')) {
         }
     }
 }
+
+processResources {
+    eachFile { resource ->
+        resource.path = resource.path.replace('/textures/item/', '/textures/items/')
+                                     .replace('/textures/block/', '/textures/blocks/')
+    }
+}

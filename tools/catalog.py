@@ -93,9 +93,5 @@ if __name__=='__main__':
  rows=list(roster())
  assert len(rows)==len(set(x[0] for x in rows))==73,len(rows)
  (ASSET/'roster.tsv').write_text(''.join('\t'.join(map(str,row)).rstrip('\t')+'\n' for row in rows))
- for lang in ['ru_ru','en_us']:
-  names={r[0]:(r[1] if lang=='ru_ru' else r[0].replace('_',' ').title()) for r in rows}
-  for version in ['modern','legacy/src/main']:
-   p=ROOT/version/'resources/assets/echopantheons/lang';p.mkdir(parents=True,exist_ok=True)
-   if version=='modern':(p/(lang+'.json')).write_text(json.dumps({'entity.echopantheons.'+k:v for k,v in names.items()},ensure_ascii=False,indent=2)+'\n')
-   else:(p/(lang[:3]+lang[3:].upper()+'.lang')).write_text(''.join('entity.echopantheons.'+k+'.name='+v+'\n' for k,v in names.items()))
+ from content import write
+ write()

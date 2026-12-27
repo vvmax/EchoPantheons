@@ -9,7 +9,11 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 public final class EchoClient extends EchoForge.Proxy {
-    @Override public void renderers(){RenderingRegistry.registerEntityRenderingHandler(EchoMob.class,new SpiritRenderer());}
+    @Override public void renderers(){
+        ForgeContent.renderId=RenderingRegistry.getNextAvailableRenderId();
+        RenderingRegistry.registerBlockHandler(new ShrineRenderer());
+        RenderingRegistry.registerEntityRenderingHandler(EchoMob.class,new SpiritRenderer());
+    }
     static class SpiritRenderer extends Render {
         final Map<Roster.Kind,Mesh> meshes=new HashMap<>();
         final Map<Mesh.Bone,Integer> lists=new IdentityHashMap<>();

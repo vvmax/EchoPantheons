@@ -1,5 +1,6 @@
 """Start two disposable loopback-only Fabric servers against the same temporary save."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -50,6 +51,9 @@ def phase(world, create):
             send('stop')
             process.wait(timeout=45)
             data = log.read_text()
+            errors = [line for line in data.splitlines() if "/ERROR]" in line and "yggdrasil" not in line]
+            if errors:
+                raise RuntimeError("\n".join(errors[:12]))
             missing = [key for key in ids if 'loaded_ep_' + key + '!' not in data]
             if missing or process.returncode or 'Encountered an unexpected exception' in data:
                 raise RuntimeError(str(missing) + '\n' + data[-2200:])
@@ -64,8 +68,8 @@ with tempfile.TemporaryDirectory(prefix='echopantheons-') as tmp:
     (world / 'mods').mkdir()
     shutil.copy(args.eula, world / 'eula.txt')
     shutil.copy(root / 'build/deps/api.jar', world / 'mods')
-    shutil.copy(root / 'build/EchoPantheons-26.4.1-0.3.0.jar', world / 'mods')
+    shutil.copy(root / ("build/EchoPantheons-26.4.1-" + json.loads((root / "resources/fabric.mod.json").read_text())["version"] + ".jar"), world / 'mods')
     (world / 'server.properties').write_text('server-ip=127.0.0.1\nserver-port=0\nwhite-list=true\n'
-        'level-type=minecraft:flat\nview-distance=3\nspawn-protection=0\n')
+        'level-type=minecraft:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":62},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\nview-distance=3\nspawn-protection=0\n')
     phase(world, True)
     phase(world, False)
