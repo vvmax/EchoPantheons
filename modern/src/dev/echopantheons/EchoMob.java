@@ -38,7 +38,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(!world().loaded(origin))return;
         snapTo(origin.x+.5,origin.y+1.05,origin.z+.5);
         setDeltaMovement(Vec3.ZERO);
-        battle.cancel(this);
+        instinct.forget();battle.cancel(this);
     }
     static final EntityDataAccessor<Integer> REPORT=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Integer> FOCUS=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
@@ -182,9 +182,11 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             caption(battle.condition(life.fight,world().now()));
         if(state!=Encounter.State.READY){getNavigation().stop();return;}
         if((tickCount+getId())%20==0)scan(0);
-        if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
+        if((foe!=null&&!valid(foe))||(!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))){
+            foe=null;instinct.forget();
+        }
         if(instinct.patrol(world(),this,battle.busy(),tickCount)){
-            if(!instinct.territorial())foe=null;
+            if(!instinct.territorial()){foe=null;instinct.forget();}
             battle.idle();return;
         }
         if(battle.pause(this)){halt();return;}
@@ -194,33 +196,32 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             if(kind.flying)instinct.flight(world(),this,battle,tickCount,false,0,0,0);
             return;
         }
-        boolean stationed=life.attend(world(),this,battle.busy());
-        if(stationed&&tickCount%10==0)foe=null;
-        if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0){
+        boolean busy=battle.busy(),stationed=life.attend(world(),this,busy);
+        if(!busy&&foe!=null&&(stationed&&tickCount%10==0||!perceive(foe)))foe=null;
+        if(!busy&&foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0){
             int sight=instinct.sight(kind);
             double best=sight*sight;
             for(Player candidate:world.players()){
-                if(!valid(candidate)||stationed&&!visible(candidate))continue;
                 double d=distanceToSqr(candidate);
-                if(d<=best){foe=candidate;best=d;}
+                if(d<=best&&valid(candidate)&&perceive(candidate)){foe=candidate;best=d;}
             }
         }
-        if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
-        boolean live=valid(foe);
-        if(kind.flying)instinct.flight(world(),this,battle,tickCount,live,
-            live?foe.getX():0,live?foe.getY():0,live?foe.getZ():0);
-        else if(kind.aquatic)instinct.swim(world(),this,battle,tickCount,live,stationed,
-            live?foe.getX():0,live?foe.getY():0,live?foe.getZ():0);
-        if(!battle.busy()&&!live){battle.idle();return;}
-        boolean sees=live&&!battle.busy()&&(visible(foe)||mutual());
-        if(!kind.flying&&!instinct.wet()&&live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
-            getLookControl().setLookAt(foe,30,30);
-            Footwork.Step step=instinct.feet.approach(world(),this,foe.getX(),foe.getY(),foe.getZ(),sees,tickCount);
+        if(!busy&&distracted(foe)){foe=null;instinct.forget();battle.idle();return;}
+        boolean sees=!busy&&foe!=null;
+        if(sees)instinct.spotted(foe.getX(),foe.getY(),foe.getZ(),tickCount);
+        boolean live=sees||!busy&&!stationed&&instinct.seek(world(),this,tickCount);
+        double tx=instinct.goalX(),ty=instinct.goalY(),tz=instinct.goalZ();
+        if(kind.flying)instinct.flight(world(),this,battle,tickCount,live,tx,ty,tz);
+        else if(kind.aquatic)instinct.swim(world(),this,battle,tickCount,live,stationed,tx,ty,tz);
+        if(!busy&&!live){battle.idle();return;}
+        if(!kind.flying&&!instinct.wet()&&live&&!stationed&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
+            if(sees)getLookControl().setLookAt(foe,30,30);
+            Footwork.Step step=instinct.feet.approach(world(),this,tx,ty,tz,sees,tickCount);
             if(step==Footwork.Step.RETREAT){battle.idle();return;}
             if(step==Footwork.Step.APPROACH)
-                instinct.feet.route(getNavigation().moveTo(foe,instinct.speed(kind,healthRatio())),tickCount);
+                instinct.feet.route(getNavigation().moveTo(tx,ty,tz,instinct.speed(kind,healthRatio())),tickCount);
         }
-        battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?foe.getX():x(),live?foe.getZ():z());
+        battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?tx:x(),live?tz:z());
         if(battle.busy()){
             instinct.feet.reset();
             if(kind.flying||instinct.wet())glide(0,0,0);
@@ -283,7 +284,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     @Override public boolean near(Pilgrim p){
         if(!(p instanceof FabricWorld.Visitor)||foe!=null||lifetime>0||!isAlive())return false;
         Player v=((FabricWorld.Visitor)p).player;
-        return v.level()==level()&&distanceToSqr(v)<=36&&visible(v);
+        return v.level()==level()&&distanceToSqr(v)<=9&&visible(v);
     }
     final Performance performance=new Performance();
     private Voice voice;
@@ -373,10 +374,8 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(battle.greek!=null)battle.greek.assign(this,battle,slot,angle);
     }
     public boolean standing(){return isAlive();}
-    private boolean mutual(){
-        if(!kind.id.equals("medusa")&&!kind.id.equals("athena"))return false;
-        Hero p=hero(foe);
-        return p!=null&&Sight.clear(world(),x(),y()+kind.height*.83,z(),p.x(),p.eye(),p.z(),true);
+    private boolean perceive(Player p){
+        return instinct.sees(world(),this,p.getX(),p.getEyeY(),p.getZ());
     }
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return world().level.isBrightOutside();}

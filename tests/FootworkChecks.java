@@ -69,6 +69,33 @@ public final class FootworkChecks {
         for(int i=2;i<=24;i++)spirit.instinct.patrol(spirit.world,spirit,false,i);
         check(!spirit.instinct.patrol(spirit.world,spirit,false,25)&&spirit.instinct.territorial(),"retaliate");
     }
+    static void perception(){
+        for(Roster.Kind k:Roster.ALL.values()){
+            Runner r=new Runner(k.id);
+            SandboxWorld w=r.world;
+            Guest p=w.guest();p.position=CENTER.offset(6,0);
+            Instinct ai=r.instinct;
+            check(!ai.seek(w,r,0),k.id+" unknown destination");
+            check(ai.sees(w,r,p.x(),p.eye(),p.z()),k.id+" unobstructed view");
+            ai.spotted(p.x(),p.y(),p.z(),11);
+            double x=p.x();
+            for(String material:new String[]{"glass","stone","unloaded"}){
+                for(int y=0;y<6;y++)w.place(CENTER.plus(3,y,0),material,0);
+                boolean gaze=k.id.equals("medusa")||k.id.equals("athena");
+                check(ai.sees(w,r,p.x(),p.eye(),p.z())==(gaze&&material.equals("glass")),k.id+" "+material);
+            }
+            p.position=CENTER.offset(9,0);
+            check(!ai.sees(w,r,p.x(),p.eye(),p.z())&&ai.seek(w,r,70),k.id+" no trail");
+            check(ai.goalX()==x&&ai.goalX()!=p.x()&&ai.goalY()==p.y()&&ai.goalZ()==p.z(),
+                k.id+" tracked a player through a wall");
+            check(!ai.seek(w,r,71)&&!ai.seek(w,r,72)&&r.stops==1,k.id+" expired pursuit");
+            ai.spotted(r.x(),r.y(),r.z(),100);
+            check(!ai.seek(w,r,101)&&r.stops==2,k.id+" reached last position");
+            BuildingChecks.TestLand land=new BuildingChecks.TestLand();land.unloaded=true;
+            ai.spotted(x,r.y(),r.z(),120);
+            check(!ai.seek(land,r,121)&&r.stops==3,k.id+" pursuit loaded a chunk");
+        }
+    }
     static void cover(){
         for(String id:new String[]{"draugr_archer","spartoi_archer"}){
             Duel d=new Duel(id){
@@ -118,7 +145,7 @@ public final class FootworkChecks {
         check(second.life<20&&f.health==after,"at most one heal across two targets and save");
     }
     public static void main(String[] args){
-        routes();distance();cover();suddenWall();drain();
+        routes();distance();perception();cover();suddenWall();drain();
         System.out.println("Footwork PASS route budgets, backsteps, line of sight, allied cover and group bites");
     }
 }

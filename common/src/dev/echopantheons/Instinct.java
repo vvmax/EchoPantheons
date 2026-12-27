@@ -17,6 +17,33 @@ public final class Instinct {
         void call(String sound);
     }
     private Point guide,nest,perch;
+    // Keep a destination, never a live player reference, after sight is broken.
+    private double lastX,lastY,lastZ;
+    private int searchUntil;
+    private boolean searching;
+    double goalX(){return lastX;}
+    double goalY(){return lastY;}
+    double goalZ(){return lastZ;}
+    boolean sees(Realm world,Local m,double x,double eye,double z){
+        Kind k=m.species();
+        boolean gaze=k.id.equals("medusa")||k.id.equals("athena");
+        return Sight.clear(world,m.x(),m.y()+k.height*.83,m.z(),x,eye,z,gaze);
+    }
+    void spotted(double x,double y,double z,int tick){
+        lastX=x;lastY=y;lastZ=z;searchUntil=tick+60;searching=true;
+    }
+    void forget(){
+        if(searching)feet.reset();
+        searching=false;
+    }
+    boolean seek(Realm world,Local m,int tick){
+        if(!searching)return false;
+        if(tick-searchUntil>=0||abs(lastY-m.y())<1.6&&hypot(lastX-m.x(),lastZ-m.z())<1.65||
+                world instanceof Land&&!((Land)world).ready((int)floor(lastX),(int)floor(lastZ))){
+            forget();m.halt();return false;
+        }
+        return true;
+    }
     final Footwork feet=new Footwork();
     private Flight flight;
     private Swim swim;
@@ -53,7 +80,7 @@ public final class Instinct {
         return true;
     }
     public void trade(Local m,Pilgrim p){
-        m.halt();feet.reset();m.face(p.x()-m.x(),p.z()-m.z());rest=600;
+        m.halt();forget();feet.reset();m.face(p.x()-m.x(),p.z()-m.z());rest=600;
     }
     public void lead(Point dest){
         guide=dest;perch=null;travel=340;rest=0;
@@ -101,7 +128,7 @@ public final class Instinct {
         return false;
     }
     public void recoil(Local m,double x,double z){
-        aggro=240;rest=0;travel=0;guide=null;feet.reset();
+        aggro=240;rest=0;travel=0;guide=null;forget();feet.reset();
         Kind k=m.species();
         if(k.temper.equals("passive")||k.id.equals("satyr")||k.id.equals("forest_lesser")){
             awayX=x;awayZ=z;huddle=k.temper.equals("passive")?72:24;

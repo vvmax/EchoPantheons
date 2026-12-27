@@ -47,7 +47,7 @@ final class Objectives {
         return c.broken!=old;
     }
     static boolean eligible(Battle.Fighter from,Pilgrim p){
-        Encounter fight=from.raid();
+        Encounter fight=from.party();
         return p.eligible()&&(fight==null||fight.accepts(p.id())&&fight.involved(p));
     }
     private static int nearest(Hero p,Cue c,int first,int count,double h){

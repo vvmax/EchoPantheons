@@ -32,7 +32,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
     public void recall(Point origin){
         if(!world().loaded(origin))return;
         setPositionAndUpdate(origin.x+.5,origin.y+1.05,origin.z+.5);motionX=motionY=motionZ=0;
-        battle.cancel(this);
+        instinct.forget();battle.cancel(this);
     }
     Roster.Kind kind;
     Battle battle;
@@ -201,9 +201,11 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
             caption(battle.condition(life.fight,world().now()));
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
         if((ticksExisted+getEntityId())%20==0)scan(0);
-        if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
+        if((foe!=null&&!valid(foe))||(!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))){
+            foe=null;instinct.forget();
+        }
         if(instinct.patrol(world(),this,battle.busy(),ticksExisted)){
-            if(!instinct.territorial())foe=null;
+            if(!instinct.territorial()){foe=null;instinct.forget();}
             battle.idle();return;
         }
         if(battle.pause(this)){halt();return;}
@@ -213,34 +215,33 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
             if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,false,0,0,0);
             return;
         }
-        boolean stationed=life.attend(world(),this,battle.busy());
-        if(stationed&&ticksExisted%10==0)foe=null;
-        if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&ticksExisted%10==0){
+        boolean busy=battle.busy(),stationed=life.attend(world(),this,busy);
+        if(!busy&&foe!=null&&(stationed&&ticksExisted%10==0||!perceive(foe)))foe=null;
+        if(!busy&&foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&ticksExisted%10==0){
             int sight=instinct.sight(kind);
             double best=sight*sight;
             for(Object obj:worldObj.playerEntities){
                 EntityPlayer candidate=(EntityPlayer)obj;
-                if(!valid(candidate)||stationed&&!visible(candidate))continue;
                 double d=getDistanceSqToEntity(candidate);
-                if(d<=best){foe=candidate;best=d;}
+                if(d<=best&&valid(candidate)&&perceive(candidate)){foe=candidate;best=d;}
             }
         }
-        if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
-        boolean live=valid(foe);
-        if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,live,
-            live?foe.posX:0,live?foe.posY:0,live?foe.posZ:0);
-        else if(kind.aquatic)instinct.swim(world(),this,battle,ticksExisted,live,stationed,
-            live?foe.posX:0,live?foe.posY:0,live?foe.posZ:0);
-        if(!battle.busy()&&!live){battle.idle();return;}
-        boolean sees=live&&!battle.busy()&&(visible(foe)||mutual());
-        if(!kind.flying&&!instinct.wet()&&live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
-            getLookHelper().setLookPositionWithEntity(foe,30,30);
-            Footwork.Step step=instinct.feet.approach(world(),this,foe.posX,foe.posY,foe.posZ,sees,ticksExisted);
+        if(!busy&&distracted(foe)){foe=null;instinct.forget();battle.idle();return;}
+        boolean sees=!busy&&foe!=null;
+        if(sees)instinct.spotted(foe.posX,foe.boundingBox.minY,foe.posZ,ticksExisted);
+        boolean live=sees||!busy&&!stationed&&instinct.seek(world(),this,ticksExisted);
+        double tx=instinct.goalX(),ty=instinct.goalY(),tz=instinct.goalZ();
+        if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,live,tx,ty,tz);
+        else if(kind.aquatic)instinct.swim(world(),this,battle,ticksExisted,live,stationed,tx,ty,tz);
+        if(!busy&&!live){battle.idle();return;}
+        if(!kind.flying&&!instinct.wet()&&live&&!stationed&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
+            if(sees)getLookHelper().setLookPositionWithEntity(foe,30,30);
+            Footwork.Step step=instinct.feet.approach(world(),this,tx,ty,tz,sees,ticksExisted);
             if(step==Footwork.Step.RETREAT){battle.idle();return;}
             if(step==Footwork.Step.APPROACH)
-                instinct.feet.route(getNavigator().tryMoveToEntityLiving(foe,instinct.speed(kind,healthRatio())),ticksExisted);
+                instinct.feet.route(getNavigator().tryMoveToXYZ(tx,ty,tz,instinct.speed(kind,healthRatio())),ticksExisted);
         }
-        battle.tick(this,sees&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
+        battle.tick(this,sees&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?tx:x(),live?tz:z());
         if(battle.busy()){
             instinct.feet.reset();
             if(kind.flying||instinct.wet())glide(0,0,0);
@@ -309,7 +310,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
     @Override public boolean near(Pilgrim p){
         if(!(p instanceof ForgeWorld.Visitor)||foe!=null||lifetime>0||!isEntityAlive())return false;
         EntityPlayer v=((ForgeWorld.Visitor)p).player;
-        return v.worldObj==worldObj&&getDistanceSqToEntity(v)<=36&&visible(v);
+        return v.worldObj==worldObj&&getDistanceSqToEntity(v)<=9&&visible(v);
     }
     final Performance performance=new Performance();
     private Voice voice;
@@ -405,10 +406,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         if(battle.greek!=null)battle.greek.assign(this,battle,slot,angle);
     }
     public boolean standing(){return isEntityAlive();}
-    private boolean mutual(){
-        if(!kind.id.equals("medusa")&&!kind.id.equals("athena"))return false;
-        Hero p=hero(foe);
-        return p!=null&&Sight.clear(world(),x(),y()+kind.height*.83,z(),p.x(),p.eye(),p.z(),true);
+    private boolean perceive(EntityPlayer p){
+        return instinct.sees(world(),this,p.posX,p.posY+p.getEyeHeight(),p.posZ);
     }
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return worldObj.isDaytime();}

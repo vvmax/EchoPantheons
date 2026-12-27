@@ -103,6 +103,9 @@ final class FabricWorld extends FabricContent.Field implements Transit {
     @Override public int dimension(){return level.dimension()==Level.OVERWORLD?0:level.dimension()==RIFT?1:-1;}
     @Override public boolean raining(){return level.isRaining();}
     @Override public boolean thunder(){return level.isThundering();}
+    @Override public boolean loaded(Point p){
+        return p.y>=bottom()&&p.y<=ceiling()&&level.hasChunkAt(pos(p));
+    }
     @Override public boolean sky(Point p){return loaded(p)&&level.canSeeSky(pos(p));}
     @Override public boolean solid(Point p){
         BlockPos at=pos(p);

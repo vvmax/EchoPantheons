@@ -168,6 +168,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
     @Override public int dimension(){return level.provider.dimensionId==0?0:level.provider instanceof RiftSpace?1:-1;}
     @Override public boolean raining(){return level.isRaining();}
     @Override public boolean thunder(){return level.isThundering();}
+    @Override public boolean loaded(Point p){return level.blockExists(p.x,p.y,p.z);}
     @Override public boolean sky(Point p){return loaded(p)&&level.canBlockSeeTheSky(p.x,p.y,p.z);}
     @Override public boolean solid(Point p){
         if(!level.blockExists(p.x,p.y,p.z))return false;
