@@ -22,7 +22,7 @@ public final class FlightChecks {
         public void present(Pilgrim p){instinct.trade(this,p);}
         public void lead(Point dest){instinct.lead(dest);}
         public void glide(double u,double v,double w){vx=u;vy=v;vz=w;}
-        public void flightChanged(){changes++;}
+        public void motionChanged(){changes++;}
         public int identity(){return 761;}
         public void halt(){}
         public void call(String sound){calls++;}
@@ -70,12 +70,12 @@ public final class FlightChecks {
             boolean owl=id.equals("sacred_owl");
             if(owl)for(int y=0;y<4;y++)b.world.place(goal.plus(-2,y,2),"stone",0);
             b.lead(goal);b.step(221,false);
-            check(b.peak>70.5&&b.calls==1&&b.changes>=2&&b.instinct.air()==0,id+" lead and wait "+b.x+" "+b.y+" "+b.z+" "+b.calls);
+            check(b.peak>70.5&&b.calls==1&&b.changes>=2&&b.instinct.motion()==0,id+" lead and wait "+b.x+" "+b.y+" "+b.z+" "+b.calls);
             check(abs(b.y-(owl?74:70))<=.08,id+" height "+b.y);
             check(hypot(b.x-goal.x-.5,b.z-goal.z-.5)<3,id+" end");
             b.instinct.recoil(b,b.x+1,b.z);
             double x=b.x;b.step(12,false);
-            check(b.instinct.air()!=0&&b.x<x-1,id+" flight from danger");
+            check(b.instinct.motion()!=0&&b.x<x-1,id+" flight from danger");
             Bird idle=new Bird(id);idle.step(500,false);
             check(idle.changes>=4&&idle.worst<=4,id+" short flights");
         }
@@ -101,7 +101,7 @@ public final class FlightChecks {
             check(previous==70,"complete dive");
             b.battle.weaken(30);
             b.step(30,true);
-            check(b.y<70.04&&b.instinct.air()==0,"exposed on ground");
+            check(b.y<70.04&&b.instinct.motion()==0,"exposed on ground");
         }
     }
     static void dive(){

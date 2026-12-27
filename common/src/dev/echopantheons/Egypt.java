@@ -355,8 +355,8 @@ final class Egypt {
                     out.beam(0,0,r,a,w,HAZARD);
                     out.arrow(0,0,3.8,a,tick< -14?NEXT:HAZARD);
                 }else{
-                    double x=max(0,front-1.09);
-                    out.beam(x*cos(a),x*sin(a),min(r-x,2.17),a,w,HAZARD);
+                    double x=max(0,front-.72);
+                    out.beam(x*cos(a),x*sin(a),min(r-x,front+Motion.jaws(c)+.04-x),a,w,HAZARD);
                 }
                 if(out.client)for(int i=0;i<3;i++)out.ring(0,0,.7+((time+60)*.14+i*1.14)%3.42,.054,GUIDE);
                 break;

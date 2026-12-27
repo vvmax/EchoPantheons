@@ -216,6 +216,31 @@ public final class Battle {
     }
     public int seals;
     private int vulnerable;
+    private double roomX,roomZ;
+    private int stepBack;
+    /** A heavy rush can leave the camera inside a beak, horns or a helmet.
+     * On contact, take a few short recovery steps. The victim is not moved.
+     * Never walk backwards over a ledge or keep chasing a retreating player. */
+    private void clearance(Fighter f,double tx,double tz){
+        if(stepBack==0)return;
+        Realm w=f.realm();
+        if(w==null){stepBack=0;return;}
+        double u=f.x()-tx,v=f.z()-tz,d=hypot(u,v);
+        if(stepBack<0){
+            if(d>=(kind.id.equals("sobek")?1.96:1.55)){stepBack=0;return;}
+            double length=kind.id.equals("sobek")?2.16:min(2.07,1.43+kind.width*.34);
+            stepBack=(int)ceil((length-d)/.22);
+            double distance=(length-d)/max(1,stepBack);
+            roomX=(d>.02?u/d:-dx)*distance;
+            roomZ=(d>.02?v/d:-dz)*distance;
+        }
+        double x=f.x()+roomX,z=f.z()+roomZ;
+        Point ground=new Point((int)floor(x),(int)floor(f.y()+.06)-1,(int)floor(z));
+        if(d>2.2||!w.loaded(ground)||!w.solid(ground)&&!(kind.aquatic&&Swim.water(w,ground.x,ground.y,ground.z))
+            ||!f.move(x,f.y(),z)){stepBack=0;return;}
+        stepBack--;
+        if(d>.15)f.face(-u/d,-v/d);
+    }
     private final Map<UUID,Integer> channel=new HashMap<>();
     private final Map<UUID,Integer> station=new HashMap<>();
     public float incoming(float health,float maxHealth,float amount){
@@ -250,7 +275,7 @@ public final class Battle {
         if(disguise>0)disguise--;
     }
     public void idle(){
-        timers();
+        stepBack=0;timers();
         if(rest>0)rest--;
         else if(pause>0)pause--;
     }
@@ -263,7 +288,7 @@ public final class Battle {
         switch(m.shape){
             case "slam":case "fist":case "tactic":case "lunge":case "jaws":case "paw":case "gaze":case "combo":case "cone":case "line":case "bolt":case "pierce":
             case "dash":case "guard":case "parry":case "fan":case "axe":case "snake":case "discs":
-                return distance<=m.reach+(kind.flying&&m.shape.equals("dash")?0:.4);
+                return distance<=m.reach+(kind.aquatic||kind.flying&&m.shape.equals("dash")?0:.4);
             case "leap":return distance<=(kind.elite?14:7);
             default:return true;
         }
@@ -314,7 +339,7 @@ public final class Battle {
         clock=-c.wind;
     }
     void start(Fighter f,int action,int stage,double tx,double tz){
-        phase=stage;waited=0;
+        phase=stage;waited=stepBack=0;
         if(kind.id.equals("amaterasu")&&action==3&&f.raid()!=null){
             Point center=f.raid().center;
             f.blink(center.x+.5,center.y+1.01,center.z+.5);
@@ -376,6 +401,11 @@ public final class Battle {
     }
     private void finish(Fighter f){
         int action=cast.action;
+        if(!kind.flying&&kind.elite&&!blocked){
+            switch(move.shape){
+                case "dash":case "lunge":case "leap":case "charge":stepBack=-1;break;
+            }
+        }
         if(action==Cue.MELEE){
             rest=0;
         }else if(action==Cue.PHASE){
@@ -432,7 +462,10 @@ public final class Battle {
                 if(kind.id.equals("amaterasu")&&phase==2)last=0;
                 start(f,Cue.PHASE,phase+1,tx,tz);
             }
-            else if(rest>0){rest--;return;}
+            else if(rest>0){
+                if(target)clearance(f,tx,tz);else stepBack=0;
+                rest--;return;
+            }
             else if(pause>0){
                 pause--;
                 if(kind.elite&&target&&melee<=0&&hypot(tx-f.x(),tz-f.z())<=kind.touch(phase).reach)
@@ -473,7 +506,11 @@ public final class Battle {
             }
         }
         if(move.shape.equals("half")&&phase>1&&clock==20)f.caption("Смена половины • 1 с");
-        if(clock<0||transitioning())return;
+        if(transitioning())return;
+        if(clock<0){
+            if(path.project(cast,clock,f.y())&&!f.move(path.x,path.y,path.z))finish(f);
+            return;
+        }
         execute(f);
     }
     private void execute(Fighter f){

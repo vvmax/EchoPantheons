@@ -28,7 +28,7 @@ public final class EchoFabric implements ModInitializer {
             TYPES.put(kind.id,type);
             FabricDefaultAttributeRegistry.register(type,Mob.createMobAttributes()
                     .add(Attributes.MAX_HEALTH,Math.min(1000,kind.hp))
-                    .add(Attributes.MOVEMENT_SPEED,kind.speed).add(Attributes.FOLLOW_RANGE,32)
+                    .add(Attributes.MOVEMENT_SPEED,Swim.land(kind)).add(Attributes.FOLLOW_RANGE,32)
                     .add(Attributes.KNOCKBACK_RESISTANCE,kind.elite?.75:.05));
         }
         System.out.println("EchoPantheons registered "+TYPES.size()+" creatures");

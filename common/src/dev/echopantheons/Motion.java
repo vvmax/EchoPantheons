@@ -6,9 +6,29 @@ import static java.lang.Math.*;
  * A fast mover should stay in the middle of the visible hit area. */
 final class Motion {
     double x,y,z;
-    static double distance(Cue c,double time){return min(c.move.reach,max(0,time+1)*.85);}
+    // At the end of a rush the tip of the muzzle reaches the last block.
+    // The animation extends roughly 1.6 m beyond the creature's origin.
+    static double jaws(Cue c){
+        return c.kind.id.equals("sobek")?1.86:c.kind.id.equals("nile_crocodile")?1.65:0;
+    }
+    static double distance(Cue c,double time){
+        double r=c.move.reach;
+        return min(r,max(0,time+1)*.85)*(1-jaws(c)/max(1,r));
+    }
+    static boolean breach(Cue c){
+        return c.kind.aquatic&&c.floor>c.y+.01&&
+            (c.move.shape.equals("lunge")||c.move.shape.equals("dash"));
+    }
     boolean project(Cue cue,double time,double baseY){
-        if(cue==null||time<0)return false;
+        if(cue==null)return false;
+        if(time<0){
+            // Get the whole box above the lip before applying the first
+            // forward impulse. A low ceiling still stops this via Fighter.move.
+            if(time< -6||!breach(cue))return false;
+            double t=min(1,(time+7)/6);
+            x=cue.x;z=cue.z;y=cue.y+(cue.floor-cue.y)*t*t*(3-2*t);
+            return true;
+        }
         double u=0,v=0;
         y=baseY;
         switch(cue.move.shape){
@@ -21,7 +41,7 @@ final class Motion {
             case "lunge":{
                 double r=distance(cue,time);
                 u=r*cos(cue.turn);v=r*sin(cue.turn);
-                y=cue.y+min(1,(time+1)*.5)*max(0,cue.floor-cue.y);
+                y=breach(cue)?cue.floor:cue.y;
                 break;
             }
             case "dash":{
@@ -31,6 +51,7 @@ final class Motion {
                     u=(1-t)*cue.move.reach;v=lift*2.1;y=cue.y+lift*2.35;
                 }else{
                     u=distance(cue,time);
+                    if(breach(cue))y=cue.floor;
                     if(cue.kind.flying){
                         u=min(cue.limit,u);
                         double t=min(1,(time+1)/cue.duration);

@@ -41,7 +41,7 @@ public final class EgyptChecks {
         Duel f=new Duel("sobek");Cue c=f.start(1,2);
         f.at(0,9);f.skip(16);check(abs(c.turn-PI*.5)<.01,"tracking");
         f.at(9,0);f.skip(13);check(abs(c.turn-PI*.5)<.01,"lock");
-        f.finish();check(f.hits==0&&f.z-CENTER.z>12&&abs(f.x-CENTER.x-.5)<.01,"fixed rush");
+        f.finish();check(f.hits==0&&abs(f.z-CENTER.z-.5+Motion.jaws(c)-12)<.01&&abs(f.x-CENTER.x-.5)<.01,"fixed rush including the jaw");
         f=new Duel("sobek");f.at(3,0);f.start(2,1);f.finish();
         check(f.hits==1&&f.last==8&&f.p.state().root-f.world.now<=20,"grab");
         f=ritual("sobek");f.at(0,-8);c=f.start(3,2);f.skip(53);

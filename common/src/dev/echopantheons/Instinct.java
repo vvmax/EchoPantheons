@@ -12,13 +12,23 @@ public final class Instinct {
         void glide(double vx,double vy,double vz);
         int identity();
         boolean space(double dx,double dy,double dz);
-        void flightChanged();
+        void motionChanged();
         void face(double x,double z);
         void call(String sound);
     }
     private Point guide,nest,perch;
     private Flight flight;
-    int air(){return flight==null?0:flight.mode();}
+    private Swim swim;
+    int motion(){return flight!=null?flight.mode():swim!=null?swim.mode():0;}
+    boolean wet(){return swim!=null&&swim.mode()!=0;}
+    void swim(Realm w,Local m,Battle battle,int tick,boolean live,boolean anchored,double x,double y,double z){
+        if(!live||anchored){
+            swim.idle(w,m,tick,anchored||battle.busy()||battle.sealed()||battle.restingGuard());return;
+        }
+        if(!wet())return;
+        if(battle.busy()||battle.sealed()||battle.restingGuard()||m.species().elite&&battle.quiet())swim.hold(m);
+        else swim.chase(m,x,y,z);
+    }
     void flight(Realm w,Local m,Battle battle,int tick,boolean live,double x,double y,double z){
         if(battle.busy()){flight.stop(m);return;}
         if(battle.weakened()){flight.land(m);return;}
@@ -47,14 +57,11 @@ public final class Instinct {
     public void lead(Point dest){
         guide=dest;perch=null;travel=340;rest=0;
     }
-    public double speed(Kind k,double hp,boolean wet){
+    public double speed(Kind k,double hp){
         switch(k.id){
             case "thor":return hp<=.5?1.21:1.05;
-            case "vodyanoy":return wet?1.4:1;
-            case "sobek":return wet?1.25:1;
-            case "poseidon":return wet?1.15:1;
-            case "nile_crocodile":return wet?1.5:1;
-            case "kappa_elder":return wet?1.4:1;
+            case "vodyanoy":case "sobek":case "poseidon":
+            case "nile_crocodile":case "kappa_elder":case "kappa_scout":return 1;
             default:return 1.05;
         }
     }
@@ -102,6 +109,10 @@ public final class Instinct {
     /** Returns true while interaction, retreat or leash takes precedence over combat. */
     public boolean patrol(Realm w,Local m,boolean busy,int tick){
         Kind k=m.species();
+        if(k.aquatic){
+            if(swim==null)swim=new Swim();
+            swim.begin(w,m);
+        }
         if(k.elite||m.life().helper()&&!k.flying)return false;
         if(k.flying){
             if(flight==null)flight=new Flight();
@@ -144,20 +155,23 @@ public final class Instinct {
                 guide=null;rest=160;m.halt();m.call("thanks");return true;
             }
             if(k.flying)flight.toward(m,perch,true);
+            else if(wet())swim.toward(m,guide);
             else if(tick%16==0)m.walk(guide.x+.5,guide.y,guide.z+.5,1.08);
             return true;
         }
         if(rest>0){
             rest--;
             if(k.flying)flight.land(m);
+            else if(wet())swim.hold(m);
             else if(tick%5==0)m.halt();
             return true;
         }
-        if(m.life().home==null)return false;
+        if(m.life().home==null&&!k.aquatic)return false;
         double d=nest.distanceSq(m.x(),m.y(),m.z());
         int limit=tether(k);
         if(d>limit*limit||returning>0&&d>9){
             if(k.flying)flight.toward(m,nest,false);
+            else if(wet())swim.toward(m,nest);
             else if(returning%20==0&&w.loaded(nest))m.walk(nest.x+.5,nest.y,nest.z+.5,1.15);
             returning++;
             aggro=0;return true;

@@ -119,6 +119,7 @@ public final class Mesh {
         }
         public float height(Pose p){
             if(p==null)return y;
+            if(p.swim!=null&&name.equals("root"))return y-p.immersion*(.58f*p.breath+.21f);
             if(p.winged&&name.equals("root"))return y-.48f*p.flap*p.spread;
             if(p.rift!=null)return p.rift.height(this,p);
             if(name.equals("eagle"))return y-10*p.swoop+min(1,p.travel*.036f)*23.17f;
@@ -133,6 +134,10 @@ public final class Mesh {
             return y;
         }
         public float pitch(Pose p){
+            float angle=pitchBase(p);
+            return p.swim==null||p.immersion==0?angle:p.swim.pitch(this,p,sign,angle);
+        }
+        private float pitchBase(Pose p){
             if(p.winged)return WingPose.pitch(this,p,sign);
             if(p.rift!=null)return p.rift.pitch(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint,pitch);
@@ -258,6 +263,10 @@ public final class Mesh {
             return pitch;
         }
         public float yaw(Pose p){
+            float angle=yawBase(p);
+            return p.swim==null||p.immersion==0?angle:p.swim.yaw(this,p,sign,angle);
+        }
+        private float yawBase(Pose p){
             if(p.winged)return WingPose.yaw(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint+1,yaw);
             if(name.equals("eagle"))return yaw*(1-p.swoop);
@@ -281,6 +290,10 @@ public final class Mesh {
             return yaw;
         }
         public float roll(Pose p){
+            float angle=rollBase(p);
+            return p.swim==null||p.immersion==0?angle:p.swim.roll(this,p,sign,angle);
+        }
+        private float rollBase(Pose p){
             if(p.winged)return WingPose.roll(this,p,sign);
             if(p.rift!=null)return p.rift.roll(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint+2,roll);
@@ -333,9 +346,13 @@ public final class Mesh {
         }
         int mode;
         boolean winged;
+        final SwimPose swim;
+        float immersion;
         float spread,flap,dive;
-        Pose wings(float progress){
-            spread=progress*progress*(3-2*progress);
+        Pose motionBlend(float progress){
+            float amount=progress*progress*(3-2*progress);
+            if(winged)spread=amount;
+            if(swim!=null)immersion=amount;
             return this;
         }
         final Cue cue;
@@ -355,6 +372,7 @@ public final class Mesh {
             mode=flags;
             if(rift!=null)rift.state(flags);
             if(winged)spread=(flags&Flight.AIR)!=0?1:0;
+            if(swim!=null)immersion=(flags&Swim.WATER)!=0?1:0;
             return this;
         }
         final String id,shape;
@@ -368,7 +386,7 @@ public final class Mesh {
             this.age=age;id=kind.id;
             if(cue!=null&&cue.action!=action)cue=null;
             this.cue=cue;
-            moving=cue!=null&&elapsed>=cue.wind;
+            moving=cue!=null&&elapsed>=cue.wind-(kind.aquatic?6:0);
             phase=cue==null?1:cue.phase;
             orbit=id.equals("nameless")?(age*1.14f)%360:0;
             walk=(float)sin(age*.57)*min(1,max(0,speed-.004f)*4.3f);
@@ -396,6 +414,7 @@ public final class Mesh {
             hoplite=Hoplite.armed(id);
             shaft=shape.equals("combo")||shape.equals("line")||shape.equals("tactic")||shape.equals("cone")||shape.equals("phalanx");
             draw=move==null?0:Hoplite.ready(elapsed);
+            swim=kind.aquatic?new SwimPose(this,speed):null;
             float timing=strike;
             if(combo&&strike>0){
                 timing=strike%Sequence.interval(id,move);

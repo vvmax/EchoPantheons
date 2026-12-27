@@ -100,7 +100,7 @@ final class Pattern {
                 boolean missile=move.shape.equals("bolt"),hammer=move.shape.equals("hammer");
                 if(hammer||missile)r=c.limit;
                 boolean dive=c.kind.flying&&move.shape.equals("dash");
-                double front=dive?Flight.TALONS+.05:1;
+                double front=dive?Flight.TALONS+.05:max(1,Motion.jaws(c)+.04);
                 if(dive)r=min(r,c.limit+front);
                 double x=hammer?c.hammer(t):min(dive?c.limit:r,Motion.distance(c,t));
                 if(preview||hammer&&out.client){

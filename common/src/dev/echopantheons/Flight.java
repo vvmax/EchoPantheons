@@ -19,7 +19,7 @@ final class Flight {
     private void wings(Local m,boolean up){
         if(flying==up)return;
         flying=up;
-        m.flightChanged();
+        m.motionChanged();
     }
     private static double clip(double value,double amount){return max(-amount,min(amount,value));}
     private static boolean room(Realm w,Point q){

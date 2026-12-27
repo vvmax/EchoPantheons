@@ -64,6 +64,6 @@ public final class Sight {
         if(cue.has(Cue.SKY))return !shelter(player);
         double eye=cue.kind.height*(cue.has(Cue.GAZE)?.83:.59);
         double target=cue.has(Cue.GAZE)?player.eye():player.y()+.94;
-        return clear(w,cue.x,cue.y+eye,cue.z,player.x(),target,player.z(),cue.has(Cue.GAZE));
+        return clear(w,cue.x,(Motion.breach(cue)?cue.floor:cue.y)+eye,cue.z,player.x(),target,player.z(),cue.has(Cue.GAZE));
     }
 }

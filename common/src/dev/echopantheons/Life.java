@@ -41,6 +41,8 @@ public final class Life {
 
     public static double floor(Realm w,Body b){
         int ix=(int)Math.floor(b.x()),iy=(int)Math.floor(b.y()+.12),iz=(int)Math.floor(b.z());
+        // Warnings must remain visible on both the channel and its bank.
+        if(Swim.water(w,ix,iy,iz))return Swim.surface(w,ix,iy,iz);
         for(int i=1;i<=5;i++){
             Point p=new Point(ix,iy-i,iz);
             if(!w.loaded(p))break;
