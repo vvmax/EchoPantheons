@@ -1,0 +1,116 @@
+package dev.echopantheons;
+
+import static java.lang.Math.*;
+
+/** Short-lived state belongs to this login. The persistent profile owns the
+ * expiration times for cooldowns, control immunity and earned rewards. */
+public final class Condition {
+    int held=-1;
+    String guard="";
+    long ice,slow,veil,root,stone,heat,tailwind,bent,glide,cloak,lure,reflect,parry,riposte,storm,rageEnd;
+    String mirror="";
+    boolean air,hostile,braced,negated;
+    private double speed=Double.NaN;
+    double gaze,decoyX,decoyY,decoyZ;
+    int rage,smash,cover,knots;
+    long looked=-1,escape=-1,lastHeat=-1,lastFrame=-1,lastCharge=-1;
+    double shove=1;
+
+    public void release(Hero p){
+        if(held>=0){
+            held=-1;guard="";
+            p.delay("shield",40);
+        }
+    }
+    public void clean(Hero p){
+        ice=heat=0;cover=0;
+        p.medicine("poison",0,0);
+    }
+    private static int duration(int ticks,double reduce){
+        return max(1,(int)round(ticks*(1-min(.75,reduce))));
+    }
+    public void frost(Hero p,int ticks){
+        double resistance=(p.armor(0)>=2?.25:0)+.5*p.passive("burial_ward")+.4*p.passive("burial_wrap");
+        ice=max(ice,p.now()+duration(min(ticks,80),resistance));
+    }
+    public void sand(Hero p,int ticks){
+        double resist=(p.armor(3)==4?.35:0)+.5*p.passive("scarab_ward")+.4*p.passive("burial_wrap");
+        veil=max(veil,p.now()+duration(ticks,resist));
+    }
+    public boolean root(Hero p,int ticks){
+        if(!p.ready("control")||stone>p.now()||root>p.now())return false;
+        double resist=(p.armor(1)>=2?.25:0)+.5*p.passive("forest_ward");
+        int length=duration(min(24,ticks),resist);
+        root=p.now()+length;knots=2;p.delay("control",length+120);
+        p.overlay("§6Корни • два удара освобождают");
+        return true;
+    }
+    public boolean cut(Hero p){
+        if(knots<1||root<=p.now())return false;
+        if(escape+4>p.now()&&escape!=-1)return true;
+        escape=p.now();
+        p.overlay(--knots==0?"§aКорни разрезаны":"§6Корни • ещё удар");
+        if(knots==0){root=p.now();p.delay("control",120);}
+        return true;
+    }
+    /** Called only while a gaze has an unobstructed path to this player's eyes. */
+    public boolean gaze(Hero p){
+        long now=p.now();
+        if(now==looked||!p.ready("control")||stone>now)return false;
+        looked=now;
+        if(reflect>now&&mirror.equals("aegis_shield")){gaze=0;return false;}
+        double buildup=3;
+        if(p.armor(4)>=2)buildup*=.85;
+        if(p.guarding()&&p.hand().equals("aegis_shield"))buildup*=.5;
+        gaze=min(100,gaze+buildup);
+        if(now%4==0)p.overlay("§7Камень • "+(int)gaze+" / 100");
+        if(gaze<100)return false;
+        stone=now+40;gaze=0;p.delay("control",160);
+        p.overlay("§7Окаменение • 2 с");
+        return true;
+    }
+    public void tick(Hero p){
+        long now=p.now();
+        if(now==lastFrame)return;
+        lastFrame=now;
+        if(held>=0){
+            if(!p.holdingGuard()||!guard.equals(p.hand())||!p.ready("shield"))release(p);
+            else if(++held>=60){release(p);p.lower();p.overlay("§7Щит • передышка 2 с");}
+        }
+        if(gaze>0&&looked<now-1)gaze=max(0,gaze-2);
+        if(heat>now&&!p.creative()){
+            if(Sight.shelter(p)){
+                if(++cover>=20){heat=0;cover=0;p.overlay("§bВ тени жар отступил");}
+            }else cover=0;
+            if(heat>now&&now>=lastHeat+20){
+                lastHeat=now;
+                float n=(float)(1-min(.5,(p.armor(3)>=2?.15:0)+.5*p.passive("noon_ward")));
+                p.damageBy(null,n,true);
+            }
+        }
+        if(root>0&&root<=now){
+            root=0;knots=0;
+            if(p.armor(1)>=4&&p.ready("linen")){tailwind=now+40;p.delay("linen",240);}
+        }
+        if(rageEnd<=now)rage=0;
+        if(air&&p.grounded()){
+            air=false;
+            if(p.armor(2)==4&&p.ready("landing")){
+                p.heal(1);p.delay("landing",400);
+            }
+        }
+        if(glide>now){
+            if(p.grounded())glide=0;
+            else if(p.vy()<-.12)p.motion(p.vx(),-.12,p.vz(),true);
+        }
+        if(p.data().has("night")&&p.passive("moon_mirror")>0&&now%80==0)p.medicine("vision",300,0);
+        double value=(ice>now||slow>now?-.2:0)+(tailwind>now?.1:0);
+        if(p.hand().equals("uas_staff")||p.passive("scarab_ward")>0){
+            String ground=p.world().at(p.pos().plus(0,-1,0));
+            if(ground.equals("sand")||ground.equals("red_sand"))value+=p.hand().equals("uas_staff")?.1:.1*p.passive("scarab_ward");
+        }
+        if(root>now||stone>now)value=-1;
+        if(value!=speed){p.speed(value);speed=value;}
+        if(veil>now&&now%20==0)p.overlay("§6Песчаная пелена • "+((veil-now+19)/20)+" с");
+    }
+}

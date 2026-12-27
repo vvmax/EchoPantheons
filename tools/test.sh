@@ -11,3 +11,4 @@ java -cp "$dest:common/resources" dev.echopantheons.EncounterChecks
 java -cp "$dest:common/resources" dev.echopantheons.JournalChecks
 java -cp "$dest:common/resources" dev.echopantheons.BuildingChecks
 java -cp "$dest:common/resources" dev.echopantheons.DenChecks
+java -cp "$dest:common/resources" dev.echopantheons.DefenseChecks

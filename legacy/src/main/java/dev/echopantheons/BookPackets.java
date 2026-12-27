@@ -67,12 +67,16 @@ public final class BookPackets {
         if(event.player instanceof EntityPlayerMP){
             EntityPlayerMP p=(EntityPlayerMP)event.player;
             PENDING.remove(p);
-            new ForgeWorld.Visitor(p).data().disconnect();
+            new ForgeWorld.Visitor(p).logout();
         }
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public void death(LivingDeathEvent event){
-        if(event.entityLiving instanceof EntityPlayerMP)
-            Encounter.onDeath(new ForgeWorld.Visitor((EntityPlayerMP)event.entityLiving));
+        if(event.entityLiving instanceof EntityPlayerMP){
+            ForgeWorld.Visitor self=new ForgeWorld.Visitor((EntityPlayerMP)event.entityLiving);
+            Encounter.onDeath(self);
+            Protection.died(self);
+            self.logout();
+        }
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public void breaking(BlockEvent.BreakEvent e){
         if(e.world.isRemote||!(e.getPlayer() instanceof EntityPlayerMP)||!(e.block instanceof ForgeContent.ShrineBlock))return;

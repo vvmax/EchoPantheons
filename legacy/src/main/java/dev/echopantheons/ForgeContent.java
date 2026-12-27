@@ -177,8 +177,14 @@ public final class ForgeContent {
     }
     static class Relic extends Item {
         final Def def;
-        Relic(Def d){def=d;if(d.attack>1)setFull3D();}
+        Relic(Def d){def=d;if(d.attack>1||Content.HELD.containsKey(d.id))setFull3D();}
+        @Override public int getMaxItemUseDuration(ItemStack s){return def.shield()?60:super.getMaxItemUseDuration(s);}
         @Override public ItemStack onItemRightClick(ItemStack s,World w,EntityPlayer player){
+            if(def.shield()&&(!player.isSneaking()||def.cooldown==0)){
+                if(w.isRemote||player instanceof EntityPlayerMP&&new ForgeWorld.Visitor((EntityPlayerMP)player).raise())
+                    player.setItemInUse(s,60);
+                return s;
+            }
             if(!w.isRemote&&player instanceof EntityPlayerMP)
                 Journal.use(new ForgeWorld.Visitor((EntityPlayerMP)player));
             return s;

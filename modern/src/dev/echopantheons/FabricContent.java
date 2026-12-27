@@ -13,6 +13,8 @@ import net.minecraft.resources.*;
 import net.minecraft.server.level.*;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.food.FoodProperties;
@@ -64,6 +66,7 @@ final class FabricContent {
                             d.id.endsWith("axe")||d.id.equals("oni_kanabo")?-3:-2.4,AttributeModifier.Operation.ADD_VALUE),
                             EquipmentSlotGroup.MAINHAND).build());
                 }
+                if(d.shield())props.component(DataComponents.USE_EFFECTS,new UseEffects(false,false,.65f));
                 item=new Relic(d,props);
             }
             ITEMS.put(d.id,Registry.register(BuiltInRegistries.ITEM,id,item));
@@ -122,6 +125,21 @@ final class FabricContent {
     static class Relic extends Item {
         final Def def;
         Relic(Def d,Properties props){super(props);def=d;}
+        @Override public int getUseDuration(ItemStack s,LivingEntity holder){
+            return def.shield()?60:super.getUseDuration(s,holder);
+        }
+        @Override public ItemUseAnimation getUseAnimation(ItemStack s){
+            return def.shield()?ItemUseAnimation.BLOCK:super.getUseAnimation(s);
+        }
+        @Override public InteractionResult use(Level world,Player p,InteractionHand hand){
+            if(hand!=InteractionHand.MAIN_HAND||p.isSpectator())return super.use(world,p,hand);
+            if(def.shield()&&(!p.isShiftKeyDown()||def.cooldown==0)){
+                if(p instanceof ServerPlayer player&&!new FabricWorld.Visitor(player).raise())return InteractionResult.FAIL;
+                p.startUsingItem(hand);
+                return InteractionResult.CONSUME;
+            }
+            return super.use(world,p,hand);
+        }
         @Override public void hurtEnemy(ItemStack stack,LivingEntity target,LivingEntity attacker){
             if(def.durability>0)stack.hurtAndBreak(1,attacker,InteractionHand.MAIN_HAND);
         }

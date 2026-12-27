@@ -1,0 +1,36 @@
+package dev.echopantheons;
+
+import static java.lang.Math.*;
+
+/** The two games differ in armor and knockback. Invoke their normal damage
+ * pipeline once, then apply only the motion described by this particular move. */
+final class Impacts {
+    private Impacts(){}
+    static void strike(Battle.Fighter from,Hero victim,Cue cast,double dx,double dz,int power){
+        if(victim==null||!victim.eligible()||cast==null)return;
+        Realm w=victim.world();
+        Condition active=victim.state();
+        active.shove=1;active.braced=active.negated=false;
+        float value=(float)(power*w.rules().damage(cast.kind,w.difficulty()));
+        if(value>0&&(!victim.damageBy(from,value,cast.magic())||active.negated||!victim.alive()))return;
+        if(!victim.ready("rescued"))return;
+        long now=victim.now();
+        double scale=active.shove;
+        switch(cast.move.effect){
+            case "lift":victim.push(dx*.12*scale,.45*scale,dz*.12*scale);break;
+            case "side":case "push":victim.push(dx*.61*scale,.19*scale,dz*.61*scale);break;
+            case "pull":victim.push(-dx*.55*scale,.08*scale,-dz*.55*scale);break;
+            case "drain":from.healSelf(min(1,value));break;
+            case "venom":victim.medicine("poison",50,0);break;
+            case "blind":
+                if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
+            case "veil":active.sand(victim,80);break;
+            case "root":active.root(victim,24);break;
+            case "frost":active.frost(victim,60);break;
+            case "fire":
+                if(active.heat<=now){active.lastHeat=now;active.cover=0;}
+                active.heat=now+81;break;
+            default:break;
+        }
+    }
+}

@@ -50,5 +50,9 @@
   "api.jar": [
     "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.1+26.4.1/fabric-api-0.170.1+26.4.1.jar",
     "f12968c58ba86ada3840f3cab59db7e695974498b7aa85f7b8c759201a1f977b"
+  ],
+  "mixin.jar": [
+    "https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar",
+    "03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d"
   ]
 }

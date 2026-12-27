@@ -257,20 +257,17 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         child.battle.illusion(child.illusion);child.lifetime=child.illusion?136:200;
         if(level().noCollision(child))level().addFreshEntity(child);
     }
+    public Hero hero(Object target){return (Hero)visitor((Entity)target);}
+    public boolean visible(Object target,Cue cue){
+        Hero p=hero(target);
+        return p!=null&&Sight.clear(world(),cue,p);
+    }
+    public boolean exposed(Object target,Cue cue){
+        Hero p=hero(target);
+        return p!=null&&!Sight.shelter(p);
+    }
     public void strike(Object player,Roster.Move m,double a,double b,int power){
-        Player p=(Player)player;
-        if(!p.hurtServer((ServerLevel)level(),damageSources().mobAttack(this),power))return;
-        switch(m.effect){
-            case "lift" -> p.push(0,.55,0);
-            case "side","push" -> p.push(a*.61,.23,b*.61);
-            case "pull" -> p.push(-a*.55,.08,-b*.55);
-            case "drain" -> heal(1);
-            case "venom" -> p.addEffect(new MobEffectInstance(MobEffects.POISON,50));
-            case "blind","veil" -> p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,45));
-            case "root","stone" -> p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS,20,6));
-            case "frost" -> p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS,60,1));
-            case "fire" -> p.igniteForSeconds(3);
-        }
+        Impacts.strike(this,hero(player),battle.cue(),a,b,power);
     }
     @Override public void die(DamageSource src){
         super.die(src);

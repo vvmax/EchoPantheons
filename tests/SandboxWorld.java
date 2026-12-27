@@ -47,7 +47,52 @@ class SandboxWorld implements Realm {
         players.add(p);
         return p;
     }
-    static class Guest extends Pilgrim {
+    static class Guest extends Hero {
+        boolean using,keep,wet,midair;
+        int xp,food=10;
+        int[] armor=new int[5];
+        float life=20;
+        double delta,vx,vy,vz,lx,ly,lz=1;
+        HashMap<String,Integer> buffs=new HashMap<>();
+        public double lookX(){return lx;}
+        public double lookY(){return ly;}
+        public double lookZ(){return lz;}
+        public double eye(){return y()+1.62;}
+        public double vx(){return vx;}
+        public double vy(){return vy;}
+        public double vz(){return vz;}
+        public boolean grounded(){return !midair;}
+        public boolean wet(){return wet;}
+        public boolean holdingGuard(){return using;}
+        public void lower(){using=false;}
+        public int armor(int school){return armor[school];}
+        public float hp(){return life;}
+        public void hp(float n){life=n;}
+        public void heal(float n){life=Math.min(20,life+n);}
+        public void hunger(int n){food=Math.min(20,food+n);}
+        public void medicine(String id,int ticks,int strength){buffs.put(id,ticks);}
+        public void speed(double adjustment){delta=adjustment;}
+        public void motion(double x,double y,double z,boolean brace){vx=x;vy=y;vz=z;}
+        public boolean moveTo(double x,double y,double z){
+            if(!clear(x,y,z))return false;
+            position=new Point((int)Math.floor(x),(int)Math.floor(y),(int)Math.floor(z));return true;
+        }
+        public boolean clear(double x,double y,double z){
+            Point at=new Point((int)Math.floor(x),(int)Math.floor(y),(int)Math.floor(z));
+            return world.loaded(at)&&!world.solid(at)&&!world.solid(at.plus(0,1,0));
+        }
+        public boolean damageBy(Battle.Fighter from,float amount,boolean magic){
+            Protection.Attack hit=from==null?new Protection.Attack():new Protection.Attack(from.x(),from.z());
+            hit.magic=magic;life-=Protection.reduce(this,hit,amount);
+            return true;
+        }
+        public void overlay(String text){inbox.add(text);}
+        public boolean keep(){return keep;}
+        public int xp(){return xp;}
+        public void xp(int n){xp+=n;}
+        public void tick(int n){
+            for(int i=0;i<n;i++){world.now++;state().tick(this);}
+        }
         SandboxWorld world;
         final UUID id=UUID.randomUUID();
         final String[] items=new String[36],tags=new String[36];

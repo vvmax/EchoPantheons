@@ -449,6 +449,17 @@ def write():
                 third[1]+=180*direction
                 third[2]*=-1
             dump(dest/'models/item/held'/(k+'.json'),{'textures':{'particle':path},'display':display})
+            if HELD[k]=='shield':
+                # BLOCK on a non-vanilla item uses the sword stance. Rotate the grip back
+                # onto the forearm and raise its top edge below the crosshair.
+                raised=dict(display)
+                for side,direction in (('right',1),('left',-1)):
+                    raised['firstperson_'+side+'hand']={'rotation':[-90.32,59.57*direction,162.27*direction],
+                        'translation':[3.91, 1.48, 2.08],'scale':[0.65]*3}
+                dump(dest/'models/item/held'/(k+'_raised.json'),{'textures':{'particle':path},'display':raised})
+                case=item_view['cases'][0]
+                case['model']={'type':'minecraft:condition','property':'minecraft:using_item',
+                               'on_true':dict(case['model'],base=held+'_raised'),'on_false':case['model']}
         dump(dest/'items'/(k+'.json'),{'model':item_view})
     print(len(objects),'objects',len(recipes),'recipes',len(powers),'rewards')
 

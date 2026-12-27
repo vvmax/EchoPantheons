@@ -109,10 +109,11 @@ public final class Archive {
     public static final class Profile extends Row {
         Profile(Runnable r){super(r);}
         Journal session;
+        Condition effects=new Condition();
         long lastClick=Long.MIN_VALUE;
         long toolPrepared;
         String toolSite="";
-        public void disconnect(){session=null;toolPrepared=0;toolSite="";lastClick=Long.MIN_VALUE;}
+        public void disconnect(){session=null;effects=new Condition();toolPrepared=0;toolSite="";lastClick=Long.MIN_VALUE;}
         public boolean known(String id){return has("lore."+id);}
         public boolean seen(String id){return has("seen."+id);}
         public void observe(String id,int move){

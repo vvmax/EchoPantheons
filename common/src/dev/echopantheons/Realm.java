@@ -15,6 +15,11 @@ public interface Realm extends Garden.Soil {
     boolean sky(Point pos);
     boolean solid(Point pos);
     List<Pilgrim> players();
+    default boolean barrier(Point p,boolean gaze){
+        if(!solid(p))return false;
+        String id=at(p);
+        return !gaze||!id.contains("glass")&&!id.equals("ice");
+    }
     default boolean desert(Point p){return false;}
     /** A created, reversible encounter. A null result means the world refused the spawn. */
     interface Arrival {void cancel();}

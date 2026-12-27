@@ -13,6 +13,22 @@ public final class WorldCheck {
     @cpw.mods.fml.common.eventhandler.SubscribeEvent public void protection(net.minecraftforge.event.world.BlockEvent.PlaceEvent event){
         if(reject&&event.placedBlock==ForgeContent.BLOCKS.get("pantheon_altar")){reached=true;event.setCanceled(true);}
     }
+    private void guard(WorldServer world){
+        net.minecraft.entity.player.EntityPlayerMP p=net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
+        ForgeWorld.Visitor v=new ForgeWorld.Visitor(p);
+        net.minecraft.item.ItemStack stack=ForgeContent.stack("guardian_shield",1);
+        p.inventory.mainInventory[p.inventory.currentItem]=stack;
+        v.data().set("cd.shield",0);
+        if(!v.raise())throw new AssertionError("Could not raise shield");
+        p.setItemInUse(stack,60);
+        v.state().tick(v);
+        if(!v.guarding()||!v.exact()||!v.holdingGuard())throw new AssertionError("Lost held shield");
+        v.lower();v.state().release(v);
+        if(v.guarding()||v.ready("shield"))throw new AssertionError("Shield cooldown did not start");
+        p.inventory.mainInventory[p.inventory.currentItem]=null;
+        v.data().disconnect();
+        System.out.println("ECHO_FORGE_GUARD_PASS dedicated shield use and release");
+    }
     private void relocation(WorldServer world){
         ForgeWorld w=new ForgeWorld(world);
         net.minecraft.entity.player.EntityPlayerMP p=net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
@@ -58,6 +74,7 @@ public final class WorldCheck {
         if(!"echo-smoke".equals(w.getWorldInfo().getWorldName()))throw new AssertionError("Wrong level");
         try{
             relocation(w);
+            guard(w);
             int n=0;
             for(Roster.Kind k:Roster.ALL.values()){
                 int x=(n%9)*6,z=(n/9)*6;

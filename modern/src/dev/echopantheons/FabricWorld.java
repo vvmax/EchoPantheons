@@ -13,6 +13,11 @@ import net.minecraft.server.level.*;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.*;
 
@@ -110,7 +115,8 @@ final class FabricWorld extends FabricContent.Field implements Land {
         if(!level.noCollision(mob)||!level.isUnobstructed(mob)||!level.addFreshEntity(mob)||mob.isRemoved())return null;
         return mob::discard;
     }
-    static class Visitor extends Pilgrim {
+    private static final EquipmentSlot[] SUIT={EquipmentSlot.FEET,EquipmentSlot.LEGS,EquipmentSlot.CHEST,EquipmentSlot.HEAD};
+    static class Visitor extends Hero {
         final ServerPlayer player;
         final FabricWorld realm;
         Visitor(ServerPlayer p){player=p;realm=new FabricWorld(p.level());}
@@ -125,6 +131,75 @@ final class FabricWorld extends FabricContent.Field implements Land {
         @Override public double z(){return player.getZ();}
         @Override public void display(Page page){BookPackets.send(player,page);}
         @Override public void notice(String text){player.sendSystemMessage(Component.literal(text));}
+        @Override public double eye(){return player.getEyeY();}
+        @Override public double lookX(){return player.getLookAngle().x;}
+        @Override public double lookY(){return player.getLookAngle().y;}
+        @Override public double lookZ(){return player.getLookAngle().z;}
+        @Override public double vx(){return player.getDeltaMovement().x;}
+        @Override public double vy(){return player.getDeltaMovement().y;}
+        @Override public double vz(){return player.getDeltaMovement().z;}
+        @Override public boolean grounded(){return player.onGround();}
+        @Override public boolean wet(){return player.isInWater();}
+        @Override public boolean holdingGuard(){
+            return player.isUsingItem()&&player.getUsedItemHand()==InteractionHand.MAIN_HAND;
+        }
+        @Override public void lower(){player.stopUsingItem();}
+        @Override public int armor(int school){
+            int count=0;
+            for(var slot:SUIT){
+                var d=Content.ITEMS.get(FabricContent.key(player.getItemBySlot(slot)));
+                if(d!=null&&d.armor&&d.group==school)count++;
+            }
+            return count;
+        }
+        @Override public float hp(){return player.getHealth();}
+        @Override public void hp(float n){player.setHealth(n);}
+        @Override public void heal(float n){player.heal(n);}
+        @Override public void hunger(int n){player.getFoodData().eat(n,.35f);}
+        @Override public void medicine(String id,int ticks,int strength){
+            var what=switch(id){
+                case "vision"->MobEffects.NIGHT_VISION;
+                case "breath"->MobEffects.WATER_BREATHING;
+                case "poison"->MobEffects.POISON;
+                case "blind"->MobEffects.BLINDNESS;
+                case "slow"->MobEffects.SLOWNESS;
+                default->throw new IllegalArgumentException(id);
+            };
+            if(ticks>0)player.addEffect(new MobEffectInstance(what,ticks,strength,false,false));
+            else player.removeEffect(what);
+        }
+        @Override public void speed(double adjustment){
+            var a=player.getAttribute(Attributes.MOVEMENT_SPEED);
+            var id=EchoFabric.id("condition");
+            a.removeModifier(id);
+            if(adjustment!=0)a.addTransientModifier(new AttributeModifier(id,adjustment,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        @Override public void motion(double x,double y,double z,boolean brace){
+            player.setDeltaMovement(x,y,z);player.syncVelocity=true;
+            if(brace)player.fallDistance=0;
+        }
+        @Override public boolean clear(double x,double y,double z){
+            var at=BlockPos.containing(x,y,z);
+            return realm.level.hasChunkAt(at)&&realm.level.getWorldBorder().isWithinBounds(at)&&
+                realm.level.noCollision(player,player.getBoundingBox().move(x-x(),y-y(),z-z()));
+        }
+        @Override public boolean moveTo(double x,double y,double z){
+            if(!clear(x,y,z))return false;
+            player.connection.teleport(x,y,z,player.getYRot(),player.getXRot());return true;
+        }
+        @Override public boolean damageBy(Battle.Fighter from,float amount,boolean magic){
+            return FabricCombat.hurt(this,(EchoMob)from,amount,magic);
+        }
+        @Override public void overlay(String text){player.sendOverlayMessage(Component.literal(text));}
+        @Override public boolean keep(){return realm.level.getGameRules().get(GameRules.KEEP_INVENTORY);}
+        @Override public int xp(){return points(player.experienceLevel,player.experienceProgress,player.getXpNeededForNextLevel(),true);}
+        @Override public void xp(int n){
+            if(n<0){
+                int left=Math.max(0,xp()+n);
+                player.setExperienceLevels(0);player.setExperiencePoints(0);player.totalExperience=0;
+                player.giveExperiencePoints(left);
+            }else player.giveExperiencePoints(n);
+        }
         @Override public boolean allowed(Point p){return player.mayInteract(player.level(),FabricWorld.pos(p))&&player.mayBuild();}
         private ItemStack item(int slot){return player.getInventory().getItem(slot);}
         @Override public int selected(){return player.getInventory().getSelectedSlot();}

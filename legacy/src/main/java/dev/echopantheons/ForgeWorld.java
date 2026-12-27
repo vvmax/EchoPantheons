@@ -4,6 +4,9 @@ import java.io.*;
 import java.util.*;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.*;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.*;
+import net.minecraft.potion.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.*;
 import net.minecraft.util.*;
@@ -134,7 +137,8 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
             ||!level.checkNoEntityCollision(mob.boundingBox)||!level.spawnEntityInWorld(mob)||mob.isDead)return null;
         return mob::setDead;
     }
-    static class Visitor extends Pilgrim {
+    static class Visitor extends Hero {
+        private static final UUID CONDITION=UUID.fromString("6b38b13b-fb97-4555-b6d8-b11b174ebc76");
         final EntityPlayerMP player;
         final ForgeWorld realm;
         Visitor(EntityPlayerMP p){player=p;realm=new ForgeWorld(p.worldObj);}
@@ -149,6 +153,73 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
         @Override public double z(){return player.posZ;}
         @Override public void display(Page page){BookPackets.send(player,page);}
         @Override public void notice(String text){player.addChatMessage(new ChatComponentText(text));}
+        @Override public double eye(){return player.posY+player.getEyeHeight();}
+        @Override public double lookX(){return player.getLookVec().xCoord;}
+        @Override public double lookY(){return player.getLookVec().yCoord;}
+        @Override public double lookZ(){return player.getLookVec().zCoord;}
+        @Override public double vx(){return player.motionX;}
+        @Override public double vy(){return player.motionY;}
+        @Override public double vz(){return player.motionZ;}
+        @Override public boolean grounded(){return player.onGround;}
+        @Override public boolean wet(){return player.isInWater();}
+        @Override public boolean holdingGuard(){return player.isUsingItem();}
+        @Override public void lower(){player.stopUsingItem();}
+        @Override public int armor(int school){
+            int count=0;
+            for(int i=0;i<4;i++){
+                Content.Def d=Content.ITEMS.get(ForgeContent.key(player.getCurrentArmor(i)));
+                if(d!=null&&d.armor&&d.group==school)count++;
+            }
+            return count;
+        }
+        @Override public float hp(){return player.getHealth();}
+        @Override public void hp(float n){player.setHealth(n);}
+        @Override public void heal(float n){player.heal(n);}
+        @Override public void hunger(int n){player.getFoodStats().addStats(n,.35f);}
+        @Override public void medicine(String id,int ticks,int strength){
+            Potion what;
+            switch(id){
+                case "vision":what=Potion.nightVision;break;
+                case "breath":what=Potion.waterBreathing;break;
+                case "poison":what=Potion.poison;break;
+                case "blind":what=Potion.blindness;break;
+                case "slow":what=Potion.moveSlowdown;break;
+                default:throw new IllegalArgumentException(id);
+            }
+            if(ticks>0)player.addPotionEffect(new PotionEffect(what.id,ticks,strength,false));
+            else player.removePotionEffect(what.id);
+        }
+        @Override public void speed(double adjustment){
+            IAttributeInstance a=player.getEntityAttribute(SharedMonsterAttributes.movementSpeed);
+            AttributeModifier existing=a.getModifier(CONDITION);
+            if(existing!=null)a.removeModifier(existing);
+            if(adjustment!=0)a.applyModifier(new AttributeModifier(CONDITION,"Pantheon condition",adjustment,2).setSaved(false));
+        }
+        @Override public void motion(double x,double y,double z,boolean brace){
+            player.motionX=x;player.motionY=y;player.motionZ=z;player.velocityChanged=true;
+            if(brace)player.fallDistance=0;
+        }
+        @Override public boolean clear(double x,double y,double z){
+            return realm.level.blockExists((int)Math.floor(x),(int)y,(int)Math.floor(z))&&
+                realm.level.getCollidingBoundingBoxes(player,player.boundingBox.getOffsetBoundingBox(x-x(),y-y(),z-z())).isEmpty();
+        }
+        @Override public boolean moveTo(double x,double y,double z){
+            if(!clear(x,y,z))return false;
+            player.setPositionAndUpdate(x,y,z);return true;
+        }
+        @Override public boolean damageBy(Battle.Fighter from,float amount,boolean magic){
+            return ForgeCombat.hurt(this,(EchoMob)from,amount,magic);
+        }
+        @Override public void overlay(String text){ForgeCombat.tip(player,text);}
+        @Override public boolean keep(){return realm.level.getGameRules().getGameRuleBooleanValue("keepInventory");}
+        @Override public int xp(){return points(player.experienceLevel,player.experience,player.xpBarCap(),false);}
+        @Override public void xp(int n){
+            if(n<0){
+                int left=Math.max(0,xp()+n);
+                player.experienceTotal=0;player.experienceLevel=0;player.experience=0;
+                player.addExperience(left);
+            }else player.addExperience(n);
+        }
         @Override public boolean allowed(Point p){
             return player.worldObj.canMineBlock(player,p.x,p.y,p.z)
                 &&player.canPlayerEdit(p.x,p.y,p.z,1,player.getCurrentEquippedItem());

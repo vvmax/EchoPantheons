@@ -21,6 +21,8 @@ public final class Battle {
         void strike(Object player,Move move,double dx,double dz,int power);
         default void sync(Cue cue){}
         default void caption(String text){}
+        default void blockedBy(Hero player,boolean precise){}
+        default Hero hero(Object target){return null;}
         default double floor(){return y();}
         default Encounter raid(){return null;}
         default double aim(){return y()+1;}
@@ -301,11 +303,16 @@ public final class Battle {
         if(!cast.has(Cue.PIERCING)&&!f.visible(player,cast))return;
         if(s.equals("gaze")){
             if(lookX*a+lookZ*b>-.42*hypot(a,b))return;
+            Hero observer=f.hero(player);
+            if(observer!=null){
+                if(!observer.state().gaze(observer))return;
+            }else{
             int previous=lastGaze.getOrDefault(uuid,-2);
             if(previous==clock)return;
             lastGaze.put(uuid,clock);
             int steps=max(0,exposure.getOrDefault(uuid,0)-max(0,clock-previous-1)*2)+3;
             exposure.put(uuid,steps);if(steps<100)return;
+            }
         }
         hit.add(uuid);
         double length=max(.3,hypot(a,b));

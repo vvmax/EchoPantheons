@@ -34,7 +34,7 @@ final class BookPackets {
             Journal.click(p,msg.nonce,msg.index);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->
-            new FabricWorld.Visitor(handler.player).data().disconnect());
+            new FabricWorld.Visitor(handler.player).logout());
         ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
             if(entity instanceof ServerPlayer p)Encounter.onDeath(new FabricWorld.Visitor(p));
         });

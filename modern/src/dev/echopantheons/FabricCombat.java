@@ -1,0 +1,59 @@
+package dev.echopantheons;
+
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+
+public final class FabricCombat {
+    private static final ResourceKey<DamageType> IMPACT=ResourceKey.create(Registries.DAMAGE_TYPE,EchoFabric.id("impact"));
+    private static final ResourceKey<DamageType> SORCERY=ResourceKey.create(Registries.DAMAGE_TYPE,EchoFabric.id("sorcery"));
+
+    static void register(){
+        ServerLivingEntityEvents.ALLOW_DEATH.register((target,source,n)->
+            !(target instanceof ServerPlayer p)||!Protection.save(new FabricWorld.Visitor(p),bypass(source)));
+        ServerTickEvents.END_SERVER_TICK.register(server->{
+            for(ServerPlayer p:server.getPlayerList().getPlayers())if(p.isAlive()&&!p.isSpectator()){
+                var self=new FabricWorld.Visitor(p);
+                self.state().tick(self);
+            }
+        });
+    }
+    static boolean hurt(FabricWorld.Visitor target,EchoMob from,float value,boolean magic){
+        var level=target.realm.level;
+        var source=from==null?target.player.damageSources().magic():new DamageSource(
+            level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(magic?SORCERY:IMPACT),from);
+        return target.player.hurtServer(level,source,value);
+    }
+    private static boolean bypass(DamageSource source){
+        return source.is(DamageTypes.FELL_OUT_OF_WORLD)||source.is(DamageTypes.GENERIC_KILL)
+            ||source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+    }
+    public static float reduce(ServerPlayer p,DamageSource source,float value){
+        if(bypass(source)||value<=0)return value;
+        var self=new FabricWorld.Visitor(p);
+        Entity direct=source.getDirectEntity(),owner=source.getEntity();
+        var hit=direct==null?new Protection.Attack():new Protection.Attack(direct.getX(),direct.getZ());
+        hit.magic=source.is(DamageTypeTags.BYPASSES_ARMOR);
+        hit.missile=source.is(DamageTypeTags.IS_PROJECTILE);
+        hit.fall=source.is(DamageTypeTags.IS_FALL);
+        if(owner instanceof EchoMob spirit)hit.from(spirit,spirit.battle.cue());
+        if(hit.missile)hit.counter=amt->{
+            if(direct instanceof Projectile)direct.discard();
+            if(owner instanceof LivingEntity mob&&owner!=p&&(!(mob instanceof Player)||self.world().rules().pvp))
+                mob.hurtServer(p.level(),p.damageSources().indirectMagic(p,p),amt);
+        };
+        return Protection.reduce(self,hit,value);
+    }
+    public static void death(ServerPlayer p){
+        var self=new FabricWorld.Visitor(p);
+        Protection.died(self);
+        self.data().disconnect();
+    }
+}

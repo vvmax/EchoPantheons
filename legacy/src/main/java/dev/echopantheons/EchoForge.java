@@ -13,7 +13,7 @@ import net.minecraftforge.common.MinecraftForge;
 public class EchoForge {
     @SidedProxy(clientSide="dev.echopantheons.EchoClient",serverSide="dev.echopantheons.EchoForge$Proxy")
     public static Proxy proxy;
-    public static class Proxy {public void renderers(){} public void receive(Page page){}}
+    public static class Proxy {public void renderers(){} public void receive(Page page){} public void tip(String text){}}
 
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){
         ForgeWorld.settings=Rules.load(event.getModConfigurationDirectory().toPath());
@@ -23,6 +23,7 @@ public class EchoForge {
     @Mod.EventHandler public void init(FMLInitializationEvent event){
         ForgeContent.recipes();
         BookPackets.register();
+        ForgeCombat.register();
         ForgeSites.register();
         EntityRegistry.registerModEntity(EchoMob.class,"spirit",1,this,128,2,true);
         MinecraftForge.EVENT_BUS.register(this);

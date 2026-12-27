@@ -185,6 +185,12 @@ public final class Journal {
                 feedback=direction();return;
             }
             case "clearMap":d.set("track","");d.set("trackName","");d.flag("estimated",false);return;
+            case "experience":
+                feedback=player instanceof Hero&&Protection.claim((Hero)player)?"Опыт возвращён.":"Нет доступного опыта.";
+                return;
+            case "recharge":
+                if(s==null||s.active()){feedback=Ritual.INVALID;return;}
+                feedback=Protection.recharge(player);return;
             case "equip":feedback=player.equip();return;
             case "remove":feedback=player.remove(false);return;
             case "hide":page.clear=true;feedback="Подсветка выключена.";return;
@@ -558,6 +564,7 @@ public final class Journal {
         }else{
             page.add(PICTURE,c.id,c.name+"\nПрочность "+(c.durability-d.number("wear"))+"/"+c.durability,-1);
             page.text(c.tip);
+            if(d.get("mark").equals("spent"))page.status(false,"Узел развязан. Зарядите у алтаря.");
             if(c.cooldown>0)page.text("Восстановление • "+Ritual.waitTime(d.delay(c.id,player.now())));
             link(BUTTON,c.id,"Снять оберег","!remove");
         }
@@ -567,6 +574,10 @@ public final class Journal {
         title(7,"Невостребованное","Личные награды и возвраты");
         Profile d=player.data();
         int entries=0;
+        if(d.number("saved.xp")>0){
+            entries++;
+            link(BUTTON,"funerary_amulet","Забрать опыт • "+d.number("saved.xp"),"!experience");
+        }
         for(String tag:d.parcels()){
             if(entries++==10)break;
             link(BUTTON,"pantheon_altar","Вернуть алтарь • "+Ritual.label(tag),"!parcel:"+tag);
@@ -666,6 +677,8 @@ public final class Journal {
         page.head("Инвентарь");
         price(c.cost);
         if(!b.tool.isEmpty())item(b.tool);
+        if(player.data().charm().equals("fate_amulet")&&player.data().get("mark").equals("spent"))
+            link(BUTTON,"fate_amulet","Завязать узел • 4 нити и самородок","!recharge");
         page.head("Перенос");
         page.text("Алтарь вернётся в инвентарь вместе с посвящением и оттисками. Печати не извлекаются.");
         link(WARN,b.controller,"Снять алтарь","!pack");

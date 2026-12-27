@@ -1,0 +1,118 @@
+package dev.echopantheons;
+
+import dev.echopantheons.Archive.Profile;
+import dev.echopantheons.Roster.*;
+import static java.lang.Math.*;
+
+/** Invoked once on an accepted damage event, before armor and enchantments.
+ * A precise block grants credit only for the part actually absorbed. */
+public final class Protection {
+    private Protection(){}
+    public interface Retort {
+        void returnShot(float value);
+    }
+    public static final class Attack {
+        final double x,z;
+        public boolean frontal,magic,missile,fall,bypass,thunder;
+        public Retort counter;
+        public Battle.Fighter mob;
+        public Cue cue;
+        public Attack(double x,double z){this.x=x;this.z=z;frontal=true;}
+        public Attack(){this.x=0;this.z=0;}
+        public Attack from(Battle.Fighter from,Cue cast){
+            mob=from;cue=cast;
+            if(cast!=null){
+                magic|=cast.magic();
+                String shape=cast.move.shape;
+                missile|=shape.equals("hammer")||shape.equals("bolt");
+                thunder=cast.kind.group==0&&shape.equals("ring")||cast.move.effect.equals("sky");
+                if(cast.has(Cue.SKY)||shape.equals("sun")||shape.equals("half")||shape.equals("garden")
+                    ||shape.equals("gaze")||shape.equals("wind")||shape.equals("orbit")||shape.equals("vortex")
+                    ||shape.equals("sector")||shape.equals("scales"))frontal=false;
+            }
+            return this;
+        }
+    }
+    public static float reduce(Hero p,Attack threat,float amount){
+        if(!Float.isFinite(amount)||amount<=0||threat.bypass||!p.alive()||p.creative())return amount;
+        Profile d=p.data();
+        Condition s=p.state();
+        long now=p.now();
+        p.engaged();
+        s.shove=1;s.braced=false;
+        if(!p.ready("rescued"))return 0;
+        double resist=0;
+        if(threat.fall)resist+=.4*p.passive("feather_ward")+(p.armor(2)>=2?.15:0);
+        if(threat.thunder&&p.armor(0)>=4)resist+=.15;
+        amount*=(float)(1-min(.5,resist));
+        if(!threat.frontal||!p.faces(threat.x,threat.z,.5))return amount;
+        double stopped=0;
+        boolean exact=false;
+        if(s.reflect>now&&threat.missile){
+            if(s.mirror.equals("kappa_shield")){
+                stopped=min(6,amount);
+                s.reflect=0;s.shove=.2;
+            }else if(!s.mirror.equals("moon_mirror")||amount<=10){
+                s.reflect=0;stopped=amount;s.shove=0;
+                if(threat.counter!=null)threat.counter.returnShot(amount);
+                p.overlay("§bСнаряд отражён");
+            }
+        }
+        if(stopped==0&&!threat.magic){
+            if(s.parry>now){
+                s.parry=0;s.riposte=now+100;
+                s.shove=.2;stopped=min(10,.8*amount);exact=true;
+                p.overlay("§eКонтрудар • 5 с");
+            }else if(p.guarding()){
+                exact=p.exact();s.storm=now+160;
+                s.shove=p.hand().equals("stonehide_shield")?.2:.6;
+                stopped=min(12,.6*amount);
+                p.damage(p.selected(),1+(int)floor(stopped/4));
+                p.overlay((exact?"§6Точный блок":"§eБлок")+" • "+Math.round(stopped*10)/10.+" HP");
+            }
+        }
+        if(stopped>0){
+            s.braced=true;
+            Encounter raid=threat.mob==null?null:threat.mob.raid();
+            if(raid!=null&&raid.accepts(p.id()))raid.block(p.id(),stopped);
+            if(exact&&p.armor(4)>=4&&p.ready("hoplite")){s.tailwind=now+40;p.delay("hoplite",240);}
+            if(threat.mob!=null)threat.mob.blockedBy(p,exact);
+        }
+        s.negated=amount<=stopped;
+        return (float)max(0,amount-stopped);
+    }
+    public static boolean save(Hero p,boolean bypass){
+        if(bypass||p.creative()||p.observer()||!p.data().charm().equals("fate_amulet")
+            ||!p.ready("fate_amulet")||p.data().get("mark").equals("spent"))return false;
+        p.data().set("mark","spent");p.delay("fate_amulet",6000);p.delay("rescued",20);
+        p.wearCharm(4);
+        p.hp(4);p.notice("§6Узел судьбы развязался. Вы спасены.");
+        return true;
+    }
+    public static void died(Hero p){
+        if(p.keep()||p.creative()||p.observer())return;
+        if(p.data().charm().equals("funerary_amulet")){
+            int points=p.xp()/2;
+            if(points>0){
+                p.xp(-points);p.data().add("saved.xp",points);p.wearCharm(4);
+                p.notice("§6Сохранён опыт • "+points);
+            }
+        }
+        if(!p.data().charm().isEmpty())p.remove(true);
+    }
+    public static boolean claim(Hero p){
+        int due=p.data().number("saved.xp");
+        if(due<=0||!p.alive()||p.observer())return false;
+        int now=p.xp();
+        int n=(int)min(100000,min((long)due,Integer.MAX_VALUE-(long)now));
+        if(n<1)return false;
+        p.data().add("saved.xp",-n);p.xp(n);return true;
+    }
+    public static String recharge(Pilgrim p){
+        Profile d=p.data();
+        if(!d.charm().equals("fate_amulet")||!d.get("mark").equals("spent"))return "Узел уже завязан.";
+        if(d.busy(p.now()))return "Дождитесь окончания боя.";
+        if(!p.pay("string:4 gold_nugget"))return "Нужны 4 нити и золотой самородок.";
+        d.set("mark","");return "Узел судьбы завязан. Прежняя перезарядка сохранена.";
+    }
+}

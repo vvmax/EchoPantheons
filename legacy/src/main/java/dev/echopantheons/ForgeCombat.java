@@ -1,0 +1,74 @@
+package dev.echopantheons;
+
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.eventhandler.*;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.common.network.ByteBufUtils;
+import cpw.mods.fml.common.network.simpleimpl.*;
+import cpw.mods.fml.relauncher.Side;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.*;
+import net.minecraft.entity.player.*;
+import net.minecraft.util.*;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.*;
+
+public final class ForgeCombat {
+    public static final class Tip implements IMessage,IMessageHandler<Tip,IMessage> {
+        String text;
+        public Tip(){}
+        Tip(String text){this.text=text;}
+        public void toBytes(ByteBuf b){ByteBufUtils.writeUTF8String(b,text);}
+        public void fromBytes(ByteBuf b){
+            if(b.readableBytes()>1024)throw new IllegalArgumentException("Invalid caption");
+            text=ByteBufUtils.readUTF8String(b);
+        }
+        public IMessage onMessage(Tip msg,MessageContext ctx){EchoForge.proxy.tip(msg.text);return null;}
+    }
+    static void register(){
+        BookPackets.NET.registerMessage(Tip.class,Tip.class,2,Side.CLIENT);
+        ForgeCombat receiver=new ForgeCombat();
+        MinecraftForge.EVENT_BUS.register(receiver);
+        FMLCommonHandler.instance().bus().register(receiver);
+    }
+    static void tip(EntityPlayerMP p,String text){BookPackets.NET.sendTo(new Tip(text),p);}
+    @SubscribeEvent public void frame(TickEvent.PlayerTickEvent e){
+        if(e.phase!=TickEvent.Phase.END||!(e.player instanceof EntityPlayerMP)||!e.player.isEntityAlive())return;
+        ForgeWorld.Visitor self=new ForgeWorld.Visitor((EntityPlayerMP)e.player);
+        self.state().tick(self);
+    }
+    static boolean hurt(ForgeWorld.Visitor target,EchoMob from,float amount,boolean magic){
+        if(from==null)return target.player.attackEntityFrom(DamageSource.magic,amount);
+        DamageSource source=new EntityDamageSource("mob",from){
+            @Override public boolean isDifficultyScaled(){return false;}
+        };
+        if(magic)source.setDamageBypassesArmor().setMagicDamage();
+        double x=target.vx(),y=target.vy(),z=target.vz();
+        boolean hit=target.player.attackEntityFrom(source,amount);
+        if(hit)target.motion(x,y,z,false);
+        return hit;
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST) public void fate(LivingDeathEvent e){
+        if(e.entityLiving instanceof EntityPlayerMP&&Protection.save(
+                new ForgeWorld.Visitor((EntityPlayerMP)e.entityLiving),
+                e.source.canHarmInCreative()||e.source==DamageSource.outOfWorld||e.source==DamageSource.generic))
+            e.setCanceled(true);
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public void incoming(LivingHurtEvent e){
+        if(!(e.entityLiving instanceof EntityPlayerMP)||e.ammount<=0||e.source.canHarmInCreative())return;
+        EntityPlayerMP p=(EntityPlayerMP)e.entityLiving;
+        ForgeWorld.Visitor self=new ForgeWorld.Visitor(p);
+        Entity direct=e.source.getSourceOfDamage(),owner=e.source.getEntity();
+        Protection.Attack hit=direct==null?new Protection.Attack():new Protection.Attack(direct.posX,direct.posZ);
+        hit.magic=e.source.isMagicDamage()||e.source.isUnblockable();
+        hit.missile=e.source.isProjectile();
+        hit.fall=e.source==DamageSource.fall;
+        if(owner instanceof EchoMob)hit.from((EchoMob)owner,((EchoMob)owner).battle.cue());
+        if(hit.missile)hit.counter=amt->{
+            if(direct!=null&&direct!=owner&&!(direct instanceof EntityLivingBase))direct.setDead();
+            if(owner instanceof EntityLivingBase&&owner!=p&&(!(owner instanceof EntityPlayer)||self.world().rules().pvp))
+                owner.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p,p),amt);
+        };
+        e.ammount=Protection.reduce(self,hit,e.ammount);
+    }
+}

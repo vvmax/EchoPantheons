@@ -9,8 +9,12 @@ import org.lwjgl.opengl.GL11;
 final class HeldRelic implements IItemRenderer {
     private final Mesh.Bone model;
     private final ResourceLocation texture;
+    private final boolean shield,longArm;
     private int list;
     HeldRelic(String id){
+        String shape=Content.HELD.get(id);
+        shield=shape.equals("shield");
+        longArm=shape.equals("staff")||shape.equals("polearm")||shape.equals("sword");
         model=Mesh.held(id).roots.get(0);
         texture=new ResourceLocation(Roster.DOMAIN,"textures/entity/held/"+id+".png");
     }
@@ -28,10 +32,33 @@ final class HeldRelic implements IItemRenderer {
             GL11.glDisable(GL11.GL_CULL_FACE);GL11.glEnable(GL11.GL_NORMALIZE);
             GL11.glColor4f(1,1,1,1);
             Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
-            GL11.glTranslatef(.5f,first?.28f:.5f,.5f);
-            GL11.glRotatef(first?-68:30,0,1,0);
-            GL11.glRotatef(first?6:-45,0,0,1);
-            float scale=(first?.9f:1.28f)/16;
+            boolean guard=shield&&data.length>1&&data[1] instanceof net.minecraft.entity.player.EntityPlayer&&
+                ((net.minecraft.entity.player.EntityPlayer)data[1]).isUsingItem();
+            GL11.glTranslatef(.5f,.5f,.5f);
+            GL11.glRotatef(-45,0,1,0);
+            float scale;
+            if(first){
+                GL11.glScalef(2.5f,2.5f,2.5f);
+                if(shield){
+                    GL11.glTranslatef(guard?-.15f:-.116f,guard?.158f:-.09f,guard?-.14f:-.279f);
+                    GL11.glRotatef(guard?-8:-22,1,0,0);
+                    GL11.glRotatef(guard?-162:-144,0,1,0);
+                    GL11.glRotatef(guard?-4:-8,0,0,1);
+                }else{
+                    GL11.glTranslatef(longArm?-.1f:-.081f,longArm?-.25f:-.106f,longArm?-.188f:-.31f);
+                    GL11.glRotatef(longArm?-30:-19,1,0,0);
+                    GL11.glRotatef(longArm?-61:-72,0,1,0);
+                    GL11.glRotatef(longArm?-14:-18,0,0,1);
+                }
+                scale=(shield?(guard?.65f:.61f):longArm?.64f:.67f)/16;
+            }else{
+                GL11.glRotatef(100,1,0,0);
+                GL11.glTranslatef(guard?.29f:0,.14f,guard?-.44f:-.23f);
+                GL11.glRotatef(shield?15:-27,1,0,0);
+                GL11.glRotatef(shield?(guard?174:138):156,0,1,0);
+                GL11.glRotatef(shield?4:-9,0,0,1);
+                scale=(shield?1.55f:1.6f)/16;
+            }
             GL11.glScalef(scale,-scale,-scale);
             if(list==0){
                 list=GL11.glGenLists(1);

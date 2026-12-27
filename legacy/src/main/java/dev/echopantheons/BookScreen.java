@@ -1,6 +1,8 @@
 package dev.echopantheons;
 
 import java.util.*;
+import net.minecraft.util.MovementInput;
+import net.minecraft.client.entity.EntityPlayerSP;
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -30,9 +32,28 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         ClientRegistry.registerKeyBinding(charm);
         FMLCommonHandler.instance().bus().register(new Keys());
     }
+    // EntityPlayerSP scales every using-item input by .2. Delegate to the active
+    // controls for as long as a mod shield is raised, compensating only that factor.
+    static final class GuardInput extends MovementInput {
+        final MovementInput controls;
+        GuardInput(MovementInput controls){this.controls=controls;}
+        public void updatePlayerMoveState(){
+            controls.updatePlayerMoveState();
+            moveStrafe=controls.moveStrafe*3.25f;moveForward=controls.moveForward*3.25f;
+            jump=controls.jump;sneak=controls.sneak;
+        }
+    }
     public static final class Keys {
+        private void shield(EntityPlayerSP p){
+            if(p==null||p.movementInput==null)return;
+            Content.Def d=p.isUsingItem()?Content.ITEMS.get(ForgeContent.key(p.getItemInUse())):null;
+            boolean protect=d!=null&&d.shield()&&!p.isRiding();
+            if(p.movementInput instanceof GuardInput){
+                if(!protect)p.movementInput=((GuardInput)p.movementInput).controls;
+            }else if(protect)p.movementInput=new GuardInput(p.movementInput);
+        }
         @SubscribeEvent public void update(TickEvent.ClientTickEvent event){
-            if(event.phase!=TickEvent.Phase.END)return;
+            if(event.phase!=TickEvent.Phase.END){shield(Minecraft.getMinecraft().thePlayer);return;}
             Minecraft game=Minecraft.getMinecraft();
             Signs.tick(game);
             if(game.thePlayer==null){Hints.reset();return;}

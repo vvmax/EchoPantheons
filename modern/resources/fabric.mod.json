@@ -4,6 +4,7 @@
   "version": "0.3.0",
   "name": "Echo Pantheons",
   "environment": "*",
+  "mixins": ["echopantheons.mixins.json"],
   "entrypoints": {
     "main": ["dev.echopantheons.EchoFabric"],
     "client": ["dev.echopantheons.EchoClient"]

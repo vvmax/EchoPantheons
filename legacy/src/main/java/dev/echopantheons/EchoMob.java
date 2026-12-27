@@ -270,20 +270,17 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         child.experienceValue=0;child.battle.illusion(child.illusion);child.lifetime=child.illusion?136:200;
         if(worldObj.getCollidingBoundingBoxes(child,child.boundingBox).isEmpty())worldObj.spawnEntityInWorld(child);
     }
+    public Hero hero(Object target){return (Hero)visitor((Entity)target);}
+    public boolean visible(Object target,Cue cue){
+        Hero p=hero(target);
+        return p!=null&&Sight.clear(world(),cue,p);
+    }
+    public boolean exposed(Object target,Cue cue){
+        Hero p=hero(target);
+        return p!=null&&!Sight.shelter(p);
+    }
     public void strike(Object player,Roster.Move m,double a,double b,int power){
-        EntityPlayer p=(EntityPlayer)player;
-        if(!p.attackEntityFrom(DamageSource.causeMobDamage(this),power))return;
-        switch(m.effect){
-            case "lift":p.addVelocity(0,.55,0);break;
-            case "side":case "push":p.addVelocity(a*.61,.23,b*.61);break;
-            case "pull":p.addVelocity(-a*.55,.08,-b*.55);break;
-            case "drain":heal(1);break;
-            case "venom":p.addPotionEffect(new PotionEffect(Potion.poison.id,50));break;
-            case "blind":case "veil":p.addPotionEffect(new PotionEffect(Potion.blindness.id,45));break;
-            case "root":case "stone":p.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id,20,6));break;
-            case "frost":p.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id,60,1));break;
-            case "fire":p.setFire(3);break;
-        }
+        Impacts.strike(this,hero(player),battle.cue(),a,b,power);
     }
     @Override public void onDeath(DamageSource source){
         killer=visitor(source.getEntity());
