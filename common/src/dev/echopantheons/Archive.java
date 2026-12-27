@@ -127,7 +127,10 @@ public final class Archive {
         public boolean defeated(String id){return has("victory."+id);}
         public void discover(String id){flag("lore."+id,true);}
         public void meet(String id){flag("seen."+id,true);}
-        public void win(String id){meet(id);discover(id);add("victory."+id,1);}
+        public void win(String id){
+            meet(id);discover(id);add("victory."+id,1);
+            if(id.equals(get("goal")))set("goal","");
+        }
         public List<String> parcels(){
             List<String> result=new ArrayList<>();
             for(String key:keys())if(key.startsWith("recovery.shrine."))result.add(get(key));

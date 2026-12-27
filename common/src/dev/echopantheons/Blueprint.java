@@ -52,6 +52,15 @@ public final class Blueprint {
     public final String[] sockets;
     public final int radius;
     private final Map<Point,Cell> locations=new HashMap<>();
+    /** Keep one common scale across all levels, including submerged channels and roofs. */
+    int planRadius(){
+        int farthest=4;
+        for(Cell cell:cells){
+            Point p=cell.offset;
+            farthest=Math.max(farthest,Math.max(Math.abs(p.x),Math.abs(p.z)));
+        }
+        return farthest;
+    }
     public Cell relative(Point o,Point p){
         return locations.get(new Point(p.x-o.x,p.y-o.y,p.z-o.z));
     }

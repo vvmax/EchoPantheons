@@ -108,6 +108,10 @@ public final class Regions {
         private String label(Language lang){
             Roster.Kind k=Roster.ALL.get(title);
             if(k!=null)return lang.mob(k);
+            if(title.startsWith("road")&&title.length()==5){
+                int slot=title.charAt(4)-'0';
+                if(slot>=0&&slot<Waystones.CAPACITY)return lang.tr("Путевой знак №","Waystone #")+(slot+1);
+            }
             int i=title.length()-1;
             if(i>0&&title.charAt(i)>='0'&&title.charAt(i)<='4'){
                 String region=lang.region(title.charAt(i)-'0');

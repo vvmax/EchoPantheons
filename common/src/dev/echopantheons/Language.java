@@ -45,6 +45,26 @@ enum Language {
     String duration(int ticks){
         return (ticks%20==0?Integer.toString(ticks/20):Float.toString(ticks/20f).replace('.',this==EN?'.':','))+tr(" с","s");
     }
+    String setBonus(int school,int pieces){
+        if(pieces==2){
+            switch(school){
+                case 0:return tr("Иней длится на 25% меньше.","Frost duration −25%.");
+                case 1:return tr("Корни держат на 25% меньше.","Root duration −25%.");
+                case 2:return tr("Урон от падения −15%.","Fall damage −15%.");
+                case 3:return tr("Урон от жара −15%.","Heat damage −15%.");
+                case 4:return tr("Шкала окаменения растёт на 15% медленнее.","Petrification builds 15% more slowly.");
+                default:throw new IllegalArgumentException("Invalid armour set");
+            }
+        }
+        switch(school){
+            case 0:return tr("Урон громовых меток и кольца −15%.","Storm marks and thunder rings deal 15% less damage.");
+            case 1:return tr("После освобождения из корней скорость +10% на 2 с. Откат 12 с.","Escape roots for +10% speed for 2s. Cooldown 12s.");
+            case 2:return tr("Посадка после воздушного приёма лечит 1 HP. Откат 20 с.","Landing after an aerial move heals 1 HP. Cooldown 20s.");
+            case 3:return tr("Песчаная пелена длится на 35% меньше.","Sand haze duration −35%.");
+            case 4:return tr("Точный блок даёт +10% скорости на 2 с. Откат 12 с.","A perfect block gives +10% speed for 2s. Cooldown 12s.");
+            default:throw new IllegalArgumentException("Invalid armour set");
+        }
+    }
     String use(Def d){
         if(d.shield()&&Powers.active(d))return tr("Присесть + ПКМ","Sneak + use");
         if(d.charm())return Powers.active(d)?tr("Оберег • Летопись, затем V","Charm • Chronicle, then V"):
@@ -75,6 +95,11 @@ enum Language {
         if(!use.isEmpty())lines.add("§e"+use);
         if(!tip.isEmpty())wrap(lines,tip);
         if(!cost.isEmpty())lines.add("§b"+cost);
+        if(d.armor){
+            wrap(lines,"2/4 • "+setBonus(d.group,2));
+            wrap(lines,"4/4 • "+setBonus(d.group,4));
+        }
+        if(d.shield())wrap(lines,tr("Блок спереди • −60% физического урона, до 12 HP.","Face the blow • block 60% physical damage up to 12 HP."));
         if(tag.startsWith("pair.")){
             String pair=Workshop.describe(tag,this);
             if(!pair.isEmpty())lines.add("§b"+pair);

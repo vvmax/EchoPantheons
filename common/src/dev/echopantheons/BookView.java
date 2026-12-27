@@ -127,6 +127,7 @@ public final class BookView {
             int w=WIDTH-4;
             if(r.kind==PORTRAIT||r.kind==PICTURE)w-=72;
             if(r.kind==GOOD||r.kind==BAD)w-=12;
+            if(r.kind==HEAD)w-=5;
             if(r.kind==LINK||r.kind==CARD||r.kind==BUTTON||r.kind==WARN)w-=r.icon.isEmpty()?14:35;
             List<String> words=r.kind==PLAN||r.kind==RECIPE?Collections.emptyList():wrap(g,r.text,w);
             int h=Math.max(12,words.size()*11+3);
@@ -219,7 +220,7 @@ public final class BookView {
     private void plan(Canvas g,Row row,int y){
         Blueprint b=Blueprint.get(row.icon);if(b==null)return;
         int level=Integer.parseInt(row.text);
-        int radius=b.rite.finale()?9:b.rite.has("steps")?10:b.rite.mini()?6:b.rite.layout=='O'||b.rite.has("flames")?8:5;
+        int radius=b.planRadius();
         int unit=119/(radius*2+1),cx=X+61,cy=y+64;
         int edge=(radius*2+1)*unit;
         box(g,cx-edge/2-2,cy-edge/2-2,edge+3,edge+3,0xff745038);

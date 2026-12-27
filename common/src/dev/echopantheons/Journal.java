@@ -160,6 +160,13 @@ public final class Journal {
         Site s=localSite();
         switch(parts[0]){
             case "back":path=history.removeLast();return;
+            case "goal":
+                if(Content.RITES.containsKey(val)){
+                    d.set("goal",val);
+                    feedback=lang.tr("Ритуал закреплён на главной странице.","Rite pinned to Overview.");
+                }
+                return;
+            case "unpin":d.set("goal","");return;
             case "diadem":feedback=Honors.toggle(player);return;
             case "forgetRoad":
                 Waystones.forget(d,Integer.parseInt(val));feedback=lang.tr("Метка удалена из вашей Летописи.","Removed from your Chronicle.");return;
@@ -198,9 +205,14 @@ public final class Journal {
             }
             case "track":{
                 Point target=Point.parse(val);
-                if(!player.data().keys().stream().anyMatch(k->k.startsWith("last.")&&d.get(k).equals(val)))return;
-                d.set("track",target.toString());d.set("trackName","pin");d.flag("estimated",false);
-                feedback=direction();return;
+                int slot=Waystones.index(d,target);
+                boolean post=slot>=0&&Waystones.known(player,slot);
+                if(!post&&!d.keys().stream().anyMatch(k->k.startsWith("last.")&&d.get(k).equals(val))){
+                    feedback=lang.tr("Метка больше недоступна.","This marker is no longer available.");return;
+                }
+                d.set("track",target.toString());d.set("trackName",post?"road"+slot:"pin");d.flag("estimated",false);
+                if(post)go("map");
+                feedback=post?"":direction();return;
             }
             case "clearMap":d.set("track","");d.set("trackName","");d.flag("estimated",false);return;
             case "recover":feedback=Recovery.retrieve(player,Long.parseLong(val));return;
@@ -299,6 +311,8 @@ public final class Journal {
         switch(parts[0]){
             case "trade":trade();break;
             case "home":home();break;
+            case "intro":intro();break;
+            case "combat":combat();break;
             case "regions":schools("region");break;
             case "bestiary":schools("bestiary");break;
             case "rituals":schools("rituals");break;
@@ -306,6 +320,7 @@ public final class Journal {
             case "creature":creature(val);break;
             case "rite":rite(val);break;
             case "plan":plan(val);break;
+            case "supplies":supplies(val);break;
             case "recipes":categories();break;
             case "group":catalogue(Integer.parseInt(val));break;
             case "item":object(val);break;
@@ -340,8 +355,8 @@ public final class Journal {
             link(BUTTON,"@heavens",lang.tr("Галерея побед","Hall of victories"),"gallery");
             link(LINK,"star_shard",lang.tr("Путевые знаки","Waystones"),"roads");
             link(LINK,"blank_crown",lang.tr("Объединить свойства","Weave two charms"),"item:blank_crown");
-        }else page.add(PORTRAIT,"thor",lang.tr("Начните с любого пантеона. На Севере найдите наковальню грома или постройте её сами.","Start with any pantheon. In the North, find a Thunder Anvil or build your own."),-1);
-        if(!d.has("heavens"))link(BUTTON,"runic_altar",lang.tr("Первый призыв • Тор","First summon • Thor"),"rite:thor");
+        }
+        progress(d,won);
         link(LINK,"dedication_tablet",lang.tr("Построить своё святилище","Build your own shrine"),"item:dedication_tablet");
         link(LINK,"trial_banner",lang.tr("Испытания мини-боссов","Miniboss trials"),"school:challenges");
         link(LINK,"waystone",lang.tr("Найти место в мире","Locate a site"),"map");
@@ -356,6 +371,86 @@ public final class Journal {
         page.text(lang.tr("Встречено ","Encountered ")+seen+"/"+Roster.ALL.size()+lang.tr(" • Выиграно боёв "," • Trials won ")+won+"/"+Content.RITES.size());
         link(lang.tr("Выключить подсветку","Turn off highlights"),"!hide");
     }
+    /** Personal route, separate from shared seals. A favourite is only a shortcut. */
+    private String next(Profile d,int school){
+        if(school==5)return "nameless";
+        for(Kind k:Roster.ALL.values())if(k.group==school&&k.rank.equals("god")&&!d.defeated(k.id))return k.id;
+        return Content.CHIEFS[school];
+    }
+    private void progress(Profile d,int won){
+        String pinned=d.get("goal");
+        boolean chosen=Content.RITES.containsKey(pinned);
+        int school=0;
+        while(school<5&&d.defeated(Content.CHIEFS[school]))school++;
+        String id=chosen?pinned:next(d,school);
+        Kind k=Roster.ALL.get(id);
+        boolean justStarting=!chosen&&id.equals("thor")&&won==0;
+        if(chosen||!d.has("heavens")){
+            String note=justStarting?lang.tr("Начните с любого пантеона. Тор приходит лишь в грозу. Для тренировки подойдёт ярл.",
+                "Choose any pantheon. Thor needs a storm. Try the Jarl for practice."):
+                k.id.equals("nameless")?lang.tr("Пять печатей и линза открывают путь в Междумирье.","Five seals and a lens open the Interworld."):
+                k.chief?lang.tr("Установите четыре печати на общем алтаре.","Install four seals at the shared altar."):
+                k.rank.equals("mini")?lang.tr("Потренируйтесь в железной броне.","Try this trial in iron armour."):Ritual.window(lang,Content.RITES.get(id))+".";
+            page.add(PORTRAIT,id,note,-1);
+            String label=chosen?lang.tr("Цель • ","Goal • "):justStarting?lang.tr("Первый призыв • ","First summon • "):lang.tr("Дальше • ","Next • ");
+            link(BUTTON,Blueprint.get(id).controller,label+lang.mob(k),"rite:"+id);
+            if(chosen){
+                link(LINK,"ritual_basket",lang.tr("Что собрать","Packing list"),"supplies:"+id);
+                link(lang.tr("Снять цель","Unpin goal"),"!unpin");
+            }
+        }
+        link(LINK,"pantheon_codex",lang.tr("Как начать • от книги до боя","Getting started"),"intro");
+        link(LINK,"blank_shield",lang.tr("Бой и награды группы","Combat and group rewards"),"combat");
+    }
+    private void intro(){
+        title(0,lang.tr("Первые следы","First Signs"),lang.tr("Соберите снаряжение и выберите путь","Pick your gear and your route"));
+        page.add(PORTRAIT,"draugr_jarl",lang.tr("Железная броня, еда и оружие пригодятся уже в первом логове.","Bring iron armour, food and a weapon to your first lair."),-1);
+        link(BUTTON,"@draugr_jarl",lang.tr("Тренировка • ярл","Practice • Jarl"),"rite:draugr_jarl");
+        page.head(lang.tr("В мире","Explore"));
+        page.text(lang.tr("Откройте «Находки» и выберите пантеон. Если видите только X и Z, это район поиска. Ищите каменную плиту у входа.",
+            "Open Sites and pick a pantheon. If you see only X and Z, scout that area. Look for an inscription at the entrance."));
+        page.text(lang.tr("ПКМ по плите откроет запись. Если плита сломана, осмотрите алтарь. Открытый рецепт можно скопировать другу за лист бумаги.",
+            "Use the inscription to learn the rite. If it is gone, inspect the altar. Copy a learned rite for a friend using one sheet of paper."));
+        link(LINK,"waystone",lang.tr("Найти руины","Locate ruins"),"map");
+        page.head(lang.tr("Рядом с домом","Build at home"));
+        page.text(lang.tr("В любом биоме выберите ритуал и нажмите «Сборы с нуля». Затем откройте схему. Север сверху. Пол находится на один блок ниже основания алтаря.",
+            "Choose a rite in any biome and open Materials and crafting order. In the plan, north is up. Build the floor one block below the base of the altar."));
+        page.text(lang.tr("Для мини-босса поставьте камень испытания и выберите имя. Для Тора нужна громовая наковальня. Для остальных примените табличку к пустому алтарю пантеона.",
+            "Place a Trial Stone and choose a miniboss. Thor needs a Thunder Anvil. For other rites use a tablet on a blank Pantheon Altar."));
+        item("challenge_focus");item("runic_altar");item("pantheon_altar");item("dedication_tablet");
+        page.text(lang.tr("В пределах 16 блоков включите подсветку схемы. ПКМ по алтарю проверяет готовность. Исправьте ошибки и нажмите «Проверить заново». Проверка бесплатна.",
+            "Within 16 blocks turn on plan highlights. Use the altar to check readiness. Fix missing pieces and select Check again. Checks are free."));
+        page.head(lang.tr("Когда готовы","Starting a fight"));
+        page.text(lang.tr("Положите подношение в основную сумку. Используйте обычные предметы без зачарований и имён. Нажмите кнопку призыва или, если требуется инструмент, откройте алтарь с ним в руке и нажмите ПКМ ещё раз.",
+            "Keep the offering in your main inventory. Use plain, unenchanted supplies. Press the summon button or, if a tool is listed, open the altar holding it and use it again."));
+        link(BUTTON,"blank_shield",lang.tr("Бой и награды группы","Combat and group rewards"),"combat");
+        link(LINK,"@thor",lang.tr("Пример • Тор","Example • Thor"),"rite:thor");
+        link(LINK,"pantheon_codex",lang.tr("Ещё одна Летопись","Another Chronicle"),"item:pantheon_codex");
+    }
+    private void combat(){
+        title(0,lang.tr("В бою","In battle"),lang.tr("1 HP • половина сердца","1 HP • half a heart"));
+        page.add(PORTRAIT,"tyr",lang.tr("Выйдите за границу удара до конца отсчёта. Пунктир движется вместе с целью.","Leave the marked area before the countdown ends. Dashes track the target."),-1);
+        page.text(lang.tr("Смотрите на значок атаки и оружие. После удара есть пауза. Магию обычная броня не остановит. Лучше уйти в сторону.",
+            "Watch the attack icon and weapon. Strike during recovery. Sidestep magic, which bypasses ordinary armour."));
+        page.head(lang.tr("Защита","Defence"));
+        page.text(lang.tr("Удерживайте ПКМ со щитом лицом к удару. Передний сектор 120°. Щит поглощает 60% физического урона, до 12 HP за удар.",
+            "Hold use with a shield and face the blow. In a 120° front arc it absorbs 60% of physical damage, up to 12 HP per hit."));
+        page.text(lang.tr("Первые 0,5 с дают точный блок. После 3 с защиты потребуется 2 с на отдых. Особый приём щита — присесть и нажать ПКМ.",
+            "Block in the first 0.5s for a perfect block. After 3s of guarding, rest for 2s. Sneak and use to trigger a special shield move."));
+        item("blank_shield");
+        page.text(lang.tr("Ударьте дважды, чтобы разорвать корни или захват. Смотрите в сторону от глаз горгоны. При солнечном жаре стойте в тени одну секунду.",
+            "Strike twice to break roots or a grip. Look away from the Gorgon's eyes. Stay in shade for one second to clear solar heat."));
+        link(LINK,"wind_knot_amulet",lang.tr("Надеть оберег • клавиша V","Equip a charm • V to activate"),"charm");
+        page.head(lang.tr("Бой в группе","Fighting together"));
+        page.text(lang.tr("После призыва у вас 5 с на сборы. Войти в бой можно и позже. Число бойцов увеличивает здоровье врага. Для личной награды выполните одно условие.",
+            "Gather for 5s after summoning or join later. More fighters increase enemy health. For personal rewards meet one condition."));
+        page.text(lang.tr("• Нанесите 1% базового здоровья.\n• Выполните боевую задачу.\n• Убейте двух призванных помощников.\n• Вылечите союзников на 8 HP.\n• Поглотите щитом 10 HP.",
+            "• Deal 1% of base HP.\n• Complete a combat objective.\n• Kill two summoned helpers.\n• Heal allies for 8 HP.\n• Block 10 HP with a shield."));
+        page.text(lang.tr("К победе будьте в пределах 64 блоков от центра. Если погибли в этом круге за последние 120 с, вклад тоже зачтётся. При полной сумке проверьте «Награды».",
+            "Stay within 64 blocks of the centre at victory. Dying there within the last 120s also counts. Check Rewards if your inventory was full."));
+        link(BUTTON,"heart_of_legends",lang.tr("Открыть награды","View rewards"),"claims");
+    }
+
     private void schools(String mode){
         int tab=mode.equals("region")?1:mode.equals("bestiary")?2:3;
         title(tab,lang.tab(tab),tab==3?lang.tr("41 встреча и ручные схемы","41 rites and plans"):lang.tr("Пять школ и Междумирье","Five pantheons and the Interworld"));
@@ -384,6 +479,18 @@ public final class Journal {
         title(mobs?2:mode.startsWith("region")?1:3,trials?lang.tr("Испытания","Trials"):lang.region(index),
             trials?lang.tr("Необязательные поединки","Optional fights"):mobs?lang.tr("Встречи и поведение","Encounters and behaviour"):lang.tr("Выберите посвящение","Choose a dedication"));
         Profile d=player.data();
+        if(mode.startsWith("region")){
+            String goal=next(d,index);
+            if(!d.defeated(goal))link(BUTTON,"@"+goal,lang.tr("Следующая цель • ","Up next • ")+lang.mob(Roster.ALL.get(goal)),"rite:"+goal);
+            if(index<5){
+                int victories=0;
+                for(String god:Blueprint.get(Content.CHIEFS[index]).sockets)if(d.defeated(god))victories++;
+                page.text(lang.tr("Божества • ","Deities • ")+victories+"/4");
+                link(LINK,"waystone",lang.tr("Найти руины","Locate ruins"),"!locate:"+index);
+                link(LINK,Content.SCHOOL[index]+"_helmet",lang.tr("Свойства доспехов","Armour set bonuses"),"item:"+Content.SCHOOL[index]+"_helmet");
+                link(LINK,"pantheon_codex",lang.tr("Обитатели и тактика","Local bestiary"),"school:bestiary"+index);
+            }
+        }
         String last="";
         for(Kind k:Roster.ALL.values())if(trials?k.rank.equals("mini"):k.group==index&&(mobs||k.elite)){
             String section=trials?lang.region(k.group):role(k);
@@ -451,7 +558,13 @@ public final class Journal {
         link(BUTTON,b.controller,lang.tr("Схема постройки","Building plan"),"plan:"+id);
         Site s=hintSite(id);
         if(s!=null)link(LINK,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+id);
+        link(LINK,"ritual_basket",lang.tr("Сборы с нуля • список и крафт","Materials and crafting order"),"supplies:"+id);
         link(LINK,"@"+id,lang.tr("Поведение и тактика","Behaviour and tactics"),"creature:"+id);
+        if(id.equals(d.get("goal")))link(lang.tr("Снять цель","Unpin goal"),"!unpin");
+        else link(LINK,"pantheon_codex",lang.tr("Закрепить на главной","Pin to Overview"),"!goal:"+id);
+        String known=d.get("last."+id);
+        if(!known.isEmpty())link(LINK,"waystone",lang.tr("Последняя встреча • ","Last visit • ")+known,"!track:"+known);
+        if(r.kind.group<5)link(LINK,"inscription",lang.tr("Поиск следов • ","Search • ")+lang.region(r.kind.group),"!locate:"+r.kind.group);
         if(r.mini()&&d.has("hint."+id)&&!d.defeated(id))page.text(lang.tr("В бестиарии открыт совет к первому приёму.","The bestiary reveals a counter to the first move."));
         page.status(d.known(id),lang.tr("Рецепт известен","Recipe known"));
         page.status(d.seen(id),lang.tr("Встречено","Encountered"));
@@ -478,6 +591,52 @@ public final class Journal {
         page.head(lang.tr("Личные награды","Personal rewards"));
         r.rewards.forEach((k,v)->item(k,lang.item(k)+" x"+v));
         for(Def def:Content.ITEMS.values())if(def.source.equals(id))item(def.id);
+    }
+
+    /** Both projections use the same receipt, generated on demand. No world reads or debits. */
+    private void supplies(String path){
+        String[] parts=path.split(":",2);
+        String id=parts[0];
+        Blueprint b=Blueprint.get(id);Rite r=b.rite;
+        int choice=parts.length==2?Integer.parseInt(parts[1]):0;
+        Supplies list=new Supplies(b,choice);
+        title(3,lang.tr("Сборы • ","Supplies • ")+lang.mob(r.kind),lang.tr("Ручная постройка и первый вызов","New build and first summon"));
+        if(r.prices.size()>1){
+            page.text(lang.tr("Дар • ","Offering • ")+lang.describe(list.offering));
+            for(int i=0;i<r.prices.size();i++)if(i!=choice)
+                link(BUTTON,"ritual_basket",lang.tr("Пересчитать с даром • ","Recalculate with • ")+lang.describe(r.prices.get(i)),"supplies:"+id+":"+i);
+        }
+        page.head(lang.tr("1. Соберите сырьё","1. Gather materials"));
+        page.text(lang.tr("Расчёт с нуля. Слева в дроби запас в сумке, справа полная цена. Готовые изделия цену не меняют.",
+            "Starting from scratch. Fractions show inventory / total. Finished items do not change the estimate."));
+        price(list.materials);
+        if(list.anvils>0)page.text(lang.tr("Наковальня • ","Anvil • ")+list.anvils);
+        if(list.solids>0)page.text(lang.tr("Дополнительные прочные блоки • ","Extra solid blocks • ")+list.solids);
+        if(list.water>0)page.text(lang.tr("Вода • заполните ячеек ","Water cells to fill • ")+list.water);
+        if(r.layout=='W')page.text(lang.tr("Четыре раза наполните ведро и полейте чаши.","Refill a water bucket four times to fill the bowls."));
+        page.text(lang.tr("Основание и рельеф в расчёт не входят. Сверьте площадку со схемой.",
+            "Floor and terrain are excluded. Check the site against the plan."));
+        page.head(lang.tr("2. Сделайте по порядку","2. Craft in order"));
+        list.crafts.forEach((recipe,runs)->{
+            item(recipe.output,lang.item(recipe.output)+" ×"+(recipe.count*runs)+lang.tr(" • крафтов "," • crafts ")+runs);
+            page.add(RECIPE,Integer.toString(Content.RECIPES.indexOf(recipe)),"",-1);
+        });
+        if(!list.spare.isEmpty())page.text(lang.tr("Останется • ","Left over • ")+lang.describe(list.spare));
+        page.head(lang.tr("3. Постройте и настройте","3. Build and prepare"));
+        price(list.build);
+        if(!list.attune.isEmpty()){
+            page.head(lang.tr("Настройка • один раз","Attunement • once"));
+            price(list.attune);
+        }
+        if(!list.equipment.isEmpty()){
+            page.head(lang.tr("Возьмите с собой","Bring along"));
+            price(list.equipment);
+        }
+        page.head(lang.tr("Дар на один бой","Offering per fight"));
+        price(list.offering);
+        page.text(Ritual.window(lang,r));
+        link(BUTTON,b.controller,lang.tr("Схема постройки","Building plan"),"plan:"+id);
+        link(LINK,"@"+id,lang.tr("К ритуалу","Go to ritual"),"rite:"+id);
     }
 
     private void plan(String id){
@@ -515,6 +674,8 @@ public final class Journal {
         if(b.find("mirror",0)!=null)page.text(lang.tr("Поверните все зеркала к центру правой кнопкой. Направление показывает стрелка у основания.","Turn all mirrors towards the centre. Check the arrow at each base."));
         if(b.find("call",0)!=null)page.text(r.has("gong")?lang.tr("Три удара ритуальным молотом по гонгу.","Hit the gong three times with the Ritual Hammer."):lang.tr("Перед вызовом используйте предмет рядом с ядром • ","Before summoning, use the device by the Trial Stone • ")+b.find("call",0).title(lang));
         if(r.has("gong"))item("ritual_hammer");
+        if(r.has("lamps"))page.text(lang.tr("Перед призывом зажгите три светильника правой кнопкой мыши.","Light all three lamps before summoning."));
+        link(LINK,"ritual_basket",lang.tr("Сборы с нуля • список и крафт","Materials and crafting order"),"supplies:"+id);
         page.head(lang.tr("Нужно построить","Building materials"));
         Map<String,Integer> costs=new LinkedHashMap<>();
         Set<Integer> levels=new TreeSet<>();
@@ -586,7 +747,16 @@ public final class Journal {
         }
         String source=Content.SOURCE.get(id);
         if(source!=null)link(LINK,"@"+source,lang.tr("Источник • ","Source • ")+lang.mob(Roster.ALL.get(source)),"creature:"+source);
-        if(d.armor)page.text(lang.tr("Набор • ","Set • ")+lang.region(d.group)+lang.tr(". Бонусы при двух и четырёх надетых частях.",". Bonuses for wearing two and four pieces."));
+        if(d.armor){
+            int worn=player instanceof Hero?((Hero)player).armor(d.group):0;
+            page.head(lang.region(d.group)+lang.tr(" • надето "," • worn ")+worn+"/4");
+            for(int pieces=2;pieces<=4;pieces+=2)page.status(worn>=pieces,pieces+"/4 • "+lang.setBonus(d.group,pieces));
+            for(String part:new String[]{"helmet","chestplate","leggings","boots"}){
+                String other=Content.SCHOOL[d.group]+"_"+part;
+                if(!id.equals(other))item(other);
+            }
+        }
+        if(d.shield())link(LINK,"blank_shield",lang.tr("Как блокировать удар","How to block"),"combat");
         if(d.recipes.isEmpty()){
             if(id.equals("rice")||id.equals("cucumber")||id.equals("flax")){
                 page.text(lang.tr("Вырастите на пашне рядом с водой. Соберите зрелое растение.","Grow on farmland near water. Harvest when ripe."));item(id+"_seed");
@@ -603,9 +773,9 @@ public final class Journal {
                 page.text(lang.tr("Заготовка должна быть без чар и собственного имени.","Use an unenchanted item with no custom name."));
             price(r.ingredients);
         }
-        boolean first=true;
-        for(Recipe r:Content.RECIPES)if(r.ingredients.containsKey(id)){
-            if(first){first=false;page.head(lang.tr("Из этого делают","Used to make"));}
+        Set<String> products=new LinkedHashSet<>();
+        for(Recipe r:Content.RECIPES)if(r.ingredients.containsKey(id)&&products.add(r.output)){
+            if(products.size()==1)page.head(lang.tr("Из этого делают","Used to make"));
             item(r.output);
         }
     }
@@ -613,7 +783,14 @@ public final class Journal {
         Profile d=player.data();
         if(!d.has("track"))return "";
         if(player.world().dimension()!=0)return lang.tr("Указатель ведёт в обычный мир.","This marker leads to the Overworld.");
-        return new Regions.Bearing(Point.parse(d.get("track")),d.get("trackName"),!d.has("estimated")).describe(player.pos(),lang);
+        String token=d.get("trackName");
+        Point pos=Point.parse(d.get("track"));
+        if(token.startsWith("road")){
+            int slot=Waystones.index(d,pos);
+            if(slot<0||!Waystones.known(player,slot))return lang.tr("Путевой знак недоступен.","Waystone unavailable.");
+            token="road"+slot;
+        }
+        return new Regions.Bearing(pos,token,!d.has("estimated")).describe(player.pos(),lang);
     }
     private void roads(boolean edit){
         Profile d=player.data();
@@ -849,6 +1026,7 @@ public final class Journal {
         }
         link(LINK,"inscription",lang.tr("Схема постройки","Building plan"),"plan:"+s.id());
         link(LINK,"pantheon_codex",lang.tr("Рецепты и условия","Recipes and requirements"),"rite:"+s.id());
+        if(!player.data().known(s.id()))page.add(PORTRAIT,s.id(),Chronicle.page(r.kind,lang).advice,-1);
         if(!c.highlight.isEmpty())link(LINK,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+s.id());
         else link(lang.tr("Выключить подсветку","Turn off highlights"),"!hide");
         link(lang.tr("Проверить заново","Check again"),"!check");
