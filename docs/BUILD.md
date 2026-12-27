@@ -75,8 +75,11 @@ python3 tools/choreography.py
 python3 tools/manuscript.py
 python3 tools/preview.py
 python3 tools/guide.py
+python3 tools/economy.py
 tools/test.sh
 ```
+
+Свежесть [таблиц испытаний](ECONOMY.md) и [рецептов](RECIPES.md) проверяет `python3 tools/economy.py --check`. Скрипт читает готовые TSV и сверяет наличие игровых портретов и иконок. Используются только стандартные библиотеки Python.
 
 Команда `python3 tools/preview.py --folios` собирает [автономный альбом](ART_DIRECTION.md#альбом) в `build/art`. Для распространения упакуйте содержимое этой папки целиком со вложенными каталогами. Экспортёр поз и просмотрщик не входят в JAR. Для сборки мода повторная генерация ресурсов не требуется.
 
