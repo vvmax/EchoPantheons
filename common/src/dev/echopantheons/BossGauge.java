@@ -54,21 +54,10 @@ final class BossGauge {
                    +(mini?0:10)+64-sqrt(d);
         }
         private void clock(int t){
-            warn=0;span=0;timer="";
+            warn=span=0;timer="";
             if(cast==null||t>=cast.duration)return;
-            if(t<0){
-                warn=-t;span=cast.wind;
-            }else{
-                int prev=0,next=cast.duration;
-                // The same server tick that advances a combo also advances
-                // the next deadline, including the second school's strike.
-                for(int i=max(1,cast.resume);i<cast.duration&&i<=t+140;i++){
-                    if(!secondary(cast,i))continue;
-                    if(i<=t)prev=i;
-                    else{next=i;break;}
-                }
-                if(next<cast.duration){warn=next-t;span=next-prev;}
-            }
+            int deadline=deadline(cast,t);
+            warn=deadline&65535;span=deadline>>>16;
             if(warn>0)timer=seconds(warn,en);
         }
         void update(int now,boolean english){
@@ -112,6 +101,19 @@ final class BossGauge {
             case "rod":return -26;
             default:return 0;
         }
+    }
+    // Remaining ticks in the low word, total interval in the high word.
+    // All cues are at most 1200 ticks. A zero result means no upcoming beat.
+    static int deadline(Cue c,int t){
+        if(t<0)return c.wind<<16|-t;
+        if(t>=c.duration)return 0;
+        int prev=0;
+        for(int i=max(1,c.resume);i<c.duration&&i<=t+140;i++){
+            if(!secondary(c,i))continue;
+            if(i<=t)prev=i;
+            else return (i-prev)<<16|(i-t);
+        }
+        return 0;
     }
     private static boolean secondary(Cue c,int tick){
         if(Convergence.school(c)){
@@ -195,7 +197,7 @@ final class BossGauge {
     }
     /** The warning is also a shape. A crystal means magic, a sword means
      * physical contact. The clock stays useful with sound turned off. */
-    private static void sigil(Canvas g,int x,int y,boolean star,int c){
+    static void sigil(Canvas g,int x,int y,boolean star,int c){
         if(star){
             g.box(x+3,y,1,8,c);g.box(x,y+3,7,1,c);
             for(int i=0;i<2;i++){
@@ -269,20 +271,25 @@ final class BossGauge {
             if(charged)g.box(u-1,b-1,2,2,0xffffffff);
         }
     }
-    void indicators(Canvas g,int width,int y,int gaze,boolean en){
-        if(width<224)return;
+    int indicators(Canvas g,int width,int y,int gaze,boolean en){
+        if(width<224)return y;
         int x=width-81;
         if(gaze>0){
             side(g,x,y,"battle/gaze",en?"Gaze":"Взгляд",min(100,gaze),gaze<75?0xff94e7ff:0xffff925e);
             y+=20;
         }
         View v=chosen;
-        if(v==null)return;
-        if(v.kind.id.equals("sekhmet"))
+        if(v==null)return y;
+        if(v.kind.id.equals("sekhmet")){
             side(g,x,y,"battle/fury",en?"Fury":"Ярость",min(100,detail(v.report)),0xffff9a5c);
+            y+=20;
+        }
         if(v.kind.rank.equals("final")&&(v.mode&Finale.FALL)==0&&
-                ((v.mode&Finale.ERASED)!=0||(v.mode>>Finale.LIT&Finale.ALL)!=0))
+                ((v.mode&Finale.ERASED)!=0||(v.mode>>Finale.LIT&Finale.ALL)!=0)){
             pylons(g,v,x,y);
+            y+=28;
+        }
+        return y;
     }
     int draw(Canvas g,int w,int height,int occupied){
         View v=chosen;

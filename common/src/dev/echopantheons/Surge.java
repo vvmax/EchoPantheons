@@ -62,7 +62,8 @@ final class Surge {
         ring(out,x,y-1.34,z,r,0,PI*2,.104,edge);
         ring(out,x,y-1.31,z,r*.87,0,PI*2,.26,dim);
         if(n>.2)ring(out,x,y-1.16,z,len*(1-pow(1.25*(1-n),3)),0,PI*2,.046,core);
-        for(int i=0;i<8;i++){
+        if(ClientPrefs.LOCAL.steady())return;
+        for(int i=0;i<8;i+=ClientPrefs.LOCAL.simple()?2:1){
             double a=face+i*PI*.25,h=.32+.38*sin(PI*n);
             double ax=x+r*cos(a),az=z+r*sin(a),oy=y-1.33;
             ray(out,ax,oy,az,ax-.26*sin(a),oy+h*.52,az+.26*cos(a),.024,edge);
@@ -176,6 +177,7 @@ final class Surge {
     }
     private void fork(){
         double a=x,b=y,d=z;
+        if(ClientPrefs.LOCAL.steady()){ray(out,x,y,z,f.a,f.b,f.c,.053,edge);return;}
         for(int i=1;i<=8;i++){
             double q=i/8.,r=i==8?0:.19;
             double u=x+dx*q+sin(i*71+t*.53)*r,v=y+dy*q+cos(i*13+t*.81)*r,w=z+dz*q+sin(i*97-t*.77)*r;

@@ -23,7 +23,7 @@ public final class Glyphs {
 
     /** Low, hollow corner brackets keep the surface and crosshair visible. */
     static void blueprint(Sink out,List<Point> marks,double px,double py,double pz,double time){
-        double cycle=sin(time*.12);
+        double cycle=ClientPrefs.LOCAL.steady()?0:sin(time*.12);
         int color=0xcc78ffdc;
         for(Point p:marks){
             if(p.distanceSq(px,py,pz)>18*18)continue;

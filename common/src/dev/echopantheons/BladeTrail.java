@@ -42,17 +42,18 @@ final class BladeTrail {
         double u=read(head,0),v=read(head,1),w=read(head,2);
         double ox=x-c*u+s*w,oy=y-v*scale,oz=z-c*w-s*u;
         double dx=0,dy=0,dz=0;
+        boolean steady=ClientPrefs.LOCAL.steady(),light=ClientPrefs.LOCAL.simple();
         double fade=min(1,(2*MID-head)/8.);
         double f=0;
         float last=max(0,head-LENGTH);
-        for(float t=head;;t=max(last,previous(t))){
+        for(float t=head;;t=max(last,previous(t)-(light?1:0))){
             double a=read(t,0),b=read(t,1),d=read(t,2);
             double j=ox+c*a-s*d,k=oy+b*scale,l=oz+c*d+s*a;
             double r=read(t,3)-a,h=read(t,4)-b,g=read(t,5)-d;
             double q=max(0,1-(head-t)/LENGTH);
             double width=(.24+.76*q)*fade;
             double ex=(c*r-s*g)*width,ey=h*scale*width,ez=(c*g+s*r)*width;
-            double power=q*min(1,t/5.)*fade;
+            double power=q*min(1,t/5.)*fade*(steady?.58:1);
             if(t<head){
                 // Soft inner falloff, a saturated middle and a thin glint.
                 int base=(int)(117*f)<<24|tint,tail=(int)(117*power)<<24|tint;
@@ -60,7 +61,8 @@ final class BladeTrail {
                 out.put(x,y,z,base);
                 out.put(j,k,l,tail);
                 out.put(j+ex,k+ey,l+ez,tint);
-                int hot=(int)(207*f)<<24|0xfff9df,cold=(int)(207*power)<<24|0xfff9df;
+                int color=steady?tint:0xfff9df;
+                int hot=(int)(207*f)<<24|color,cold=(int)(207*power)<<24|color;
                 out.put(x,y,z,hot);
                 out.put(x+dx*.078,y+dy*.078,z+dz*.078,hot);
                 out.put(j+ex*.078,k+ey*.078,l+ez*.078,cold);

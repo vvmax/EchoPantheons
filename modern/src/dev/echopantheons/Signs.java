@@ -34,7 +34,8 @@ final class Signs implements BossGauge.Canvas {
             boolean en=!mc.options.languageCode.startsWith("ru");
             int top=BossGauge.CLIENT.draw(this,w,h,occupied);
             int y=mc.player.getActiveEffects().isEmpty()?7:58;
-            BossGauge.CLIENT.indicators(this,w,w<410?Math.max(y,top+3):y,Meter.gaze(),en);
+            int side=BossGauge.CLIENT.indicators(this,w,w<424?Math.max(y,top+3):y,Meter.gaze(),en);
+            Lookout.CLIENT.draw(this,w,h,top,side);
             if(!mc.player.isSpectator())Meter.draw(this,mc.level.getGameTime(),w,h,top,en);
         }finally{hud=null;}
     }
@@ -71,7 +72,13 @@ final class Signs implements BossGauge.Canvas {
         else Soundscape.CLIENT.flush(null,0,0,0,Signs::play);
         THEME.tick(client);
         Trails.tick(level,level==null?0:level.getGameTime());
-        Traces.CLIENT.tick(level,level==null?0:level.getGameTime(),id->level.getEntity(id) instanceof EchoMob);
+        Traces.CLIENT.tick(level,level==null?0:level.getGameTime(),id->level.getEntity(id) instanceof EchoMob e&&e.isAlive());
+        if(level!=null&&listener!=null&&client.player!=null){
+            var main=BossGauge.CLIENT.current();
+            double yaw=listener.getYRot()+(client.options.getCameraType().isMirrored()?180:0);
+            Lookout.CLIENT.tick(level,Traces.CLIENT.view(),(int)level.getGameTime(),main==null?-1:main.id,
+                listener.getX(),listener.getY(),listener.getZ(),yaw,!client.options.languageCode.startsWith("ru"));
+        }else Lookout.CLIENT.tick(null,null,0,-1,0,0,0,0,false);
         if(level==null||level.dimension()!=Level.OVERWORLD){Hints.reset();return;}
         if(Hints.blocks.isEmpty())return;
         Hints.tick((p,c,floor)->{

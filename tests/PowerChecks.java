@@ -55,7 +55,10 @@ public final class PowerChecks {
                     Trails.draw(new Flourish[]{copy},(x,y,z,rgba)->{
                         check(Double.isFinite(x+y+z),"relic effect "+d.id);
                         count[0]++;
-                    },copy.start+n*copy.duration,0,0,0);
+                    },copy.start+n*copy.duration,copy.x+5,copy.y+1,copy.z+3);
+                    Trails.draw(new Flourish[]{copy},(x,y,z,rgba)->{
+                        throw new AssertionError("far decoration "+d.id);
+                    },copy.start+n*copy.duration,copy.x+250,copy.y+1,copy.z);
                     if(copy.kind==Flourish.DECOY){
                         int[] ring={0};
                         Trails.draw(new Flourish[]{copy},(x,y,z,rgba)->{
@@ -78,7 +81,7 @@ public final class PowerChecks {
         int[] vertices={0};
         for(long time=800;time<852;time++)Trails.draw(effects,(x,y,z,c)->{
             check(Double.isFinite(x+y+z),"finite");vertices[0]++;
-        },time,0,0,0);
+        },time,effects[0].x+3,effects[0].y+1,effects[0].z+3);
         check(vertices[0]>100&&vertices[0]%4==0,"quads");
         Trails.tick(null,1100);check(Trails.view().length==0,"cleared");
         System.out.println("Power catalog "+covered+" active rewards, bounded VFX and server cooldowns");

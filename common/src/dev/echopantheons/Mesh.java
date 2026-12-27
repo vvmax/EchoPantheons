@@ -437,6 +437,7 @@ public final class Mesh {
         int runeLight(){
             if((mode&Battle.PETRIFIED)!=0)return 0;
             if(fallen>0)return max(0,round(10*(1-fallen/20)));
+            if(ClientPrefs.LOCAL.steady())return cue!=null?10:id.equals("hitodama")?13:7;
             if(frame!=null&&frame.trail!=null)return 15;
             if(cue!=null)return round(10+5*min(1,max(0,1+strike/20)));
             if(rift!=null)return 12;
@@ -444,6 +445,7 @@ public final class Mesh {
         }
         int weaponLight(){
             if(fallen>0||(mode&Battle.PETRIFIED)!=0)return 0;
+            if(ClientPrefs.LOCAL.steady())return cue!=null||rift!=null?4:0;
             if(frame!=null&&frame.trail!=null)return 10;
             if(cue!=null)return round(4+5*min(1,max(0,1+strike/16)));
             if(rift!=null)return 7;

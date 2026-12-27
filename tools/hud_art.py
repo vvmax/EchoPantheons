@@ -170,8 +170,33 @@ BADGES={
         '    aa      '])
 }
 
+def bearings():
+    # A lit point, dark fork and two tail feathers. Keep diagonal bearings
+    # square on the pixel grid instead of rotating a tiny raster through 45°.
+    for i,name in enumerate(('ahead','forward_right','right','back_right','behind','back_left','left','forward_left')):
+        icon=Image.new('RGBA',(12,12))
+        d=ImageDraw.Draw(icon)
+        rear=i in (3,4,5)
+        metal,mid,tip=('c13c3f','ff913d','fff8cd') if rear else ('417982','70ddec','fff8cd')
+        if i%2==0:
+            rows=('     tt     ','    tttt    ','    tmmmt   ','   tmmmmt   ',
+                  '  tmmttmmm  ','  mmtbbtmm  ',' tmbb  bbmt ',' mb  tt  bm ',
+                  ' b  tmmtt b ','    mbbm    ','    b  b    ','            ')
+        else:
+            rows=('            ','       tttt ','    tttmmmt ',' tttmmmmmm  ',
+                  '  bmtttmmm  ','    btmtmm  ','   tmt bmt  ','  tmt  bm   ',
+                  '  bt    b   ',' b          ','            ','            ')
+        palette={'t':'#'+tip,'m':'#'+mid,'b':'#'+metal}
+        for y,row in enumerate(rows):
+            assert len(row)==12,(name,row)
+            for x,ch in enumerate(row):
+                if ch!=' ':d.point((x,y),fill=palette[ch])
+        icon=icon.rotate(-90*(i//2))
+        icon.save(OUT/(name+'.png'),optimize=True)
+
 def paint():
     OUT.mkdir(exist_ok=True,parents=True)
+    bearings()
     for key,(palette,rows) in BADGES.items():
         icon=Image.new("RGBA",(12,12))
         d=ImageDraw.Draw(icon)

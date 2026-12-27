@@ -161,6 +161,8 @@ final class Ribbons {
     }
     private static void silk(Glyphs.Sink out,Motion a,Motion b,double tick,double sag,int line,int light){
         int steps=sag<.05?32:16;
+        if(ClientPrefs.LOCAL.simple())steps/=2;
+        if(ClientPrefs.LOCAL.steady())tick=0;
         double x=a.x,y=a.y,z=a.z;
         for(int i=1;i<=steps;i++){
             double t=i/(double)steps;
@@ -173,13 +175,16 @@ final class Ribbons {
     }
     private static void lightning(Glyphs.Sink out,Motion a,Motion b,int tick,double power){
         double x=a.x,y=a.y,z=a.z;
-        for(int i=1;i<=13;i++){
-            double t=i/13.,w=sin(t*PI)*power*.19;
+        int count=ClientPrefs.LOCAL.simple()?7:13;
+        boolean steady=ClientPrefs.LOCAL.steady();
+        if(steady){tick=0;power=.75;}
+        for(int i=1;i<=count;i++){
+            double t=i/(double)count,w=sin(t*PI)*power*.19;
             double vx=a.x+(b.x-a.x)*t+w*cos(i*13.9+tick);
             double vz=a.z+(b.z-a.z)*t+w*sin(i*10.1+tick);
             double vy=a.y+(b.y-a.y)*t+w*sin(i*19.5+tick);
             strand(out,x,y,z,vx,vy,vz,.041*power,0xa833aeff);
-            strand(out,x,y,z,vx,vy,vz,.021*power,0xffe6ffff);
+            strand(out,x,y,z,vx,vy,vz,.021*power,steady?0xb190d4ff:0xffe6ffff);
             x=vx;y=vy;z=vz;
         }
     }

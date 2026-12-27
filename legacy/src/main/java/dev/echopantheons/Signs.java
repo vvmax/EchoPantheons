@@ -53,7 +53,8 @@ public final class Signs implements BossGauge.Canvas {
             boolean en=!mc.gameSettings.language.startsWith("ru");
             int w=event.resolution.getScaledWidth(),h=event.resolution.getScaledHeight();
             int top=BossGauge.CLIENT.draw(this,w,h,occupied);
-            BossGauge.CLIENT.indicators(this,w,w<410?Math.max(7,top+3):7,Meter.gaze(),en);
+            int side=BossGauge.CLIENT.indicators(this,w,w<424?Math.max(7,top+3):7,Meter.gaze(),en);
+            Lookout.CLIENT.draw(this,w,h,top,side);
             Meter.draw(this,mc.theWorld.getTotalWorldTime(),w,h,top,en);
         }finally{GL11.glPopAttrib();}
     }
@@ -94,7 +95,17 @@ public final class Signs implements BossGauge.Canvas {
         THEME.tick(client);
         Trails.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime());
         Traces.CLIENT.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime(),
-            id->client.theWorld.getEntityByID(id) instanceof EchoMob);
+            id->{
+                Entity e=client.theWorld.getEntityByID(id);
+                return e instanceof EchoMob&&e.isEntityAlive();
+            });
+        if(client.theWorld!=null&&listener!=null&&client.thePlayer!=null){
+            BossGauge.View main=BossGauge.CLIENT.current();
+            double yaw=listener.rotationYaw+(client.gameSettings.thirdPersonView==2?180:0);
+            Lookout.CLIENT.tick(client.theWorld,Traces.CLIENT.view(),(int)client.theWorld.getTotalWorldTime(),
+                main==null?-1:main.id,listener.posX,listener.posY-listener.yOffset,listener.posZ,
+                yaw,!client.gameSettings.language.startsWith("ru"));
+        }else Lookout.CLIENT.tick(null,null,0,-1,0,0,0,0,false);
         if(client.theWorld==null||client.theWorld.provider.dimensionId!=0){Hints.reset();return;}
         if(Hints.blocks.isEmpty())return;
         ForgeContent.Field field=new ForgeContent.Field(client.theWorld);

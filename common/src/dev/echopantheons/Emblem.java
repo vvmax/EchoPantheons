@@ -16,7 +16,7 @@ final class Emblem {
         t=ticks;n=ticks/f.duration;
         u=cos(angle);v=sin(angle);
         fade=f.kind==WIND?.52+.48*n:min(1,(f.duration-t)*.24);
-        core=tint(0xfff9c4,fade*.9);
+        core=ClientPrefs.LOCAL.steady()?tint(hue,fade*.68):tint(0xfff9c4,fade*.9);
         edge=tint(hue,fade*.77);
         dim=tint(hue,fade*.33);
     }
@@ -140,7 +140,7 @@ final class Emblem {
         }
     }
     private void answer(){
-        for(int i=0;i<10;i++){
+        for(int i=0;i<10;i+=ClientPrefs.LOCAL.simple()?2:1){
             double a=PI*.2*i,dx=cos(a)*(.21+n*.39),dy=sin(a)*(.21+n*.39);
             stroke(dx*.7,dy*.7,n*.39,dx,dy,n*.54,.017,i%2==0?core:edge);
         }

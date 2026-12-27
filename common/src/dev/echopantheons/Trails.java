@@ -133,6 +133,7 @@ final class Trails {
     }
     static void ring(Glyphs.Sink out,double x,double y,double z,double r,double start,double span,double width,int c){
         int count=min(48,max(12,(int)(r*span*2.7)));
+        if(ClientPrefs.LOCAL.simple())count=max(6,count*5/8);
         double a=x+r*cos(start),b=z+r*sin(start);
         for(int j=1;j<=count;j++){
             double angle=start+span*j/count,u=x+r*cos(angle),v=z+r*sin(angle);
@@ -141,6 +142,7 @@ final class Trails {
         }
     }
     static void gleam(Glyphs.Sink out,double x,double y,double z,double r,int c){
+        if(ClientPrefs.LOCAL.simple()&&r<.067)return;
         for(int k=0;k<4;k++){
             double u=r*cos(k*PI/2),v=r*sin(k*PI/2);
             out.put(x+u,y,z+v,c);out.put(x,y+r*2,z,c);
@@ -160,14 +162,25 @@ final class Trails {
             default:return TINT[Content.ITEMS.get(key).group];
         }
     }
+    // Distance to the nearest point of the path. Long throws can start
+    // off-screen but finish directly beside the camera.
+    static boolean near(Flourish f,double x,double y,double z){
+        double u=f.a-f.x,v=f.b-f.y,w=f.c-f.z;
+        double dx=x-f.x,dy=y-f.y,dz=z-f.z;
+        double t=min(1,max(0,(dx*u+dy*v+dz*w)/max(1e-8,u*u+v*v+w*w)));
+        dx-=u*t;dy-=v*t;dz-=w*t;
+        return dx*dx+dy*dy+dz*dz<=4096;
+    }
     static void draw(Flourish[] list,Glyphs.Sink out,double age,double eyeX,double eyeY,double eyeZ){
+        boolean steady=ClientPrefs.LOCAL.steady(),simple=ClientPrefs.LOCAL.simple();
         for(Flourish f:list){
             double t=age-f.start,n=t/f.duration;
-            if(n<0||n>1)continue;
+            if(n<0||n>1||!near(f,eyeX,eyeY,eyeZ))continue;
             double x=f.x,y=f.y,z=f.z,u=f.a-x,v=f.b-y,w=f.c-z,fade=min(1,2.4*(1-n));
             double face=atan2(w,u),len=sqrt(u*u+v*v+w*w);
             int hue=hue(f.key);
-            int core=tint(0xfff8d3,.98*fade),edge=tint(hue,.78*fade),faint=tint(hue,.24*fade);
+            if(steady)fade*=.63;
+            int core=tint(steady?hue:0xfff8d3,.98*fade),edge=tint(hue,.78*fade),faint=tint(hue,.24*fade);
             switch(f.kind){
                 case FLY:case BACK:{
                     if(len<.6)break;
@@ -177,7 +190,11 @@ final class Trails {
                     if(head<=tail)break;
                     double bx=sin(face),bz=-cos(face);
                     // Two thin twisting sparks, clear of the player's sight line.
-                    for(int j=0;j<2;j++)for(int k=0;k<8;k++){
+                    if(steady){
+                        ray(out,x+u*tail,y+v*tail,z+w*tail,x+u*head,y+v*head,z+w*head,.022,edge);
+                        break;
+                    }
+                    for(int j=0;j<(simple?1:2);j++)for(int k=0;k<8;k++){
                         double q=tail+(head-tail)*k/8,h=tail+(head-tail)*(k+1)/8;
                         double angle=q*len*2.7+j*PI-t*.52,angle2=h*len*2.7+j*PI-t*.52;
                         double sx=.092*sin(angle),ex=.092*sin(angle2);
@@ -197,10 +214,10 @@ final class Trails {
                     new Surge(out,f,t,len,face,core,edge,faint).play();
                     break;
                 case STOP:case BURST:{
-                    for(int k=0;k<9;k++){
+                    for(int k=0;k<9;k+=simple||steady?3:1){
                         double a=k*2.4,h=.7*sin(k*3.2+1);
                         double r=.12+.59*n;
-                        gleam(out,x+cos(a)*r,y+n*h,z+sin(a)*r,.042*(1.3-n),k%3==0?core:edge);
+                        gleam(out,x+cos(a)*r,y+n*h,z+sin(a)*r,(simple?.082:.042)*(1.3-n),k%3==0?core:edge);
                     }
                     break;
                 }

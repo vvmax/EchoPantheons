@@ -11,14 +11,16 @@ final class Threads {
         double dx=bx-ax,dz=bz-az,len=hypot(dx,dz);
         if(len<.2)return;
         double nx=dz/len,nz=-dx/len;
+        int steps=ClientPrefs.LOCAL.simple()?10:24;
+        boolean steady=ClientPrefs.LOCAL.steady();
         for(int s=-1;s<=(cut?-1:1);s+=2){
             double px=ax,pz=az,py=y+s*.105;
-            for(int j=1;j<=24;j++){
-                double t=j/24.,amp=.12*sin(t*PI)*sin(time*.071+t*PI*4);
+            for(int j=1;j<=steps;j++){
+                double t=j/(double)steps,amp=.12*sin(t*PI)*sin(time*.071+t*PI*4);
                 double hx=ax+t*dx+nx*amp,hz=az+t*dz+nz*amp;
                 double hy=y-.41*sin(t*PI)+s*(.105+amp*.5);
                 int color=s<0?(j%4==0?0xffffde9b:0xfffa6869):(j%4==0?0xff7a354f:0xffffbe9c);
-                double size=sin(j*.8+time*.13)>.9?.04:.026;
+                double size=!steady&&sin(j*.8+time*.13)>.9?.04:.026;
                 out.put(px,py-size,pz,0xff882950);out.put(hx,hy-size,hz,0xff882950);
                 out.put(hx,hy+size,hz,color);out.put(px,py+size,pz,color);
                 out.put(px+nx*size,py,pz+nz*size,color);out.put(px-nx*size,py,pz-nz*size,color);

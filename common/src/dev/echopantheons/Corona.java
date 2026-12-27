@@ -139,11 +139,13 @@ final class Corona {
         double dx=x-start.x,dy=y-start.y,dz=z-start.z;
         double len=max(.1,hypot(dx,dz)),nx=dz/len,nz=-dx/len;
         double ax=start.x,ay=start.y,az=start.z;
-        for(int j=1;j<=20;j++){
-            double t=j*.05,path=sin(t*PI),h=path*(2.5+.32*sin(age*.11+4*t));
+        boolean simple=ClientPrefs.LOCAL.simple(),steady=ClientPrefs.LOCAL.steady();
+        int count=simple?10:20;
+        for(int j=1;j<=count;j++){
+            double t=j/(double)count,path=sin(t*PI),h=path*(2.5+.32*sin(age*.11+4*t));
             double sway=.14*sin(16*t-age*.18)*path;
             double bx=start.x+dx*t+sway*nx,by=start.y+dy*t+h,bz=start.z+dz*t+sway*nz;
-            double pulse=max(0,sin(age*.23+t*PI*6));
+            double pulse=steady?.47:max(0,sin(age*.23+t*PI*6));
             double r=.024+.027*pulse;
             int alpha=(int)((152+96*pulse)*max(0,1-fade*1.1)),color=alpha<<24|tint;
             int highlight=pulse>.84?(alpha<<24)|0xfffdea:color;
@@ -151,7 +153,7 @@ final class Corona {
             out.put(bx,by+r,bz,highlight);out.put(ax,ay+r,az,highlight);
             out.put(ax+nx*r,ay,az+nz*r,color);out.put(ax-nx*r,ay,az-nz*r,highlight);
             out.put(bx-nx*r,by,bz-nz*r,highlight);out.put(bx+nx*r,by,bz+nz*r,color);
-            if(pulse>.88)gem(out,bx,by,bz,.068+(pulse-.88)*.37,age*.11,tint,alpha);
+            if(!simple&&pulse>.88)gem(out,bx,by,bz,.068+(pulse-.88)*.37,age*.11,tint,alpha);
             if(fade>0&&j%2==0)gem(out,bx,by+fade*4,bz,.11*fade,j+fade*6,tint,(int)(253*(1-fade)));
             ax=bx;ay=by;az=bz;
         }

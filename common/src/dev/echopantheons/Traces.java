@@ -9,9 +9,13 @@ public final class Traces {
     public static final Traces CLIENT=new Traces();
     public static final class Frame {
         public final Cue cue;
-        public final int start;
+        public final int entity,start;
         private final String raw;
-        Frame(Cue cue,int start,String raw){this.cue=cue;this.start=start;this.raw=raw;}
+        Frame(int entity,Cue cue,int start,String raw){this.entity=entity;this.cue=cue;this.start=start;this.raw=raw;}
+        int time(int now){
+            int t=now-start-cue.wind;
+            return t<0?t:t+cue.resume;
+        }
     }
     private static final Frame[] EMPTY=new Frame[0];
     private final Map<Integer,Frame> live=new HashMap<>();
@@ -25,7 +29,7 @@ public final class Traces {
         if(old!=null&&old.start==start&&old.cue.kind==k&&old.raw.equals(raw))return;
         Cue c=Cue.decode(k,raw);
         if(c==null)return;
-        live.put(entity,new Frame(c,start,raw));changed=true;
+        live.put(entity,new Frame(entity,c,start,raw));changed=true;
     }
     private void reset(Object level){
         last=level;live.clear();changed=false;visible=EMPTY;
@@ -75,6 +79,8 @@ public final class Traces {
         final Cue cue;
         final double time,y,fade;
         final Glyphs.Sink out;
+        private final boolean steady,plain,contrast,tracking,field;
+        private final Zones.Test safeTest;
         boolean magic;
         @Override void magic(){magic=true;}
         // Engraved shapes in local forward/side coordinates, in eighths.
@@ -92,6 +98,7 @@ public final class Traces {
             return cue.move.effect.equals("sky")?6:cue.kind.group;
         }
         void stamp(double a,double b,double size,double rotation,int style){
+            if(plain){cross(a,b,min(size*.6,.43),style);return;}
             int[] segments=EMBLEMS[symbol()];
             double u=cos(rotation)*size*.125,v=sin(rotation)*size*.125;
             for(int i=0;i<segments.length;i+=4){
@@ -104,10 +111,34 @@ public final class Traces {
         Brush(Cue c,double t,Glyphs.Sink sink){
             super(true);out=sink;cue=c;time=t;
             y=plane(c)+.042;magic=c.magic();
+            ClientPrefs prefs=ClientPrefs.LOCAL;
+            plain=prefs.simple();
+            steady=prefs.steady();
+            contrast=prefs.contrast();
+            tracking=BossGauge.lock(c)<0&&t<BossGauge.lock(c);
+            field=persistent(c);
+            safeTest=field?new Zones.Test():null;
             fade=min(1,max(.02,1-(time-c.duration)/5));
         }
         double plane(Cue c){return c.floor;}
+        private static boolean persistent(Cue c){
+            if(c.duration<20)return false;
+            switch(c.move.shape){
+                case "dusk":case "eclipse":case "half":case "haze":case "sun":
+                case "rails":case "garden":case "noon":case "height":case "vortex":
+                case "gaze":case "eddies":case "storm":case "wall":return true;
+                default:return false;
+            }
+        }
         private int tone(int style){
+            if(contrast){
+                switch(style){
+                    case SAFE:case HEAL:return 0x6ffff1;
+                    case HAZARD:case IMPACT:case PATH:return magic?0xffdcff:0xfff46b;
+                    case NEXT:return 0xa2e0ff;
+                    default:break;
+                }
+            }
             switch(style){
                 case SAFE:return 0x5fffe1;
                 case HEAL:return 0xc3ff96;
@@ -115,14 +146,20 @@ public final class Traces {
                 case SHIELD:return 0xffd766;
                 case OBJECT:return 0x80eaff;
                 case NEXT:return 0x93dfff;
-                default:return time>=0&&style==IMPACT?0xffffe7:magic?0xff7ac9:0xffad43;
+                default:return !steady&&time>=0&&style==IMPACT?0xffffe7:magic?0xff7ac9:0xffad43;
             }
         }
         int col(int rgb,double alpha){return (min(255,max(0,(int)(alpha*fade)))<<24)|(rgb&0xffffff);}
-        int ink(int style){return col(tone(style),style==PATH?150:style==NEXT?137:244);}
+        int ink(int style){
+            int fade=style==PATH?150:style==NEXT?137:244;
+            return col(tone(style),contrast?(fade>200?255:206):fade);
+        }
         int fill(int style){
             int rgb=style==HAZARD||style==IMPACT?magic?0xd33cd7:0xff502c:tone(style);
-            return col(rgb,style==PATH?19:style==NEXT?11:style==SAFE?61:time<0?38+10*sin(time*.45):66);
+            double pulse=steady?0:10*sin(time*.45);
+            double alpha=style==PATH?19:style==NEXT?11:style==SAFE?61:time<0?38+pulse:steady?47:66;
+            if(contrast)alpha+=style==PATH||style==NEXT?13:24;
+            return col(rgb,alpha);
         }
         void vertex(double a,double h,double b,int color){out.put(cue.wx(a,b),h,cue.wz(a,b),color);}
         void face(double a,double b,double c,double d,double e,double f,double g,double h,int color){
@@ -132,8 +169,24 @@ public final class Traces {
             Glyphs.band(out,cue.wx(a,b),y+off,cue.wz(a,b),cue.wx(c,d),cue.wz(c,d),width,color);
         }
         void edge(double a,double b,double c,double d,int style){
-            band(a,b,c,d,style==PATH||style==NEXT?.133:.184,.012,col(0x20182e,style==PATH||style==NEXT?120:212));
-            band(a,b,c,d,style==PATH?.054:.082,.023,ink(style));
+            boolean slim=style==PATH||style==NEXT;
+            double key=contrast?(slim?.207:.295):slim?.133:.184;
+            double line=(slim?.054:.082)*(contrast?1.54:1);
+            int dark=col(contrast?0x0a0715:0x20182e,contrast?246:slim?120:212);
+            if(tracking&&style==HAZARD){
+                // Even a single long side of a lunge has alternating gaps.
+                // For short chords the arc loop supplies the gaps itself.
+                int count=max(1,(int)round(hypot(c-a,d-b)/.89));
+                for(int i=0;i<count;i++){
+                    double t=i/(double)count,u=(i+.64)/count;
+                    double x=a+(c-a)*t,z=b+(d-b)*t,v=a+(c-a)*u,w=b+(d-b)*u;
+                    band(x,z,v,w,key,.012,dark);
+                    band(x,z,v,w,line,.023,ink(style));
+                }
+                return;
+            }
+            band(a,b,c,d,key,.012,dark);
+            band(a,b,c,d,line,.023,ink(style));
         }
         void cross(double a,double b,double s,int style){
             if(style==HEAL||style==SAFE){
@@ -152,8 +205,9 @@ public final class Traces {
         // inside edges of each span individually obscures the direction.
         @Override void serpent(double length,double radius,int dir,int style){
             double x=0,z=0,m=0,n=0;
-            for(int i=0;i<=48;i++){
-                double u=i*length/48,v=Slavic.width(u,dir);
+            int steps=plain?24:48;
+            for(int i=0;i<=steps;i++){
+                double u=i*length/steps,v=Slavic.width(u,dir);
                 double slope=Slavic.slope(u,dir),w=radius/sqrt(1+slope*slope);
                 double a=u-slope*w,b=v+w,c=u+slope*w,d=v-w;
                 if(i==0)cap(u,v,atan(slope)+PI,radius,style);
@@ -161,22 +215,46 @@ public final class Traces {
                     face(x,z,m,n,c,d,a,b,fill(style));
                     edge(x,z,a,b,style);edge(m,n,c,d,style);
                 }
-                if(i%8==4){
+                if(i%(steps/6)==steps/12){
                     double j=.46*w,k=j*slope;
                     band(u-j+k,v-k-j,u,v,.09,.024,ink(style));
                     band(u-j-k,v-k+j,u,v,.09,.024,ink(style));
                 }
-                if(i==48)cap(u,v,atan(slope),radius,style);
+                if(i==steps)cap(u,v,atan(slope),radius,style);
                 x=a;z=b;m=c;n=d;
             }
         }
         private void cap(double a,double b,double theta,double r,int style){
             double x=a+r*sin(theta),z=b-r*cos(theta);
-            for(int i=1;i<=12;i++){
-                double q=theta+(i/12.-.5)*PI,u=a+r*cos(q),v=b+r*sin(q);
+            int steps=plain?6:12;
+            for(int i=1;i<=steps;i++){
+                double q=theta+(i/(double)steps-.5)*PI,u=a+r*cos(q),v=b+r*sin(q);
                 edge(x,z,u,v,style);
                 face(a,b,x,z,u,v,a,b,fill(style));
                 x=u;z=v;
+            }
+        }
+        /** Short diagonal lattice marks, clipped to the actual zone and
+         * omitted in the safe corridors and shelters. A repeat hazard has
+         * crossed lines, a single attack only receives slashes on request. */
+        private void hatch(double a,double b,boolean grid){
+            if(grid){
+                int inside=safeTest.sample(cue,max(0,time),cue.wx(a,b),cue.wz(a,b));
+                if(inside!=HAZARD&&inside!=IMPACT)return;
+            }
+            double d=grid?.27:.21;
+            int color=col(magic?0xffdaff:0xfff1a7,contrast?201:126);
+            for(int i=1;i>=(grid?-1:1);i-=2){
+                if(contrast)band(a-d,b-i*d,a+d,b+i*d,.122,.009,col(0x180e2f,193));
+                band(a-d,b-i*d,a+d,b+i*d,contrast?.06:.052,.018,color);
+            }
+        }
+        private void grid(double a,double b,double dx,double dz,double length,double r){
+            double step=plain?2.45:1.75;
+            int n=(int)max(1,floor(length/step)),m=(int)max(1,floor(r*2/step));
+            for(int i=0;i<n;i++)for(int j=0;j<m;j++){
+                double u=(i+.5)*length/n,v=(j+.5)*r*2/m-r;
+                hatch(a+u*dx-v*dz,b+u*dz+v*dx,field);
             }
         }
         @Override void strip(double a,double b,double x,double z,double r,int style){
@@ -187,9 +265,11 @@ public final class Traces {
             face(a-u,b-v,a+u,b+v,x+u,z+v,x-u,z-v,fill(style));
             edge(a-u,b-v,a+u,b+v,style);edge(x+u,z+v,x-u,z-v,style);
             edge(a+u,b+v,x+u,z+v,style);edge(a-u,b-v,x-u,z-v,style);
+            if((field||contrast)&&style==HAZARD&&r>=.51&&d>=1.5)
+                grid(a,b,dx,dz,d,r);
             if(d<1.6||style==PATH||style==NEXT)return;
             if(style==HEAL||style==SAFE)cross((a+x)*.5,(b+z)*.5,.4,style);
-            else for(double s=1.1;s<d-.12;s+=2.6){
+            else if(!(field&&style==HAZARD))for(double s=1.1;s<d-.12;s+=plain?4.7:2.6){
                 double m=a+s*dx,n=b+s*dz,q=min(.42,r*.7);
                 if(cue.kind.elite&&r>=.48&&s>2&&s<6){stamp(m,n,min(r*.83,.63),atan2(dz,dx),style);continue;}
                 double l=m-dx*q,o=n-dz*q;
@@ -202,6 +282,8 @@ public final class Traces {
         @Override void arc(double a,double b,double inner,double outer,double angle,double half,int style){
             if(outer<=0||half<.001)return;
             int n=(int)min(80,max(8,ceil(half*(6+min(18,outer*2)))));
+            if(plain)n=max(6,(n*3+4)/5);
+            if(tracking&&style==HAZARD)n=max(8,(int)ceil(half*2*outer/.88));
             int ink=ink(style),tint=fill(style);
             double dh=half*2/n,start=angle-half;
             double dx=cos(start),dz=sin(start),co=cos(dh),si=sin(dh);
@@ -220,18 +302,30 @@ public final class Traces {
                 da=p;db=q;ox=nx;oz=nz;dx=tx;dz=tz;
             }
             if(half<PI-.001)edge(da,db,ox,oz,style);
+            if((field||contrast)&&style==HAZARD&&outer-inner>=.93&&outer>=1.1){
+                double cell=plain?2.5:1.85;
+                int rows=max(1,(int)floor((outer-inner)/cell));
+                for(int i=0;i<rows;i++){
+                    double r=inner+(outer-inner)*(i+.5)/rows;
+                    int cols=max(1,(int)floor(2*half*r/cell));
+                    for(int j=0;j<cols;j++){
+                        double t=angle+half*((j+.5)*2/cols-1);
+                        hatch(a+r*cos(t),b+r*sin(t),field);
+                    }
+                }
+            }
             if(inner<.001&&half>=PI-.001&&style!=PATH&&style!=NEXT){
                 if(outer>1.3&&outer<5&&cue.kind.elite&&style==HAZARD){
                     double interval=PI/6;
-                    for(int i=0;i<12;i++){
-                        double m=interval*i+time*.018,r=outer-.36;
+                    if(!plain&&!tracking)for(int i=0;i<12;i++){
+                        double m=interval*i+(steady?0:time*.018),r=outer-.36;
                         band(a+r*cos(m),b+r*sin(m),a+r*cos(m+.36),b+r*sin(m+.36),.065,.024,ink);
                     }
                     double scale=min(.89,outer*.46);
                     stamp(a,b,scale,0,style);
                 }else cross(a,b,min(.4,outer*.31),style);
             }
-            if(inner<.01&&outer>=5&&cue.kind.elite&&half>.35){
+            if(inner<.01&&outer>=5&&cue.kind.elite&&half>.35&&(!plain||style==SAFE)){
                 int num=max(1,(int)round(half*6/PI));
                 double rad=outer*.77;
                 for(int i=0;i<num;i++){
@@ -249,8 +343,8 @@ public final class Traces {
             band(x,z,u+dz*s*.75,v-dx*s*.75,.11,.029,ink(style));
         }
         @Override void vertical(double a,double b,double r,double bottom,double top,int style){
-            int n=r>.25?8:4;
-            int base=col(tone(style),time<0?112:191),dim=col(tone(style),5);
+            int n=plain?3:r>.25?8:4;
+            int base=col(tone(style),steady?123:time<0?112:191),dim=col(tone(style),5);
             for(int i=0;i<n;i++){
                 double theta=TAU*i/n,du=cos(theta)*r,dv=sin(theta)*r;
                 double x=a+du,z=b+dv,w=r>.25?.09:.046;
@@ -260,7 +354,14 @@ public final class Traces {
             }
         }
         @Override void orb(double a,double b,double h,double r,int style){
-            int main=ink(style),light=col(0xfffaf0,255);
+            int main=ink(style),light=steady?main:col(0xfffaf0,255);
+            if(plain&&r<.2){
+                vertex(a-r,y+h,b,main);vertex(a,y+h+1.4*r,b,light);
+                vertex(a+r,y+h,b,main);vertex(a,y+h-1.4*r,b,light);
+                vertex(a,y+h,b-r,main);vertex(a,y+h+1.4*r,b,light);
+                vertex(a,y+h,b+r,main);vertex(a,y+h-1.4*r,b,light);
+                return;
+            }
             for(int i=0;i<4;i++){
                 double t=time*.18+PI*i*.5,x=r*cos(t),z=r*sin(t);
                 vertex(a,y+h+r,b,light);vertex(a+x,y+h,b+z,main);
@@ -328,8 +429,9 @@ public final class Traces {
             int dark=col(live?0x68194d:0x1b2b59,live?254:132);
             int shine=col(0xfffffa,live?248:146);
             double a=u,b=v,c=u,d=v,h=0;
-            for(int i=0;i<=18;i++){
-                double t=(i-9)/9.,alpha=angle+t*1.05,ds=.49*(1-t*t);
+            int steps=plain?8:18;
+            for(int i=0;i<=steps;i++){
+                double t=i*2./steps-1,alpha=angle+t*1.05,ds=.49*(1-t*t);
                 double l=live?1.09+t*.47:.36+t*.22;
                 double x=u+(2.6+ds)*cos(alpha),z=v+(2.6+ds)*sin(alpha);
                 double p=u+(2.6-ds)*cos(alpha),q=v+(2.6-ds)*sin(alpha);
@@ -343,7 +445,7 @@ public final class Traces {
                     vertex(k,y+l-.117,m,sky);vertex(s,y+h-.117,r,sky);
                     vertex(c,y+h,d,dark);vertex(p,y+l,q,dark);
                     vertex(k,y+l-.117,m,sky);vertex(s,y+h-.117,r,sky);
-                    if(i%3==0)orb(k,m,l+.132,i==9?.144:.064,live?SHIELD:GUIDE);
+                    if(i%3==0&&!plain||i==steps/2)orb(k,m,l+.132,i==steps/2?.144:.064,live?SHIELD:GUIDE);
                 }
                 a=x;b=z;c=p;d=q;h=l;
             }
