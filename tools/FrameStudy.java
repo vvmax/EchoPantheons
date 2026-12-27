@@ -50,6 +50,12 @@ public final class FrameStudy {
         }
         Transform view=new Transform(0,0,0,pitch,0,0).apply(new Transform(0,0,0,0,yaw,0));
         for(Mesh.Bone root:mesh.roots)gather(root,view,mesh);
+        if(pose!=null&&pose.flight>0&&mesh.projectile!=null){
+            Transform spin=new Transform(pose.flightX/mesh.scale,24-pose.flightY/mesh.scale,-pose.flight/mesh.scale,
+                pose.spin,0,0);
+            Transform center=new Transform(0,mesh.key.equals("thor")?-8.34:9,0,0,0,0);
+            surface(mesh.projectile,view.apply(spin).apply(center));
+        }
         double scale=min((w-6)/(right-left),(h-6)/(bottom-top));
         double x=w*.5-(right+left)*.5*scale,y=h*.5-(bottom+top)*.5*scale;
         if(!Double.isFinite(scale)||scale<=0||triangles.isEmpty())throw new IllegalStateException(key);
@@ -69,6 +75,9 @@ public final class FrameStudy {
             focusX=world.m[3];focusY=world.m[7]-3.2;
         }
         for(Mesh.Bone child:b.children)gather(child,world,mesh);
+        surface(b,world);
+    }
+    void surface(Mesh.Bone b,Transform world){
         float[] p=b.vertices,n=b.normals;
         for(int i=0;i<p.length;i+=20){
             int k=i/20*3;

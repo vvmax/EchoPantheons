@@ -84,7 +84,7 @@ public final class EchoClient implements ClientModInitializer {
             stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
             if(s.pose.flight>0&&mesh.projectile!=null){
                 stack.pushPose();
-                stack.translate(0,s.pose.flightY,-s.pose.flight);
+                stack.translate(-s.pose.flightX,s.pose.flightY,-s.pose.flight);
                 stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
                 stack.rotate(Axis.XP.rotationDegrees(s.pose.spin));
                 stack.translate(0,mesh.key.equals("thor")?-8.34f:9,0);

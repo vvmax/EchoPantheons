@@ -98,10 +98,32 @@ final class MotionBook {
         Rig rig=CAST.get(id);
         return rig==null||slot<0||slot>=rig.actions.length?null:rig.actions[slot];
     }
+    static int choose(Cue c,int action){
+        if(c==null)return action;
+        if(action==3&&c.kind.id.equals("hel")){
+            boolean opposite=(((c.variant&1)==0?1:-1)*sin(c.turn))<0;
+            if(c.phase>1)return opposite?63:62;
+            if(opposite)return 61;
+        }
+        if(action==1&&c.kind.id.equals("odin")&&c.phase>1)return 61;
+        return action;
+    }
+    // A wall shortens the flight, never the number of frames in a catch.
+    static float local(String id,int slot,int duration,float t){
+        if(t<0)return t;
+        if(slot==1&&id.equals("thor")){
+            if(t>=duration)return 36+t-duration;
+            if(duration<13)return t*36/duration;
+            if(t>=duration-8)return 36+t-duration;
+            return min(t,12);
+        }
+        return t;
+    }
     static Frame sample(String id,int slot,int wind,float tick){
         if(slot==0)return null;
         Take t=take(id,slot);
         if(t==null)return null;
+        if(slot<110&&tick>t.time[t.time.length-1])tick=t.time[t.time.length-1];
         return t.at(tick<0&&wind>0?tick*t.lead/wind:tick);
     }
 }

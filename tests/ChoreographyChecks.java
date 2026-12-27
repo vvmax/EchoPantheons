@@ -63,6 +63,85 @@ public final class ChoreographyChecks {
         check(maxGap*m.scale<.014,"missed nock");
         check(cordError*m.scale<.001,"bowstring disconnected");
     }
+    static void thunder(){
+        Roster.Kind k=Roster.ALL.get("thor");
+        Mesh mesh=new Mesh(k);
+        Mesh.Bone hammer=joint(mesh,"hammer");
+        for(int duration:new int[]{2,6,16,36}){
+            Cue c=new Cue(k,1,1,0,0,70,0,1,0,9);
+            c.duration=duration;
+            c.limit=duration/2f;
+            for(int t:new int[]{0,duration}){
+                Mesh.Pose hand=new Mesh.Pose(k,30+t,0,1,30+t,c);
+                Mesh.Pose flight=new Mesh.Pose(k,30+t,0,1,30+t+(t==0?.001f:-.001f),c);
+                double[] head=point(hammer,hand,0,8.34,0);
+                double[] held={head[0]*mesh.scale,(24-head[1])*mesh.scale,-head[2]*mesh.scale};
+                double[] sent={flight.flightX,flight.flightY,flight.flight};
+                check(gap(held,sent)<.025,"cast or catch jump "+duration+"t "+t);
+                check(abs(cos(toRadians(flight.spin)))<.02,"grip alignment");
+            }
+        }
+        Cue c=new Cue(k,2,1,0,0,70,0,1,0,11);
+        Mesh.Pose hit=new Mesh.Pose(k,44,0,2,44,c);
+        double height=100,offset=0;
+        for(int i=0;i<hammer.vertices.length;i+=5){
+            double[] v=point(hammer,hit,hammer.vertices[i],hammer.vertices[i+1],hammer.vertices[i+2]);
+            double h=(24-v[1])*mesh.scale;
+            if(h<height){height=h;offset=-v[2]*mesh.scale;}
+        }
+        check(abs(height)<.01&&abs(offset-1.48)<.03,"hammer did not touch the crack");
+        Zones.Test f=new Zones.Test();
+        check(f.sample(c,0,1.48,.26)==Zones.HAZARD&&f.sample(c,0,0,0)==Zones.VOID,"ring at wrong end");
+        System.out.println("Mjolnir center continuous at launch and catch, ground contact at shock origin");
+    }
+    static void north(){
+        Roster.Kind k=Roster.ALL.get("mountain_troll");Mesh m=new Mesh(k);
+        Cue c=new Cue(k,1,1,0,0,20,0,.8,-.6,9);
+        Mesh.Pose hand=new Mesh.Pose(k,23,0,1,c.wind-.001f,c);
+        Mesh.Pose shot=new Mesh.Pose(k,23,0,1,c.wind,c);
+        Mesh.Bone a=joint(m,"boulder"),b=joint(m,"loosed");
+        check(a.visible(hand)&&!b.visible(hand)&&!a.visible(shot)&&b.visible(shot),"stone ownership");
+        check(a.vertices.length==b.vertices.length,"stone geometry");
+        for(int i=0;i<a.vertices.length;i+=5){
+            double[] v=point(a,hand,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
+            double[] w=point(b,shot,b.vertices[i],b.vertices[i+1],b.vertices[i+2]);
+            check(gap(v,w)*m.scale<.024,"stone jump");
+        }
+        Performance act=new Performance();
+        for(int tick:new int[]{0,14,47,59}){
+            Mesh.Pose frozen=act.apply(new Mesh.Pose(k,tick,.27f,0,0).with(Battle.PETRIFIED),0,tick,0,0,4,0);
+            check(frozen.hit==0&&frozen.frame!=null,"missing petrification");
+            for(int j=0;j<m.bones.size();j++)check(frozen.frame.animates(j),"stone moves");
+        }
+        k=Roster.ALL.get("loki");m=new Mesh(k);
+        c=new Cue(k,Cue.KNIFE,1,0,0,70,0,1,0,9);
+        hand=new Mesh.Pose(k,12,0,c.action,c.wind-.001f,c);
+        shot=new Mesh.Pose(k,12,0,c.action,c.wind,c);
+        a=joint(m,"knife");b=joint(m,"loosed");
+        check(a.visible(hand)&&!b.visible(hand)&&!a.visible(shot)&&b.visible(shot),"knife ownership");
+        check(a.vertices.length==b.vertices.length,"knife geometry");
+        for(int i=0;i<a.vertices.length;i+=5){
+            double[] v=point(a,hand,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
+            double[] w=point(b,shot,b.vertices[i],b.vertices[i+1],b.vertices[i+2]);
+            check(gap(v,w)*m.scale<.024,"knife jump "+gap(v,w)*m.scale);
+        }
+        k=Roster.ALL.get("odin");m=new Mesh(k);
+        c=new Cue(k,2,1,0,0,20,0,.6,.8,11);
+        c.point(13,-6);c.point(3,7);
+        Mesh.Pose mark=new Mesh.Pose(k,11,0,2,c.wind,c);
+        for(int i=0;i<2;i++){
+            double[] foot=center(m,"scout_"+i,mark);
+            check(abs(foot[2]*m.scale+c.u[i])<.01&&abs(foot[0]*m.scale+c.v[i])<.01,"wrong raven mark");
+        }
+        check(!joint(m,"hugin").visible(mark)&&!joint(m,"munin").visible(mark),"duplicate ravens");
+        for(int i:new int[]{1,2})for(int j:new int[]{0,1}){
+            Cue half=new Cue(Roster.ALL.get("hel"),3,i,j,0,20,0,-.8,.6,11);
+            half.turn=(float)(PI/2);
+            int slot=MotionBook.choose(half,3);
+            check(slot==(i==2?62+j:j==0?3:61),"wrong shoulder");
+            check(MotionBook.take("hel",slot)!=null,"half");
+        }
+    }
     static void acting(){
         int fallen=0,talk=0;
         Performance act=new Performance();
@@ -110,7 +189,7 @@ public final class ChoreographyChecks {
         check(actor.apply(new Mesh.Pose(k,140,0,0,0),0,140,0,0,0,0).frame==null,"stuck after release");
     }
     public static void main(String[] args){
-        acting();recovery();
+        acting();recovery();thunder();north();
         archery("draugr_archer");archery("spartoi_archer");
     }
 }

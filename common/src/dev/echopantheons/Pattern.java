@@ -75,13 +75,22 @@ final class Pattern {
                     out.vertical(d,-3,.72,0,3,HAZARD);out.vertical(d,3,.72,0,3,HAZARD);
                 }
                 return;
-            case "ring":
+            case "ring":{
+                // Thor drives the bottom edge of the hammer into the ground
+                // in front of his right knee. The warning shares that origin.
+                boolean slam=c.kind.id.equals("thor");
+                double u=slam?1.48:0,v=slam?.26:0;
                 if(preview){
-                    out.ring(0,0,r,.12,PATH);
-                    for(int i=0;i<8;i++)out.arrow(0,0,2.4,i*PI/4,HAZARD);
+                    out.ring(u,v,r,.12,PATH);
+                    for(int i=0;i<8;i++)out.arrow(u,v,2.4,i*PI/4,HAZARD);
                 }
-                out.ring(0,0,(t+1)*r/c.duration,w,HAZARD);
+                if(slam&&out.client){
+                    out.strip(u,v-.46,u,v+.46,.105,time<0?NEXT:IMPACT);
+                    if(time>=0&&time<9)for(int i=0;i<6;i++)out.beam(u,v,1.52,i*PI/3,.07,GUIDE);
+                }
+                out.ring(u,v,(t+1)*r/c.duration,w,HAZARD);
                 return;
+            }
             case "tide":
                 out.strip(0,0,r,0,w,HAZARD);
                 if(out.client)for(double p=.36;p<=r;p+=.76){
@@ -110,7 +119,7 @@ final class Pattern {
                 }
                 if(!active)return;
                 out.box(max(0,x-1),-w,min(r,x+front),w,HAZARD);
-                if(missile&&!c.archery())out.orb(x,0,max(.25,c.origin()+c.pitch*x),.22,IMPACT);
+                if(missile&&!c.projectile())out.orb(x,0,max(.25,c.origin()+c.pitch*x),.22,IMPACT);
                 return;
             }
             case "sweep":{

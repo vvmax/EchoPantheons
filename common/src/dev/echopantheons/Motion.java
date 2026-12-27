@@ -13,6 +13,7 @@ final class Motion {
     }
     static double distance(Cue c,double time){
         double r=c.move.reach;
+        if(c.kind.id.equals("mountain_troll")&&c.action==1)return min(r,max(0,time*.85+1.80));
         return min(r,max(0,time+1)*.85)*(1-jaws(c)/max(1,r));
     }
     static boolean breach(Cue c){

@@ -175,12 +175,13 @@ def loki():
     # Back-swept knife and the offered hand with a suspended false coin.
     a,e,w=arm(m,-1,C,(-6.02,32.16,.13),(7,6.1),(12,39,-45),(-25,22,-9),3.61,'pitch','umber','bronze')
     x,y,z=fist(m,e,w,3.42,'hide','copper')
-    B=m.bone('knife',(x,y,z),e,(18,-28,-53))
-    b(B,(x,y-.35,z),(1.38,6.9,1.29),'pitch')
-    b(B,(x,y-3.23,z),(5.68,1.03,1.6),'gilt')
-    b(B,(x+.64,y-7.7,z),(2.68,8.34,.84),'steel',(0,0,8),bottom=(.49,.62),style='rim')
-    b(B,(x+1.92,y-12.72,z),(1.34,3,.75),'jade',(0,0,29),bottom=(.13,.51))
-    rivet(m,B,(x,y-3.24,z+.72),1.68,'bronze','jade')
+    for B in (m.bone('knife',(x,y,z),e,(18,-28,-53)),m.bone('loosed',(0,8,0))):
+        x,y,z=m.bones[B][1]
+        b(B,(x,y-.35,z),(1.38,6.9,1.29),'pitch')
+        b(B,(x,y-3.23,z),(5.68,1.03,1.6),'gilt')
+        b(B,(x+.64,y-7.7,z),(2.68,8.34,.84),'steel',(0,0,8),bottom=(.49,.62),style='rim')
+        b(B,(x+1.92,y-12.72,z),(1.34,3,.75),'jade',(0,0,29),bottom=(.13,.51))
+        rivet(m,B,(x,y-3.24,z+.72),1.68,'bronze','jade')
     a,e,w=arm(m,1,C,(6.22,32,.43),(6.99,6.22),(-25,10,26),(-79,15,7),3.58,'pine','pitch','gilt')
     x,y,z=fist(m,e,w,3.3,'hide',s=1,open=True)
     coin=m.bone('coin',(x,y-.54,z+4.3),e,(0,18,0))
@@ -401,7 +402,8 @@ def raven(m,parent,origin,scale,*,yaw=0,label='hugin',perched=True):
                 m.beam(a,p(s*(2.5+j*.87),2.52+j*.43,.24+j*.53),
                          p(s*(5.68+j*2.18),3.29+j*.64,-5.34+j*1.73),1.06*scale,3.38*scale,
                          'ink' if j%2 else 'pitch',top=(.47,.16),v=0 if j%2 else -1,style='plume')
-    for j in (-1,0,1):box(c,(j,-1,-5.06),(1.58,1.23,6.58),'ink',(23,j*9,0),v=1 if j else 0)
+    # The raised front end of each tail feather runs into the rump.
+    for j in (-1,0,1):box(c,(j,-.17,-5.04),(1.58,1.33,6.94),'ink',(-19,-j*9,0),v=1 if j else 0)
 
 def northern_raven():
     # The guide folds its forearm against the ribs and the long flight
@@ -513,6 +515,8 @@ def odin():
     raven(m,C,(12.8,38.78,1.72),1.02,yaw=-26)
     raven(m,C,(-14.6,52.46,-5.01),.89,label='munin',yaw=30,perched=False)
     m.group('rider')
+    raven(m,'root',(0,0,0),1.31,label='scout_0',perched=False)
+    raven(m,'root',(0,0,0),1.31,label='scout_1',perched=False)
     from .changes import sleipnir
     sleipnir(m)
     return m
@@ -630,6 +634,18 @@ def mountain_troll():
             b(E,(s*14.37,10+j*3,0),(12.48,2.67,14),'hide',(2,0,j*7-4),style='leather')
         hand=fist(m,E,p,9.76,'peat',s=s)
         if s>0:
+            stone=m.bone('boulder',hand,E)
+            wrist=(hand[0],hand[1]+6.4,hand[2]+5.1)
+            for name,position in ((stone,wrist),(m.bone('loosed',(0,8,0)),(0,8,0))):
+                x,y,z=position
+                b(name,(x,y,z),(11.81,10.03,11.21),'basalt',(7,-11,19),top=.7,bottom=.88,style='ash')
+                b(name,(x+1.23,y+.72,z+.21),(9.88,11.53,9.81),'basalt',(-13,7,-18),top=.67,style='ash',v=1)
+                b(name,(x+1.53,y+4.72,z+.03),(7.81,3.21,8.63),'moss',(-9,7,-19),top=.57,style='pelt')
+                b(name,(x-3.49,y-.53,z+2.01),(5.13,5.63,6.11),'peat',(9,2,37),style='ash')
+                # Keep the seam visible against the grey forearm and cuffs.
+                m.link(name,[(x+3.1,y+4.4,z+3.7,1.8,1.7),(x-2.1,y+.2,z+5.9,1.43,1.31),
+                             (x+2.61,y-1.11,z+5.53,1.4,1.15),(x-1.2,y-5.01,z+4.83,1.2,.92)],'sun')
+                b(name,(x+4.98,y-1.91,z+.61),(3.8,6.73,6.8),'iron',(27,-4,9),top=.52,style='ash')
             for j in range(3):
                 b(E,(16,1.18,j*3.4-3.41),(6.7,3.45,3.07),'basalt',(0,0,27),bottom=.57)
         else:

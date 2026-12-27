@@ -13,7 +13,7 @@ def manifest():
 def bounds(m):
     ext=[]
     for name,(_,origin,_,faces) in m.bones.items():
-        if not faces:continue
+        if not faces or name.startswith('scout_') or name in ('boulder','loosed','nocked'):continue
         r,t=m.bind(name)
         points=(np.asarray([p for p,i in faces])+origin)@r.T+t
         ext.append((points.min(axis=(0,1))[1],points.max(axis=(0,1))[1],name))

@@ -7,19 +7,17 @@ import static java.lang.Math.*;
 final class Performance {
     static final int DEFEAT=110,HELLO=111,ACCEPT=112,GUIDE=113;
     private Roster.Kind kind;
-    private int action,release;
-    private boolean ended;
+    private int action,release,duration;
     static int signal(long time,int slot){return (int)time<<2|slot-DEFEAT;}
 
     void tick(Roster.Kind k,int start,int now,Cue current){
         if(current!=null){
-            kind=k;action=current.action;
+            kind=k;action=MotionBook.choose(current,current.action);
             release=start+current.wind-current.resume;
-            ended=false;
+            duration=current.duration;
         }else if(action!=0){
             int dt=now-release;
-            if(k!=kind||dt< -1||dt>200||!ended&&dt<0)action=0;
-            ended=true;
+            if(k!=kind||dt<0||dt>200)action=0;
         }
     }
 
@@ -32,9 +30,14 @@ final class Performance {
             p.fallen=fall;
             return p;
         }
+        if((p.mode&Battle.PETRIFIED)!=0){
+            p.frame=MotionBook.sample(p.id,104,0,0);
+            p.hit=0;
+            return p;
+        }
         if(active>0)return p;
         if(action!=0&&kind.id.equals(p.id)){
-            float time=(int)clock-release+dt;
+            float time=MotionBook.local(p.id,action,duration,(int)clock-release+dt);
             MotionBook.Take clip=MotionBook.take(p.id,action);
             if(clip!=null&&time>=0&&time<=clip.time[clip.time.length-1]){
                 p.frame=clip.at(time);

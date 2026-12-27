@@ -91,7 +91,7 @@ public final class EchoClient extends EchoForge.Proxy {
                 GL11.glTranslated(x,y,z);GL11.glRotatef(180-yaw,0,1,0);
                 if(pose.flight>0&&mesh.projectile!=null){
                     GL11.glPushMatrix();
-                    GL11.glTranslatef(0,pose.flightY,-pose.flight);
+                    GL11.glTranslatef(-pose.flightX,pose.flightY,-pose.flight);
                     GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
                     GL11.glRotatef(pose.spin,1,0,0);
                     GL11.glTranslatef(0,e.kind.id.equals("thor")?-8.34f:9,0);
