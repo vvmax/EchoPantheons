@@ -56,8 +56,10 @@ public final class FrameStudy {
     void gather(Mesh.Bone b,Transform parent,Mesh mesh){
         if(!b.visible(pose))return;
         if(pose!=null&&pose.flight>0&&b==mesh.projectile)return;
-        Transform world=parent.apply(new Transform(b.x,b.y,b.z,pose==null?b.pitch:b.pitch(pose),
-            pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose)));
+        Transform shift=new Transform(b.x,b.y,b.z,pose==null?b.pitch:b.pitch(pose),
+            pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose));
+        if(pose!=null)for(int i=0;i<12;i++)if(i%4!=3)shift.m[i]*=b.size(pose);
+        Transform world=parent.apply(shift);
         if(b.name.equals("head")){
             focusX=world.m[3];focusY=world.m[7]-3.2;
         }

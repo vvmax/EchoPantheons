@@ -18,7 +18,7 @@ bosses={
 'fujin':'four 6 14 .6 push;cone 3 12 35 pull;triple 5 1.5 0 lift',
 'raijin':'ring 7 13 .7 push;beats 6 2 0 sky;call 0 2 0 hitodama',
 'tsukuyomi':'sweep 6 16 .9 magic;echo 6 2 0 blind;half 1 15 0 blind',
-'susanoo':'wave 7 15 3 push;combo 4 5 50 push;eight 6 14 1 magic',
+'susanoo':'tide 8 16 1 push;combo 4 4 50 cut;eight 6 14 .68 cut',
 'amaterasu':'rails 8 16 .7 magic;orbit 7 13 .8 magic;guard 5 6 70 fire;sector 6 15 45 blind',
 'anubis':'lanes 6 12 .5 root;call 0 2 0 tomb_sentinel;scales 8 15 2 magic',
 'sobek':'dash 9 14 1.25 push;cone 8 5 44 root;wind 2 12 0 side',

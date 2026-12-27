@@ -31,6 +31,15 @@ public final class Life {
     private int age;
     private Realm realm;
 
+    public static double floor(Realm w,Body b){
+        int ix=(int)Math.floor(b.x()),iy=(int)Math.floor(b.y()+.12),iz=(int)Math.floor(b.z());
+        for(int i=1;i<=5;i++){
+            Point p=new Point(ix,iy-i,iz);
+            if(!w.loaded(p))break;
+            if(w.solid(p)||w.at(p).equals("water"))return p.y+1;
+        }
+        return b.y();
+    }
     public boolean linked(){return !token.isEmpty();}
     public boolean helper(){return !master.isEmpty();}
     public String owner(){return linked()?token:master;}

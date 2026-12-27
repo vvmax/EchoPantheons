@@ -37,10 +37,10 @@ final class BookScreen extends Screen implements BookView.Canvas {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->Hints.reset());
         ClientTickEvents.END_CLIENT_TICK.register(client->{
+            Signs.tick(client);
             if(client.player==null||client.gui.screen()!=null)return;
             while(journal.consumeClick())send(0,Page.OPEN);
             while(charm.consumeClick())send(0,Page.CHARM);
-            Signs.tick(client);
         });
     }
     private static void send(int nonce,int index){

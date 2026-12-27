@@ -12,6 +12,8 @@ import org.lwjgl.opengl.GL11;
 public final class Signs {
     static void setup(){MinecraftForge.EVENT_BUS.register(new Signs());}
     static void tick(Minecraft client){
+        Traces.CLIENT.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime(),
+            id->client.theWorld.getEntityByID(id) instanceof EchoMob);
         if(client.theWorld==null||client.theWorld.provider.dimensionId!=0){Hints.reset();return;}
         if(Hints.blocks.isEmpty())return;
         ForgeContent.Field field=new ForgeContent.Field(client.theWorld);
@@ -24,7 +26,8 @@ public final class Signs {
     }
     @SubscribeEvent public void frame(RenderWorldLastEvent event){
         Minecraft mc=Minecraft.getMinecraft();
-        if(mc.theWorld==null||mc.renderViewEntity==null||Hints.blocks.isEmpty())return;
+        Traces.Frame[] frames=Traces.CLIENT.view();
+        if(mc.theWorld==null||mc.renderViewEntity==null||Hints.blocks.isEmpty()&&frames.length==0)return;
         Entity view=mc.renderViewEntity;
         double dt=event.partialTicks;
         double x=view.lastTickPosX+(view.posX-view.lastTickPosX)*dt;
@@ -42,7 +45,9 @@ public final class Signs {
                 t.setColorRGBA_I(color&0xffffff,color>>>24);
                 t.addVertex(a-x,b-y,c-z);
             };
-            Glyphs.blueprint(out,Hints.blocks,x,y,z,mc.theWorld.getTotalWorldTime()+dt);
+            double age=mc.theWorld.getTotalWorldTime()+dt;
+            if(!Hints.blocks.isEmpty())Glyphs.blueprint(out,Hints.blocks,x,y,z,age);
+            Traces.draw(frames,out,x,y,z,age);
             t.draw();
         }finally{GL11.glPopAttrib();}
     }

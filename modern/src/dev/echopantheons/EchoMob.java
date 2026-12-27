@@ -34,7 +34,13 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(!world().loaded(origin))return;
         snapTo(origin.x+.5,origin.y+1.05,origin.z+.5);
         setDeltaMovement(Vec3.ZERO);
-        battle.restore(battle.sequence(),battle.seals);signal(0,0);
+        battle.restore(battle.sequence(),battle.seals);signal(0,0);sync(null);
+    }
+    static final EntityDataAccessor<String> PATTERN=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.STRING);
+    @Override public void tick(){
+        super.tick();
+        if(level().isClientSide())
+            Traces.CLIENT.watch(level(),getId(),kind,getEntityData().get(START),getEntityData().get(PATTERN));
     }
     static final EntityDataAccessor<Integer> ACTION=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Integer> START=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
@@ -59,13 +65,14 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,8));
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data){super.defineSynchedData(data);data.define(ACTION,0);
-        data.define(START,0);data.define(AIM,0f);
+        data.define(PATTERN,"");data.define(START,0);data.define(AIM,0f);
     }
     @Override public void startSeenByPlayer(ServerPlayer p){super.startSeenByPlayer(p);if(bar!=null&&!illusion)bar.addPlayer(p);}
     @Override public void stopSeenByPlayer(ServerPlayer p){super.stopSeenByPlayer(p);if(bar!=null)bar.removePlayer(p);}
     @Override protected void addAdditionalSaveData(ValueOutput out){
         super.addAdditionalSaveData(out);
         life.saved();
+        out.putString("EchoAttack",battle.save());
         out.putString("EchoRaid",life.token);out.putString("EchoMaster",life.master);
         out.putLong("EchoDay",life.marketDay);out.putLong("EchoSales",life.sales);
         if(life.home!=null){
@@ -81,7 +88,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         life.marketDay=in.getLongOr("EchoDay",0);life.sales=in.getLongOr("EchoSales",0);
         String home=in.getStringOr("EchoHome","");if(!home.isEmpty())
             life.lodge(Point.parse(home),in.getIntOr("EchoRoom",-1),in.getStringOr("EchoTicket",""));
-        battle.restore(in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
+        battle.load(in.getStringOr("EchoAttack",""),in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
         lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);battle.illusion(illusion);
     }
     private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&life.accepts(p.getUUID())&&distanceToSqr(p)<1024;}
@@ -120,10 +127,11 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             if(!instinct.ranged(this,foe.getX(),foe.getZ(),tickCount)&&tickCount%10==0&&distanceToSqr(foe)>6)
                 getNavigation().moveTo(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
         }
-        battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?400:121),live?foe.getX():x(),live?foe.getZ():z());
+        battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?foe.getX():x(),live?foe.getZ():z());
         if(battle.marking())for(Player p:world.players()){
             if(valid(p)&&distanceToSqr(p)<=400&&visible(p))battle.extraMark(p.getX(),p.getZ());
         }
+        battle.publish(this);
         if(battle.busy()||battle.sealed())getNavigation().stop();
         if(battle.active()||battle.sealed())for(Player p:world.players())if(valid(p)){
             battle.channel(p.getUUID(),p.getX(),p.getY(),p.getZ());
@@ -216,8 +224,19 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         snapTo(a,h,b);setDeltaMovement(Vec3.ZERO);
         return true;
     }
+    public void sync(Cue cue){
+        getEntityData().set(PATTERN,cue==null?"":cue.encode());
+    }
+    public double floor(){return Life.floor(world(),this);}
+    public double aim(){return foe==null?y()+kind.height*.6:foe.getY()+.97;}
+    public Encounter raid(){return life.fight;}
+    public void healSelf(float hp){heal(hp);}
+    public void mend(Object player,float hp){((Player)player).heal(hp);}
     public void marker(double a,double b,double c,boolean active){
         ((ServerLevel)level()).sendParticles(active?ParticleTypes.CRIT:ParticleTypes.END_ROD,a,b,c,1,0,0,0,0);
+    }
+    public void caption(String text){
+        if(bar!=null)bar.setName(text.isEmpty()?getName():getName().copy().append(" • "+text));
     }
     public void signal(int action,int wind){
         if(action>0){
@@ -227,7 +246,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         }
         if(action>=0)getEntityData().set(ACTION,action);
         if(action!=0)playSound(action>0?SoundEvents.AMETHYST_BLOCK_CHIME:SoundEvents.PLAYER_ATTACK_SWEEP,1,action>0?.6f:1f);
-        if(bar!=null&&!battle.sealed())bar.setName(action>0&&action<=kind.moves.length?getName().copy().append(" · "+kind.moves[action-1].name):getName());
+        if(action>=0&&!battle.sealed())caption(battle.label());
     }
     public void summon(String type,double a,double b,int cap){
         EntityType<EchoMob> t=EchoFabric.TYPES.get(type);

@@ -1,0 +1,248 @@
+package dev.echopantheons;
+
+import java.util.*;
+import static java.lang.Math.*;
+
+/** Client-only instances. Ticks publish a stable array of immutable frames so
+ * modern render submission can consume it after the world tick has finished. */
+public final class Traces {
+    public static final Traces CLIENT=new Traces();
+    public static final class Frame {
+        public final Cue cue;
+        public final int start;
+        private final String raw;
+        Frame(Cue cue,int start,String raw){this.cue=cue;this.start=start;this.raw=raw;}
+    }
+    private static final Frame[] EMPTY=new Frame[0];
+    private final Map<Integer,Frame> live=new HashMap<>();
+    private volatile Frame[] visible=EMPTY;
+    private Object last;
+    private boolean changed;
+    public void watch(Object level,int entity,Roster.Kind k,int start,String raw){
+        if(level!=last)reset(level);
+        Frame old=live.get(entity);
+        if(raw.isEmpty()){if(old!=null){live.remove(entity);changed=true;}return;}
+        if(old!=null&&old.start==start&&old.cue.kind==k&&old.raw.equals(raw))return;
+        Cue c=Cue.decode(k,raw);
+        if(c==null)return;
+        live.put(entity,new Frame(c,start,raw));changed=true;
+    }
+    private void reset(Object level){
+        last=level;live.clear();changed=false;visible=EMPTY;
+    }
+    public void tick(Object level,long now,java.util.function.IntPredicate tracked){
+        if(level!=last){reset(level);return;}
+        if(!live.isEmpty()){
+            Iterator<Map.Entry<Integer,Frame>> it=live.entrySet().iterator();
+            while(it.hasNext()){
+                Map.Entry<Integer,Frame> entry=it.next();
+                Frame f=entry.getValue();
+                if((int)now-f.start>f.cue.wind+f.cue.duration+8||!tracked.test(entry.getKey())){
+                    it.remove();changed=true;
+                }
+            }
+        }
+        if(changed){
+            visible=live.isEmpty()?EMPTY:live.values().toArray(new Frame[0]);
+            changed=false;
+        }
+    }
+    Cue local(int id){
+        Frame frame=live.get(id);
+        return frame==null?null:frame.cue;
+    }
+    public Frame[] view(){return visible;}
+    public static void draw(Frame[] seen,Glyphs.Sink out,double x,double y,double z,double tick){
+        for(Frame f:seen){
+            Cue c=f.cue;
+            if(abs(y-c.y)>28||abs(x-c.x)>68||abs(z-c.z)>68)continue;
+            double time=(int)(long)tick-f.start-c.wind+(tick-floor(tick));
+            if(time< -c.wind-10||time>=c.duration-c.resume+5)continue;
+            drawCue(c,Math.max(-c.wind,time),out);
+        }
+    }
+    static void drawCue(Cue cue,double time,Glyphs.Sink out){
+        Brush brush=new Brush(cue,time,out);
+        double local=cue.resume==0?time:cue.resume+max(0,time);
+        Pattern.emit(cue,min(local,cue.duration-.001),brush);
+        brush.durationMark();
+    }
+
+    /** Light centre over a dark keyline remains visible on both pale quartz
+     * and dark terrain. Channels use repeated notches, physical attacks use
+     * chevrons. Pale open ticks count down to the actual strike. */
+    private static final class Brush extends Zones {
+        final Cue cue;
+        final double time,y,fade;
+        final Glyphs.Sink out;
+        final boolean magic;
+        // Engraved shapes in local forward/side coordinates, in eighths.
+        private static final int[][] EMBLEMS={
+            {-7,-3,7,-3, 7,-3,3,3, 3,3,0,-3, 0,-3,-7,4},
+            {0,-6,6,0, 6,0,0,6, 0,6,-6,0, -6,0,0,-6, 0,-2,0,2, -2,0,2,0},
+            {5,-7,4,-4, 4,-4,4,4, 4,4,5,7, 1,-6,1,6, 4,-3,-5,-4, 4,3,-5,4},
+            {-6,0,3,0, 2,-5,2,5, 2,0,5,-3, 5,-3,8,0, 8,0,5,3, 5,3,2,0},
+            {-6,-6,6,-6, 6,-6,6,5, 6,5,-5,5, -5,5,-5,-2, -5,-2,2,-2, 2,-2,2,1},
+            {-7,0,0,-5, 0,-5,7,0, 7,0,0,5, 0,5,-7,0, -2,0,2,0},
+            {-7,-3,1,3, 1,3,0,-3, 0,-3,7,3}
+        };
+        int symbol(){return cue.move.effect.equals("sky")?6:cue.kind.group;}
+        void stamp(double a,double b,double size,double rotation,int style){
+            int[] segments=EMBLEMS[symbol()];
+            double u=cos(rotation)*size*.125,v=sin(rotation)*size*.125;
+            for(int i=0;i<segments.length;i+=4){
+                double x=a+segments[i]*u-segments[i+1]*v,z=b+segments[i]*v+segments[i+1]*u;
+                double x2=a+segments[i+2]*u-segments[i+3]*v,z2=b+segments[i+2]*v+segments[i+3]*u;
+                band(x,z,x2,z2,size*.21,.034,col(0x291733,226));
+                band(x,z,x2,z2,size*.11,.041,ink(style));
+            }
+        }
+        Brush(Cue c,double t,Glyphs.Sink sink){
+            super(true);out=sink;cue=c;time=t;
+            y=plane(c)+.042;magic=c.magic();
+            fade=min(1,max(.02,1-(time-c.duration)/5));
+        }
+        double plane(Cue c){return c.floor;}
+        private int tone(int style){
+            switch(style){
+                case SAFE:return 0x5fffe1;
+                case HEAL:return 0xc3ff96;
+                case GUIDE:return 0x97eaff;
+                case SHIELD:return 0xffd766;
+                case OBJECT:return 0x80eaff;
+                case NEXT:return 0x93dfff;
+                default:return time>=0&&style==IMPACT?0xffffe7:magic?0xff7ac9:0xffad43;
+            }
+        }
+        int col(int rgb,double alpha){return (min(255,max(0,(int)(alpha*fade)))<<24)|(rgb&0xffffff);}
+        int ink(int style){return col(tone(style),style==PATH?150:style==NEXT?137:244);}
+        int fill(int style){
+            int rgb=style==HAZARD||style==IMPACT?magic?0xd33cd7:0xff502c:tone(style);
+            return col(rgb,style==PATH?19:style==NEXT?11:style==SAFE?61:time<0?38+10*sin(time*.45):66);
+        }
+        void vertex(double a,double h,double b,int color){out.put(cue.wx(a,b),h,cue.wz(a,b),color);}
+        void face(double a,double b,double c,double d,double e,double f,double g,double h,int color){
+            vertex(a,y,b,color);vertex(c,y,d,color);vertex(e,y,f,color);vertex(g,y,h,color);
+        }
+        void band(double a,double b,double c,double d,double width,double off,int color){
+            Glyphs.band(out,cue.wx(a,b),y+off,cue.wz(a,b),cue.wx(c,d),cue.wz(c,d),width,color);
+        }
+        void edge(double a,double b,double c,double d,int style){
+            band(a,b,c,d,style==PATH||style==NEXT?.133:.184,.012,col(0x20182e,style==PATH||style==NEXT?120:212));
+            band(a,b,c,d,style==PATH?.054:.082,.023,ink(style));
+        }
+        void cross(double a,double b,double s,int style){
+            if(style==HEAL||style==SAFE){
+                band(a-s,b,a+s,b,.099,.026,ink(style));band(a,b-s,a,b+s,.099,.026,ink(style));return;
+            }
+            if(magic){
+                for(int i=0;i<4;i++){
+                    double p=i*PI/2;
+                    band(a+s*cos(p),b+s*sin(p),a-s*sin(p),b+s*cos(p),.082,.027,ink(style));
+                }
+            }else{
+                band(a-s,b-s,a+s,b+s,.078,.026,ink(style));band(a-s,b+s,a+s,b-s,.078,.026,ink(style));
+            }
+        }
+        @Override void strip(double a,double b,double x,double z,double r,int style){
+            double dx=x-a,dz=z-b,d=sqrt(dx*dx+dz*dz);
+            if(d<.001)return;
+            dx/=d;dz/=d;
+            double u=-dz*r,v=dx*r;
+            face(a-u,b-v,a+u,b+v,x+u,z+v,x-u,z-v,fill(style));
+            edge(a-u,b-v,a+u,b+v,style);edge(x+u,z+v,x-u,z-v,style);
+            edge(a+u,b+v,x+u,z+v,style);edge(a-u,b-v,x-u,z-v,style);
+            if(d<1.6||style==PATH||style==NEXT)return;
+            if(style==HEAL||style==SAFE)cross((a+x)*.5,(b+z)*.5,.4,style);
+            else for(double s=1.1;s<d-.12;s+=2.6){
+                double m=a+s*dx,n=b+s*dz,q=min(.42,r*.7);
+                if(cue.kind.elite&&r>=.48&&s>2&&s<6){stamp(m,n,min(r*.83,.63),atan2(dz,dx),style);continue;}
+                double l=m-dx*q,o=n-dz*q;
+                band(l+dz*q,o-dx*q,m,n,.15,.024,col(0x241733,151));
+                band(l-dz*q,o+dx*q,m,n,.15,.024,col(0x241733,151));
+                band(l+dz*q,o-dx*q,m,n,.07,.029,ink(style));
+                band(l-dz*q,o+dx*q,m,n,.07,.029,ink(style));
+            }
+        }
+        @Override void arc(double a,double b,double inner,double outer,double angle,double half,int style){
+            if(outer<=0||half<.001)return;
+            int n=(int)min(80,max(8,ceil(half*(6+min(18,outer*2)))));
+            int ink=ink(style),tint=fill(style);
+            double dh=half*2/n,start=angle-half;
+            double dx=cos(start),dz=sin(start),co=cos(dh),si=sin(dh);
+            double da=a+inner*dx,db=b+inner*dz,ox=a+outer*dx,oz=b+outer*dz;
+            if(half<PI-.001)edge(da,db,ox,oz,style);
+            for(int i=0;i<n;i++){
+                double tx=dx*co-dz*si,tz=dz*co+dx*si;
+                double nx=a+outer*tx,nz=b+outer*tz,p=a+inner*tx,q=b+inner*tz;
+                face(da,db,p,q,nx,nz,ox,oz,tint);
+                edge(ox,oz,nx,nz,style);
+                if(inner>.01)edge(da,db,p,q,style);
+                if(style!=PATH&&style!=NEXT&&outer>1.18&&i%max(2,n/12)==0){
+                    double amount=i%2==0?.32:.18;
+                    band(nx,nz,nx-amount*tx,nz-amount*tz,.095,.028,ink);
+                }
+                da=p;db=q;ox=nx;oz=nz;dx=tx;dz=tz;
+            }
+            if(half<PI-.001)edge(da,db,ox,oz,style);
+            if(inner<.001&&half>=PI-.001&&style!=PATH&&style!=NEXT){
+                if(outer>1.3&&outer<5&&cue.kind.elite&&style==HAZARD){
+                    double interval=PI/6;
+                    for(int i=0;i<12;i++){
+                        double m=interval*i+time*.018,r=outer-.36;
+                        band(a+r*cos(m),b+r*sin(m),a+r*cos(m+.36),b+r*sin(m+.36),.065,.024,ink);
+                    }
+                    double scale=min(.89,outer*.46);
+                    stamp(a,b,scale,0,style);
+                }else cross(a,b,min(.4,outer*.31),style);
+            }
+            if(inner<.01&&outer>=5&&cue.kind.elite&&half>.35){
+                int num=max(1,(int)round(half*6/PI));
+                double rad=outer*.77;
+                for(int i=0;i<num;i++){
+                    double a0=angle-half+half*(2*i+1)/num;
+                    if(style==SAFE)cross(a+cos(a0)*rad,b+sin(a0)*rad,.54,style);
+                    else if(style!=PATH)stamp(a+cos(a0)*rad,b+sin(a0)*rad,min(1.22,rad*.17),a0,style);
+                }
+            }
+        }
+        @Override void arrow(double a,double b,double length,double angle,int style){
+            double dx=cos(angle),dz=sin(angle),x=a+dx*length,z=b+dz*length;
+            double s=min(.48,length*.25),u=x-dx*s,v=z-dz*s;
+            band(a,b,x,z,.07,.025,ink(style));
+            band(x,z,u-dz*s*.75,v+dx*s*.75,.11,.029,ink(style));
+            band(x,z,u+dz*s*.75,v-dx*s*.75,.11,.029,ink(style));
+        }
+        @Override void vertical(double a,double b,double r,double bottom,double top,int style){
+            int n=r>.25?8:4;
+            int base=col(tone(style),time<0?112:191),dim=col(tone(style),5);
+            for(int i=0;i<n;i++){
+                double theta=TAU*i/n,du=cos(theta)*r,dv=sin(theta)*r;
+                double x=a+du,z=b+dv,w=r>.25?.09:.046;
+                double u=x-w*sin(theta),v=z+w*cos(theta);
+                vertex(x,y+bottom,z,base);vertex(u,y+bottom,v,base);
+                vertex(u,y+top,v,dim);vertex(x,y+top,z,dim);
+            }
+        }
+        @Override void orb(double a,double b,double h,double r,int style){
+            int main=ink(style),light=col(0xfffaf0,255);
+            for(int i=0;i<4;i++){
+                double t=time*.18+PI*i*.5,x=r*cos(t),z=r*sin(t);
+                vertex(a,y+h+r,b,light);vertex(a+x,y+h,b+z,main);
+                vertex(a,y+h-r,b,main);vertex(a-z,y+h,b+x,light);
+            }
+        }
+        void durationMark(){
+            if(time>0||cue.action==Cue.PHASE)return;
+            double ratio=1+time/cue.wind;
+            double r=max(.56,cue.kind.width*.6);
+            int color=col(0xfff8d7,242);
+            for(int i=0;i<12;i++){
+                double angle=TAU*i/12;
+                double length=i<ratio*12?.32:.099;
+                band(r*cos(angle),r*sin(angle),(r+length)*cos(angle),(r+length)*sin(angle),
+                    .095,.042,i<ratio*12?color:col(0x372539,194));
+            }
+        }
+    }
+}

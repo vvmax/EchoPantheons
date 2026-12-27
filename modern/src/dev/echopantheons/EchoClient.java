@@ -36,7 +36,8 @@ public final class EchoClient implements ClientModInitializer {
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
             super.extractRenderState(entity,state,partial);
             state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo),
-                entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial);
+                entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial,
+                Traces.CLIENT.local(entity.getId()));
             state.yaw=entity.getEntityData().get(EchoMob.ACTION)>0?entity.getEntityData().get(EchoMob.AIM):entity.getYRot(partial);
             state.color=entity.hurtTime>0?0xffff8787:0xffffffff;
         }
@@ -63,6 +64,8 @@ public final class EchoClient implements ClientModInitializer {
             if(!b.visible(s.pose))return;
             stack.pushPose();
             stack.translate(b.x,b.y,b.z);
+            float scale=b.size(s.pose);
+            if(scale!=1)stack.scale(scale,scale,scale);
             stack.rotate(Axis.ZP.rotationDegrees(b.roll(s.pose)));
             stack.rotate(Axis.YP.rotationDegrees(b.yaw(s.pose)));
             stack.rotate(Axis.XP.rotationDegrees(b.pitch(s.pose)));

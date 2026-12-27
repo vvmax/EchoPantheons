@@ -35,8 +35,38 @@ public final class Roster {
             elite=chief||rank.equals("god")||rank.equals("mini");
             flying=Arrays.asList("northern_raven","sacred_owl","temple_ibis","hitodama","harpy","karasu_tengu","echo_sentry").contains(id);
             String[] defs=a.length==9&&temper.equals("passive")?new String[0]:a[9].split(";");
+            light=touch();strong=id.equals("thor")?new Move("10 0 cone 9 3 48 push Взмах"):light;
             moves=new Move[defs.length];
             for(int i=0;i<defs.length;i++)moves[i]=new Move(defs[i]);
+        }
+        private final Move light,strong;
+        Move touch(int phase){return phase>1?strong:light;}
+        int pace(){
+            switch(id){
+                case "thor":case "loki":case "tyr":case "susanoo":case "sekhmet":case "ares":return 30;
+                case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
+                default:return 36;
+            }
+        }
+        private Move touch(){
+            switch(id){
+                case "loki":return new Move("9 0 cone 5 2.4 38 cut Кинжал");
+                case "hel":return new Move("12 0 cone 6 2.7 42 magic Холодное касание");
+                case "tyr":case "susanoo":return new Move("10 0 cone 7 3 48 cut Разрез");
+                case "veles":case "anubis":return new Move("10 0 cone 6 2.8 48 push Посох");
+                case "mokosh":return new Move("12 0 cone 5 2.7 40 magic Нить");
+                case "stribog":return new Move("12 0 cone 4 2.7 46 magic Порыв");
+                case "dazhbog":case "athena":return new Move("11 0 line 6 3.2 .68 cut Острие копья");
+                case "fujin":return new Move("10 0 cone 5 2.7 43 push Ладонь");
+                case "raijin":return new Move("10 0 cone 6 2.6 43 push Палочка");
+                case "tsukuyomi":return new Move("12 0 cone 5 2.7 40 magic Осколок зеркала");
+                case "amaterasu":return new Move("12 0 cone 7 3 42 magic Свет");
+                case "ra":return new Move("12 0 cone 8 3 42 magic Солнечный посох");
+                case "odin":return new Move("11 0 line 8 3.6 .8 cut Выпад Гунгнира");
+                case "ares":case "sekhmet":case "poseidon":case "hades":
+                    return new Move("10 0 line 7 3.5 .78 cut Выпад");
+                default:return new Move("10 0 cone "+(rank.equals("mini")?4:chief?8:7)+" 3 48 push Взмах");
+            }
         }
         public int phase(double ratio){
             if(rank.equals("final"))return ratio<=.15?4:ratio<=.45?3:ratio<=.75?2:1;
@@ -45,13 +75,16 @@ public final class Roster {
     }
     public static final class Move {
         public final String shape,effect,name;
-        public final int wind,recovery,damage;
+        public final int wind,recovery,damage,flags;
         public final double reach,width;
         Move(String spec){
             String[] a=spec.split(" ",8);
             wind=Integer.parseInt(a[0]);recovery=Integer.parseInt(a[1]);shape=a[2];
             damage=Integer.parseInt(a[3]);reach=Double.parseDouble(a[4]);width=Double.parseDouble(a[5]);
             effect=a[6];name=a[7];
+            flags=(shape.equals("pierce")?Cue.PIERCING:0)|(effect.equals("sky")?Cue.SKY:0)
+                |(shape.equals("gaze")?Cue.GAZE:0)
+                |(effect.matches("magic|sky|frost|fire|blind|root|stone|veil")?Cue.MAGIC:0);
         }
         public double hammerDistance(double tick){
             return reach*Math.min(18,Math.min(tick+1,36-tick))/18.;

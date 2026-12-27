@@ -30,7 +30,8 @@ public final class EchoClient extends EchoForge.Proxy {
             if(e.kind.elite&&x*x+y*y+z*z<1024)BossStatus.setBossStatus(e,false);
             Mesh mesh=meshes.computeIfAbsent(e.kind,Mesh::new);
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
-            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,e.getDataWatcher().getWatchableObjectInt(21),((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt);
+            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,e.getDataWatcher().getWatchableObjectInt(21),((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,
+                Traces.CLIENT.local(e.getEntityId()));
             if(e.getDataWatcher().getWatchableObjectInt(21)>0)yaw=e.getDataWatcher().getWatchableObjectFloat(23);
             GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
             GL11.glPushMatrix();
@@ -57,6 +58,8 @@ public final class EchoClient extends EchoForge.Proxy {
             if(!b.visible(pose))return;
             GL11.glPushMatrix();
             GL11.glTranslatef(b.x,b.y,b.z);
+            float scale=b.size(pose);
+            if(scale!=1)GL11.glScalef(scale,scale,scale);
             GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);
             if(b!=mesh.projectile||pose.flight==0)surface(b);
             for(Mesh.Bone child:b.children)draw(child,pose,mesh);

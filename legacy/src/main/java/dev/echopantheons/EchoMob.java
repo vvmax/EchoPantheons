@@ -28,7 +28,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public void recall(Point origin){
         if(!world().loaded(origin))return;
         setPositionAndUpdate(origin.x+.5,origin.y+1.05,origin.z+.5);motionX=motionY=motionZ=0;
-        battle.restore(battle.sequence(),battle.seals);signal(0,0);
+        battle.restore(battle.sequence(),battle.seals);signal(0,0);sync(null);
     }
     Roster.Kind kind;
     Battle battle;
@@ -46,7 +46,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     @Override protected boolean canDespawn(){return false;}
     @Override protected void entityInit(){
         super.entityInit();dataWatcher.addObject(20,"thor");dataWatcher.addObject(21,0);
-        dataWatcher.addObject(22,0);dataWatcher.addObject(23,0f);dataWatcher.addObject(24,0);
+        dataWatcher.addObject(26,"");dataWatcher.addObject(25,"");dataWatcher.addObject(22,0);dataWatcher.addObject(23,0f);dataWatcher.addObject(24,0);
     }
     private void configure(Roster.Kind type){
         kind=type;battle=new Battle(type);setSize(type.width,type.height);
@@ -68,11 +68,13 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     @Override public String getCommandSenderName(){
         if(kind==null)return "Echo";
         if(dataWatcher.getWatchableObjectInt(24)>0)return kind.name+" "+(dataWatcher.getWatchableObjectInt(24)-1)+"/5";
+        if(kind.elite&&!dataWatcher.getWatchableObjectString(26).isEmpty())return kind.name+" • "+dataWatcher.getWatchableObjectString(26);
         return hasCustomNameTag()?getCustomNameTag():StatCollector.translateToLocal("entity.echopantheons."+kind.id+".name");
     }
     @Override public void writeEntityToNBT(NBTTagCompound n){
         super.writeEntityToNBT(n);
         life.saved();
+        n.setString("EchoAttack",battle.save());
         n.setString("EchoRaid",life.token);n.setString("EchoMaster",life.master);
         n.setLong("EchoDay",life.marketDay);n.setLong("EchoSales",life.sales);
         if(life.home!=null){
@@ -90,7 +92,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         life.marketDay=n.getLong("EchoDay");life.sales=n.getLong("EchoSales");
         if(n.hasKey("EchoHome"))
             life.lodge(Point.parse(n.getString("EchoHome")),n.getInteger("EchoRoom"),n.getString("EchoTicket"));
-        battle.restore(n.getInteger("EchoStep"),n.getInteger("EchoSeals"));
+        battle.load(n.getString("EchoAttack"),n.getInteger("EchoStep"),n.getInteger("EchoSeals"));
         lifetime=n.getInteger("EchoLife");illusion=n.getBoolean("EchoClone");battle.illusion(illusion);if(lifetime>0)experienceValue=0;
     }
     private boolean valid(EntityPlayer p){
@@ -98,6 +100,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     @Override public void onLivingUpdate(){
         super.onLivingUpdate();
+        if(worldObj.isRemote)Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
+            dataWatcher.getWatchableObjectString(25));
         if(kind.flying){fallDistance=0;motionY=worldObj.isAirBlock((int)Math.floor(posX),(int)posY-2,(int)Math.floor(posZ))?-.04:.07;}
     }
     @Override protected void updateAITick(){
@@ -106,6 +110,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(lifetime>0&&--lifetime==0){setDead();return;}
         Encounter.State state=life.tick(world(),kind,this);
         if(state==Encounter.State.CLOSED){setDead();return;}
+        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy())caption(life.fight.summary());
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
         if((ticksExisted+getEntityId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
@@ -124,12 +129,13 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             if(!instinct.ranged(this,foe.posX,foe.posZ,ticksExisted)&&ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)
                 getNavigator().tryMoveToEntityLiving(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
         }
-        battle.tick(this,live&&visible(foe)&&getDistanceSqToEntity(foe)<(kind.elite?400:121),live?foe.posX:x(),live?foe.posZ:z());
+        battle.tick(this,live&&visible(foe)&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
         if(kind.rank.equals("final"))dataWatcher.updateObject(24,battle.sealed()?1+Integer.bitCount(battle.seals):0);
         if(battle.marking())for(Object obj:worldObj.playerEntities){
             EntityPlayer p=(EntityPlayer)obj;
             if(valid(p)&&getDistanceSqToEntity(p)<=400&&visible(p))battle.extraMark(p.posX,p.posZ);
         }
+        battle.publish(this);
         if(battle.busy()||battle.sealed())getNavigator().clearPathEntity();
         if(battle.active()||battle.sealed())for(Object obj:worldObj.playerEntities){
             EntityPlayer p=(EntityPlayer)obj;if(!valid(p))continue;
@@ -230,10 +236,20 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         setPositionAndUpdate(a,h,b);motionX=motionY=motionZ=0;
         return true;
     }
+    public void sync(Cue cue){
+        dataWatcher.updateObject(25,cue==null?"":cue.encode());
+    }
+    public double floor(){return Life.floor(world(),this);}
+    public double aim(){return foe==null?y()+kind.height*.6:foe.boundingBox.minY+.97;}
+    public Encounter raid(){return life.fight;}
+    public void healSelf(float hp){heal(hp);}
+    public void mend(Object player,float hp){((EntityPlayer)player).heal(hp);}
     public void marker(double a,double b,double c,boolean active){
         ((WorldServer)worldObj).func_147487_a(active?"crit":"enchantmenttable",a,b,c,1,0,0,0,0);
     }
+    public void caption(String text){if(kind.elite)dataWatcher.updateObject(26,text);}
     public void signal(int action,int wind){
+        if(action>=0&&!battle.sealed())caption(battle.label());
         if(action>0){
             scan(action);
             dataWatcher.updateObject(22,(int)worldObj.getTotalWorldTime());

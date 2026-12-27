@@ -23,6 +23,18 @@ public final class CombatChecks implements Battle.Fighter {
         x=a;y=h;z=c;height=Math.max(height,y);return true;
     }
     public void signal(int n,int wind){if(n>0)action=n;}
+    int announcements,vertices;
+    public void sync(Cue cue){
+        if(cue==null)return;
+        String packed=cue.encode();
+        check(packed.length()<256,"packet "+packed.length());
+        Cue replica=Cue.decode(cue.kind,packed);
+        check(replica!=null&&replica.encode().equals(packed),"cue mismatch");
+        announcements++;
+        Traces.drawCue(replica,-1,(a,h,c,color)->{
+            check(Double.isFinite(a+h+c),"vertex");vertices++;
+        });
+    }
     public void marker(double a,double h,double c,boolean active){
         check(Double.isFinite(a+h+c),"marker");markers++;
     }
@@ -38,8 +50,9 @@ public final class CombatChecks implements Battle.Fighter {
         boolean end=id.equals("nameless");
         int start=!end||index<5?0:index<7?5:index<9?7:9;
         b.restore(index-start,start>=7?31:0);
-        for(int i=0;i<26;i++)b.tick(this,true,2,0);
-        check(action==index+1&&markers>0,id+" missing warning "+index);
+        b.start(this,index+1,b.kind.phase(ratio),2,0);
+        b.publish(this);
+        check(action==index+1&&vertices>=4&&vertices%4==0,id+" missing warning "+index);
     }
     void affect(double px,double py,double pz,double look){
         b.affect(this,this,PLAYER,px,py,pz,look,0,py==0);
@@ -70,8 +83,11 @@ public final class CombatChecks implements Battle.Fighter {
                 double health=k.rank.equals("final")?(i<5?.98:i<7?.6:i<9?.36:.1):.2;
                 CombatChecks f=new CombatChecks(k.id,i,health);
                 Move move=k.moves[i];moves++;
-                for(int t=0;t<move.wind+move.duration();t++){
+                int ticks=f.b.cue().length();
+                for(int t=0;t<move.wind+ticks;t++){
                     check(f.b.active()==(t>=move.wind),k.id+" timing "+move.name);
+                    if(t==move.wind||t==move.wind+ticks/2)
+                        Traces.drawCue(f.b.cue(),t-move.wind,(a,h,c,color)->check(Double.isFinite(a+h+c),"active trace"));
                     Mesh.Pose pose=new Mesh.Pose(k,t,.1f,i+1,t);
                     for(Mesh.Bone bone:mesh.bones)check(Float.isFinite(bone.yaw(pose)+bone.pitch(pose)+bone.roll(pose)),k.id);
                     f.affect(2,0,0,-1);
@@ -80,13 +96,68 @@ public final class CombatChecks implements Battle.Fighter {
                     f.b.tick(f,true,9,3);
                 }
                 check(!f.b.busy(),k.id+" duration");
+                check(f.announcements==1,"repeated announcements");
                 if(move.shape.equals("call")||move.shape.equals("mirror"))check(f.children>0,k.id);
             }
         }
         System.out.println(Roster.ALL.size()+" meshes, "+faces+" quads/triangles, "+moves+" move timelines");
     }
+    private static void barrage(){
+        for(int stage=1;stage<=2;stage++){
+            CombatChecks f=new CombatChecks("susanoo",2,stage==1?1:.4);
+            Cue c=f.b.cue();
+            check(c.duration==(stage==1?103:123),"eighth head missing");
+            Zones.Test test=new Zones.Test();
+            int strikes=0;
+            for(int t=0;t<c.duration;t++){
+                int hot=0;
+                for(int i=0;i<8;i++){
+                    double a=Sequence.spread(i),x=11*Math.cos(a),z=Sequence.side(i)+11*Math.sin(a);
+                    int status=test.sample(c,t,x,z);
+                    boolean active=status==Zones.IMPACT||status==Zones.HAZARD;
+                    check(active==(t==Sequence.bite(i,stage)),"wrong head at "+t+" "+i);
+                    if(active){hot++;strikes++;}
+                }
+                check(hot<=1,"all jaws bit together");
+            }
+            check(strikes==8,"incomplete sequence");
+        }
+    }
+    private static void persistence(){
+        CombatChecks f=new CombatChecks("thor",0,1);
+        for(int t=0;t<34;t++)f.step(4,0,0,-1);
+        check(f.hits==1,"outward hammer");
+        String state=f.b.save();
+        f.b=new Battle(f.b.kind);
+        f.b.load(state,0,0);
+        for(int t=0;t<20;t++){
+            f.step(4,0,0,-1);
+            check(!f.b.active()&&f.hits==1,"reloading replayed hit");
+        }
+        f.run(4,0,0,-1);
+        check(f.hits==2,"return after reload");
+        f=new CombatChecks("thor",2,1);
+        f.b.extraMark(11,0);
+        for(int t=0;t<50;t++)f.step(11,0,0,-1);
+        f.b.load(f.b.save(),0,0);
+        for(int t=0;t<20;t++)f.step(11,0,0,-1);
+        check(f.hits==0,"reload warning too short");
+        f.step(11,0,0,-1);check(f.hits==1,"lost mark after reload");
+        f.b.load(f.b.save(),0,0);check(!f.b.busy(),"replayed final tick");
+        f=new CombatChecks("thor",2,1);
+        f.ratio=.42;
+        f.run(2,0,0,-1);
+        check(f.power==9,"changed a locked warning");
+        for(int i=0;i<30;i++){
+            f.step(2,0,0,-1);
+            check(f.b.transitioning()&&f.hits==1,"missing harmless transition");
+        }
+        f.step(2,0,0,-1);check(!f.b.transitioning()&&f.b.phase()==2,"phase stalled");
+        f.b.load("!?invalid",4,0);check(!f.b.busy(),"malformed record");
+    }
     public static void main(String[] args)throws Exception{
         roster();
+        persistence();barrage();
         CombatChecks f=new CombatChecks("thor",0,1);f.run(7,0,0,-1);check(f.hits==2,"return");
         f=new CombatChecks("thor",0,1);f.clear=false;f.run(7,0,0,-1);check(f.hits==0,"wall");
         f=new CombatChecks("thor",1,1);f.run(5,1,0,-1);check(f.hits==0,"jump");
@@ -102,6 +173,7 @@ public final class CombatChecks implements Battle.Fighter {
         check(f.height>1.8&&f.y==0&&f.hits==1,"leap");
         f=new CombatChecks("minotaur",0,1);f.path=false;f.run(2,0,0,-1);check(f.hits==0,"blocked charge");
         f=new CombatChecks("nameless",5,.7);
+        f.step(0,0,9,1);
         check(f.b.incoming(1000,1000,1200)==550,"skip barrier");
         check(f.b.incoming(450,1000,900)==0,"gate");
         for(int i=0;i<5;i++){

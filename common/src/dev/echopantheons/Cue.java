@@ -1,0 +1,96 @@
+package dev.echopantheons;
+
+import dev.echopantheons.Roster.*;
+import java.util.*;
+import java.io.*;
+import static java.lang.Math.*;
+
+/**
+ * Coordinates frozen by the server before an attack. Synced entity data also
+ * supplies the exact same cue to players who start tracking during a windup.
+ * No per-tick particles are required for an essential telegraph.
+ */
+public final class Cue {
+    public final Kind kind;
+    public final Move move;
+    public final int action,phase,variant;
+    public final double x,y,z,dx,dz,range;
+    public final double[] u=new double[4],v=new double[4];
+    public int marks;
+    int wind,duration,flags,broken,resume;
+    double pitch,floor;
+    static final int PHASE=100,KNIFE=101,MELEE=102;
+    static final int MAGIC=1,SKY=2,PIERCING=4,GAZE=8,LEAP=16,VEILED=32;
+    public Cue(Kind k,int action,int phase,int variant,double x,double y,double z,double dx,double dz,double range){
+        this.kind=k;this.action=action;this.phase=phase;this.variant=variant;
+        move=resolve(k,action,phase);
+        this.x=x;this.floor=y;this.y=y;this.z=z;this.dx=dx;this.dz=dz;this.range=range;
+        this.wind=move.wind;duration=Sequence.length(k.id,move,phase);
+        flags=move.flags;
+    }
+    static Move resolve(Kind k,int action,int phase){
+        if(action==KNIFE)return Battle.KNIFE;
+        if(action==MELEE)return k.touch(phase);
+        if(action==PHASE)return SHIFT;
+        if(action<1||action>k.moves.length)throw new IllegalArgumentException("Invalid action index");
+        return k.moves[action-1];
+    }
+    private static final Move SHIFT=new Move("30 0 shift 0 3 0 change Переход");
+    public boolean magic(){return (flags&MAGIC)!=0;}
+    public boolean has(int bit){return (flags&bit)!=0;}
+    public int wind(){return wind;}
+    public int length(){return duration;}
+    public double wx(double u,double v){return x+dx*u-dz*v;}
+    public double wz(double u,double v){return z+dz*u+dx*v;}
+    public double along(double x,double z){return (x-this.x)*dx+(z-this.z)*dz;}
+    public double across(double x,double z){return (z-this.z)*dx-(x-this.x)*dz;}
+    public void add(double px,double pz){
+        if(marks>=4)return;
+        double a=along(px,pz),b=across(px,pz);
+        for(int i=0;i<marks;i++)if(hypot(a-u[i],b-v[i])<.5)return;
+        u[marks]=a;v[marks++]=b;
+    }
+    public String encode(){
+        try{
+            ByteArrayOutputStream data=new ByteArrayOutputStream(128);
+            DataOutputStream out=new DataOutputStream(data);
+            write(out);
+            return Base64.getEncoder().encodeToString(data.toByteArray());
+        }catch(IOException ex){throw new AssertionError(ex);}
+    }
+    static Cue decode(Kind kind,String text){
+        if(text==null||text.isEmpty()||text.length()>512)return null;
+        try{
+            DataInputStream in=new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(text)));
+            Cue cue=read(kind,in);
+            return in.available()==0?cue:null;
+        }catch(IllegalArgumentException|IOException e){return null;}
+    }
+    void write(DataOutputStream out)throws IOException{
+        out.writeByte(1);out.writeByte(kind.number);
+        out.writeByte(action);out.writeByte(phase);out.writeInt(variant);
+        out.writeDouble(x);out.writeDouble(y);out.writeDouble(z);
+        out.writeDouble(dx);out.writeDouble(dz);out.writeDouble(range);out.writeFloat((float)pitch);out.writeDouble(floor);
+        out.writeShort(wind);out.writeShort(duration);out.writeShort(flags);out.writeInt(broken);out.writeShort(resume);
+        out.writeByte(marks);
+        for(int i=0;i<marks;i++){out.writeDouble(u[i]);out.writeDouble(v[i]);}
+    }
+    static Cue read(Kind k,DataInputStream in)throws IOException{
+        if(in.readUnsignedByte()!=1||in.readUnsignedByte()!=k.number)throw new IOException("Wrong cue");
+        int action=in.readUnsignedByte(),phase=in.readUnsignedByte(),variant=in.readInt();
+        if(phase<1||phase>4)throw new IOException("Wrong phase");
+        Cue c=new Cue(k,action,phase,variant,in.readDouble(),in.readDouble(),in.readDouble(),
+            in.readDouble(),in.readDouble(),in.readDouble());
+        c.pitch=in.readFloat();c.floor=in.readDouble();c.wind=in.readUnsignedShort();c.duration=in.readUnsignedShort();
+        c.flags=in.readUnsignedShort();c.broken=in.readInt();c.resume=in.readUnsignedShort();
+        c.marks=in.readUnsignedByte();
+        if(c.marks>4||c.resume>=c.duration||c.wind<1||c.wind>1200||c.duration<1||c.duration>1200||c.range<0||c.range>128
+            ||abs(hypot(c.dx,c.dz)-1)>.0001||!Double.isFinite(c.x+c.y+c.z+c.dx+c.dz+c.range+c.pitch+c.floor))
+            throw new IOException("Invalid cue");
+        for(int i=0;i<c.marks;i++){
+            c.u[i]=in.readDouble();c.v[i]=in.readDouble();
+            if(!(hypot(c.u[i],c.v[i])<128))throw new IOException("Bad mark");
+        }
+        return c;
+    }
+}

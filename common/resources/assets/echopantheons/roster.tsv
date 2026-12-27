@@ -29,7 +29,7 @@ domovoy	Домовой	1	mob	20	0.5	0.9	0.2	passive
 fujin	Фудзин	2	god	340	1.25	2.7	0.28	hostile	26 32 four 6 14 .6 push Веер ветров;30 40 cone 3 12 35 pull Вдох мешка;32 40 triple 5 1.5 0 lift Воздушные ступени
 raijin	Райдзин	2	god	360	1.2	2.7	0.25	hostile	28 32 ring 7 13 .7 push Кольцо грома;40 40 beats 6 2 0 sky Три доли;36 40 call 0 2 0 hitodama Духи барабанов
 tsukuyomi	Цукуёми	2	god	340	0.9	2.6	0.26	hostile	26 32 sweep 6 16 .9 magic Лунный серп;32 40 echo 6 2 0 blind Эхо движения;40 40 half 1 15 0 blind Ночная сторона
-susanoo	Сусаноо	2	god	400	1.0	2.8	0.29	hostile	26 34 wave 7 15 3 push Разрез прилива;24 40 combo 4 5 50 push Штормовой меч;48 50 eight 6 14 1 magic Восемь голов
+susanoo	Сусаноо	2	god	400	1.0	2.8	0.29	hostile	26 34 tide 8 16 1 push Разрез прилива;24 40 combo 4 4 50 cut Штормовой меч;48 50 eight 6 14 .68 cut Восемь голов
 amaterasu	Аматэрасу	2	chief	720	0.95	2.7	0.25	hostile	32 36 rails 8 16 .7 magic Зеркальные лучи;30 40 orbit 7 13 .8 magic Кольца магатама;40 100 guard 5 6 70 fire Возврат солнца;40 40 sector 6 15 45 blind Короткое затмение
 oni_chieftain	Они	2	mini	150	1.4	3.0	0.24	hostile	28 32 cone 8 5 60 push cone;30 32 leap 7 2.5 0 lift leap;26 32 dash 6 12 1.25 push dash
 daitengu	Тэнгу	2	mini	120	0.85	2.3	0.3	hostile	22 32 fan 5 14 .55 push fan;25 32 leap 5 2 0 push leap;28 32 wind 2 9 0 side wind

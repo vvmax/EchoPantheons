@@ -34,11 +34,11 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         @SubscribeEvent public void update(TickEvent.ClientTickEvent event){
             if(event.phase!=TickEvent.Phase.END)return;
             Minecraft game=Minecraft.getMinecraft();
+            Signs.tick(game);
             if(game.thePlayer==null){Hints.reset();return;}
             if(game.currentScreen!=null)return;
             if(journal.isPressed())send(0,Page.OPEN);
             if(charm.isPressed())send(0,Page.CHARM);
-            Signs.tick(game);
         }
     }
     static void receive(Page page){

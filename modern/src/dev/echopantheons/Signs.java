@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 final class Signs {
     static void tick(Minecraft client){
         var level=client.level;
+        Traces.CLIENT.tick(level,level==null?0:level.getGameTime(),id->level.getEntity(id) instanceof EchoMob);
         if(level==null||level.dimension()!=Level.OVERWORLD){Hints.reset();return;}
         if(Hints.blocks.isEmpty())return;
         Hints.tick((p,c,floor)->{
@@ -26,13 +27,15 @@ final class Signs {
     static void setup(){
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
             List<Point> marks=Hints.blocks;
-            if(marks.isEmpty())return;
+            Traces.Frame[] frames=Traces.CLIENT.view();
+            if(marks.isEmpty()&&frames.length==0)return;
             var camera=ctx.levelState().cameraRenderState.pos;
             double x=camera.x(),y=camera.y(),z=camera.z();
             double age=ctx.levelState().gameTime+(double)ctx.levelState().worldPartialTicks;
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,buffer)->{
                 Glyphs.Sink out=(a,b,c,color)->buffer.addVertex(pose,(float)(a-x),(float)(b-y),(float)(c-z)).setColor(color);
-                Glyphs.blueprint(out,marks,x,y,z,age);
+                if(!marks.isEmpty())Glyphs.blueprint(out,marks,x,y,z,age);
+                Traces.draw(frames,out,x,y,z,age);
             });
         });
     }
