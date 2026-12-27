@@ -192,6 +192,26 @@ final class FabricWorld extends FabricContent.Field implements Land {
         }
         @Override public void overlay(String text){player.sendOverlayMessage(Component.literal(text));}
         @Override public boolean keep(){return realm.level.getGameRules().get(GameRules.KEEP_INVENTORY);}
+        @Override boolean fed(){return player.getFoodData().getFoodLevel()>=20;}
+        @Override List<Target> targets(double x,double y,double z,double r,boolean shots){
+            return FabricTargets.around(player,x,y,z,r,shots);
+        }
+        @Override void meter(byte[] message){net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,new BookPackets.Glimpse(message));}
+        @Override void show(Flourish fx){BookPackets.show(player,fx);}
+        @Override void mend(int slot,int amount){
+            ItemStack stack=item(slot);
+            stack.setDamageValue(Math.max(0,stack.getDamageValue()-amount));player.getInventory().setChanged();
+        }
+        @Override boolean cultivate(Point q){
+            String key=realm.at(q);
+            Content.Def d=Content.ITEMS.get(key);
+            if(d!=null&&d.seed)return Garden.grow(realm,key,q.x,q.y,q.z,true);
+            var at=FabricWorld.pos(q);
+            var state=realm.level.getBlockState(at);
+            if(!(state.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop))return false;
+            int age=crop.getAge(state);
+            return age<crop.getMaxAge()&&realm.level.setBlockAndUpdate(at,crop.getStateForAge(age+1));
+        }
         @Override public int xp(){return points(player.experienceLevel,player.experienceProgress,player.getXpNeededForNextLevel(),true);}
         @Override public void xp(int n){
             if(n<0){

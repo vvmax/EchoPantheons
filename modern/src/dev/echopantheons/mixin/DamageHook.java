@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.*;
 abstract class DamageHook {
     @ModifyVariable(method="actuallyHurt",at=@At("HEAD"),argsOnly=true,ordinal=0)
     private float echopantheons$guard(float original,ServerLevel world,DamageSource source,float amount){
-        return (Object)this instanceof ServerPlayer p?FabricCombat.reduce(p,source,original):original;
+        return (Object)this instanceof ServerPlayer p?FabricCombat.reduce(p,source,FabricCombat.attack(p,source,original)):original;
     }
 }

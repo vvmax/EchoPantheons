@@ -178,6 +178,15 @@ public final class ForgeContent {
     static class Relic extends Item {
         final Def def;
         Relic(Def d){def=d;if(d.attack>1||Content.HELD.containsKey(d.id))setFull3D();}
+        @Override public boolean onItemUse(ItemStack s,EntityPlayer player,World w,int x,int y,int z,int face,float ax,float ay,float az){
+            if(!def.id.equals("abundance_bowl"))return false;
+            if(w.isRemote)return true;
+            if(!(player instanceof EntityPlayerMP))return false;
+            ForgeWorld.Visitor v=new ForgeWorld.Visitor((EntityPlayerMP)player);
+            Point at=new Point(x,y,z);
+            if(Powers.field(v.world(),at)==null||!v.reach(at))return false;
+            return Powers.hand(v,at);
+        }
         @Override public int getMaxItemUseDuration(ItemStack s){return def.shield()?60:super.getMaxItemUseDuration(s);}
         @Override public ItemStack onItemRightClick(ItemStack s,World w,EntityPlayer player){
             if(def.shield()&&(!player.isSneaking()||def.cooldown==0)){
@@ -185,8 +194,10 @@ public final class ForgeContent {
                     player.setItemInUse(s,60);
                 return s;
             }
-            if(!w.isRemote&&player instanceof EntityPlayerMP)
-                Journal.use(new ForgeWorld.Visitor((EntityPlayerMP)player));
+            if(!w.isRemote&&player instanceof EntityPlayerMP){
+                ForgeWorld.Visitor v=new ForgeWorld.Visitor((EntityPlayerMP)player);
+                if(!Powers.hand(v,null))Journal.use(v);
+            }
             return s;
         }
         @Override public boolean hitEntity(ItemStack s,EntityLivingBase target,EntityLivingBase attacker){
@@ -203,6 +214,8 @@ public final class ForgeContent {
             if(!def.tip.isEmpty())for(String line:def.tip.split("(?<=\\.) "))lines.add("§7"+line);
             if(def.cooldown!=0)lines.add("§b"+(def.cooldown/20f)+" с   §6◆ "+def.cost);
             if(def.charm())lines.add("§eОберег · Летопись");
+            if(tag(s).startsWith("pair."))lines.add("§b"+Workshop.describe(tag(s)));
+            if(tag(s).equals("spent"))lines.add("§cУзел развязан");
             if(tag(s).equals("ascended"))lines.add("§d✦ Сердце преданий");
         }
     }

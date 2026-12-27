@@ -125,6 +125,13 @@ final class FabricContent {
     static class Relic extends Item {
         final Def def;
         Relic(Def d,Properties props){super(props);def=d;}
+        @Override public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx){
+            if(ctx.getHand()!=InteractionHand.MAIN_HAND||!def.id.equals("abundance_bowl"))return InteractionResult.PASS;
+            if(!(ctx.getPlayer() instanceof ServerPlayer player))return InteractionResult.SUCCESS;
+            var p=new FabricWorld.Visitor(player);var at=FabricWorld.point(ctx.getClickedPos());
+            if(!p.reach(at)||Powers.field(p.world(),at)==null)return InteractionResult.PASS;
+            return Powers.hand(p,at)?InteractionResult.SUCCESS:InteractionResult.FAIL;
+        }
         @Override public int getUseDuration(ItemStack s,LivingEntity holder){
             return def.shield()?60:super.getUseDuration(s,holder);
         }
@@ -138,6 +145,10 @@ final class FabricContent {
                 p.startUsingItem(hand);
                 return InteractionResult.CONSUME;
             }
+            if(Powers.active(def)&&!def.charm()){
+                if(p instanceof ServerPlayer player)Powers.hand(new FabricWorld.Visitor(player),null);
+                return InteractionResult.SUCCESS;
+            }
             return super.use(world,p,hand);
         }
         @Override public void hurtEnemy(ItemStack stack,LivingEntity target,LivingEntity attacker){
@@ -147,6 +158,8 @@ final class FabricContent {
             if(!def.tip.isEmpty())for(String line:def.tip.split("(?<=\\.) "))add.accept(Component.literal("§7"+line));
             if(def.cooldown!=0)add.accept(Component.literal("§b"+(def.cooldown/20f)+" с   §6◆ "+def.cost));
             if(def.charm())add.accept(Component.literal("§eОберег · Летопись"));
+            if(tag(s).startsWith("pair."))add.accept(Component.literal("§b"+Workshop.describe(tag(s))));
+            if(tag(s).equals("spent"))add.accept(Component.literal("§cУзел развязан"));
             if(tag(s).equals("ascended"))add.accept(Component.literal("§d✦ Сердце преданий"));
         }
     }

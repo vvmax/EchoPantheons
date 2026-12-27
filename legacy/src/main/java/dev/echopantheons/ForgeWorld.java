@@ -212,6 +212,25 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
         }
         @Override public void overlay(String text){ForgeCombat.tip(player,text);}
         @Override public boolean keep(){return realm.level.getGameRules().getGameRuleBooleanValue("keepInventory");}
+        @Override boolean fed(){return player.getFoodStats().getFoodLevel()>=20;}
+        @Override List<Target> targets(double x,double y,double z,double r,boolean shots){
+            return ForgeTargets.around(player,x,y,z,r,shots);
+        }
+        @Override void meter(byte[] message){BookPackets.NET.sendTo(new BookPackets.Glimpse(message),player);}
+        @Override void show(Flourish fx){BookPackets.show(player,fx);}
+        @Override void mend(int slot,int amount){
+            ItemStack stack=item(slot);
+            stack.setItemDamage(Math.max(0,stack.getItemDamage()-amount));player.inventory.markDirty();
+        }
+        @Override boolean cultivate(Point q){
+            String key=realm.at(q);
+            Content.Def d=Content.ITEMS.get(key);
+            if(d!=null&&d.seed)return Garden.grow(realm,key,q.x,q.y,q.z,true);
+            Block b=realm.level.getBlock(q.x,q.y,q.z);
+            if(b!=net.minecraft.init.Blocks.wheat&&b!=net.minecraft.init.Blocks.carrots&&b!=net.minecraft.init.Blocks.potatoes)return false;
+            int n=realm.level.getBlockMetadata(q.x,q.y,q.z);
+            return n<7&&realm.level.setBlockMetadataWithNotify(q.x,q.y,q.z,n+1,3);
+        }
         @Override public int xp(){return points(player.experienceLevel,player.experience,player.xpBarCap(),false);}
         @Override public void xp(int n){
             if(n<0){

@@ -69,6 +69,7 @@ class SandboxWorld implements Realm {
         public float hp(){return life;}
         public void hp(float n){life=n;}
         public void heal(float n){life=Math.min(20,life+n);}
+        boolean fed(){return food>=20;}
         public void hunger(int n){food=Math.min(20,food+n);}
         public void medicine(String id,int ticks,int strength){buffs.put(id,ticks);}
         public void speed(double adjustment){delta=adjustment;}
@@ -87,6 +88,20 @@ class SandboxWorld implements Realm {
             return true;
         }
         public void overlay(String text){inbox.add(text);}
+        final ArrayList<Target> targets=new ArrayList<>();
+        final ArrayList<Flourish> fx=new ArrayList<>();
+        List<Target> targets(double x,double y,double z,double range,boolean shots){
+            ArrayList<Target> results=new ArrayList<>();
+            for(Target t:targets)if((shots||!t.projectile)&&t.gap(x,y,z)<=range+2)results.add(t);
+            return results;
+        }
+        void show(Flourish f){fx.add(f);}
+        final List<Meter> updates=new ArrayList<>();
+        void meter(byte[] message){updates.add(Meter.decode(message));}
+        boolean cultivate(Point q){
+            return Garden.grow(world,world.at(q),q.x,q.y,q.z,true);
+        }
+        void mend(int slot,int amount){wear[slot]=Math.max(0,wear[slot]-amount);}
         public boolean keep(){return keep;}
         public int xp(){return xp;}
         public void xp(int n){xp+=n;}

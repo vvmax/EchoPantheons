@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 import org.joml.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.*;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.client.renderer.special.*;
@@ -11,14 +12,20 @@ import net.minecraft.resources.Identifier;
 
 /** Hands use the same sculpt as the creature. The inventory uses a separate pixel drawing. */
 final class HeldRelic implements NoDataSpecialModelRenderer {
-    record Definition(String item) implements NoDataSpecialModelRenderer.Unbaked {
-        static final MapCodec<Definition> CODEC=Codec.STRING.fieldOf("item").xmap(Definition::new,Definition::item);
+    record Definition(String item,boolean firstPerson) implements NoDataSpecialModelRenderer.Unbaked {
+        static final MapCodec<Definition> CODEC=RecordCodecBuilder.mapCodec(instance->instance.group(
+            Codec.STRING.fieldOf("item").forGetter(Definition::item),
+            Codec.BOOL.optionalFieldOf("first_person",false).forGetter(Definition::firstPerson)
+        ).apply(instance,Definition::new));
         @Override public MapCodec<Definition> type(){return CODEC;}
-        @Override public HeldRelic bake(SpecialModelRenderer.BakingContext ctx){return new HeldRelic(item);}
+        @Override public HeldRelic bake(SpecialModelRenderer.BakingContext ctx){return new HeldRelic(item,firstPerson);}
     }
     private final Mesh.Bone model;
     private final RenderType solid,shimmer;
-    private HeldRelic(String id){
+    private final String hide;
+    HeldRelic(String id){this(id,false);}
+    private HeldRelic(String id,boolean first){
+        hide=first?id:null;
         model=Mesh.held(id).roots.getFirst();
         Identifier texture=EchoFabric.id("textures/entity/held/"+id+".png");
         solid=RenderTypes.entitySolid(texture);shimmer=RenderTypes.entitySolidGlint(texture);
@@ -28,6 +35,10 @@ final class HeldRelic implements NoDataSpecialModelRenderer {
         for(int i=0;i<v.length;i+=5)output.accept(new Vector3f(.5f+v[i]/16,.5f-v[i+1]/16,.5f-v[i+2]/16));
     }
     @Override public void submit(PoseStack stack,SubmitNodeCollector nodes,int light,int overlay,boolean foil,int outline){
+        if(hide!=null){
+            var player=net.minecraft.client.Minecraft.getInstance().player;
+            if(player!=null&&Trails.thrown(hide,player.getId()))return;
+        }
         stack.pushPose();
         stack.translate(.5f,.5f,.5f);
         stack.scale(1/16f,-1/16f,-1/16f);

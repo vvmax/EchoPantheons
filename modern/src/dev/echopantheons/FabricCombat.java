@@ -21,9 +21,22 @@ public final class FabricCombat {
         ServerTickEvents.END_SERVER_TICK.register(server->{
             for(ServerPlayer p:server.getPlayerList().getPlayers())if(p.isAlive()&&!p.isSpectator()){
                 var self=new FabricWorld.Visitor(p);
+                self.state().input(self,p.isSwinging());
                 self.state().tick(self);
+                if(self.concealed()&&self.now()%5==0)FabricTargets.misdirect(self);
             }
         });
+    }
+    static DamageSource skill(ServerPlayer p,boolean magic){
+        var holder=p.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(magic?SORCERY:IMPACT);
+        return new DamageSource(holder,p);
+    }
+    public static float attack(LivingEntity victim,DamageSource source,float amount){
+        if(amount<=0||!(source.getEntity() instanceof ServerPlayer p)||source.getDirectEntity()!=p||
+                !source.is(DamageTypes.PLAYER_ATTACK))return amount;
+        var hero=new FabricWorld.Visitor(p);
+        hero.attack();
+        return Powers.melee(hero,FabricTargets.melee(p,victim),amount);
     }
     static boolean hurt(FabricWorld.Visitor target,EchoMob from,float value,boolean magic){
         var level=target.realm.level;
@@ -46,7 +59,7 @@ public final class FabricCombat {
         if(owner instanceof EchoMob spirit)hit.from(spirit,spirit.battle.cue());
         if(hit.missile)hit.counter=amt->{
             if(direct instanceof Projectile)direct.discard();
-            if(owner instanceof LivingEntity mob&&owner!=p&&(!(mob instanceof Player)||self.world().rules().pvp))
+            if(owner instanceof LivingEntity mob&&FabricTargets.hostile(p,owner))
                 mob.hurtServer(p.level(),p.damageSources().indirectMagic(p,p),amt);
         };
         return Protection.reduce(self,hit,value);

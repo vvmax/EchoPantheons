@@ -5,6 +5,24 @@ import static java.lang.Math.*;
 /** Short-lived state belongs to this login. The persistent profile owns the
  * expiration times for cooldowns, control immunity and earned rewards. */
 public final class Condition {
+    Meter lastMeter;
+    long nextMeter;
+    final long[] times=new long[15];
+    Powers.Action pending;
+    long nextUse,airborne,swung=-1,connected=-100;
+    boolean swinging;
+    void input(Hero p,boolean swing){
+        if(swing&&!swinging){
+            swung=p.now();
+            if(root>p.now())cut(p);
+        }
+        swinging=swing;
+        if(swung>=0&&p.now()-swung>=3){
+            if(connected<swung-1)Powers.missed(p);
+            swung=-1;
+        }
+    }
+    boolean aloft;
     int held=-1;
     String guard="";
     long ice,slow,veil,root,stone,heat,tailwind,bent,glide,cloak,lure,reflect,parry,riposte,storm,rageEnd;
@@ -15,7 +33,15 @@ public final class Condition {
     int rage,smash,cover,knots;
     long looked=-1,escape=-1,lastHeat=-1,lastFrame=-1,lastCharge=-1;
     double shove=1;
+    float counter=3;
 
+    void landed(Hero p){
+        air=false;
+        if(aloft&&p.armor(2)==4&&p.ready("landing")){
+            p.heal(1);p.delay("landing",400);
+        }
+        aloft=false;
+    }
     public void release(Hero p){
         if(held>=0){
             held=-1;guard="";
@@ -58,10 +84,9 @@ public final class Condition {
         long now=p.now();
         if(now==looked||!p.ready("control")||stone>now)return false;
         looked=now;
-        if(reflect>now&&mirror.equals("aegis_shield")){gaze=0;return false;}
         double buildup=3;
         if(p.armor(4)>=2)buildup*=.85;
-        if(p.guarding()&&p.hand().equals("aegis_shield"))buildup*=.5;
+        if(p.guarding()&&p.hand().equals("aegis_shield")||reflect>now&&mirror.equals("aegis_shield"))buildup*=.5;
         gaze=min(100,gaze+buildup);
         if(now%4==0)p.overlay("§7Камень • "+(int)gaze+" / 100");
         if(gaze<100)return false;
@@ -93,12 +118,8 @@ public final class Condition {
             if(p.armor(1)>=4&&p.ready("linen")){tailwind=now+40;p.delay("linen",240);}
         }
         if(rageEnd<=now)rage=0;
-        if(air&&p.grounded()){
-            air=false;
-            if(p.armor(2)==4&&p.ready("landing")){
-                p.heal(1);p.delay("landing",400);
-            }
-        }
+        if(air&&!p.grounded())aloft=true;
+        Powers.tick(p);
         if(glide>now){
             if(p.grounded())glide=0;
             else if(p.vy()<-.12)p.motion(p.vx(),-.12,p.vz(),true);
@@ -111,6 +132,6 @@ public final class Condition {
         }
         if(root>now||stone>now)value=-1;
         if(value!=speed){p.speed(value);speed=value;}
-        if(veil>now&&now%20==0)p.overlay("§6Песчаная пелена • "+((veil-now+19)/20)+" с");
+        Meter.send(p);
     }
 }

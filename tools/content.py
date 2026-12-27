@@ -394,7 +394,7 @@ def write():
         dump(DATA/'recipe'/(out+suffix+'.json'),data)
     for lang in ('ru_ru','en_us'):
         names={}
-        old={}
+        old={'death.attack.echopantheons':'%1$s пал от реликвии %2$s' if lang=='ru_ru' else "%1$s was struck down by %2$s"}
         for k,r in MOBS.items():
             label=r[1] if lang=='ru_ru' else k.replace('_',' ').title()
             names['entity.echopantheons.'+k]=label
@@ -460,6 +460,12 @@ def write():
                 case=item_view['cases'][0]
                 case['model']={'type':'minecraft:condition','property':'minecraft:using_item',
                                'on_true':dict(case['model'],base=held+'_raised'),'on_false':case['model']}
+            if k in ('mjolnir','poseidon_trident','olympian_javelin','gungnir'):
+                case=item_view['cases'][0]
+                held_model=case['model']
+                item_view['cases']=[
+                    {'when':case['when'][:2],'model':dict(held_model,model=dict(held_model['model'],first_person=True))},
+                    {'when':case['when'][2:],'model':held_model}]
         dump(dest/'items'/(k+'.json'),{'model':item_view})
     print(len(objects),'objects',len(recipes),'recipes',len(powers),'rewards')
 

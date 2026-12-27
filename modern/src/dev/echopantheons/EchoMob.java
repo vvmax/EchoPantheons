@@ -91,6 +91,20 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         battle.load(in.getStringOr("EchoAttack",""),in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
         lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);battle.illusion(illusion);
     }
+    int still;
+    boolean enemy(Player p){
+        return kind.temper.equals("hostile")||kind.elite||lifetime>0||foe==p&&!Market.social(kind);
+    }
+    private boolean distracted(Player p){
+        if(p==null||kind.elite||lifetime>0)return false;
+        Hero v=hero(p);
+        if(v==null||!v.concealed())return false;
+        Condition s=v.state();
+        if(s.lure>v.now()){
+            if(tickCount%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
+        }else halt();
+        return true;
+    }
     private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&life.accepts(p.getUUID())&&distanceToSqr(p)<1024;}
     @Override protected void customServerAiStep(ServerLevel world){
         super.customServerAiStep(world);
@@ -112,6 +126,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if((tickCount+getId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
         if(instinct.patrol(world(),this,battle.busy(),tickCount)){foe=null;battle.idle();return;}
+        if(still>0){still--;halt();return;}
         if(kind.moves.length==0)return;
         if(kind.id.equals("mountain_troll")&&world.isBrightOutside()&&sky(this)){
             if(++sun>=100){sun=0;stun=60;}
@@ -119,6 +134,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(stun>0&&!battle.busy()){stun--;getNavigation().stop();return;}
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0)
             foe=world.getNearestPlayer(x(),y(),z(),instinct.sight(kind),true);
+        if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
         boolean sees=live&&visible(foe);

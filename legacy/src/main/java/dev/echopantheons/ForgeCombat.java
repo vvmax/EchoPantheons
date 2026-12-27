@@ -35,7 +35,9 @@ public final class ForgeCombat {
     @SubscribeEvent public void frame(TickEvent.PlayerTickEvent e){
         if(e.phase!=TickEvent.Phase.END||!(e.player instanceof EntityPlayerMP)||!e.player.isEntityAlive())return;
         ForgeWorld.Visitor self=new ForgeWorld.Visitor((EntityPlayerMP)e.player);
+        self.state().input(self,e.player.isSwingInProgress);
         self.state().tick(self);
+        if(self.concealed()&&self.now()%5==0)ForgeTargets.misdirect(self);
     }
     static boolean hurt(ForgeWorld.Visitor target,EchoMob from,float amount,boolean magic){
         if(from==null)return target.player.attackEntityFrom(DamageSource.magic,amount);
@@ -55,7 +57,15 @@ public final class ForgeCombat {
             e.setCanceled(true);
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public void incoming(LivingHurtEvent e){
-        if(!(e.entityLiving instanceof EntityPlayerMP)||e.ammount<=0||e.source.canHarmInCreative())return;
+        if(e.ammount<=0||e.source.canHarmInCreative())return;
+        if(e.source.getEntity() instanceof EntityPlayerMP&&e.source.getEntity()==e.source.getSourceOfDamage()
+                &&e.source.getDamageType().equals("player")){
+            EntityPlayerMP attacker=(EntityPlayerMP)e.source.getEntity();
+            ForgeWorld.Visitor hero=new ForgeWorld.Visitor(attacker);
+            hero.attack();
+            e.ammount=Powers.melee(hero,ForgeTargets.melee(attacker,e.entityLiving),e.ammount);
+        }
+        if(!(e.entityLiving instanceof EntityPlayerMP))return;
         EntityPlayerMP p=(EntityPlayerMP)e.entityLiving;
         ForgeWorld.Visitor self=new ForgeWorld.Visitor(p);
         Entity direct=e.source.getSourceOfDamage(),owner=e.source.getEntity();
@@ -66,7 +76,7 @@ public final class ForgeCombat {
         if(owner instanceof EchoMob)hit.from((EchoMob)owner,((EchoMob)owner).battle.cue());
         if(hit.missile)hit.counter=amt->{
             if(direct!=null&&direct!=owner&&!(direct instanceof EntityLivingBase))direct.setDead();
-            if(owner instanceof EntityLivingBase&&owner!=p&&(!(owner instanceof EntityPlayer)||self.world().rules().pvp))
+            if(owner instanceof EntityLivingBase&&ForgeTargets.hostile(p,owner))
                 owner.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p,p),amt);
         };
         e.ammount=Protection.reduce(self,hit,e.ammount);

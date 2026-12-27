@@ -95,6 +95,20 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         battle.load(n.getString("EchoAttack"),n.getInteger("EchoStep"),n.getInteger("EchoSeals"));
         lifetime=n.getInteger("EchoLife");illusion=n.getBoolean("EchoClone");battle.illusion(illusion);if(lifetime>0)experienceValue=0;
     }
+    int still;
+    boolean enemy(EntityPlayer p){
+        return kind.temper.equals("hostile")||kind.elite||lifetime>0||foe==p&&!Market.social(kind);
+    }
+    private boolean distracted(EntityPlayer p){
+        if(p==null||kind.elite||lifetime>0)return false;
+        Hero v=hero(p);
+        if(v==null||!v.concealed())return false;
+        Condition s=v.state();
+        if(s.lure>v.now()){
+            if(ticksExisted%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
+        }else halt();
+        return true;
+    }
     private boolean valid(EntityPlayer p){
         return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&life.accepts(p.getUniqueID())&&getDistanceSqToEntity(p)<1024;
     }
@@ -115,6 +129,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if((ticksExisted+getEntityId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
         if(instinct.patrol(world(),this,battle.busy(),ticksExisted)){foe=null;battle.idle();return;}
+        if(still>0){still--;halt();return;}
         if(kind.moves.length==0)return;
         if(kind.id.equals("mountain_troll")&&worldObj.isDaytime()&&sky(this)){
             if(++sun>=100){sun=0;stun=60;}
@@ -122,6 +137,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(stun>0&&!battle.busy()){stun--;getNavigator().clearPathEntity();return;}
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&ticksExisted%10==0)
             foe=worldObj.getClosestVulnerablePlayerToEntity(this,instinct.sight(kind));
+        if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
         if(live&&!battle.busy()&&!battle.sealed()){

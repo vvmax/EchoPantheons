@@ -70,6 +70,10 @@ public final class Journal {
         if(p.now()==d.lastClick)return;
         d.lastClick=p.now();
         if(index==OPEN){open(p);return;}
+        if(index==CHARM&&p instanceof Hero){Powers.charm((Hero)p);return;}
+        if(index==STRIKE&&p instanceof Hero){
+            Hero hero=(Hero)p;hero.state().cut(hero);return;
+        }
         Journal j=d.session;
         if(j==null||j.page==null||j.page.nonce!=nonce||p.now()>j.expires||p.world().dimension()!=j.dimension)return;
         String link=null;
@@ -191,6 +195,12 @@ public final class Journal {
             case "recharge":
                 if(s==null||s.active()){feedback=Ritual.INVALID;return;}
                 feedback=Protection.recharge(player);return;
+            case "vision":
+                if(d.charm().equals("moon_mirror")){
+                    d.flag("night",!d.has("night"));
+                    feedback=d.has("night")?"Ночное зрение включено.":"Зрение вернётся в норму после окончания эффекта.";
+                }
+                return;
             case "equip":feedback=player.equip();return;
             case "remove":feedback=player.remove(false);return;
             case "hide":page.clear=true;feedback="Подсветка выключена.";return;
@@ -235,6 +245,13 @@ public final class Journal {
         }
         if(s==null){close(Ritual.INVALID);return;}
         switch(parts[0]){
+            case "fix":case "ascend":case "weave":{
+                if(s.active()||!(player instanceof Hero)){feedback=Ritual.LOCKED;break;}
+                Hero owner=(Hero)player;
+                feedback=parts[0].equals("fix")?Workshop.fix(owner,val):
+                    parts[0].equals("ascend")?Workshop.ascend(owner,val):Workshop.weave(owner,val);
+                break;
+            }
             case "attune":feedback=Ritual.attune(player,s);path="altar";break;
             case "confirm":feedback=Ritual.confirm(player,s);break;
             case "swear":feedback=Ritual.swear(player,s,Integer.parseInt(val));break;
@@ -274,6 +291,7 @@ public final class Journal {
             case "charm":charm();break;
             case "claims":claims();break;
             case "altar":altar();break;
+            case "workshop":workshop(val);break;
             case "attune":attune();break;
             case "choose":choices();break;
             case "pick":pick(Integer.parseInt(val));break;
@@ -493,6 +511,14 @@ public final class Journal {
             (d.attack>1&&!d.cat.equals("food")?"\nУрон "+d.attack:"")+(d.armor?"\nЗащита "+d.defence():""),-1);
         else page.add(CARD,id,d.name,-1);
         if(!d.tip.isEmpty())page.text(d.tip);
+        if(id.equals("horn_ward")){
+            String pos=player.data().get("last.minotaur");
+            if(!pos.isEmpty())link(BUTTON,"horn_ward","Отметить вход • "+Point.parse(pos).label(),"!track:"+pos);
+        }
+        if(id.equals("blank_crown")||id.equals("woven_crown"))
+            page.text("Раздел «Мастерская» на свободном алтаре. Для плетения нужны пустой венец и два разных оберега из списка.");
+        if(id.equals("heart_of_legends"))
+            page.text("Откройте мастерскую на свободном алтаре с оружием в руке. Одно улучшение на предмет.");
         if(d.id.equals("dedication_tablet"))page.text("ПКМ в воздухе открывает выбор имени. После выбора используйте табличку на пустом алтаре.");
         if(id.equals("copied_page"))page.text("Скопируйте открытую статью за один лист бумаги. Дайте копию другу, чтобы он прочитал её правой кнопкой.");
         if(d.seed){
@@ -564,8 +590,11 @@ public final class Journal {
         }else{
             page.add(PICTURE,c.id,c.name+"\nПрочность "+(c.durability-d.number("wear"))+"/"+c.durability,-1);
             page.text(c.tip);
+            if(c.id.equals("woven_crown"))page.text(Workshop.describe(d.get("mark"))+" • по 50% пассивных свойств");
             if(d.get("mark").equals("spent"))page.status(false,"Узел развязан. Зарядите у алтаря.");
             if(c.cooldown>0)page.text("Восстановление • "+Ritual.waitTime(d.delay(c.id,player.now())));
+            if(c.id.equals("moon_mirror"))
+                link(BUTTON,c.id,d.has("night")?"Выключить ночное зрение":"Включить ночное зрение","!vision");
             link(BUTTON,c.id,"Снять оберег","!remove");
         }
         link("Все обереги","group:8");
@@ -674,6 +703,7 @@ public final class Journal {
             page.head("Что осталось");
             for(int i=1;i<c.issues.size();i++)page.status(false,c.issues.get(i));
         }
+        link(BUTTON,"forge_ward","Мастерская • ремонт и улучшения","workshop");
         page.head("Инвентарь");
         price(c.cost);
         if(!b.tool.isEmpty())item(b.tool);
@@ -682,6 +712,49 @@ public final class Journal {
         page.head("Перенос");
         page.text("Алтарь вернётся в инвентарь вместе с посвящением и оттисками. Печати не извлекаются.");
         link(WARN,b.controller,"Снять алтарь","!pack");
+    }
+    private void workshop(String first){
+        Site site=localSite();
+        if(site==null||site.active()||!(player instanceof Hero)){close(Ritual.INVALID);return;}
+        Hero p=(Hero)player;
+        title(3,"Мастерская",site.pos.label()+" • вне боя");
+        if(first.isEmpty()){
+            Def d=Content.ITEMS.get(p.hand());
+            if(d!=null&&d.durability>0){
+                page.add(PICTURE,d.id,d.name+"\nПрочность • "+(d.durability-p.wear(p.selected()))+"/"+d.durability,-1);
+                int n=Workshop.gain(p,d);
+                if(n>0){
+                    page.text("Цена ремонта • "+Content.describe(Content.cost(Workshop.price(d))));
+                    if(Workshop.bonus(p))page.text("Кузнечный оберег • +20% к ремонту за 1 прочность. Заряд вернётся через минуту.");
+                    link(BUTTON,"forge_ward","Починить • +"+n,"!fix:"+d.id);
+                }
+                if(Workshop.canUpgrade(d)){
+                    if(p.tag().isEmpty()){
+                        page.head("Сердце преданий");
+                        page.text("Урон способности +10%. Восстановление быстрее на 10%. Имя, чары и прочность сохраняются.");
+                        link(WARN,"heart_of_legends","Потратить 1 сердце","!ascend:"+d.id);
+                    }else page.status(true,"Оружие отмечено");
+                }
+            }else page.text("Для ремонта возьмите предмет пантеона в основную руку. Божественное оружие можно улучшить сердцем.");
+            link(BUTTON,"woven_crown","Сплести венец","workshop:pair");
+            link("Вернуться к испытанию","altar");
+            return;
+        }
+        page.head("Венец пяти небес");
+        String[] selected=first.split(":");
+        if(selected.length==2){
+            String a=selected[0],b=selected[1];
+            if(Workshop.pair(a,b).isEmpty())return;
+            page.text("Три предмета будут израсходованы. Венец получит по половине пассивных свойств каждого оберега.");
+            price(Content.cost("blank_crown "+a+" "+b));
+            link(WARN,"woven_crown","Подтвердить плетение","!weave:"+first);
+            link("Выбрать заново","workshop:pair");
+        }else{
+            boolean second=Workshop.PASSIVE.contains(first);
+            page.text(second?"Первое свойство • "+Content.name(first)+". Выберите второе.":"Выберите два разных оберега. Работают только пассивные свойства по 50%. Цена • оба оберега и пустой венец.");
+            for(String id:Workshop.PASSIVE)if(!id.equals(first))
+                link(LINK,id,Content.name(id)+" • "+p.count(id),"workshop:"+(second?first+":":"")+id);
+        }
     }
     private void attune(){
         Site s=localSite();

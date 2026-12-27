@@ -1,6 +1,11 @@
 package dev.echopantheons;
 
-import java.util.List;
+import java.util.*;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemStack;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -8,9 +13,23 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 
-final class Signs {
+final class Signs implements Meter.Canvas {
+    private static final Map<String,HeldRelic> held=new HashMap<>();
+    private final Map<String,ItemStack> icons=new HashMap<>();
+    private GuiGraphicsExtractor hud;
+    private void draw(GuiGraphicsExtractor graphics){
+        Minecraft mc=Minecraft.getInstance();
+        if(mc.level==null||mc.player==null||mc.player.isSpectator()||mc.gui.screen()!=null)return;
+        hud=graphics;
+        try{Meter.draw(this,mc.level.getGameTime());}finally{hud=null;}
+    }
+    public void text(int x,int y,String line,int color){hud.text(Minecraft.getInstance().font,line,x,y,color,true);}
+    public void icon(String key,int x,int y){hud.item(icons.computeIfAbsent(key,k->FabricContent.stack(k,1)),x,y);}
+    public void box(int x,int y,int w,int h,int color){hud.fill(x,y,x+w,y+h,color);}
+
     static void tick(Minecraft client){
         var level=client.level;
+        Trails.tick(level,level==null?0:level.getGameTime());
         Traces.CLIENT.tick(level,level==null?0:level.getGameTime(),id->level.getEntity(id) instanceof EchoMob);
         if(level==null||level.dimension()!=Level.OVERWORLD){Hints.reset();return;}
         if(Hints.blocks.isEmpty())return;
@@ -25,17 +44,29 @@ final class Signs {
         });
     }
     static void setup(){
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,EchoFabric.id("abilities"),new Signs()::draw);
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
             List<Point> marks=Hints.blocks;
             Traces.Frame[] frames=Traces.CLIENT.view();
-            if(marks.isEmpty()&&frames.length==0)return;
+            Flourish[] effects=Trails.view();
+            if(marks.isEmpty()&&frames.length==0&&effects.length==0)return;
             var camera=ctx.levelState().cameraRenderState.pos;
             double x=camera.x(),y=camera.y(),z=camera.z();
             double age=ctx.levelState().gameTime+(double)ctx.levelState().worldPartialTicks;
+            Trails.models(effects,(id,a,b,c,yaw,pitch,roll,size)->{
+                HeldRelic model=held.computeIfAbsent(id,HeldRelic::new);
+                var stack=ctx.poseStack();
+                stack.pushPose();stack.translate((float)(a-x),(float)(b-y),(float)(c-z));
+                stack.rotateDegrees(Axis.YP,yaw);stack.rotateDegrees(Axis.XP,pitch);stack.rotateDegrees(Axis.YP,roll);
+                stack.scale(size,size,size);stack.translate(-.5f,-.5f,-.5f);
+                model.submit(stack,ctx.submitNodeCollector(),0x00f000f0,OverlayTexture.NO_OVERLAY,false,0);
+                stack.popPose();
+            },age);
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,buffer)->{
                 Glyphs.Sink out=(a,b,c,color)->buffer.addVertex(pose,(float)(a-x),(float)(b-y),(float)(c-z)).setColor(color);
                 if(!marks.isEmpty())Glyphs.blueprint(out,marks,x,y,z,age);
                 Traces.draw(frames,out,x,y,z,age);
+                Trails.draw(effects,out,age);
             });
         });
     }

@@ -22,6 +22,7 @@ public abstract class Hero extends Pilgrim {
     public abstract void hp(float n);
     public abstract void heal(float n);
     public abstract void hunger(int n);
+    abstract boolean fed();
     public abstract void medicine(String id,int ticks,int strength);
     public abstract void speed(double adjustment);
     public abstract void motion(double x,double y,double z,boolean brace);
@@ -30,6 +31,11 @@ public abstract class Hero extends Pilgrim {
     public abstract boolean damageBy(Battle.Fighter from,float amount,boolean magic);
     public abstract void overlay(String text);
     public abstract boolean keep();
+    abstract List<Target> targets(double x,double y,double z,double radius,boolean includeShots);
+    abstract void show(Flourish effect);
+    abstract void meter(byte[] message);
+    abstract boolean cultivate(Point crop);
+    abstract void mend(int slot,int amount);
     public abstract int xp();
     public abstract void xp(int points);
     public static int points(int rawLevel,float progress,int needed,boolean modern){
@@ -52,6 +58,13 @@ public abstract class Hero extends Pilgrim {
         if(!data().charm().equals("woven_crown"))return 0;
         String t=data().get("mark");
         return t.startsWith("pair."+charm+".")||t.endsWith("."+charm)?.5:0;
+    }
+    public final void attack(){
+        engaged();state().cloak=0;
+    }
+    public final boolean concealed(){
+        Condition c=state();
+        return c.cloak>now()||c.lure>now();
     }
     public final boolean ready(String key){return data().delay(key,now())==0;}
     public final void delay(String key,int ticks){data().cooldown(key,now(),ticks);}

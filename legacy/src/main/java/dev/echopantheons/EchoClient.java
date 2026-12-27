@@ -9,6 +9,10 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 public final class EchoClient extends EchoForge.Proxy {
+    @Override public void effect(byte[] data){
+        net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
+        mc.func_152344_a(()->{if(mc.thePlayer!=null)Meter.receive(data);});
+    }
     @Override public void tip(String text){
         net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
         mc.func_152344_a(()->{if(mc.thePlayer!=null)mc.ingameGUI.func_110326_a(text,false);});

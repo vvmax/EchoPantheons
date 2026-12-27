@@ -23,11 +23,23 @@ final class BookPackets {
             (buf,v)->buf.writeByteArray(v.bytes),buf->new Leaf(buf.readByteArray(Page.LIMIT)));
         public Type<Leaf> type(){return ID;}
     }
+    record Glimpse(byte[] data) implements CustomPacketPayload {
+        static final Type<Glimpse> ID=new Type<>(EchoFabric.id("glimpse"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Glimpse> CODEC=StreamCodec.of(
+            (buf,v)->buf.writeByteArray(v.data),buf->new Glimpse(buf.readByteArray(192)));
+        public Type<Glimpse> type(){return ID;}
+    }
+    static void show(ServerPlayer p,Flourish f){
+        var message=new Glimpse(f.encode(p.getId()));
+        for(ServerPlayer other:p.level().players())
+            if(other.distanceToSqr(f.x,f.y,f.z)<=48*48)ServerPlayNetworking.send(other,message);
+    }
     static void send(ServerPlayer p,Page page){
         ServerPlayNetworking.send(p,new Leaf(page.encode()));
     }
     static void register(){
         PayloadTypeRegistry.serverboundPlay().register(Click.ID,Click.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Glimpse.ID,Glimpse.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Leaf.ID,Leaf.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Click.ID,(msg,ctx)->{
             FabricWorld.Visitor p=new FabricWorld.Visitor(ctx.player());

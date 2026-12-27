@@ -1,7 +1,15 @@
 package dev.echopantheons;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import java.util.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.entity.RenderItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -9,9 +17,40 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
-public final class Signs {
+public final class Signs implements Meter.Canvas {
+    private final Minecraft mc=Minecraft.getMinecraft();
+    private final RenderItem renderer=new RenderItem();
+    private final Map<String,ItemStack> icons=new HashMap<>();
+    private final Map<String,ResourceLocation> textures=new HashMap<>();
+    private final Map<String,Mesh.Bone> held=new HashMap<>();
+    public void text(int x,int y,String line,int color){mc.fontRenderer.drawStringWithShadow(line,x,y,color);}
+    public void icon(String key,int x,int y){
+        RenderHelper.enableGUIStandardItemLighting();
+        renderer.renderItemAndEffectIntoGUI(mc.fontRenderer,mc.getTextureManager(),
+            icons.computeIfAbsent(key,k->ForgeContent.stack(k,1)),x,y);
+        RenderHelper.disableStandardItemLighting();
+    }
+    public void box(int x,int y,int w,int h,int color){Gui.drawRect(x,y,x+w,y+h,color);}
+    @SubscribeEvent public void meters(RenderGameOverlayEvent.Post event){
+        if(event.type!=RenderGameOverlayEvent.ElementType.ALL||mc.theWorld==null||mc.thePlayer==null||
+                mc.currentScreen!=null||mc.gameSettings.showDebugInfo||mc.gameSettings.hideGUI)return;
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_TEXTURE_BIT);
+        try{Meter.draw(this,mc.theWorld.getTotalWorldTime());}finally{GL11.glPopAttrib();}
+    }
+    @SubscribeEvent public void sand(EntityViewRenderEvent.RenderFogEvent event){
+        if(mc.theWorld!=null&&Meter.dust(mc.theWorld.getTotalWorldTime())){
+            GL11.glFogf(GL11.GL_FOG_START,Math.min(6,event.farPlaneDistance*.4f));
+            GL11.glFogf(GL11.GL_FOG_END,Math.min(16,event.farPlaneDistance));
+        }
+    }
+    @SubscribeEvent public void color(EntityViewRenderEvent.FogColors event){
+        if(mc.theWorld!=null&&Meter.dust(mc.theWorld.getTotalWorldTime())){
+            event.red=.77f;event.green=.57f;event.blue=.36f;
+        }
+    }
     static void setup(){MinecraftForge.EVENT_BUS.register(new Signs());}
     static void tick(Minecraft client){
+        Trails.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime());
         Traces.CLIENT.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime(),
             id->client.theWorld.getEntityByID(id) instanceof EchoMob);
         if(client.theWorld==null||client.theWorld.provider.dimensionId!=0){Hints.reset();return;}
@@ -27,14 +66,28 @@ public final class Signs {
     @SubscribeEvent public void frame(RenderWorldLastEvent event){
         Minecraft mc=Minecraft.getMinecraft();
         Traces.Frame[] frames=Traces.CLIENT.view();
-        if(mc.theWorld==null||mc.renderViewEntity==null||Hints.blocks.isEmpty()&&frames.length==0)return;
+        Flourish[] effects=Trails.view();
+        if(mc.theWorld==null||mc.renderViewEntity==null||Hints.blocks.isEmpty()&&frames.length==0&&effects.length==0)return;
         Entity view=mc.renderViewEntity;
         double dt=event.partialTicks;
         double x=view.lastTickPosX+(view.posX-view.lastTickPosX)*dt;
         double y=view.lastTickPosY+(view.posY-view.lastTickPosY)*dt;
         double z=view.lastTickPosZ+(view.posZ-view.lastTickPosZ)*dt;
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_DEPTH_BUFFER_BIT|GL11.GL_TEXTURE_BIT);
         try{
+            double age=mc.theWorld.getTotalWorldTime()+dt;
+            GL11.glColor4f(1,1,1,1);
+            GL11.glDisable(GL11.GL_CULL_FACE);GL11.glDisable(GL11.GL_LIGHTING);
+            Trails.models(effects,(id,a,b,c,yaw,pitch,roll,size)->{
+                mc.getTextureManager().bindTexture(textures.computeIfAbsent(id,
+                    k->new ResourceLocation(Roster.DOMAIN,"textures/entity/held/"+k+".png")));
+                GL11.glPushMatrix();
+                GL11.glTranslated(a-x,b-y,c-z);
+                GL11.glRotatef(yaw,0,1,0);GL11.glRotatef(pitch,1,0,0);GL11.glRotatef(roll,0,1,0);
+                GL11.glScalef(size/16,-size/16,-size/16);
+                EchoClient.surface(held.computeIfAbsent(id,k->Mesh.held(k).roots.get(0)));
+                GL11.glPopMatrix();
+            },age);
             GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glDisable(GL11.GL_CULL_FACE);GL11.glDisable(GL11.GL_ALPHA_TEST);
             GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -45,7 +98,7 @@ public final class Signs {
                 t.setColorRGBA_I(color&0xffffff,color>>>24);
                 t.addVertex(a-x,b-y,c-z);
             };
-            double age=mc.theWorld.getTotalWorldTime()+dt;
+            Trails.draw(effects,out,age);
             if(!Hints.blocks.isEmpty())Glyphs.blueprint(out,Hints.blocks,x,y,z,age);
             Traces.draw(frames,out,x,y,z,age);
             t.draw();

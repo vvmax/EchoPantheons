@@ -25,6 +25,8 @@ final class HeldRelic implements IItemRenderer {
         return helper==ItemRendererHelper.EQUIPPED_BLOCK;
     }
     @Override public void renderItem(ItemRenderType type,ItemStack stack,Object... data){
+        if(data.length>1&&data[1] instanceof net.minecraft.entity.Entity&&
+            Trails.thrown(ForgeContent.key(stack),((net.minecraft.entity.Entity)data[1]).getEntityId()))return;
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
         GL11.glPushMatrix();
         try{

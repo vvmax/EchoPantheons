@@ -28,6 +28,9 @@ final class BookScreen extends Screen implements BookView.Canvas {
         var category=KeyMapping.Category.register(EchoFabric.id("controls"));
         journal=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.echopantheons.journal",InputConstants.KEY_J,category));
         charm=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.echopantheons.charm",InputConstants.KEY_V,category));
+        ClientPlayNetworking.registerGlobalReceiver(BookPackets.Glimpse.ID,(msg,ctx)->{
+            if(ctx.client().player!=null)Meter.receive(msg.data());
+        });
         ClientPlayNetworking.registerGlobalReceiver(BookPackets.Leaf.ID,(msg,ctx)->{
             Page leaf=Page.decode(msg.bytes());
             if(ctx.client().player==null)return;

@@ -46,8 +46,23 @@ public final class BookPackets {
             EchoForge.proxy.receive(Page.decode(msg.data));return null;
         }
     }
+    public static final class Glimpse implements IMessage,IMessageHandler<Glimpse,IMessage> {
+        byte[] data;
+        public Glimpse(){}
+        Glimpse(byte[] data){this.data=data;}
+        public void toBytes(ByteBuf b){b.writeBytes(data);}
+        public void fromBytes(ByteBuf b){
+            if(b.readableBytes()<1||b.readableBytes()>192)throw new IllegalArgumentException("Invalid combat event");
+            data=new byte[b.readableBytes()];b.readBytes(data);
+        }
+        public IMessage onMessage(Glimpse msg,MessageContext ctx){EchoForge.proxy.effect(msg.data);return null;}
+    }
+    static void show(EntityPlayerMP p,Flourish f){
+        NET.sendToAllAround(new Glimpse(f.encode(p.getEntityId())),new NetworkRegistry.TargetPoint(p.dimension,f.x,f.y,f.z,48));
+    }
     static void send(EntityPlayerMP p,Page page){NET.sendTo(new Leaf(page),p);}
     static void register(){
+        NET.registerMessage(Glimpse.class,Glimpse.class,3,Side.CLIENT);
         NET.registerMessage(Click.class,Click.class,0,Side.SERVER);
         NET.registerMessage(Leaf.class,Leaf.class,1,Side.CLIENT);
         BookPackets receiver=new BookPackets();
