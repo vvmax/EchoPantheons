@@ -25,6 +25,7 @@ final class Egypt {
         open=in.readUnsignedByte();count=in.readUnsignedByte()&1;
         facing=in.readDouble();if(!Double.isFinite(facing))throw new IOException();
     }
+    int fury(){return fury;}
     int mode(){return (fury==100?ENRAGED:0)|(landed>0?LANDED:0)|(open>0?OPEN:0);}
     float wound(Fighter from,Pilgrim p,float n){
         if(p==null||open==0)return n;

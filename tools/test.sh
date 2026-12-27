@@ -27,3 +27,4 @@ java -cp "$dest:common/resources" dev.echopantheons.FootworkChecks
 java -cp "$dest:common/resources" dev.echopantheons.DefenseChecks
 java -cp "$dest:common/resources" dev.echopantheons.PowerChecks
 java -cp "$dest:common/resources" dev.echopantheons.AudioChecks
+java -cp "$dest:common/resources" dev.echopantheons.GaugeChecks

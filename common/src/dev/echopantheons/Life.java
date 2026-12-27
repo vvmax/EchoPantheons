@@ -26,6 +26,7 @@ public final class Life {
     }
     public Encounter fight;
     private double vitality;
+    double displayMax(){return vitality;}
     private float oldHP,bonusRatio=1;
     /** Native melee events run after HP normalization and boss defenses.
      * Only the additional logical damage needs to pass through that ratio. */

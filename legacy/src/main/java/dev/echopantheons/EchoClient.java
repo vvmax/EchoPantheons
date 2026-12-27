@@ -4,7 +4,6 @@ import java.util.*;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
@@ -37,7 +36,6 @@ public final class EchoClient extends EchoForge.Proxy {
             EchoMob e=(EchoMob)entity;
             if(e.isInvisible())return;
             shadowSize=(e.mode()&Battle.SHADE)==0?e.kind.width*.6f:0;
-            if(e.kind.elite&&(e.mode()&Battle.SHADE)==0&&x*x+y*y+z*z<1024)BossStatus.setBossStatus(e,false);
             Mesh mesh=meshes.computeIfAbsent(e.kind,Mesh::new);
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
             int action=e.deathTime==0?e.getDataWatcher().getWatchableObjectInt(21):0;

@@ -4,6 +4,6 @@
   "package": "dev.echopantheons.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["DamageHook", "DeathHook", "RecoveryHook", "StrikeHook"],
-  "client": ["FogHook", "ThrownHook"],
+  "client": ["FogHook", "ThrownHook", "VanillaBars"],
   "injectors": { "defaultRequire": 1 }
 }

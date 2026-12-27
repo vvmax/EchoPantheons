@@ -2,7 +2,6 @@ package dev.echopantheons;
 
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.*;
-import net.minecraft.entity.boss.IBossDisplayData;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.entity.item.EntityItem;
@@ -12,7 +11,7 @@ import net.minecraft.potion.*;
 import net.minecraft.util.*;
 import net.minecraft.world.*;
 
-public final class EchoMob extends EntityCreature implements Battle.Fighter,IBossDisplayData,Life.Body,Instinct.Local {
+public final class EchoMob extends EntityCreature implements Battle.Fighter,Life.Body,Instinct.Local {
     final Life life=new Life();
     private ForgeWorld realm;
     private Pilgrim killer;
@@ -55,6 +54,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     @Override protected boolean canDespawn(){return false;}
     @Override protected void entityInit(){
         super.entityInit();dataWatcher.addObject(28,0);dataWatcher.addObject(27,0);dataWatcher.addObject(20,"thor");dataWatcher.addObject(21,0);
+        dataWatcher.addObject(29,0);dataWatcher.addObject(30,-1);
         dataWatcher.addObject(26,"");dataWatcher.addObject(25,"");dataWatcher.addObject(22,0);dataWatcher.addObject(23,0f);dataWatcher.addObject(24,0);
     }
     private void configure(Roster.Kind type){
@@ -76,7 +76,6 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     @Override public String getCommandSenderName(){
         if(kind==null)return "Echo";
-        if(kind.elite&&!dataWatcher.getWatchableObjectString(26).isEmpty())return kind.name+" • "+dataWatcher.getWatchableObjectString(26);
         return hasCustomNameTag()?getCustomNameTag():StatCollector.translateToLocal("entity.echopantheons."+kind.id+".name");
     }
     @Override public void writeEntityToNBT(NBTTagCompound n){
@@ -146,6 +145,10 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     @Override public void onLivingUpdate(){
         super.onLivingUpdate();
+        if(kind.elite&&!worldObj.isRemote&&!illusion){
+            dataWatcher.updateObject(29,BattleReport.info(life,battle));
+            dataWatcher.updateObject(30,BattleReport.focus(life,foe==null?-1:foe.getEntityId()));
+        }
         if(worldObj.isRemote){
             if(kind.flying||kind.aquatic)animateMotion();
             Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
@@ -153,6 +156,12 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             Cue c=Traces.CLIENT.local(getEntityId());
             int start=dataWatcher.getWatchableObjectInt(22),now=(int)worldObj.getTotalWorldTime();
             performance.tick(kind,start,now,c);
+            if(kind.elite){
+                if(gauge==null)gauge=new BossGauge.View();
+                gauge.offer(BossGauge.CLIENT,worldObj,kind,getEntityId(),dataWatcher.getWatchableObjectInt(29),
+                    dataWatcher.getWatchableObjectInt(30),dataWatcher.getWatchableObjectString(26),
+                    mode(),start,now,c,posX,posY,posZ,getHealth(),getMaxHealth());
+            }
             if(voice==null)voice=new Voice(Soundscape.CLIENT,getEntityId());
             voice.tick(kind,now,start,c,hurtTime,getHealth()<=0?1:deathTime,dataWatcher.getWatchableObjectInt(28),mode(),posX,posY,posZ);
             ignoreFrustumCheck=performance.returning()||(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(c);
@@ -181,7 +190,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
                 return;
             }
         }
-        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy()&&!battle.sealed()&&(battle.finale==null||!battle.weakened()))caption(life.fight.summary()+battle.adaptation());
+        if(kind.elite&&ticksExisted%10==0&&!battle.busy()&&!battle.staggered()&&!battle.sealed()&&(battle.finale==null||!battle.weakened()))
+            caption(battle.condition(life.fight,world().now()));
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
         if((ticksExisted+getEntityId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
@@ -290,6 +300,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     final Performance performance=new Performance();
     private Voice voice;
+    private BossGauge.View gauge;
     private void signalGesture(int slot){
         dataWatcher.updateObject(28,Performance.signal(worldObj.getTotalWorldTime(),slot));
     }
@@ -442,7 +453,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     public void caption(String text){if(kind.elite)dataWatcher.updateObject(26,text);}
     public void signal(int action,int wind){
-        if(action>=0&&!battle.sealed())caption(battle.label()+(life.fight==null?"":life.fight.warning(world().now())));
+        if(kind.elite&&action>=0&&!battle.sealed())caption(battle.condition(life.fight,world().now()));
         if(action>0){
             scan(action);
             dataWatcher.updateObject(22,(int)worldObj.getTotalWorldTime());

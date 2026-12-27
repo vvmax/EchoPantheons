@@ -19,12 +19,21 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
-public final class Signs implements Meter.Canvas {
+public final class Signs implements BossGauge.Canvas {
     private final Minecraft mc=Minecraft.getMinecraft();
     private final RenderItem renderer=new RenderItem();
     private final Map<String,ItemStack> icons=new HashMap<>();
     private final Map<String,ResourceLocation> textures=new HashMap<>();
     private final Map<String,Mesh.Bone> held=new HashMap<>();
+    public int width(String text){return mc.fontRenderer.getStringWidth(text);}
+    public void texture(String name,int x,int y,int w,int h){
+        ResourceLocation texture=textures.computeIfAbsent(name,k->new ResourceLocation(Roster.DOMAIN,"textures/gui/"+k+".png"));
+        GL11.glColor4f(1,1,1,1);
+        GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
+        mc.getTextureManager().bindTexture(texture);
+        Gui.func_146110_a(x,y,0f,0f,w,h,w,h);
+        GL11.glDisable(GL11.GL_BLEND);
+    }
     public void text(int x,int y,String line,int color){mc.fontRenderer.drawStringWithShadow(line,x,y,color);}
     public void icon(String key,int x,int y){
         RenderHelper.enableGUIStandardItemLighting();
@@ -37,7 +46,15 @@ public final class Signs implements Meter.Canvas {
         if(event.type!=RenderGameOverlayEvent.ElementType.ALL||mc.theWorld==null||mc.thePlayer==null||
                 mc.currentScreen!=null||mc.gameSettings.showDebugInfo||mc.gameSettings.hideGUI)return;
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_TEXTURE_BIT);
-        try{Meter.draw(this,mc.theWorld.getTotalWorldTime());}finally{GL11.glPopAttrib();}
+        try{
+            GL11.glDisable(GL11.GL_DEPTH_TEST);GL11.glDisable(GL11.GL_LIGHTING);
+            int occupied=net.minecraft.entity.boss.BossStatus.statusBarTime>0?21:0;
+            boolean en=!mc.gameSettings.language.startsWith("ru");
+            int w=event.resolution.getScaledWidth(),h=event.resolution.getScaledHeight();
+            int top=BossGauge.CLIENT.draw(this,w,h,occupied);
+            BossGauge.CLIENT.indicators(this,w,w<410?Math.max(7,top+3):7,Meter.gaze(),en);
+            Meter.draw(this,mc.theWorld.getTotalWorldTime(),w,h,top,en);
+        }finally{GL11.glPopAttrib();}
     }
     @SubscribeEvent public void sand(EntityViewRenderEvent.RenderFogEvent event){
         if(mc.theWorld!=null&&Meter.dust(mc.theWorld.getTotalWorldTime())){
@@ -57,6 +74,15 @@ public final class Signs implements Meter.Canvas {
     }
     static void tick(Minecraft client){
         Entity listener=client.renderViewEntity;
+        if(client.theWorld!=null&&listener!=null&&client.thePlayer!=null){
+            Entity pick=client.objectMouseOver==null?null:client.objectMouseOver.entityHit;
+            BossGauge.CLIENT.select(client.theWorld,(int)client.theWorld.getTotalWorldTime(),client.thePlayer.getEntityId(),
+                pick==null?-1:pick.getEntityId(),Meter.encounter(),listener.posX,listener.posY,listener.posZ,
+                !client.gameSettings.language.startsWith("ru"),id->{
+                    Entity e=client.theWorld.getEntityByID(id);
+                    return e instanceof EchoMob&&e.isEntityAlive();
+                });
+        }else BossGauge.CLIENT.select(null,0,0,0,0,0,0,0,false,null);
         if(client.theWorld!=null&&listener!=null)
             Soundscape.CLIENT.flush(client.theWorld,listener.posX,listener.posY+listener.getEyeHeight(),listener.posZ,Signs::play);
         else Soundscape.CLIENT.flush(null,0,0,0,Signs::play);

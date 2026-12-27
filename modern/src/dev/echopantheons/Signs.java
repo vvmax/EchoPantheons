@@ -5,7 +5,8 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemStack;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.*;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.*;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.*;
@@ -15,15 +16,31 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 
-final class Signs implements Meter.Canvas {
+final class Signs implements BossGauge.Canvas {
     private static final Map<String,HeldRelic> held=new HashMap<>();
     private final Map<String,ItemStack> icons=new HashMap<>();
+    private final Map<String,Identifier> textures=new HashMap<>();
     private GuiGraphicsExtractor hud;
     private void draw(GuiGraphicsExtractor graphics){
         Minecraft mc=Minecraft.getInstance();
-        if(mc.level==null||mc.player==null||mc.player.isSpectator()||mc.gui.screen()!=null)return;
+        if(mc.level==null||mc.player==null||mc.gui.screen()!=null)return;
         hud=graphics;
-        try{Meter.draw(this,mc.level.getGameTime());}finally{hud=null;}
+        try{
+            int h=hud.guiHeight();
+            int bars=((dev.echopantheons.mixin.VanillaBars)mc.gui.hud.getBossOverlay()).echopantheons$events().size();
+            int occupied=bars==0?0:Math.min(bars*19+3,h/3+9);
+            int w=hud.guiWidth();
+            boolean en=!mc.options.languageCode.startsWith("ru");
+            int top=BossGauge.CLIENT.draw(this,w,h,occupied);
+            int y=mc.player.getActiveEffects().isEmpty()?7:58;
+            BossGauge.CLIENT.indicators(this,w,w<410?Math.max(y,top+3):y,Meter.gaze(),en);
+            if(!mc.player.isSpectator())Meter.draw(this,mc.level.getGameTime(),w,h,top,en);
+        }finally{hud=null;}
+    }
+    public int width(String text){return Minecraft.getInstance().font.width(text);}
+    public void texture(String name,int x,int y,int w,int h){
+        var tex=textures.computeIfAbsent(name,k->EchoFabric.id("textures/gui/"+k+".png"));
+        hud.blit(GuiPipeline.TEXTURED,tex,x,y,0f,0f,w,h,w,h);
     }
     public void text(int x,int y,String line,int color){hud.text(Minecraft.getInstance().font,line,x,y,color,true);}
     public void icon(String key,int x,int y){hud.item(icons.computeIfAbsent(key,k->FabricContent.stack(k,1)),x,y);}
@@ -39,6 +56,12 @@ final class Signs implements Meter.Canvas {
     static void tick(Minecraft client){
         var level=client.level;
         var listener=client.getCameraEntity();
+        if(level!=null&&listener!=null&&client.player!=null){
+            var pick=client.crosshairPickEntity;
+            BossGauge.CLIENT.select(level,(int)level.getGameTime(),client.player.getId(),pick==null?-1:pick.getId(),
+                Meter.encounter(),listener.getX(),listener.getY(),listener.getZ(),
+                !client.options.languageCode.startsWith("ru"),id->level.getEntity(id) instanceof EchoMob e&&e.isAlive());
+        }else BossGauge.CLIENT.select(null,0,0,0,0,0,0,0,false,null);
         if(level!=null&&listener!=null)
             Soundscape.CLIENT.flush(level,listener.getX(),listener.getEyeY(),listener.getZ(),Signs::play);
         else Soundscape.CLIENT.flush(null,0,0,0,Signs::play);

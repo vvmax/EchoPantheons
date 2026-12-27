@@ -76,6 +76,8 @@ public final class Encounter {
         return " • "+Blueprint.OATHS[altar.number("oath")-1]+
             (furious(now)?" • ⚔ +20% "+((record.time("oath.end")-now+19)/20)+" с":"");
     }
+    int countdown(){return (warmup+19)/20;}
+    int people(){return Math.min(127,team.size());}
     public String summary(){
         return (warmup>0?"Сбор "+((warmup+19)/20)+" с • ":"")+team.size()+" уч. • "+Math.round(health())+" HP"+
             warning(record.time("beat"));

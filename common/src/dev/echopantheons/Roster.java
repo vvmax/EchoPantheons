@@ -83,12 +83,20 @@ public final class Roster {
                 default:return new Move("10 0 cone "+(rank.equals("mini")?4:chief?8:7)+" 3 48 push Взмах");
             }
         }
+        /** Phase gates, in percent. The HUD uses the very same gates. */
+        int threshold(int next){
+            if(!elite||next<2||next>4)return 0;
+            if(rank.equals("final"))return next==2?75:next==3?45:15;
+            if(chief)return next==2?60:next==3?30:0;
+            if(next!=2)return 0;
+            return rank.equals("mini")&&!id.equals("mountain_troll")?40:50;
+        }
         public int phase(double ratio){
-            if(rank.equals("final"))return ratio<=.1500001?4:ratio<=.4500001?3:ratio<=.7500001?2:1;
-            if(id.equals("odin")||id.equals("perun")||id.equals("amaterasu")||id.equals("ra")||id.equals("zeus"))return ratio<=.3000001?3:ratio<=.6000001?2:1;
-            if(id.equals("valkyrie_trial")||id.equals("draugr_jarl")||group>=1&&group<=4&&rank.equals("mini"))
-                return ratio<=.4000001?2:1;
-            return chief?(ratio<=.30?3:ratio<=.65?2:1):elite&&ratio<=.5?2:1;
+            for(int i=4;i>=2;i--){
+                int gate=threshold(i);
+                if(gate>0&&ratio<=gate/100.+.0000001)return i;
+            }
+            return 1;
         }
     }
     public static final class Move {

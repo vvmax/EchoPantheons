@@ -169,6 +169,12 @@ public final class Battle {
     public boolean quiet(){return !busy()&&rest>0;}
     boolean restingGuard(){return quiet()&&last==2&&kind.id.equals(Retinue.GUARD);}
     public int phase(){return phase;}
+    int fury(){return egypt==null?0:egypt.fury();}
+    String condition(Encounter fight,long now){
+        String info=adaptation();
+        if(fight!=null&&kind.id.equals("tyr"))info+=fight.warning(now);
+        return info.startsWith(" • ")?info.substring(3):info;
+    }
     public boolean weakened(){return vulnerable>0;}
     void weaken(int ticks){vulnerable=max(vulnerable,ticks);}
     void change(){dirty=true;}

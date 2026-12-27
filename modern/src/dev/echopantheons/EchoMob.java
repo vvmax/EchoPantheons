@@ -2,7 +2,6 @@ package dev.echopantheons;
 
 import java.util.*;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundEvent;
@@ -41,11 +40,18 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         setDeltaMovement(Vec3.ZERO);
         battle.cancel(this);
     }
+    static final EntityDataAccessor<Integer> REPORT=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
+    static final EntityDataAccessor<Integer> FOCUS=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
+    static final EntityDataAccessor<String> NOTICE=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.STRING);
     static final EntityDataAccessor<String> PATTERN=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.STRING);
     @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource damage){return null;}
     @Override protected SoundEvent getDeathSound(){return null;}
     @Override public void tick(){
         super.tick();
+        if(kind.elite&&!level().isClientSide()&&!illusion){
+            getEntityData().set(REPORT,BattleReport.info(life,battle));
+            getEntityData().set(FOCUS,BattleReport.focus(life,foe==null?-1:foe.getId()));
+        }
         if(level().isClientSide()&&(kind.flying||kind.aquatic))animateMotion();
         if(level().isClientSide()){
             int start=getEntityData().get(START);
@@ -53,6 +59,11 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             Cue c=Traces.CLIENT.local(getId());
             int now=(int)level().getGameTime();
             performance.tick(kind,start,now,c);
+            if(kind.elite){
+                if(gauge==null)gauge=new BossGauge.View();
+                gauge.offer(BossGauge.CLIENT,level(),kind,getId(),getEntityData().get(REPORT),getEntityData().get(FOCUS),
+                    getEntityData().get(NOTICE),mode(),start,now,c,getX(),getY(),getZ(),getHealth(),getMaxHealth());
+            }
             if(!isSilent()){
                 if(voice==null)voice=new Voice(Soundscape.CLIENT,getId());
                 voice.tick(kind,now,start,c,hurtTime,getHealth()<=0?1:deathTime,getEntityData().get(GESTURE),mode(),getX(),getY(),getZ());
@@ -66,7 +77,6 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     static final EntityDataAccessor<Float> AIM=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.FLOAT);
     final Roster.Kind kind;
     final Battle battle;
-    private final ServerBossEvent bar;
     private Player foe;
     private int lifetime;
     private boolean illusion;
@@ -74,7 +84,6 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     public EchoMob(EntityType<? extends EchoMob> type,Level world,Roster.Kind def){
         super(type,world);
         kind=def;battle=new Battle(kind);
-        bar=kind.elite?new ServerBossEvent(UUID.randomUUID(),getName(),BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.NOTCHED_10):null;
         if(kind.elite)setPersistenceRequired();
         if(kind.flying)setNoGravity(true);
     }
@@ -95,10 +104,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,8));
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data){super.defineSynchedData(data);data.define(MODE,0);data.define(GESTURE,0);data.define(ACTION,0);
+        data.define(REPORT,0);data.define(FOCUS,-1);data.define(NOTICE,"");
         data.define(PATTERN,"");data.define(START,0);data.define(AIM,0f);
     }
-    @Override public void startSeenByPlayer(ServerPlayer p){super.startSeenByPlayer(p);if(bar!=null&&!illusion)bar.addPlayer(p);}
-    @Override public void stopSeenByPlayer(ServerPlayer p){super.stopSeenByPlayer(p);if(bar!=null)bar.removePlayer(p);}
     @Override protected void addAdditionalSaveData(ValueOutput out){
         super.addAdditionalSaveData(out);
         life.saved();
@@ -162,11 +170,8 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
                 return;
             }
         }
-        if(bar!=null){
-            if(life.fight!=null&&tickCount%10==0&&!battle.busy()&&!battle.sealed()&&(battle.finale==null||!battle.weakened()))
-                bar.setName(getName().copy().append(" • "+life.fight.summary()+battle.adaptation()));
-            bar.setProgress(getHealth()/getMaxHealth());
-        }
+        if(kind.elite&&tickCount%10==0&&!battle.busy()&&!battle.staggered()&&!battle.sealed()&&(battle.finale==null||!battle.weakened()))
+            caption(battle.condition(life.fight,world().now()));
         if(state!=Encounter.State.READY){getNavigation().stop();return;}
         if((tickCount+getId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
@@ -268,6 +273,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     }
     final Performance performance=new Performance();
     private Voice voice;
+    private BossGauge.View gauge;
     private void signalGesture(int slot){
         getEntityData().set(GESTURE,Performance.signal(level().getGameTime(),slot));
     }
@@ -414,7 +420,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         ((ServerLevel)level()).sendParticles(active?ParticleTypes.CRIT:ParticleTypes.END_ROD,a,b,c,1,0,0,0,0);
     }
     public void caption(String text){
-        if(bar!=null)bar.setName(text.isEmpty()?getName():getName().copy().append(" • "+text));
+        if(kind.elite)getEntityData().set(NOTICE,text);
     }
     public void signal(int action,int wind){
         if(action>0){
@@ -423,7 +429,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             getEntityData().set(AIM,getYRot());
         }
         if(action>=0)getEntityData().set(ACTION,action);
-        if(action>=0&&!battle.sealed())caption(battle.label()+(life.fight==null?"":life.fight.warning(world().now())));
+        if(kind.elite&&action>=0&&!battle.sealed())caption(battle.condition(life.fight,world().now()));
     }
     public void summon(String type,double a,double b,int cap){
         if(!world().ready((int)Math.floor(a),(int)Math.floor(b))||children(type).size()>=cap)return;

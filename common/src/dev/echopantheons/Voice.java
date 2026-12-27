@@ -35,7 +35,7 @@ final class Voice {
         if(tick<0){
             if(tick==-21&&c.move.shape.equals("twins")&&kind.id.equals("odin"))
                 emit("combat.raven",Bus.TELL,7,.47f,32);
-            if(tick==-14&&(c.move.shape.equals("lunge")||c.move.shape.equals("tactic")))
+            if(tick==BossGauge.lock(c))
                 emit("combat.lock",Bus.TELL,9,.78f,40);
             return;
         }
