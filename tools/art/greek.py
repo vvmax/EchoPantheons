@@ -275,19 +275,52 @@ def shades(m):
         x,y,z=q*18.31,24+4*abs(q),10.71-q*1.41
         B=m.bone('cerberus_'+str(j),(x,y,z),'root',(-11,11*q,-13*q))
         g=Grip(m,B,(x,y,z),1)
-        g.bar((-q*4,-5.51,-8.71),(0,.11,.44),9.33,9.43,'violet')
+        # The three dogs wear different votive coins. Each one rises out
+        # of its own well, avoiding a detached silhouette from the side.
+        pool=m.bone('pit_'+str(j),(0,0,0),'root')
+        k=Grip(m,pool,(0,0,0))
+        k.box(0,.43,0,16.76,.81,12.41,'ink',top=.72)
+        k.box(0,.37,0,13.21,.67,17.93,'violet',top=.91)
+        k.box(0,6.83,0,10.43,13.51,9.51,'pitch',top=.78,style='fur')
+        for s in (-1,1):
+            k.box(4.09*s,6.31,-.94,4.71,12.43,10.37,'violet',(0,0,s*7),top=.76,style='fur')
+            k.bar((s*7,.41,-1.11),(s*10.77,9.61,-4.91),4.47,6.81,'ink',top=.11)
+            k.bar((s*6,.41,4.41),(s*8.01,6.17,4.97),3.37,2.77,'violet',top=.04)
+            k.box(s*9.67,6.11,-.61,1.43,2.69,1.43,'blush',(0,0,-s*19),top=.21)
+            k.bar((s*5.61,.71,2.67),(s*3.71,4.61,5.31),2.06,2.27,'violet',top=.23)
+        k.box(0,10.11,.26,12.74,2.36,11.63,'bronze',style='rivet')
+        k.box(0,10.87,.26,12.96,.89,11.91,'gilt')
+        k.gem(0,8.81,6.33,4.71,'gilt','ember')
+        for i in (-1,1):
+            k.box(i*4.77,10.1,6.1,1.36,1.36,1.36,'pearl',(0,0,45))
+        g.bar((0,-4.1,-5.44),(0,.11,.44),9.33,8.79,'violet')
         g.box(0,1.04,0,10.36,8.77,9.66,'ink',top=.72,style='fur')
         g.box(0,-.74,5.16,7.36,4.41,7.11,'pitch',top=.74)
         g.box(0,-.37,8.44,4.11,2.77,2.07,'ink',bottom=.67)
+        g.box(0,1.71,4.14,2.47,4.11,2.63,'bronze',bottom=.23)
+        g.gem(0,4.11,4.23,3.43,'gilt',('ember','blush','ghost')[j])
+        g.box(0,-2.87,5.81,6.21,.81,5.67,'wine',bottom=.91)
+        for t in range(3):
+            g.box(1.11*(t-1),-3.41,8.01,.92,1.43,1.03,'bone',bottom=.54)
         for s,side in sides():
             g.box(4.41*s,5.94,-1.31,3.83,6.41,2.57,'ink',(-19,0,-s*21),top=.06)
             g.box(2.91*s,2.44,4.89,3.24,1.37,1.67,'ember',(0,0,s*21))
             g.box(5.31*s,.41,-1.13,3.17,6.91,7.39,'violet',(-18,0,s*13),bottom=.27,style='fur')
-            g.box(2.81*s,-3.76,7.47,1.17,3.21,1.36,'pearl',bottom=.09)
+            g.box(3.21*s,2.53,5.86,1.13,1.78,.53,'sun',(0,0,s*21))
+            g.box(3.54*s,3.97,4.71,4.71,1.17,2.43,'iron',(0,0,s*23),style='rim')
+            g.box(4.47*s,6.14,.11,1.64,4.01,1.11,'violet',(-19,0,-s*21),top=.17)
+            g.box(s*3.34,-.81,5.51,2.21,3.31,5.71,'iron',(-17,0,s*11),bottom=.57,style='fur')
+            g.box(s*1.11,-.43,9.51,1.01,.76,.44,'pitch')
+            g.box(2.81*s,-3.76,7.47,1.19,3.88,1.36,'pearl',(-7,0,s*6),bottom=.09)
+            g.box(3.01*s,-3.37,5.71,1.04,2.11,1.23,'bone',bottom=.19)
+            for i in range(2):
+                g.bar((s*(4.73+i),.19-i,-1.91+i*3.11),(s*(7.11+i),-5.01+i,-4.36+i*3.61),3.01,3.31,
+                      'ink' if i else 'violet',top=.07,style='fur')
         J=m.bone('maw_'+str(j),(x,y-2.67,z+1.43),B,(47,0,0))
         h=Grip(m,J,(x,y,z),1)
         h.box(0,-3.96,4.14,6.71,2.87,8.13,'ink',bottom=.61)
-        h.box(0,-2.61,4.81,5.46,1.21,6.06,'violet')
+        h.box(0,-2.61,4.81,5.46,1.21,6.06,'wine')
+        h.box(0,-1.96,4.21,2.77,1.07,5.41,'ember',top=.78)
         for s,side in sides():h.box(s*2.39,-1.87,6.67,1.11,2.47,1.06,'pearl',top=.09)
 
 def hades():
@@ -616,6 +649,7 @@ def cyclops_smith():
                 g.box(k*5.11,14.37,0,1.01,9.31,8.74,'ember')
             g.gem(0,14.37,4.91,4.31,'copper','ember')
         else:
+            smith_stones(m,hand,E)
             rim(m,H,(s*8.01,32.87,6.47),1.87,.93,1.13,'gilt',8)
             for k in range(3):
                 b(A,(s*(14.41+k*.67),32.33-k*2.17,0),(11.41,4.33,13.01),'pitch' if k!=1 else 'copper',
@@ -793,3 +827,25 @@ def bronze_automaton():
         b(C,(s*4.01,30.04,-6.37),(4.01,12.71,5.67),'pitch',style='rivet')
         for k in range(3):b(C,(s*4.01,26.41+k*3.74,-6.37),(4.67,1.44,6.11),'bronze')
     return m
+
+def smith_stones(m,hand,elbow):
+    b=m.box
+    stone=m.bone('boulder',hand,elbow)
+    wrist=(hand[0],hand[1]+4.54,hand[2]+7.63)
+    for name,p in ((stone,wrist),(m.bone('loosed',(0,10,0)),(0,10,0))):
+        x,y,z=p
+        b(name,p,(15.8,14.31,15.46),'basalt',(7,-11,19),top=.7,bottom=.88,style='ash')
+        b(name,(x-1.11,y+.52,z+.54),(13.88,16.33,13.07),'basalt',(-13,7,-18),top=.67,style='ash',v=1)
+        b(name,(x-.87,y+6.46,z+.21),(12.47,4.27,10.43),'peat',(-9,7,-19),top=.64,style='ash')
+        b(name,(x+6.09,y-2.11,z+2.01),(5.13,7.63,9.17),'iron',(9,2,37),style='ash')
+        b(name,(x+.51,y-2.17,z+6.09),(9.72,7.67,4.43),'bronze',(13,19,21),top=.69,style='ash')
+        for s,_ in sides():
+            m.link(name,[(x+6.17*s,y+6,z+.21,2.1,2.3),(x+3.46*s,y+3.86,z+6.57,1.98,2.19),
+                         (x+.64*s,y+.71,z+8.41,1.51,1.16),(x+3.08*s,y-4,z+7.86,.36,.33)],'ember',style='shine')
+            b(name,(x+7.26*s,y+.54,z+1.24),(2.03,5.46,3.47),'copper',(21,8,s*33),bottom=.57)
+    for j in range(3):
+        q=m.bone('chip_'+str(j),(0,9,0))
+        b(q,(0,9,0),(5.72,4.61,4.69),'basalt',(19,11,21),bottom=.73,top=.59,style='ash')
+        b(q,(0,9.09,.57),(2.58,6.04,5.13),'ember',(-13,43,9),top=.47,bottom=.56,style='shine')
+        b(q,(-1.04,10.37,-1.03),(3.67,3.67,3.11),'copper',(21,9,14),top=.71)
+        b(q,(2.43,8.36,.63),(3.01,3.21,3.76),'iron',(-11,3,7),bottom=.59,style='ash')

@@ -35,7 +35,7 @@ public final class EchoClient implements ClientModInitializer {
             material=RenderTypes.entityCutout(EchoFabric.id("textures/entity/"+kind.id+".png"));
         }
         @Override protected boolean affectedByCulling(EchoMob entity){
-            return (entity.mode()&(Finale.CROWNED|Finale.ERASED))==0&&!Mesh.Pose.distant(Traces.CLIENT.local(entity.getId()));
+            return !entity.performance.returning()&&(entity.mode()&(Finale.CROWNED|Finale.ERASED))==0&&!Mesh.Pose.distant(Traces.CLIENT.local(entity.getId()));
         }
         public State createRenderState(){return new State();}
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
@@ -51,6 +51,7 @@ public final class EchoClient implements ClientModInitializer {
             }
             float aim=entity.getEntityData().get(EchoMob.AIM);
             state.yaw=action>0?aim:state.pose.facing(entity.getYRot(partial),aim);
+            entity.performance.recall(state.pose,state.x,state.y,state.z,state.yaw,entity.level().getGameTime(),partial);
             state.color=entity.hurtTime>0?0xffff8787:(entity.mode()&Battle.PETRIFIED)!=0?0xff93adce:0xffffffff;
         }
         @Override protected float getShadowRadius(State state){
@@ -87,7 +88,7 @@ public final class EchoClient implements ClientModInitializer {
                 stack.translate(-s.pose.flightX,s.pose.flightY,-s.pose.flight);
                 stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
                 stack.rotate(Axis.XP.rotationDegrees(s.pose.spin));
-                stack.translate(0,mesh.key.equals("thor")?-8.34f:9,0);
+                if(mesh.key.equals("thor"))stack.translate(0,-8.34f,0);
                 surface(mesh.projectile,s,stack,nodes);
                 stack.popPose();
             }

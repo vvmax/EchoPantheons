@@ -165,9 +165,10 @@ final class Greek {
                 Objectives.fixtures(c,"pillar",3,0,0);break;
             case "boulder":
                 if(f.realm()!=null){
-                    c.limit=(float)Sight.reach(f.realm(),c.x,c.floor+.95,c.z,c.dx,0,c.dz,c.move.reach);
-                    c.duration=max(1,(int)ceil(c.limit/.85));
+                    double range=Sight.reach(f.realm(),c.x,c.floor+.95,c.z,c.dx,0,c.dz,c.move.reach);
+                    c.limit=(float)min(range,Sight.reach(f.realm(),c.x,c.floor+1.81,c.z,c.dx,0,c.dz,range));
                 }
+                c.duration=1+max(0,(int)ceil((c.limit-.76-Smith.ROCK)/.85));
                 break;
             case "shards":
                 for(int j=-1;j<=1;j++){
@@ -427,9 +428,9 @@ final class Greek {
             case "beats":
                 for(int i=0;i<c.marks;i++){
                     int delay=tick-16*i;if(delay>0)continue;
-                    int style=delay==0||tick<0&&i==0?HAZARD:NEXT;
+                    int style=delay==0||time<0&&i==0?HAZARD:delay>=-15?SHIELD:NEXT;
                     out.disc(c.u[i],c.v[i],r,style);
-                    if(out.client)for(int j=0;j<=i;j++)out.orb(c.u[i],c.v[i]+.5*(j-.5*i),.6,.18,style);
+                    if(out.client)for(int j=0;j<=i;j++)out.orb(c.u[i]+1.06,c.v[i]+.4*(j-.5*i),.18,.13,style);
                 }
                 break;
             case "crossing":
@@ -485,16 +486,17 @@ final class Greek {
                     double d=min(c.u[i],(t+1)*.85),a=c.v[i];
                     if(time<0)out.beam(0,0,c.u[i],a,w,PATH);
                     else if(t*.85<c.u[i]){
-                        out.beam(max(0,d-.87)*cos(a),max(0,d-.87)*sin(a),min(1.74,d),a,w,HAZARD);
-                        out.orb(d*cos(a),d*sin(a),1.19,.25,SHIELD);
+                        double start=max(0,d-.87);
+                        out.beam(start*cos(a),start*sin(a),min(c.u[i],d+.87)-start,a,w,HAZARD);
+                        if(out.client)out.ring(d*cos(a),d*sin(a),.39,.06,SHIELD);
                     }
                 }
                 break;
             case "boulder":{
                 if(time<0)out.beam(0,0,c.limit,0,w,PATH);
-                double d=min(c.limit,Motion.distance(c,t));
-                out.box(max(0,d-1),-w,min(c.limit,d+1),w,HAZARD);
-                out.orb(d,0,.94,.94,SHIELD);
+                double d=Smith.rock(c.limit,t);
+                if(c.limit>.76)out.box(t<1?0:max(0,d-1),-w,min(c.limit,d+1),w,HAZARD);
+                if(out.client)out.ring(d,0,.78,.09,SHIELD);
                 break;
             }
             default:return false;

@@ -53,7 +53,7 @@ public final class FrameStudy {
         if(pose!=null&&pose.flight>0&&mesh.projectile!=null){
             Transform spin=new Transform(pose.flightX/mesh.scale,24-pose.flightY/mesh.scale,-pose.flight/mesh.scale,
                 pose.spin,0,0);
-            Transform center=new Transform(0,mesh.key.equals("thor")?-8.34:9,0,0,0,0);
+            Transform center=new Transform(0,mesh.key.equals("thor")?-8.34:0,0,0,0,0);
             surface(mesh.projectile,view.apply(spin).apply(center));
         }
         double scale=min((w-6)/(right-left),(h-6)/(bottom-top));

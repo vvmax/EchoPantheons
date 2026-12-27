@@ -145,7 +145,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
                 dataWatcher.getWatchableObjectString(25));
             performance.tick(kind,dataWatcher.getWatchableObjectInt(22),(int)worldObj.getTotalWorldTime(),Traces.CLIENT.local(getEntityId()));
-            ignoreFrustumCheck=(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
+            ignoreFrustumCheck=performance.returning()||(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
         }
     }
     @Override protected void updateAITick(){

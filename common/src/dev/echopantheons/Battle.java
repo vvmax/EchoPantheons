@@ -418,6 +418,7 @@ public final class Battle {
             rest=8;pause=0;
         }else{
             rest=move.recovery;
+            if(kind.id.equals("hades")&&move.shape.equals("beats"))rest-=6;
             pause=illusion?0:neutral();
             if(kind.id.equals("loki")&&!illusion){
                 if(action==1||action==2&&disguise>move.recovery+26){

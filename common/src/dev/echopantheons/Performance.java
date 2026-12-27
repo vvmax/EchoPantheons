@@ -8,17 +8,36 @@ final class Performance {
     static final int DEFEAT=110,HELLO=111,ACCEPT=112,GUIDE=113;
     private Roster.Kind kind;
     private int action,release,duration;
+    private Olympus.Return landing;
     static int signal(long time,int slot){return (int)time<<2|slot-DEFEAT;}
 
     void tick(Roster.Kind k,int start,int now,Cue current){
+        if(landing!=null&&now-landing.end>22)landing=null;
         if(current!=null){
             kind=k;action=MotionBook.choose(current,current.action);
             release=start+current.wind-current.resume;
             duration=current.duration;
+            if(current.move.shape.equals("eagle")||current.move.shape.equals("fault")){
+                int end=release+(current.move.shape.equals("eagle")?duration:0);
+                if(landing==null||landing.end!=end)landing=new Olympus.Return(current,end);
+            }
         }else if(action!=0){
+            if(landing!=null&&now-landing.end<0)landing=null;
             int dt=now-release;
             if(k!=kind||dt<0||dt>200)action=0;
         }
+    }
+
+    boolean returning(){return landing!=null;}
+    void recall(Mesh.Pose p,double x,double y,double z,float yaw,long clock,float dt){
+        if(landing==null||p.fallen>0||p.eagle!=null||p.flight>0)return;
+        double time=(int)clock-landing.end+dt;
+        if(time<0||time>21)return;
+        double angle=toRadians(yaw),dx=landing.x-x,dz=landing.z-z;
+        double u=dz*cos(angle)-dx*sin(angle),v=-dx*cos(angle)-dz*sin(angle);
+        if(hypot(u,v)>32||abs(landing.y-y)>10)return;
+        if(p.id.equals("zeus"))p.eagle=Olympus.Eagle.back(u,v,landing.y-y,time);
+        if(p.id.equals("poseidon"))Olympus.trident(p,u,v,landing.y-y,time);
     }
 
     Mesh.Pose apply(Mesh.Pose p,int active,long clock,float dt,int gesture,int hurt,int death){
@@ -41,7 +60,8 @@ final class Performance {
             MotionBook.Take clip=MotionBook.take(p.id,action);
             if(clip!=null&&time>=0&&time<=clip.time[clip.time.length-1]){
                 p.frame=clip.at(time);
-                p.still=max(0,1-time/9f);
+                p.still=max(0,1-(time-(p.id.equals("poseidon")&&action==3?16:0))/9f);
+                p.still=min(1,p.still);
                 return p;
             }
         }

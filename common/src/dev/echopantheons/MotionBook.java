@@ -113,6 +113,7 @@ final class MotionBook {
         if(action==3&&c.kind.id.equals("susanoo")&&c.phase>1)return 61;
         if(c.phase>1&&(action==3&&c.kind.id.equals("anubis")||
                 action==1&&(c.kind.id.equals("odin")||c.kind.id.equals("set")||c.kind.id.equals("sphinx_guardian"))))return 61;
+        if(action==3&&c.kind.id.equals("ares")&&c.phase>1)return 61;
         if(action==2&&c.kind.id.equals("veles")&&c.phase>1)return 61;
         if(action==2&&c.kind.id.equals("stribog")&&(c.variant&1)!=0)return 61;
         return action;
@@ -120,6 +121,7 @@ final class MotionBook {
     // A wall shortens the flight, never the number of frames in a catch.
     static float local(String id,int slot,int duration,float t){
         if(t<0)return t;
+        if(slot==1&&id.equals("hades"))return max(0,t+61-duration);
         if(slot==1&&id.equals("thor")){
             if(t>=duration)return 36+t-duration;
             if(duration<13)return t*36/duration;

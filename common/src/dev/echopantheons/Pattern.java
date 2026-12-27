@@ -174,7 +174,6 @@ final class Pattern {
             case "combo":if(active&&tick%Sequence.interval(id,move)!=0){if(out.client)out.arc(0,0,0,r,0,toRadians(w),NEXT);return;}
             case "gaze":case "cone":
                 out.arc(0,0,0,r,0,toRadians(w),HAZARD);
-                if(move.shape.equals("gaze"))out.orb(.16,0,c.kind.height*.86,.31,OBJECT);
                 return;
             case "half":
                 out.arc(0,0,0,r,0,PI/2,HAZARD);return;

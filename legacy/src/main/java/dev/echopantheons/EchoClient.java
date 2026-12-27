@@ -50,6 +50,7 @@ public final class EchoClient extends EchoForge.Proxy {
             yaw=action>0?aim:pose.facing(yaw,aim);
             double a=e.lastTickPosX+(e.posX-e.lastTickPosX)*dt,h=e.lastTickPosY+(e.posY-e.lastTickPosY)*dt,
                 v=e.lastTickPosZ+(e.posZ-e.lastTickPosZ)*dt;
+            e.performance.recall(pose,a,h,v,yaw,e.worldObj.getTotalWorldTime(),dt);
             if(pose.project(path,a,h,v)){x+=path.x-a;y+=path.y-h;z+=path.z-v;}
             if(Ribbons.visible(pose)){
                 GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_DEPTH_BUFFER_BIT);
@@ -94,7 +95,7 @@ public final class EchoClient extends EchoForge.Proxy {
                     GL11.glTranslatef(-pose.flightX,pose.flightY,-pose.flight);
                     GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
                     GL11.glRotatef(pose.spin,1,0,0);
-                    GL11.glTranslatef(0,e.kind.id.equals("thor")?-8.34f:9,0);
+                    if(e.kind.id.equals("thor"))GL11.glTranslatef(0,-8.34f,0);
                     surface(mesh.projectile);
                     GL11.glPopMatrix();
                 }

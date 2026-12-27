@@ -10,6 +10,8 @@ final class Ribbons {
         if(Corona.visible(p))return true;
         if(p.cue==null)return false;
         switch(p.id){
+            case "athena":case "medusa":return p.shape.equals("gaze")&&p.strike>=-18;
+            case "zeus":return p.shape.equals("fork")&&p.strike>=-11;
             case "mokosh":return p.strike<0||p.shape.equals("spindle")&&!p.cue.gone(0);
             case "perun":return p.shape.equals("rod")||p.shape.equals("axe")||p.shape.equals("oak");
             case "anubis":return p.shape.equals("scales")&&p.strike>=-36
@@ -33,7 +35,35 @@ final class Ribbons {
         Cue c=p.cue;
         Motion a=new Motion(),b=new Motion();
         double tick=p.strike;
-        if(p.id.equals("embalmed_guardian")){
+        if(p.shape.equals("gaze")){
+            // Keep the glare on the Gorgon's actual eyes, on Athena's
+            // shield as well as on Medusa's face. The cone stays on the floor.
+            boolean shield=p.id.equals("athena");
+            double flare=min(1,(tick+18)/16)*(.77+.21*cos(.49*tick));
+            for(int s=-1;s<=1;s+=2){
+                if(shield)pin(a,m,p,yaw,"glare",s*1.61,.48,6.11,51);
+                else pin(a,m,p,yaw,"head",s*3.17,5.37,6.17,51);
+                double l=.32*flare;
+                b.x=a.x+(c.dx*.51-c.dz*.86*s)*l;b.z=a.z+(c.dz*.51+c.dx*.86*s)*l;
+                b.y=a.y+.038*flare;
+                strand(out,a.x,a.y,a.z,b.x,b.y,b.z,.048*flare,0x7759f49c);
+                strand(out,a.x,a.y,a.z,b.x,b.y,b.z,.019*flare,0xfffcf174);
+                strand(out,a.x,a.y-.081*flare,a.z,a.x,a.y+.081*flare,a.z,.019*flare,0xfffffcdc);
+            }
+        }else if(p.id.equals("zeus")){
+            pin(a,m,p,yaw,"weapon",3.34*1.16,23.14*1.16,0,52);
+            double charge=min(1,(tick+11)/10);
+            for(int i=0;i<c.marks;i++){
+                double v=c.v[i],u=min(1,c.u[i]);
+                b.x=c.wx(u,v)-x;b.z=c.wz(u,v)-z;b.y=c.floor-y+.75;
+                lightning(out,a,b,(int)tick/2+i,charge);
+                if(tick> -2){
+                    Motion end=new Motion();
+                    end.x=c.wx(c.u[i],v)-x;end.z=c.wz(c.u[i],v)-z;end.y=c.floor-y+.85;
+                    lightning(out,b,end,(int)tick+11*i,tick<0?.45:1.55);
+                }
+            }
+        }else if(p.id.equals("embalmed_guardian")){
             // Linen unspools in three distinct strips from the mummy's hand.
             pin(a,m,p,yaw,"loose_wrap_1",0,0,0,47);
             double distance=min(1,(tick+9)/9);

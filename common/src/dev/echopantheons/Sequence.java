@@ -62,7 +62,7 @@ final class Sequence {
         if(s.equals("wall"))return 80;
         if(s.equals("eddies")||s.equals("veil"))return 61;
         if(s.equals("crossing")||s.equals("links"))return 60;
-        if(id.equals("hades")&&s.equals("beats"))return 33;
+        if(id.equals("hades")&&s.equals("beats"))return 39;
         if(s.equals("eagle")||s.equals("shards"))return run(move);
         if(s.equals("height"))return 80;
         if(s.equals("charge"))return (int)ceil((move.reach+(phase>1?2:0))/.85);
