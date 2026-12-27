@@ -75,6 +75,11 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
     BookScreen(Page page){book=new BookView(page);}
     @Override public boolean doesGuiPauseGame(){return false;}
     @Override public void initGui(){
+        // In 1.7 a click whose release occurs inside a newly opened GUI can
+        // leave useItem down after closing, immediately reopening the chest.
+        KeyBinding use=mc.gameSettings.keyBindUseItem;
+        KeyBinding.setKeyBindState(use.getKeyCode(),false);
+        while(use.isPressed()){ /* consume queued repeats */ }
         book.invalidate();
         scaleFactor=new ScaledResolution(mc,mc.displayWidth,mc.displayHeight).getScaleFactor();
     }
@@ -126,6 +131,18 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         func_146110_a(x,y,0f,0f,w,h,w,h);
         GL11.glDisable(GL11.GL_BLEND);
     }
+    private static ItemStack displayItem(String key){
+        if(!key.startsWith("minecraft:"))return ForgeContent.stack(key,1);
+        String[] parts=key.split("#",2);
+        net.minecraft.item.Item item=(net.minecraft.item.Item)net.minecraft.item.Item.itemRegistry.getObject(parts[0]);
+        if(item!=null){
+            try{
+                int variant=parts.length<2?0:Integer.parseInt(parts[1]);
+                if(variant>=0&&variant<32768)return new ItemStack(item,1,variant);
+            }catch(NumberFormatException ignored){}
+        }
+        return ForgeContent.stack("return_cache",1);
+    }
     public void item(String key,int x,int y){
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT);
         try{
@@ -133,7 +150,7 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
             GL11.glEnable(GL11.GL_DEPTH_TEST);
             RenderHelper.enableGUIStandardItemLighting();
             itemRender.renderItemAndEffectIntoGUI(fontRendererObj,mc.getTextureManager(),
-                icons.computeIfAbsent(key,k->ForgeContent.stack(k,1)),x,y);
+                icons.computeIfAbsent(key,BookScreen::displayItem),x,y);
             RenderHelper.disableStandardItemLighting();
         }finally{GL11.glPopAttrib();}
     }

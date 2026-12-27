@@ -189,6 +189,7 @@ public final class Journal {
                 feedback=direction();return;
             }
             case "clearMap":d.set("track","");d.set("trackName","");d.flag("estimated",false);return;
+            case "recover":feedback=Recovery.retrieve(player,Long.parseLong(val));return;
             case "experience":
                 feedback=player instanceof Hero&&Protection.claim((Hero)player)?"Опыт возвращён.":"Нет доступного опыта.";
                 return;
@@ -290,6 +291,7 @@ public final class Journal {
             case "map":findings();break;
             case "charm":charm();break;
             case "claims":claims();break;
+            case "recovery":recovery(Integer.parseInt(val));break;
             case "altar":altar();break;
             case "workshop":workshop(val);break;
             case "attune":attune();break;
@@ -308,6 +310,7 @@ public final class Journal {
             if(d.defeated(k.id))won++;
         }
         title(0,"Первые следы","Глав "+seals+"/5  •  Ритуалов "+known+"/41");
+        if(Recovery.count(d)>0)link(BUTTON,"return_cache","Вернуть вещи • "+Recovery.count(d),"recovery:0");
         if(d.has("track"))link(LINK,"waystone",direction(),"map");
         page.add(PORTRAIT,"thor","Начните с любого пантеона. На Севере найдите наковальню грома или постройте её сами.",-1);
         link(BUTTON,"runic_altar","Первый призыв • Тор","rite:thor");
@@ -599,10 +602,33 @@ public final class Journal {
         }
         link("Все обереги","group:8");
     }
+    private void recovery(int part){
+        Profile d=player.data();
+        List<Long> ids=Recovery.items(d);
+        int pageCount=Math.max(1,(ids.size()+Recovery.PAGE-1)/Recovery.PAGE);
+        part=Math.min(pageCount-1,Math.max(0,part));
+        title(7,"Сундук возврата","Личные вещи • "+ids.size()+(pageCount>1?"  ·  Набор "+(part+1)+"/"+pageCount:""));
+        if(ids.isEmpty())page.text("Сундук пуст. Вещи, потерянные в Междумирье, доступны здесь и в разделе «Награды».");
+        else{
+            link(BUTTON,"return_cache","Забрать всё, что влезет","!recover:0");
+            if(part>0)link("Предыдущие стопки","recovery:"+(part-1));
+            for(int i=part*Recovery.PAGE;i<Math.min(ids.size(),(part+1)*Recovery.PAGE);i++){
+                long id=ids.get(i);
+                link(LINK,Recovery.icon(d,id),Recovery.label(d,id),"!recover:"+id);
+            }
+            if(part+1<pageCount)link("Следующие стопки","recovery:"+(part+1));
+            page.text("Нажмите на предмет, чтобы забрать его отдельно. Каждой стопке нужен свободный слот.");
+        }
+        link("Все награды","claims");
+    }
     private void claims(){
         title(7,"Невостребованное","Личные награды и возвраты");
         Profile d=player.data();
         int entries=0;
+        if(Recovery.count(d)>0){
+            entries++;
+            link(BUTTON,"return_cache","Сундук возврата • "+Recovery.count(d),"recovery:0");
+        }
         if(d.number("saved.xp")>0){
             entries++;
             link(BUTTON,"funerary_amulet","Забрать опыт • "+d.number("saved.xp"),"!experience");

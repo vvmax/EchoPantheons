@@ -78,6 +78,27 @@ public final class FabricCombat {
         };
         return Protection.reduce(self,hit,value);
     }
+    public static void collect(ServerPlayer p){
+        if(p.level().dimension()!=FabricWorld.RIFT)return;
+        var self=new FabricWorld.Visitor(p);
+        if(!Recovery.accepts(self))return;
+        int n=Recovery.count(self.data());
+        var inv=p.getInventory();
+        for(int i=0;i<inv.getContainerSize();i++)
+            if(self.store(inv.getItem(i)))inv.removeItemNoUpdate(i);
+        // Closing the inventory on death also drops these stacks. Only the
+        // inputs belong to the player. The crafting output is a preview.
+        if(self.store(p.containerMenu.getCarried()))p.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        if(p.containerMenu==p.inventoryMenu){
+            var grid=p.inventoryMenu.getCraftSlots();
+            for(int i=0;i<grid.getContainerSize();i++)
+                if(self.store(grid.getItem(i)))grid.removeItemNoUpdate(i);
+        }
+        if(Recovery.count(self.data())>n){
+            inv.setChanged();
+            self.notice("§bВещи в сундуке возврата • J → Награды");
+        }
+    }
     public static void death(ServerPlayer p){
         var self=new FabricWorld.Visitor(p);
         Protection.died(self);

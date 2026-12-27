@@ -92,7 +92,16 @@ final class BookScreen extends Screen implements BookView.Canvas {
         Identifier tex=textures.computeIfAbsent(name,v->EchoFabric.id("textures/"+(v.startsWith("item/")?"":"gui/")+v+".png"));
         gui.blit(GuiPipeline.TEXTURED,tex,x,y,0f,0f,w,h,w,h);
     }
-    public void item(String key,int x,int y){gui.item(icons.computeIfAbsent(key,k->FabricContent.stack(k,1)),x,y);}
+    private static ItemStack displayItem(String key){
+        if(!key.startsWith("minecraft:"))return FabricContent.stack(key,1);
+        Identifier id=Identifier.tryParse(key);
+        if(id!=null){
+            var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+            if(item!=null&&item!=net.minecraft.world.item.Items.AIR)return item.getDefaultInstance();
+        }
+        return FabricContent.stack("return_cache",1);
+    }
+    public void item(String key,int x,int y){gui.item(icons.computeIfAbsent(key,BookScreen::displayItem),x,y);}
     public void clip(int x,int y,int w,int h){gui.enableScissor(x,y,x+w,y+h);}
     public void unclip(){gui.disableScissor();}
 }

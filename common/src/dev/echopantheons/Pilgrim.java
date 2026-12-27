@@ -36,6 +36,9 @@ public abstract class Pilgrim {
     protected abstract String encode(int slot);
     protected abstract boolean restore(String data,int damage,String tag,boolean drop);
 
+    /** Insert one decoded stack into the indicated empty slot, without merging. */
+    protected abstract boolean recover(String packed,int slot);
+
     public final Profile data(){return world().archive().profile(id());}
     public final long now(){return world().now();}
     public final boolean eligible(){return alive()&&!observer()&&!creative();}

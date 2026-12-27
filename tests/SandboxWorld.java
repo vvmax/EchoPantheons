@@ -158,6 +158,12 @@ class SandboxWorld implements Realm {
             if(id.isEmpty()||give(id,1,"")==0)throw new AssertionError("No hand slot "+id);
             hold(id);
         }
+        protected boolean recover(String data,int slot){
+            if(counts[slot]!=0||!data.contains("|"))return false;
+            int n=data.indexOf('|');
+            items[slot]=data.substring(0,n);tags[slot]=data.substring(n+1);counts[slot]=1;
+            return true;
+        }
         protected String encode(int slot){return items[slot]+"|"+tags[slot];}
         protected boolean restore(String data,int damage,String tag,boolean drop){
             return give(data.split("\\|")[0],1,tag)==1;

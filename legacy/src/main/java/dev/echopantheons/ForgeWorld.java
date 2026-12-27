@@ -355,12 +355,38 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
                 return ItemStack.loadItemStackFromNBT(CompressedStreamTools.readCompressed(in));
             }catch(IOException ex){throw new IllegalStateException(ex);}
         }
+        boolean store(ItemStack s){
+            if(s==null||s.stackSize<=0)return false;
+            try{
+                String data=pack(s);
+                if(!ItemStack.areItemStacksEqual(s,unpack(data)))return false;
+                String id=net.minecraft.item.Item.itemRegistry.getNameForObject(s.getItem());
+                if(id==null)return false;
+                if(id.startsWith(Roster.DOMAIN+":"))id=ForgeContent.key(s);
+                else if(s.getHasSubtypes()&&s.getItemDamage()!=0)id+="#"+s.getItemDamage();
+                String name=!s.hasDisplayName()&&Content.ITEMS.containsKey(id)?Content.name(id):s.getDisplayName();
+                return Recovery.deposit(this,id,name,s.stackSize,data);
+            }catch(RuntimeException ex){
+                System.err.println("EchoPantheons could not save a death drop. Leaving it to the game. "+ex);
+                return false;
+            }
+        }
+        @Override protected boolean recover(String data,int slot){
+            if(slot<0||slot>=36||amount(slot)!=0)return false;
+            ItemStack stack;
+            try{stack=unpack(data);}
+            catch(RuntimeException ex){return false;}
+            if(stack==null||stack.stackSize<=0)return false;
+            player.inventory.setInventorySlotContents(slot,stack);player.inventory.markDirty();
+            return true;
+        }
         @Override protected String encode(int slot){return pack(item(slot));}
         @Override protected boolean restore(String data,int damage,String tag,boolean drop){
             ItemStack s=unpack(data);
             if(s==null)return false;
             s.setItemDamage(damage);
             if(!tag.equals(ForgeContent.tag(s)))ForgeContent.tag(s,tag);
+            if(drop&&Recovery.accepts(this))return store(s);
             if(drop)return player.dropPlayerItemWithRandomChoice(s,true)!=null;
             return player.inventory.getFirstEmptyStack()>=0&&player.inventory.addItemStackToInventory(s);
         }

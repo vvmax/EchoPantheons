@@ -11,7 +11,7 @@ public final class Rules {
     private final Map<String,Boolean> enabled=new HashMap<>();
     private final Map<String,Double> health=new HashMap<>(),damage=new HashMap<>();
     public final int frequency,dimension;
-    public final boolean interworld,pvp,wandering,breakDecor;
+    public final boolean interworld,recover,pvp,wandering,breakDecor;
     public static final Rules DEFAULT=new Rules(new Properties());
 
     private Rules(Properties p){
@@ -19,6 +19,7 @@ public final class Rules {
         frequency=(int)value("structures.percent",100,0,100);
         dimension=(int)value("interworld.id",177,2,65535);
         interworld=flag("interworld.enabled",true);
+        recover=flag("interworld.recovery",true);
         pvp=flag("abilities.pvp",false);
         wandering=flag("spawns.wandering",false);
         breakDecor=flag("arena.breakDecor",false);

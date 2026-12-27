@@ -317,12 +317,36 @@ final class FabricWorld extends FabricContent.Field implements Transit {
                     .result().orElse(ItemStack.EMPTY);
             }catch(IOException ex){throw new IllegalStateException(ex);}
         }
+        boolean store(ItemStack s){
+            if(s.isEmpty())return false;
+            try{
+                String data=pack(s);
+                if(!ItemStack.matches(s,unpack(data)))return false;
+                var key=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem());
+                String id=key.getNamespace().equals(Roster.DOMAIN)?key.getPath():key.toString();
+                String name=s.getCustomName()==null&&Content.ITEMS.containsKey(id)?Content.name(id):s.getHoverName().getString();
+                return Recovery.deposit(this,id,name,s.getCount(),data);
+            }catch(RuntimeException ex){
+                System.err.println("EchoPantheons could not save a death drop. Leaving it to the game. "+ex);
+                return false;
+            }
+        }
+        @Override protected boolean recover(String data,int slot){
+            if(slot<0||slot>=36||amount(slot)!=0)return false;
+            ItemStack stack;
+            try{stack=unpack(data);}
+            catch(RuntimeException ex){return false;}
+            if(stack.isEmpty())return false;
+            player.getInventory().setItem(slot,stack);player.getInventory().setChanged();
+            return true;
+        }
         @Override protected String encode(int slot){return pack(item(slot));}
         @Override protected boolean restore(String data,int damage,String tag,boolean drop){
             ItemStack s=unpack(data);
             if(s.isEmpty())return false;
             s.setDamageValue(damage);
             if(!tag.equals(FabricContent.tag(s)))FabricContent.tag(s,tag);
+            if(drop&&Recovery.accepts(this))return store(s);
             if(drop)return player.drop(s,true,Prediction.SERVER_ONLY)!=null;
             return player.getInventory().getFreeSlot()>=0&&player.getInventory().add(s);
         }

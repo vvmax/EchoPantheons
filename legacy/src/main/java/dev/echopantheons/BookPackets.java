@@ -97,6 +97,30 @@ public final class BookPackets {
             self.logout();
         }
     }
+    // Respect grave mods which already handled or cancelled the drops. Only
+    // remove the stacks that made it into the personal cache intact.
+    @SubscribeEvent(priority=EventPriority.LOWEST) public void drops(net.minecraftforge.event.entity.player.PlayerDropsEvent e){
+        if(!(e.entityPlayer instanceof EntityPlayerMP)||!(e.entityPlayer.worldObj.provider instanceof RiftSpace))return;
+        EntityPlayerMP p=(EntityPlayerMP)e.entityPlayer;
+        if(!connected(p))return;
+        ForgeWorld.Visitor self=new ForgeWorld.Visitor(p);
+        if(!Recovery.accepts(self))return;
+        int n=Recovery.count(self.data());
+        e.drops.removeIf(item->!item.isDead&&self.store(item.getEntityItem()));
+        // The carried stack and the four crafting inputs drop later, on
+        // container close, outside PlayerDropsEvent. Never take the result.
+        if(self.store(p.inventory.getItemStack()))p.inventory.setItemStack(null);
+        if(p.openContainer instanceof net.minecraft.inventory.ContainerPlayer){
+            net.minecraft.inventory.ContainerPlayer menu=(net.minecraft.inventory.ContainerPlayer)p.openContainer;
+            for(int i=0;i<menu.craftMatrix.getSizeInventory();i++){
+                if(self.store(menu.craftMatrix.getStackInSlot(i))){
+                    menu.craftMatrix.getStackInSlotOnClosing(i);
+                    menu.craftResult.setInventorySlotContents(0,null);
+                }
+            }
+        }
+        if(Recovery.count(self.data())>n)self.notice("§bВещи в сундуке возврата • J → Награды");
+    }
     @SubscribeEvent public void building(BlockEvent.PlaceEvent e){
         if(e.world.provider instanceof RiftSpace)e.setCanceled(true);
     }

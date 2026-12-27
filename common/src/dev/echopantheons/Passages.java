@@ -329,6 +329,9 @@ final class Passages {
         if(id.equals("rift_gate")){exit(p);return true;}
         if(r==null)return false;
         Point c=origin(p.data().number("hall")-1);
+        if(pos.equals(cache(c))&&id.equals("return_cache")){
+            Journal.open(p,"recovery:0",pos);return true;
+        }
         if(pos.equals(c)&&id.equals("rift_heart")){
             if(!r.has("battle"))p.notice(start(p,r));
             return true;
