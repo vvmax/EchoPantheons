@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:model","model":"echopantheons:item/ritual_trident"}}
+{"model":{"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["firstperson_righthand","firstperson_lefthand","thirdperson_righthand","thirdperson_lefthand"],"model":{"type":"minecraft:special","base":"echopantheons:item/held/ritual_trident","model":{"type":"echopantheons:armory","item":"ritual_trident"}}}],"fallback":{"type":"minecraft:model","model":"echopantheons:item/ritual_trident"}}}

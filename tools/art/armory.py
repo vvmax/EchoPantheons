@@ -428,6 +428,87 @@ def guardian_shield(m,b,origin,scale=1):
 
 PLAYER_SCALE.update(sobek_spear=.59,lion_blade=.69,uas_staff=.61,ra_staff=.59,guardian_shield=.89)
 
+
+
+def iron_spear(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-17.31,16.37,'bark','iron',1.31)
+    g.box(0,20.78,0,3.83,10.48,1.66,'steel',bottom=.67,top=.06)
+    g.box(0,18.43,0,1.61,8.49,2.01,'iron',top=.08)
+    for j in range(3):g.box(0,12.41+j*1.07,0,1.74,.94,1.77,'bone',(0,0,11))
+def blank_shield(m,b,origin,scale=1):
+    buckler(m,b,origin,scale*8.01,'bark','iron','steel')
+
+def ares_spear(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-21.86,17.41,'umber','bronze',1.76)
+    g.box(0,-23.44,0,2.17,4.14,2.18,'steel',bottom=.15)
+    g.box(0,18.33,0,4.47,5.91,2.74,'gilt',bottom=.51)
+    g.box(0,25.04,0,6.53,13.43,1.83,'bronze',bottom=(.67,.61),top=(.31,.43))
+    g.box(0,32.76,0,3.05,5.91,1.19,'steel',top=.14)
+    g.box(0,25.61,1.12,2.01,17.11,.79,'wine',top=.16)
+    for s,side in sides():
+        g.bar((s*2.88,19.41,0),(s*1.09,31.61,0),1.37,1.73,'steel',top=.47,v=1)
+        g.bar((s*1.07,17.71,0),(s*5.47,21.87,0),2.16,2.44,'gilt',top=.18)
+    g.gem(0,18.61,1.71,3.74,'gilt','ember')
+    for j in range(2):
+        g.box(1.46+j*1.76,12.04,.78,2.34,10.27-j*2.14,.91,'wine' if j else 'scarlet',
+              (0,0,19+j*19),bottom=.57,style='sash')
+def aegis_shield(m,b,origin,scale=1):
+    from .details import disk,rim
+    g=Grip(m,b,origin,scale)
+    disk(m,b,g.p(0,0,1.64),9.91*scale,2.46*scale,'ocean',steps=16,style='scale')
+    rim(m,b,g.p(0,0,1.87),9.67*scale,1.97*scale,3.01*scale,'gilt',count=16,alt='bronze')
+    rim(m,b,g.p(0,0,3.02),7.83*scale,1.21*scale,1.21*scale,'bronze',count=16)
+    for s,side in sides():
+        for j in range(3):
+            g.bar((s*2.41,3.14-j*2.46,3.69),(s*(4.41+j),5.41-j*3.47,4.21),
+                  1.94,1.74,'verdigris')
+            g.box(s*(4.37+j),5.29-j*3.47,4.71,2.12,2.03,1.93,'jade',(0,0,s*21))
+        g.bar((s*.44,-5.24,2.86),(s*4.77,-4.41,3.73),1.81,1.74,'gilt',top=.13)
+    # Repoussé Gorgon. Sunken eyes and bronze fangs framed by stone serpents.
+    g.box(0,.41,4.11,7.89,8.03,3.69,'bronze',bottom=(.64,.78),
+          painted=stamp('....x..x..../...x.xx.x.../...#....#.../___......___/.___....___./.*!*....*!*./..#......#../..x..oo..x../....____..../...+....+.../............','gilt','jade'))
+    g.box(0,.14,6.11,1.62,3.81,1.21,'gilt',top=.51)
+    g.gem(0,4.43,5.83,2.76,'gilt','jade')
+def ritual_trident(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-16,14,'bark','iron',1.49)
+    g.box(0,17.31,0,2.26,13.17,1.77,'steel',top=.14)
+    for s,_ in sides():
+        g.bar((0,11.31,0),(s*4.46,13.34,0),1.72,1.84,'iron')
+        g.bar((s*4.29,12.76,0),(s*4.11,21.97,0),1.96,1.57,'steel',top=.08)
+    g.gem(0,13.09,.98,2.78,'iron','ghost')
+def poseidon_trident(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-20.41,17.11,'verdigris','gilt',1.73)
+    g.box(0,-21.11,0,2.71,4.61,2.78,'bronze',bottom=.12)
+    g.box(0,22.47,0,3.31,17.93,2.4,'gilt',top=.46)
+    g.box(0,31.13,0,4.28,7.17,2.19,'ice',top=.04,bottom=.52,v=1)
+    g.box(0,24,1.17,1.28,15.03,.83,'storm',top=.11)
+    for s,side in sides():
+        g.bar((.21*s,15.19,0),(s*5.87,19.52,0),2.79,2.77,'gilt')
+        g.bar((s*5.57,18.28,0),(s*6.37,28.69,0),2.49,2.37,'bronze',top=.67)
+        g.box(s*6.51,28.76,0,3.94,6.81,2.11,'ice',(0,0,-s*5),top=.06,bottom=.47,v=1)
+        g.bar((s*5.41,18.33,0),(s*7.61,22.41,0),1.87,2.11,'gilt',top=.17)
+        g.bar((s*.51,13.47,0),(s*3.12,17.37,0),1.17,1.46,'ice',top=.34)
+    g.gem(0,16.01,1.31,4.13,'gilt','storm')
+def olympian_javelin(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.box(0,0,0,2.47,9.43,2.43,'sun')
+    for s,side in sides():
+        for j,(p,q,w,t) in enumerate([((0,3),(4.17,12.21),4.47,.74),((4.74,11.12),(-3.44,9.67),3.37,1.22),
+                                       ((-1.94,9.46),(3.34,23.14),4.67,.04)]):
+            a=p[0]*s,p[1]*s,0;e=q[0]*s,q[1]*s,0
+            g.bar(a,e,w,2.74,'gilt',top=t)
+            g.bar((a[0],a[1],1.29),(e[0],e[1],1.09),w*.63,1.69,'sun',top=t)
+            g.bar((a[0],a[1],2.08),(e[0],e[1],1.69),w*.22,1.04,'snow',top=t,v=2)
+        g.bar((s*4.14,s*9.63,0),(s*6.81,s*16.42,0),1.21,1.23,'storm',top=.09)
+        g.box(0,s*3.61,0,3.74,1.61,3.68,'bronze')
+        g.box(s*5.77,s*4.83,0,1.54,1.57,1.63,'sun',(0,0,45))
+
+PLAYER_SCALE.update(iron_spear=.72,blank_shield=1.05,ares_spear=.55,aegis_shield=.85,ritual_trident=.72,poseidon_trident=.56,olympian_javelin=.77)
+
 if __name__=='__main__':
     from content import HELD
     for name in HELD:print(name,held(name).export())

@@ -56,6 +56,7 @@ public final class Mesh {
             }
         }
         public boolean visible(Pose p){
+            if(name.startsWith("cerberus_"))return p!=null&&p.shape.equals("beats");
             if(name.startsWith("orochi_"))return p!=null&&p.shape.equals("eight");
             return true;
         }

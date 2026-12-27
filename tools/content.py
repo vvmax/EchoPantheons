@@ -18,6 +18,7 @@ HELD.update(stonehide_shield='shield',veles_staff='staff',perun_axe='maul')
 HELD.update(ritual_axe='maul',ritual_horn='maul')
 HELD.update(thunder_drum='maul',moon_mirror='maul',kusanagi='sword',yata_shield='shield',oni_kanabo='maul',tengu_fan='maul',kappa_shield='shield')
 HELD.update(sobek_spear='polearm',lion_blade='sword',uas_staff='staff',ra_staff='staff',guardian_shield='shield')
+HELD.update(iron_spear='polearm',blank_shield='shield',ares_spear='polearm',aegis_shield='shield',ritual_trident='polearm',poseidon_trident='polearm',olympian_javelin='polearm')
 objects = {}
 recipes = []
 rituals = {}
