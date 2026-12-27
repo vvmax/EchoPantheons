@@ -315,7 +315,72 @@ public final class ChoreographyChecks {
         check(abs(after.facing(179,-179)-180)<1,"yaw across zero");
         check(actor.apply(new Mesh.Pose(k,140,0,0,0),0,140,0,0,0,0).frame==null,"stuck after release");
     }
+    /** Euler branches differing by 180 degrees can describe the same
+     * orientation. Compare transformed axes at recovery, not raw angles. */
+    static double[] axis(float[] row,int j,int n){
+        double x=n==0?1:0,y=n==1?1:0,z=n==2?1:0;
+        double u=toRadians(row[j]),v=toRadians(row[j+1]),w=toRadians(row[j+2]);
+        double a=cos(u)*y-sin(u)*z,d=sin(u)*y+cos(u)*z;
+        double c=cos(v)*x+sin(v)*d,e=-sin(v)*x+cos(v)*d;
+        return new double[]{cos(w)*c-sin(w)*a,sin(w)*c+cos(w)*a,e};
+    }
+    static void coverage(){
+        int moves=0,close=0,variants=0;
+        for(Roster.Kind k:Roster.ALL.values()){
+            Mesh m=new Mesh(k);
+            for(int a=1;a<=Cue.MELEE;a++){
+                MotionBook.Take clip=MotionBook.take(k.id,a);
+                if(a<=k.moves.length)moves++;
+                else if(a==Cue.MELEE&&k.elite)close++;
+                else if(clip==null||a==Cue.PHASE)continue;
+                else variants++;
+                String key=k.id+" "+a;
+                check(clip!=null&&clip.lead>0&&clip.time[0]==-clip.lead&&clip.time[clip.time.length-1]>0,key+" timing");
+                check(clip.at(0)!=null,key+" no impact");
+                float[] first=clip.data[0],last=clip.data[clip.data.length-1];
+                for(int n=0;n<m.bones.size();n++){
+                    int i=clip.start[n];
+                    if(i<0)continue;
+                    String joint=key+" "+m.bones.get(n).name;
+                    check(first[i+6]==last[i+6],joint+" scale");
+                    if(last[i+6]==0)continue;
+                    for(int d=0;d<3;d++){
+                        check(Math.abs(first[i+3+d]-last[i+3+d])<.001,joint+" returning translation");
+                        check(gap(axis(first,i,d),axis(last,i,d))<.003,joint+" returning orientation");
+                    }
+                }
+            }
+        }
+        check(moves==165&&close==41,"attack coverage");
+        System.out.println(moves+" move clips, "+close+" melee clips and "+variants+" alternates with recovery");
+    }
+    static void charges(){
+        for(String id:new String[]{"kikimora","nav_shadow","sand_wraith","rune_leech","medusa","hitodama"}){
+            int index=id.equals("medusa")?2:1;
+            Roster.Kind k=Roster.ALL.get(id);Mesh m=new Mesh(k);
+            Mesh.Bone a=joint(m,"loosed");
+            for(double angle:new double[]{-.44,0,.49}){
+                Cue c=new Cue(k,index,1,1,0,20,0,.8,-.6,6);c.pitch=angle;
+                Mesh.Pose hand=new Mesh.Pose(k,19,0,index,c.wind-.001f,c);
+                Mesh.Pose flight=new Mesh.Pose(k,19,0,index,c.wind,c);
+                check(a.visible(hand)&&a.visible(flight)&&!a.visible(new Mesh.Pose(k,19,0,0,0)),id+" projectile visibility");
+                for(int i=0;i<a.vertices.length;i+=5){
+                    double[] v=point(a,hand,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
+                    double[] w=point(a,flight,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
+                    check(gap(v,w)*m.scale<.004,id+" break at release");
+                }
+                for(int t=0;t<c.duration;t++){
+                    Mesh.Pose p=new Mesh.Pose(k,19,0,index,c.wind+t,c);
+                    double[] v=center(m,"loosed",p);
+                    double u=-v[2]*m.scale,d=-v[0]*m.scale;
+                    check(abs(u-Motion.distance(c,t))<.001&&abs(d)<.001,id+" flight");
+                    if(t>=2)check(abs((24-v[1])*m.scale-c.origin()-u*c.pitch)<.002,id+" pitch");
+                }
+            }
+        }
+    }
     public static void main(String[] args){
+        coverage();charges();
         acting();recovery();thunder();north();slavic();drums();grips();
         archery("draugr_archer");archery("spartoi_archer");
     }

@@ -119,13 +119,7 @@ final class Pattern {
                 }
                 if(!active)return;
                 out.box(max(0,x-1),-w,min(r,x+front),w,HAZARD);
-                if(missile&&!c.projectile()){
-                    out.orb(x,0,max(.25,c.origin()+c.pitch*x),.22,IMPACT);
-                    if(out.client&&id.equals("hitodama"))for(int i=1;i<=7;i++){
-                        double a=x-i*.17;
-                        if(a>0)out.orb(a,sin(i*.87+t)*.12,max(.25,c.origin()+c.pitch*a)+.027*i,.18-.019*i,GUIDE);
-                    }
-                }
+                if(missile&&out.client)out.ring(x,0,.37,.056,IMPACT);
                 return;
             }
             case "sweep":{

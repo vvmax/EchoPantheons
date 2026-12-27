@@ -1,6 +1,7 @@
 """Olympus, temple guardians, the labyrinth and the petrified garden."""
 from math import sin,cos,pi,radians,degrees
 from .geometry import Body
+from . import missiles
 from .armory import (Grip,sides,stamp,rivet,ares_spear,aegis_shield,iron_spear,
                       poseidon_trident,olympian_javelin,buckler,bow)
 from .pigments import color,emblem
@@ -512,6 +513,7 @@ def medusa():
             b(J,(x+k*1.26,h+.37,f+2.66),(1.24,.84,.64),'sun',(0,0,k*17))
             b(J,(x+k*.97,h-1.46,f+2.77),(.64,1.31,.43),'bone',bottom=.11)
         if j%2:b(J,(x,h-1.81,f+3.46),(.57,.48,2.04),'scarlet',(26,0,0))
+    missiles.venom(m)
     return m
 
 def hooves(m,s,h,k,stance,w,mat):

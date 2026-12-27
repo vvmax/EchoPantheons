@@ -276,15 +276,14 @@ def echo_sentry():
 def rune_leech():
     m=Body('rune_leech',19,1.46);b=m.box
     # The same faceted fragment forms on the back, then leaves from the jaws.
-    for joint in ('spit','loosed'):
-        K=m.bone(joint,(0,10,0),'root')
-        g=Grip(m,K,(0,10,0))
-        g.box(0,0,0,3.69,3.69,3.84,'violet',(19,0,45))
-        g.box(0,0,1.57,2.41,2.41,1.89,'spirit',(0,0,45))
-        for s in (-1,1):
-            g.bar((s*1.41,0,1.69),(s*3.67,-s*1.93,-3.11),1.81,1.91,'steel',top=.09)
-            g.bar((0,s*1.41,.63),(-s*1.67,s*2.83,-5.43),1.74,2.01,'spirit',top=.09)
-            g.box(0,-s*2.11,-3.33,1.14,1.27,1.87,'blush',(6,0,45))
+    K=m.bone('loosed',(0,10,0),'root')
+    g=Grip(m,K,(0,10,0))
+    g.box(0,0,0,3.69,3.69,3.84,'violet',(19,0,45))
+    g.box(0,0,1.57,2.41,2.41,1.89,'spirit',(0,0,45))
+    for s in (-1,1):
+        g.bar((s*1.41,0,1.69),(s*3.67,-s*1.93,-3.11),1.81,1.91,'steel',top=.09)
+        g.bar((0,s*1.41,.63),(-s*1.67,s*2.83,-5.43),1.74,2.01,'spirit',top=.09)
+        g.box(0,-s*2.11,-3.33,1.14,1.27,1.87,'blush',(6,0,45))
     H=m.bone('head',(0,7.41,6.67),'root',(4,0,0))
     b(H,(0,7.81,8.41),(11.77,8.31,8.11),'pitch',top=.73,style='scale')
     b(H,(0,6.31,11.13),(6.81,5.44,4.44),'ink',bottom=.71)

@@ -1,6 +1,7 @@
 """The Nile pantheon. Animal profiles, segmented collars and layered linen."""
 from math import cos,sin,pi,radians,degrees
 from .geometry import Body
+from . import missiles
 from .armory import (Grip,sides,stamp,rivet,sobek_spear,lion_blade,uas_staff,
                       ra_staff,guardian_shield)
 from .pigments import color,emblem
@@ -748,6 +749,7 @@ def sand_wraith():
             m.link(B,[(s*4.01,28.11,-1,2.64,2.19),(s*(9.76+j*3),24.38,-6,2.26,1.46),
                    (s*(16.47+j*3.71),19+j*3,-8,2.43,1.77),(s*21,23+j*4,-11,.38,.41)],'bone',style='sash')
     ankh(m,C,(0,26.36,5.47),.71)
+    missiles.dust(m)
     return m
 
 def uraeus(m):

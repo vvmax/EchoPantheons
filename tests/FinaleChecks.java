@@ -271,17 +271,16 @@ public final class FinaleChecks {
         Duel f=new Duel(Retinue.LEECH);
         f.at(7,0);Cue c=f.start(1,1);
         m=new Mesh(c.kind);
-        Mesh.Bone a=m.nodes.get("spit"),b=m.nodes.get("loosed");
+        Mesh.Bone a=m.nodes.get("loosed");
         Mesh.Pose left=new Mesh.Pose(c.kind,27,0,1,c.wind-.001f,c);
         Mesh.Pose right=new Mesh.Pose(c.kind,27,0,1,c.wind,c);
-        check(a.visible(left)&&!b.visible(left)&&!a.visible(right)&&b.visible(right),"leech ownership");
-        check(a.vertices.length==b.vertices.length,"two different shapes");
+        check(a.visible(left)&&a.visible(right),"leech projectile disappeared");
         for(int i=0;i<a.vertices.length;i+=5){
             double[] v=ChoreographyChecks.point(a,left,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
-            double[] w=ChoreographyChecks.point(b,right,b.vertices[i],b.vertices[i+1],b.vertices[i+2]);
+            double[] w=ChoreographyChecks.point(a,right,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
             check(ChoreographyChecks.gap(v,w)*m.scale<.004,"leech release");
         }
-        check(Math.abs(b.height(right)*m.scale+c.origin())<.004,"spit height");
+        check(Math.abs(a.height(right)*m.scale+c.origin())<.004,"spit height");
     }
     static void lights(){
         Roster.Kind k=Roster.ALL.get("nameless");Mesh m=new Mesh(k);

@@ -134,7 +134,7 @@ def leech(m):
                   'right_mandible':(-gape*.29,-gape,0)})
         for i,k in enumerate(bend):
             p.joints['segment_'+str(i+1)]=(k,2 if i%2 else -1,0)
-        return locate(p,'spit',np.array(point),rot((0,0,angle)),scale)
+        return locate(p,'loosed',np.array(point),rot((0,0,angle)),scale)
     a=spit(-9,6,[2,4,6,9,13],(0,20,-7),-130,.21)
     b=spit(-12,11,[6,9,14,9,1],(0,19,-3),-105,.41)
     c=spit(-16,17,[11,14,4,1,-1],(0,18,1),-79,.61)
@@ -143,4 +143,7 @@ def leech(m):
     f=spit(-20,21,[6,4,4,1,1],(0,19*.55,19*.85/.9),0,1)
     g=spit(4,4,[2,3,1,1,1],(0,7,17),30,.41)
     h=spit(-13,15,[6,9,6,1,-3],(0,7,16),72,.06)
-    return {1:play(m,24,(-21,a),(-16,b),(-13,c),(-9,d),(-5,e),(-3,e),(0,f),(2,g),(7,h),(14,{}))}
+    clip=play(m,24,(-21,a),(-16,b),(-13,c),(-9,d),(-5,e),(-3,e),(0,f),(2,g),(7,h),(14,{}))
+    clip.keys[-24]['loosed']=(*a.joints['loosed'][:6],0)
+    clip.keys[14]['loosed']=clip.keys[-24]['loosed']
+    return {1:clip}

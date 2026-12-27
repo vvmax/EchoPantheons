@@ -69,7 +69,12 @@ public final class Mesh {
                 normals[3*i]=a/len;normals[3*i+1]=b/len;normals[3*i+2]=c/len;
             }
         }
-        private boolean keyed(Pose p){return p!=null&&p.frame!=null&&p.frame.animates(index);}
+        private boolean keyed(Pose p){
+            if(p==null||p.frame==null||!p.frame.animates(index))return false;
+            // A charged projectile changes coordinate space at the instant
+            // of release. After that the same geometry follows the combat ray.
+            return !name.equals("loosed")||p.strike<0&&p.shape.equals("bolt");
+        }
         public boolean visible(Pose p){
             if(name.startsWith("omen_")){
                 if(!keyed(p)||p.frame.read(index,6)<=.01f)return false;
@@ -83,8 +88,7 @@ public final class Mesh {
             if(name.equals("hugin")||name.equals("munin"))return p==null||p.ravens==null||p.ravens[0].spread<.99f;
             if(name.equals("boulder"))return p!=null&&p.stone&&p.strike> -27&&p.strike<0;
             if(name.equals("nocked"))return p!=null&&p.arrow&&p.strike>=-16&&p.strike<0;
-            if(name.equals("spit"))return p!=null&&p.frame!=null&&p.shape.equals("bolt")&&p.strike>=-22&&p.strike<0;
-            if(name.equals("loosed"))return p!=null&&p.projected>0;
+            if(name.equals("loosed"))return p!=null&&(p.projected>0||keyed(p)&&p.frame.read(index,6)>.01f);
             if(name.equals("knife"))return p==null||!p.dart||p.strike<0;
             if(name.equals("glare"))return p!=null&&p.shape.equals("gaze")&&p.draw>.6f;
             if(name.equals("balance"))return p!=null&&p.shape.equals("scales");
@@ -209,7 +213,7 @@ public final class Mesh {
             if(chip>=0)return 13+chip*55+p.strike*34;
             if(p.ball!=null&&name.equals("sun_ball"))return p.ball.turn;
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].pitch;
-            if(name.equals("loosed")&&p.id.equals("rune_leech"))return p.aim*min(1,p.strike*.5f);
+            if(name.equals("loosed")&&keyed(p))return p.frame.read(index,0);
             if(name.equals("loosed"))return p.stone?53+p.strike*27:p.dart?-90+(p.id.equals("loki")?40*p.strike:p.aim*min(1,p.strike*.5f)):p.aim;
             if(name.equals("sight_line"))return p.aim*max(0,min(1,min((p.strike+19)/13,(14-p.strike)/10)));
             float angle=keyed(p)?p.frame.read(index,0):pitchBase(p);
@@ -346,6 +350,7 @@ public final class Mesh {
         }
         public float roll(Pose p){
             if(hound>=0&&p!=null&&p.heads!=null&&name.startsWith("cerberus_"))return p.heads[hound].roll;
+            if(name.equals("loosed")&&keyed(p))return p.frame.read(index,2);
             if(name.equals("loosed")&&p.stone)return -21+p.strike*17;
             if(name.equals("loosed")&&!p.arrow)return p.strike*(p.dart?18:32);
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].roll;
@@ -499,13 +504,15 @@ public final class Mesh {
             serpent=shape.equals("snake")?Serpent.cast(strike,phase,kind.height):
                 shape.equals("uraeus")?Serpent.solar(strike,kind.height):null;
             ball=shape.equals("boulder")&&id.equals("solar_scarab")?SunBall.cast(cue,kind,strike):null;
-            boolean projectile=arrow||dart||stone||shape.equals("bolt")&&(id.equals("kikimora")||id.equals("nav_shadow")||id.equals("rune_leech"));
+            boolean projectile=slag||shape.equals("bolt");
             float distance=projectile&&strike>=0?(float)(cue==null?min(move.reach,(strike+1)*.85+(stone?.95:0)):
                 strike>=cue.duration?0:min(cue.limit,Motion.distance(cue,strike))):0;
             if(slag&&strike>=0)distance=strike>=duration?0:(float)Smith.rock(cue==null?16:cue.limit,strike);
             projected=distance*31/kind.height;
-            aim=projectile&&cue!=null?-(float)toDegrees(atan(cue.pitch)):0;
-            elevation=slag?(float)Smith.arc(strike/max(1,duration-1))*31/kind.height:projectile?(float)((cue==null?Cue.origin(kind):cue.origin()+distance*cue.pitch*(stone||dart||id.equals("rune_leech")?min(1,strike*.5f):1))*31/kind.height):0;
+            float angle=arrow?1:max(0,min(1,strike*.5f));
+            aim=projectile&&cue!=null?-(float)toDegrees(atan(cue.pitch))*(dart?1:angle):0;
+            elevation=slag?(float)Smith.arc(strike/max(1,duration-1))*31/kind.height:
+                projectile?(float)((Cue.origin(kind)+(cue==null?0:distance*cue.pitch*angle))*31/kind.height):0;
             winged=kind.flying;
             if(winged){
                 flap=WingPose.beat(id,age);

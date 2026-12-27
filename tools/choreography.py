@@ -4,6 +4,7 @@ from catalog import ASSET
 from art.forge import manifest
 from art.motion import write_cast
 from art.archery import shot
+from art.missiles import charge
 from art.social import answer
 from art import north_moves, slavic_moves, japan_moves, egypt_moves, greek_moves, rift_moves
 from art.farewell import farewell
@@ -21,6 +22,7 @@ def assemble():
         if panel=='egypt':actions.update(egypt_moves.moves(model))
         if panel=='greek':actions.update(greek_moves.moves(model))
         if panel=='rift':actions.update(rift_moves.moves(model))
+        charge(model,actions)
         if actions:actors.append((model,actions))
     return actors
 

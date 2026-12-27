@@ -59,13 +59,12 @@ public final class Cue {
     public double across(double x,double z){return (z-this.z)*dx-(x-this.x)*dz;}
     public double heading(){return atan2(dz,dx);}
     boolean archery(){return move.shape.equals("bolt")&&kind.id.endsWith("_archer");}
-    boolean projectile(){
-        return archery()||action==KNIFE||action==1&&(kind.id.equals("mountain_troll")
-            ||kind.id.equals("kikimora")||kind.id.equals("nav_shadow")||kind.id.equals("rune_leech"));
-    }
+    boolean projectile(){return move.shape.equals("bolt");}
     static double origin(Kind k){
         switch(k.id){
             case "kikimora":return k.height*23.4/41.;
+            case "medusa":return k.height*33.2/51.;
+            case "sand_wraith":return k.height*27/44.;
             case "mountain_troll":return k.height*25.1/43.;
             case "draugr_archer":return k.height*31/39.;
             case "spartoi_archer":return k.height*27/39.;

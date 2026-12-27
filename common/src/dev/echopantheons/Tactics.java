@@ -57,6 +57,28 @@ final class Tactics {
         }
         return (float)chosen;
     }
+    /** Cast once for a warning, again at release, and check just the short
+     * moving interval in flight. A late wall can only shorten a warning.
+     * The area sampled for hits extends one block beyond the center. */
+    static boolean clipShot(Fighter f,Cue c,int tick){
+        Realm w=f.realm();
+        if(w==null)return false;
+        double start=0,end=c.limit;
+        if(tick>0){
+            start=max(0,Motion.distance(c,tick-1)-.02);
+            end=min(end,Motion.distance(c,tick)+1);
+        }
+        if(start>=end)return false;
+        double depth=start+Sight.reach(w,c.wx(start,0),c.y+c.origin()+start*c.pitch,c.wz(start,0),
+                                      c.dx,c.pitch,c.dz,end-start);
+        float before=c.limit;
+        if(tick<=0&&c.archery())depth=min(depth,f.alliedCover(c));
+        if(depth<end)c.limit=(float)max(0,depth);
+        if(tick>=0&&c.limit==before)return false;
+        if(c.move.shape.equals("hammer"))c.duration=max(1,2*(int)ceil(c.limit));
+        else c.duration=max(tick+1,max(1,(int)ceil((c.limit-(c.kind.id.equals("mountain_troll")?.95:0))/.85)));
+        return c.limit<before;
+    }
     static void prepare(Fighter f,Cue c,double tx,double tz,int cursor){
         Encounter fight=f.raid();
         if(fight!=null){
@@ -75,15 +97,7 @@ final class Tactics {
                     c.duration=(int)ceil(c.limit/.85);
                 }
                 break;
-            case "bolt":case "hammer":
-                if(f.realm()!=null){
-                    double depth=Sight.reach(f.realm(),c.x,c.y+c.origin(),c.z,c.dx,c.pitch,c.dz,c.move.reach);
-                    if(id.endsWith("_archer"))depth=min(depth,f.alliedCover(c));
-                    c.limit=(float)max(0,depth);
-                    if(c.move.shape.equals("hammer"))c.duration=max(1,2*(int)ceil(depth));
-                    else c.duration=max(1,(int)ceil((depth-(id.equals("mountain_troll")?.95:0))/.85));
-                }
-                break;
+            case "bolt":case "hammer":clipShot(f,c,-1);break;
             case "mirror":
                 // Clones are flagged independently of display names and are
                 // only ever owned by their original Loki.

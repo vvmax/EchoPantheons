@@ -81,6 +81,31 @@ public final class FootworkChecks {
             check(c.limit==2&&d.hits==0,"ally stepped into lane "+id);
         }
     }
+    static void suddenWall(){
+        int seen=0;
+        for(Roster.Kind k:Roster.ALL.values())for(int i=0;i<k.moves.length;i++){
+            if(!k.moves[i].shape.equals("bolt"))continue;
+            for(int step:new int[]{-1,0,2}){
+                Duel f=new Duel(k.id);
+                f.at(7,0);
+                if(step==-1)wall(f,"stone");
+                Cue c=f.start(i+1,1);
+                f.skip(c.wind-1);
+                if(step==-1)wall(f,"air");
+                else{
+                    if(step>0)f.skip(step+1);
+                    wall(f,"stone");
+                }
+                f.finish();
+                check(f.hits==0&&c.limit<5.5&&c.limit>5.4,k.id+" wall step "+step+" range "+c.limit);
+            }
+            seen++;
+        }
+        check(seen==9,"not all projectiles were tried");
+    }
+    static void wall(Duel f,String material){
+        for(int j=0;j<3;j++)f.world.place(CENTER.plus(6,j,0),material,0);
+    }
     static void drain(){
         Duel f=new Duel("upyr");
         f.health=.25;Cue c=f.start(1,1);f.health=.25;
@@ -93,7 +118,7 @@ public final class FootworkChecks {
         check(second.life<20&&f.health==after,"at most one heal across two targets and save");
     }
     public static void main(String[] args){
-        routes();distance();cover();drain();
+        routes();distance();cover();suddenWall();drain();
         System.out.println("Footwork PASS route budgets, backsteps, line of sight, allied cover and group bites");
     }
 }

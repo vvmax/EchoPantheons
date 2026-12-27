@@ -1,5 +1,6 @@
 """Wind, thunder, the heavenly court and the river spirits."""
 from .geometry import Body
+from . import missiles
 from .armory import (Grip,sides,stamp,rivet,drum_body,moon_mirror,kusanagi,
                       yata_shield,oni_kanabo,tengu_fan,kappa_shield)
 from .pigments import color,emblem
@@ -673,6 +674,7 @@ def hitodama():
             (s*5.61,11.31+s*1.41,.42,2.77,2.42),(s*8.46,15.72+s*2.06,1.43,.19,.31)],'ice',style='shine')
         b(C,(s*11.01,10.87+s*4.62,-.43),(1.93,2.23,1.91),'storm',(0,0,45))
         b(C,(s*7.33,6.77-s*1.73,2.41),(1.22,1.28,1.34),'ghost',(0,0,45))
+    missiles.spark(m)
     return m
 
 def karakasa_obake():

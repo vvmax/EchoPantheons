@@ -20,7 +20,7 @@ def shape(m):
     hidden=set()
     active={}
     for b,(parent,p,angle,faces) in m.bones.items():
-        if parent in hidden or b in ('hound','kite','sleipnir','herd','balance','glare','loosed','nocked','spit','boulder','sun_ball','scout_0','scout_1','thunder_sign') or \
+        if parent in hidden or b in ('hound','kite','sleipnir','herd','balance','glare','loosed','nocked','boulder','sun_ball','scout_0','scout_1','thunder_sign') or \
                 b.startswith(('orochi_','wyrm_','chip_','pit_','omen_','chime_','cerberus_')):
             hidden.add(b)
         elif faces:
