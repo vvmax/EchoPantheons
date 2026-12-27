@@ -42,7 +42,7 @@ public final class FrameStudy {
         out=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
         depth=new double[w*h];
         Arrays.fill(depth,Double.POSITIVE_INFINITY);
-        pose=age<0?null:new Mesh.Pose(kind,age,speed,action,frame);
+        pose=age<0?null:new Mesh.Pose(kind,age,speed,action,frame).with(Integer.getInteger("echo.mode",0));
         Transform view=new Transform(0,0,0,pitch,0,0).apply(new Transform(0,0,0,0,yaw,0));
         for(Mesh.Bone root:mesh.roots)gather(root,view,mesh);
         double scale=min((w-6)/(right-left),(h-6)/(bottom-top));

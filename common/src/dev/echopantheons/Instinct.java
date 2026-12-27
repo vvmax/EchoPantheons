@@ -36,6 +36,13 @@ public final class Instinct {
     public void lead(Point dest){
         guide=dest;travel=340;rest=0;
     }
+    public double speed(Kind k,double hp,boolean wet){
+        switch(k.id){
+            case "thor":return hp<=.5?1.21:1.05;
+            case "vodyanoy":return wet?1.4:1;
+            default:return 1.05;
+        }
+    }
     public int sight(Kind k){
         switch(k.id){
             case "draugr_archer":case "spartoi_archer":return 20;
@@ -94,6 +101,10 @@ public final class Instinct {
             }
         }
         if(busy)return false;
+        if(k.id.equals("upyr")&&w.day()>0&&w.day()<12000&&w.sky(at(m))){
+            if(tick%20==0)seekShade(w,m);
+            return true;
+        }
         if(huddle>0){
             if(huddle--%8==0)flee(m,awayX,awayZ);
             return true;
@@ -123,6 +134,17 @@ public final class Instinct {
         returning=0;
         if(limit==4&&aggro==0&&tick%5==0)m.halt();
         return false;
+    }
+    private static Point at(Local m){return new Point((int)floor(m.x()),(int)floor(m.y()),(int)floor(m.z()));}
+    private void seekShade(Realm w,Local m){
+        Point p=at(m);
+        for(int r=2;r<=8;r+=2)for(int[] dir:Blueprint.RING){
+            Point q=p.offset(r*dir[0]/3,r*dir[1]/3);
+            if(!w.loaded(q)||w.sky(q)||!w.solid(q.plus(0,-1,0))||w.barrier(q,false)||w.barrier(q.plus(0,1,0),false))continue;
+            m.walk(q.x+.5,q.y,q.z+.5,1.3);
+            return;
+        }
+        if(w.loaded(nest))m.walk(nest.x+.5,nest.y,nest.z+.5,1);
     }
     void flee(Local m,double x,double z){
         double dx=m.x()-x,dz=m.z()-z;

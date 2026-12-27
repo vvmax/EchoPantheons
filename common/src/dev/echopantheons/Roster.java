@@ -44,12 +44,13 @@ public final class Roster {
         int pace(){
             switch(id){
                 case "thor":case "loki":case "tyr":case "susanoo":case "sekhmet":case "ares":return 30;
-                case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
+                case "vodyanoy":case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
                 default:return 36;
             }
         }
         private Move touch(){
             switch(id){
+                case "leshy":return new Move("11 0 cone 5 3.2 45 root Удар корневым посохом");
                 case "draugr_jarl":return new Move("12 0 cone 5 3.1 48 cut Топор ярла");
                 case "mountain_troll":return new Move("13 0 cone 6 3.5 50 push Кулак");
                 case "valkyrie_trial":return new Move("10 0 line 5 3.6 .7 cut Острие");
@@ -73,8 +74,9 @@ public final class Roster {
         }
         public int phase(double ratio){
             if(rank.equals("final"))return ratio<=.15?4:ratio<=.45?3:ratio<=.75?2:1;
-            if(id.equals("odin"))return ratio<=.30?3:ratio<=.60?2:1;
-            if(id.equals("valkyrie_trial")||id.equals("draugr_jarl"))return ratio<=.4?2:1;
+            if(id.equals("odin")||id.equals("perun"))return ratio<=.3000001?3:ratio<=.6000001?2:1;
+            if(id.equals("valkyrie_trial")||id.equals("draugr_jarl")||group==1&&rank.equals("mini"))
+                return ratio<=.4000001?2:1;
             return chief?(ratio<=.30?3:ratio<=.65?2:1):elite&&ratio<=.5?2:1;
         }
     }
@@ -89,7 +91,7 @@ public final class Roster {
             effect=a[6];name=a[7];
             flags=(shape.equals("pierce")?Cue.PIERCING:0)|(effect.equals("sky")?Cue.SKY:0)
                 |(shape.equals("gaze")?Cue.GAZE:0)
-                |(effect.matches("magic|sky|frost|fire|blind|stone|veil|bind")?Cue.MAGIC:0);
+                |(effect.matches("magic|sky|frost|fire|blind|stone|veil|bind|gale|bubbles")?Cue.MAGIC:0);
         }
         public double hammerDistance(double tick){
             return reach*Math.min(18,Math.min(tick+1,36-tick))/18.;

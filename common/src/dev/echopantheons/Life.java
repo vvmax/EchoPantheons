@@ -15,6 +15,7 @@ public final class Life {
         void recall(Point origin);
     }
     public String token="",master="",parent="";
+    public boolean herd;
     public Point home;
     public long marketDay,sales;
     public String ticket="";

@@ -26,6 +26,7 @@ public final class Protection {
                 String shape=cast.move.shape;
                 missile|=shape.equals("hammer")||shape.equals("bolt");
                 thunder=cast.kind.group==0&&shape.equals("ring")||cast.move.effect.equals("sky");
+                if(cast.has(Cue.FIELD))frontal=false;
                 if(cast.has(Cue.SKY)||shape.equals("sun")||shape.equals("half")||shape.equals("garden")
                     ||shape.equals("gaze")||shape.equals("wind")||shape.equals("orbit")||shape.equals("vortex")
                     ||shape.equals("sector")||shape.equals("scales"))frontal=false;
@@ -40,7 +41,7 @@ public final class Protection {
         long now=p.now();
         p.engaged();
         s.shove=1;s.braced=false;
-        if(!p.ready("rescued"))return 0;
+        if(!p.ready("rescued")||threat.fall&&s.buoy>now)return 0;
         double resist=0;
         if(threat.fall)resist+=.4*p.passive("feather_ward")+(p.armor(2)>=2?.15:0);
         if(threat.thunder&&p.armor(0)>=4)resist+=.15;

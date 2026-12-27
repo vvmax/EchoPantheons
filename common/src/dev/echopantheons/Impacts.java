@@ -17,20 +17,24 @@ final class Impacts {
         if(!victim.ready("rescued"))return;
         long now=victim.now();
         double scale=active.shove;
+        String shape=cast.move.shape;
+        if(shape.equals("axe")&&cast.magic()||shape.equals("rod"))return;
         switch(cast.move.effect){
+            case "gale":victim.push(dx*.38*scale,.19*scale,dz*.38*scale);break;
             case "lift":victim.push(dx*.12*scale,.45*scale,dz*.12*scale);break;
             case "side":case "push":victim.push(dx*.61*scale,.19*scale,dz*.61*scale);break;
             case "pull":victim.push(-dx*.55*scale,.08*scale,-dz*.55*scale);break;
             case "drain":from.healSelf(min(1,value));break;
+            case "mud":active.slow=now+40;break;
             case "venom":victim.medicine("poison",50,0);break;
             case "blind":
                 if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
             case "veil":active.sand(victim,80);break;
-            case "root":active.root(victim,cast.kind.id.equals("tyr")?16:24);break;
+            case "bind":case "root":active.root(victim,cast.kind.id.equals("tyr")?16:cast.move.shape.equals("roots")?20:24);break;
             case "frost":active.frost(victim,cast.kind.id.equals("frost_wight")?40:60);break;
             case "fire":
                 if(active.heat<=now){active.lastHeat=now;active.cover=0;}
-                active.heat=now+81;break;
+                active.heat=now+(cast.kind.id.equals("poludnitsa")?61:81);break;
             default:break;
         }
     }

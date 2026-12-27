@@ -232,6 +232,12 @@ public final class Traces {
                 vertex(a,y+h-r,b,main);vertex(a-z,y+h,b+x,light);
             }
         }
+        @Override void spindle(double a,double b,double h,double size,boolean cut){
+            Threads.draw(out,cue,time,a,b,y+h,size,cut);
+        }
+        @Override void silk(double u,double v,double x,double z,double height,boolean cut){
+            Threads.cord(out,cue,time,u,v,x,z,y+height,cut);
+        }
         void durationMark(){
             if(time>0||cue.action==Cue.PHASE)return;
             double ratio=1+time/cue.wind;

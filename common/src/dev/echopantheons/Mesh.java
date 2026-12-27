@@ -61,6 +61,8 @@ public final class Mesh {
         }
         public boolean visible(Pose p){
             if(name.equals("wanderer"))return p==null||!p.hound&&!p.bird;
+            if(name.equals("sapling"))return p==null||(p.mode&Battle.BEAST)==0;
+            if(name.equals("herd"))return p!=null&&(p.mode&Battle.BEAST)!=0;
             if(name.equals("true_pin"))return p==null||(p.mode&Battle.SHADE)==0;
             if(name.equals("hound"))return p!=null&&p.hound;
             if(name.equals("kite"))return p!=null&&p.bird;
@@ -86,6 +88,8 @@ public final class Mesh {
             return y;
         }
         public float pitch(Pose p){
+            if(name.endsWith("_cloven"))return pitch-sign*p.walk*(z>0?24:-22);
+            if(name.equals("herd"))return pitch-4*p.lift+14*p.recoil;
             if(name.contains("_stride")||name.contains("_fetlock")){
                 int index=name.charAt(name.length()-1)-'0';
                 float beat=(float)sin(p.age*.92+(index<2?3:0)+index*.84+sign*.91);

@@ -25,6 +25,7 @@ public final class Condition {
     boolean aloft;
     int held=-1;
     String guard="";
+    long lastCut=-20,buoy,swamped;
     long ice,slow,veil,root,stone,heat,tailwind,bent,glide,cloak,lure,reflect,parry,riposte,storm,rageEnd;
     String mirror="";
     boolean air,hostile,braced,negated;
@@ -125,7 +126,7 @@ public final class Condition {
             else if(p.vy()<-.12)p.motion(p.vx(),-.12,p.vz(),true);
         }
         if(p.data().has("night")&&p.passive("moon_mirror")>0&&now%80==0)p.medicine("vision",300,0);
-        double value=(ice>now||slow>now?-.2:0)+(tailwind>now?.1:0);
+        double value=(swamped>now?-.3:ice>now||slow>now?-.2:0)+(tailwind>now?.1:0);
         if(p.hand().equals("uas_staff")||p.passive("scarab_ward")>0){
             String ground=p.world().at(p.pos().plus(0,-1,0));
             if(ground.equals("sand")||ground.equals("red_sand"))value+=p.hand().equals("uas_staff")?.1:.1*p.passive("scarab_ward");

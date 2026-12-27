@@ -22,7 +22,17 @@ public final class Cue {
     float centerU,centerV,turn,limit;
     int special;
     static final int PHASE=100,KNIFE=101,MELEE=102;
-    static final int MAGIC=1,SKY=2,PIERCING=4,GAZE=8,LEAP=16,VEILED=32;
+    static final int MAGIC=1,SKY=2,PIERCING=4,GAZE=8,LEAP=16,VEILED=32,FIELD=64;
+    static final int ECHO=128;
+    /** Convert an arena offset to the local u,v basis without re-aiming. */
+    double east(double x,double z){return centerU+x*dx+z*dz;}
+    double south(double x,double z){return centerV+z*dx-x*dz;}
+    void fixed(double x,double z){point(east(x,z),south(x,z));}
+    void pointAt(int index,double x,double z){u[index]=(float)along(x,z);v[index]=(float)across(x,z);}
+    double gap(int i,double x,double z){return hypot(along(x,z)-u[i],across(x,z)-v[i]);}
+    boolean gone(int i){return (broken&(1<<i))!=0;}
+    void breakAt(int i){broken|=1<<i;}
+    boolean nicked(int i){return gone(8+i);}
     public Cue(Kind k,int action,int phase,int variant,double x,double y,double z,double dx,double dz,double range){
         this.kind=k;this.action=action;this.phase=phase;this.variant=variant;
         move=resolve(k,action,phase);

@@ -32,6 +32,9 @@ final class Sequence {
                 for(int i=0;i<8;i++)if(tick==bite(i,c.phase))return true;
                 return false;
             case "combo":case "beats":return tick%interval(c.kind.id,c.move)==0;
+            case "axe":return tick==0||tick==20;
+            case "snake":return tick==0||c.kind.id.equals("veles")&&c.phase>1&&tick==44;
+            case "discs":return tick==0||tick==16||tick==32;
             case "hammer":return tick==0||tick==c.duration/2;
             case "pierce":return tick==0||tick==16&&c.phase>1;
             default:return tick==0;
@@ -45,6 +48,22 @@ final class Sequence {
     }
     static int length(String id,Move move,int phase){
         String s=move.shape;
+        if(id.equals("veles")&&s.equals("snake"))return phase>1?68:24;
+        if(id.equals("mokosh")){
+            if(s.equals("weave"))return 80;
+            if(s.equals("spindle"))return 21;
+        }
+        if(id.equals("stribog")&&s.equals("vortex"))return 120;
+        if(id.equals("dazhbog")){
+            if(s.equals("sweep"))return 60;
+            if(s.equals("discs"))return 33;
+        }
+        if(id.equals("perun")){
+            if(s.equals("axe"))return 21;
+            if(s.equals("guard"))return 40;
+        }
+        if(id.equals("leshy")&&s.equals("grove"))return 100;
+        if(id.equals("poludnitsa")&&s.equals("sun"))return 80;
         if(s.equals("eight"))return 103+(phase>1?20:0);
         if(s.equals("combo")){
             if(id.equals("susanoo")||id.equals("valkyrie_trial"))return 17;

@@ -17,6 +17,7 @@ final class Pattern {
         boolean second=c.phase>=2;
         double percent=progress(t,c.duration);
         if(c.kind.group==0&&North.emit(c,time,out))return;
+        if(c.kind.group==1&&Slavic.emit(c,time,out))return;
         switch(move.shape){
             case "shift":
                 out.ring(0,0,r*max(.02,min(1,-time/c.wind)),.12,GUIDE);

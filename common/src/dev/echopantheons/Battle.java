@@ -26,6 +26,8 @@ public final class Battle {
         default void waitHere(int ticks){}
         default double alliedCover(Cue cue){return cue.move.reach;}
         default boolean day(){return false;}
+        default boolean blink(double x,double y,double z){return move(x,y,z);}
+        default void crosswind(double x,double z,double radius){}
         default void state(int state){}
         default void sync(Cue cue){}
         default void caption(String text){}
@@ -48,12 +50,14 @@ public final class Battle {
     private final Map<UUID,Integer> lastGaze=new HashMap<>();
     private final Zones.Test test=new Zones.Test();
     private final Motion path=new Motion();
+    private UUID marked;
+    private int used;
     private Cue cast;
     private Move move;
     private boolean illusion,blocked,reflected,dirty,resuming;
     private int clock,rest=10,pause,sequence,phase=1,last,waited,melee,calls,ride,age;
     private int stun,sun,immune,stone,cursor,follow,disguise;
-    static final int SHADE=1,PETRIFIED=2,DAZED=4;
+    static final int SHADE=1,PETRIFIED=2,DAZED=4,BEAST=8;
     private double x,y,z,dx,dz,range;
     public void illusion(boolean enabled){illusion=enabled;}
     public Cue cue(){return cast;}
@@ -66,6 +70,10 @@ public final class Battle {
     }
     public void wounded(Fighter f,Hero striker){
         if(striker==null||!striker.eligible())return;
+        if(guarding()&&kind.id.equals("perun")&&!front(striker.x(),striker.z())){
+            reflected=true;weaken(40);f.caption("Уязвимость +20%");
+            if(f.raid()!=null)f.raid().objective(striker.id());
+        }
         if(guarding()&&kind.id.equals("draugr_warrior")&&!front(striker.x(),striker.z())){
             reflected=true;return;
         }
@@ -108,9 +116,18 @@ public final class Battle {
     }
     public boolean busy(){return cast!=null;}
     public boolean active(){return busy()&&clock>=0;}
+    public boolean checking(){return active()||busy()&&clock>=-10&&kind.id.equals("stribog")&&move.shape.equals("fan")&&phase>1;}
     public boolean transitioning(){return busy()&&cast.action==Cue.PHASE;}
     public boolean quiet(){return !busy()&&rest>0;}
     public int phase(){return phase;}
+    public boolean weakened(){return vulnerable>0;}
+    void weaken(int ticks){vulnerable=max(vulnerable,ticks);}
+    void change(){dirty=true;}
+    void follow(int slot){follow=slot;}
+    boolean consume(int bit){
+        if((used&bit)!=0)return false;
+        used|=bit;return true;
+    }
     public String label(){
         if(cast==null)return "";
         if(transitioning())return "Фаза "+phase;
@@ -144,13 +161,13 @@ public final class Battle {
     private static double sealAngle(int index){return index*PI*.4-PI*.5;}
     public float incoming(float health,float maxHealth,float amount){
         if(stone>0)amount*=1.25f;
-        if(!kind.rank.equals("final"))return amount;
+        if(!kind.rank.equals("final"))return vulnerable>0?amount*1.2f:amount;
         if(seals==31)return vulnerable>0?amount*1.2f:amount;
         if(health<=maxHealth*.75f)amount*=.2f;
         return min(amount,max(0,health-maxHealth*.45f));
     }
     private void updateSeals(Fighter f){
-        if(vulnerable>0)vulnerable--;
+
         if(!kind.rank.equals("final")||seals==31||f.healthRatio()>.75)return;
         if(!anchored){
             anchorX=f.x();anchorY=f.y();anchorZ=f.z();anchored=true;
@@ -197,6 +214,7 @@ public final class Battle {
     }
     private void timers(){
         age++;
+        if(vulnerable>0)vulnerable--;
         if(melee>0)melee--;
         if(calls>0)calls--;
         if(ride>0)ride--;
@@ -213,7 +231,7 @@ public final class Battle {
         if(kind.id.equals("loki")&&m.shape.equals("swap")&&disguise<=m.wind)return false;
         switch(m.shape){
             case "gaze":case "combo":case "cone":case "line":case "bolt":case "pierce":
-            case "dash":case "guard":case "parry":case "fan":
+            case "dash":case "guard":case "parry":case "fan":case "axe":case "snake":case "discs":
                 return distance<=m.reach+.4;
             case "leap":return distance<=(kind.elite?14:7);
             default:return true;
@@ -266,6 +284,9 @@ public final class Battle {
         Tactics.prepare(f,c,tx,tz,cursor);
         if(c.move.shape.equals("mark"))cursor=cursor>=100000000?0:cursor+4;
         if(action==follow&&kind.id.equals("valkyrie_trial"))c.wind=16;
+        if(action==follow&&kind.id.equals("leshy")&&action==1&&(used&1)!=0){c.wind=20;c.flags|=Cue.ECHO;}
+        marked=null;
+        if(kind.group==1)marked=Slavic.prepare(f,c,tx,tz);
         follow=0;
         resetPose(c);
         if(action<Cue.PHASE){
@@ -294,6 +315,12 @@ public final class Battle {
                 if(action==1||action==2&&disguise>move.recovery+26){
                     follow=action+1;pause=0;
                 }
+            }
+            if(kind.id.equals("perun")&&phase>=3&&action==1){
+                follow=2;rest=16;pause=0;
+            }
+            if(kind.id.equals("leshy")&&phase>=2&&action==2&&consume(1)){
+                follow=1;rest=pause=0;
             }
             if(kind.id.equals("valkyrie_trial")&&action==1&&phase>1){
                 follow=2;rest=pause=0;
@@ -340,6 +367,7 @@ public final class Battle {
             }
             if(phase>1&&clock==43)f.caption("Разворот • 8 → 5");
         }
+        if(kind.group==1)Slavic.tick(this,f,cast,clock,marked);
         if(move.shape.equals("half")&&phase>1&&clock==20)f.caption("Смена половины • 1 с");
         if(clock<0||transitioning())return;
         execute(f);
@@ -390,11 +418,13 @@ public final class Battle {
         }
     }
     private static boolean repeats(String s){
-        return s.equals("wind")||s.equals("vortex")||s.equals("half")||s.equals("storm")||s.equals("garden");
+        return s.equals("wind")||s.equals("half")||s.equals("sun")||s.equals("storm")||s.equals("garden");
     }
     public void affect(Fighter f,Object player,UUID uuid,double px,double py,double pz,
                        double lookX,double lookZ,boolean grounded){
-        if(!active()||blocked||transitioning()||hit.contains(uuid)||abs(py-cast.floor)>4)return;
+        if(!busy()||blocked||transitioning()||abs(py-cast.floor)>4)return;
+        if(kind.group==1&&Slavic.current(f,cast,clock,player,px,py,pz))return;
+        if(!active()||hit.contains(uuid))return;
         double a=px-x,b=pz-z;
         String s=move.shape;
         int result=test.sample(cast,clock,px,pz);
@@ -407,8 +437,9 @@ public final class Battle {
         }
         if(result!=Zones.HAZARD&&result!=Zones.IMPACT)return;
         if((s.equals("ring")||s.equals("wave"))&&!grounded&&py-cast.floor>=.75)return;
-        if((cast.has(Cue.SKY)||s.equals("sun"))&&!f.exposed(player,cast))return;
-        if(!cast.has(Cue.PIERCING)&&!f.visible(player,cast))return;
+        if(kind.group==1&&Slavic.special(f,cast,player,clock,px,py,pz))return;
+        if((cast.has(Cue.SKY)||s.equals("sun")&&!cast.has(Cue.FIELD))&&!f.exposed(player,cast))return;
+        if(!cast.has(Cue.FIELD)&&!cast.has(Cue.PIERCING)&&!f.visible(player,cast))return;
         if(s.equals("gaze")){
             if(lookX*a+lookZ*b>-.42*hypot(a,b))return;
             Hero observer=f.hero(player);
@@ -432,13 +463,18 @@ public final class Battle {
         }
         double length=max(.3,hypot(a,b));
         if(move.effect.equals("side")){a=-dz;b=dx;length=1;}
-        if(s.equals("vortex")){
+        if(s.equals("vortex")&&kind.id.equals("stribog")){
+            int i=test.part;
+            a=px-cast.wx(cast.u[i]+clock*.08,cast.v[i]);b=pz-cast.wz(cast.u[i]+clock*.08,cast.v[i]);length=max(.3,hypot(a,b));
+        }else if(s.equals("vortex")){
             double side=cast.across(px,pz)<0?-3:3;
             a=cast.wx(range,side)-px;b=cast.wz(range,side)-pz;length=-max(.3,hypot(a,b));
         }
         int bonus=kind.id.equals("thor")&&phase>1&&(s.equals("ring")||s.equals("mark"))?3:0;
         if(kind.id.equals("odin")&&s.equals("pierce")&&clock==16)bonus=-3;
-        f.strike(player,move,a/length,b/length,move.damage+bonus);
+        if(s.equals("axe")&&clock==20)bonus=-5;
+        if(s.equals("rod")&&clock==36)bonus=-2;
+        if(move.damage+bonus>0)f.strike(player,move,a/length,b/length,move.damage+bonus);
     }
 
     /**
@@ -451,9 +487,10 @@ public final class Battle {
         try{
             ByteArrayOutputStream data=new ByteArrayOutputStream(256);
             DataOutputStream out=new DataOutputStream(data);
-            out.writeByte(3);out.writeByte(kind.number);
+            out.writeByte(4);out.writeByte(kind.number);
             for(int n:new int[]{phase,sequence,last,age,rest,pause,melee,calls,ride,seals,vulnerable,stun,sun,immune,stone,cursor,follow,disguise})
                 out.writeInt(n);
+            out.writeInt(used);out.writeBoolean(marked!=null);if(marked!=null)uuid(out,marked);
             out.writeBoolean(anchored);
             if(anchored){out.writeDouble(anchorX);out.writeDouble(anchorY);out.writeDouble(anchorZ);}
             out.writeBoolean(cast!=null);
@@ -482,7 +519,7 @@ public final class Battle {
         if(encoded==null||encoded.isEmpty()||encoded.length()>64000)return;
         try{
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(encoded)));
-            if(in.readUnsignedByte()!=3||in.readUnsignedByte()!=kind.number)return;
+            if(in.readUnsignedByte()!=4||in.readUnsignedByte()!=kind.number)return;
             phase=in.readInt();sequence=in.readInt();last=in.readInt();age=in.readInt();
             rest=in.readInt();pause=in.readInt();melee=in.readInt();calls=in.readInt();ride=in.readInt();
             seals=in.readInt()&31;vulnerable=in.readInt();
@@ -490,6 +527,7 @@ public final class Battle {
             cursor=in.readInt();follow=in.readInt();disguise=in.readInt();
             if(cursor<0||follow<0||follow>kind.moves.length||stun>1200||stone>1200)throw new IOException();
             if(phase<1||phase>4||sequence<0||rest<0||rest>1200||pause<0||pause>1200)throw new IOException();
+            used=in.readInt();marked=in.readBoolean()?uuid(in):null;
             anchored=in.readBoolean();
             if(anchored){anchorX=in.readDouble();anchorY=in.readDouble();anchorZ=in.readDouble();}
             if(!in.readBoolean())return;

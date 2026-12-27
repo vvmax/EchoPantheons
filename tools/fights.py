@@ -44,3 +44,45 @@ ATTACKS = {
     'northern_raven': [],
     'dvergr_smith': ['16 22 cone 4 2.8 47 push Молоток кузнеца'],
 }
+
+ATTACKS.update({
+    'veles': [
+        '30 36 roots 6 10 .5 root Движение корней',
+        '28 30 snake 7 14 1 magic Змеиная тень',
+        '36 40 call 0 2 0 forest_lesser Туман стада'],
+    'mokosh': [
+        '32 36 weave 5 9 .2 magic Нити между опорами',
+        '30 40 spindle 6 2 0 bind Связанное веретено',
+        '40 40 garden 0 3 0 moss Живая ткань поля'],
+    'stribog': [
+        '24 30 fan 6 16 .54 cut Воздушные лезвия',
+        '36 36 wind 0 13 0 side Поворот ветра',
+        '30 40 vortex 6 1.5 0 gale Два смерча'],
+    'dazhbog': [
+        '32 36 sweep 7 16 .6 magic Солнечный проход',
+        '24 36 discs 5 14 .7 cut Раскалённые диски',
+        '48 50 sun 8 14 0 fire Полдень в ладони'],
+    'perun': [
+        '28 40 axe 10 18 1 push Топор небес',
+        '56 40 rod 10 2 0 magic Отвести молнию',
+        '20 40 guard 0 6 60 cut Дубовый заслон',
+        '36 40 oak 8 14 0 magic Кольцо дуба'],
+    'leshy': [
+        '26 30 roots 5 8 .5 root Корни леса',
+        '30 30 grove 0 5 0 veil Смена дерева',
+        '36 40 call 0 2 0 forest_lesser Лесной зов'],
+    'vodyanoy': [
+        '28 32 line 5 8 .5 pull Водяная рука',
+        '30 32 bubbles 0 1.5 0 bubbles Пузыри',
+        '32 36 wave 6 12 1.5 push Волна омута'],
+    'poludnitsa': [
+        '20 30 cone 6 4 50 cut Серп',
+        '30 32 line 4 12 1.5 fire Сухой ветер',
+        '40 40 sun 1 11 0 magic Стояние полудня'],
+    'forest_lesser': ['20 28 cone 2 2.45 46 push Корневой толчок'],
+    'kikimora': ['20 36 bolt 2 9 .51 mud Плевок грязью'],
+    'upyr': ['18 40 leap 4 1.47 0 drain Кровавый укус'],
+    'nav_shadow': ['24 36 bolt 3 10 .53 magic Сгусток тьмы'],
+    'polevik': ['20 28 cone 2 2.6 43 push Сноп'],
+    'domovoy': [],
+})

@@ -12,19 +12,19 @@ frost_wight	Морозная тень	0	mob	18	0.7	2.1	0.25	hostile	20 18 cone 3
 runic_wolf	Рунический волк-страж	0	mob	22	0.9	1.1	0.31	hostile	18 30 leap 4 1.55 0 cut Прыжок стража
 northern_raven	Северный ворон	0	mob	8	0.45	0.55	0.26	passive
 dvergr_smith	Дверг-кузнец	0	mob	30	0.7	1.4	0.2	neutral	16 22 cone 4 2.8 47 push Молоток кузнеца
-veles	Велес	1	god	360	1.0	2.7	0.25	hostile	30 36 lanes 6 10 .5 root Движение корней;28 30 snake 7 14 1 magic Змеиная тень;36 40 call 0 2 0 forest_lesser Туман стада
-mokosh	Мокошь	1	god	340	0.9	2.6	0.23	hostile	32 36 rails 5 16 .65 root Нити между опорами;30 40 line 6 14 .7 root Связанное веретено;40 40 garden 4 3 0 root Живая ткань поля
-stribog	Стрибог	1	god	340	0.9	2.8	0.3	hostile	24 30 fan 6 14 .65 push Воздушные лезвия;36 36 wind 1 13 0 side Поворот ветра;30 40 vortex 3 3 0 pull Два смерча
-dazhbog	Дажьбог	1	god	360	0.95	2.7	0.25	hostile	32 36 sweep 7 16 1.5 fire Солнечный проход;24 36 fan 5 14 .85 fire Раскалённые диски;48 50 sun 8 15 0 fire Полдень в ладони
-perun	Перун	1	chief	720	1.1	2.9	0.27	hostile	28 40 hammer 10 18 1 push Топор небес;56 40 mark 9 2.3 0 sky Отвести молнию;20 40 guard 6 5 65 push Дубовый заслон;36 40 sector 8 15 45 root Кольцо дуба
-leshy	Леший	1	mini	130	1.2	3.0	0.24	hostile	26 32 rails 5 8 .55 root rails;30 32 call 0 2 0 forest_lesser call;24 32 swap 4 2 0 root swap
-vodyanoy	Водяной	1	mini	120	1.1	2.1	0.2	hostile	28 32 line 5 8 .5 pull line;30 32 vortex 3 3 0 pull vortex;22 32 cone 4 6 45 push cone
-poludnitsa	Полудница	1	mini	110	0.85	2.7	0.27	hostile	20 32 cone 6 4 50 cut cone;26 32 wind 2 8 0 side wind;34 32 sun 6 10 0 fire sun
-forest_lesser	Малый лесовик	1	mob	16	0.55	1.1	0.24	neutral	20 42 cone 2 4 45 push cone
-kikimora	Болотная кикимора	1	mob	18	0.6	1.5	0.24	hostile	20 42 bolt 2 9 .6 frost bolt
-upyr	Упырь	1	mob	28	0.75	2.0	0.28	hostile	18 42 leap 4 1.7 0 drain leap
-nav_shadow	Навья тень	1	mob	16	0.65	2.0	0.23	hostile	24 42 bolt 3 10 .6 magic bolt
-polevik	Полевик	1	mob	18	0.65	1.3	0.2	neutral	19 42 cone 2 3 50 push cone
+veles	Велес	1	god	360	1.0	2.7	0.25	hostile	30 36 roots 6 10 .5 root Движение корней;28 30 snake 7 14 1 magic Змеиная тень;36 40 call 0 2 0 forest_lesser Туман стада
+mokosh	Мокошь	1	god	340	0.9	2.6	0.23	hostile	32 36 weave 5 9 .2 magic Нити между опорами;30 40 spindle 6 2 0 bind Связанное веретено;40 40 garden 0 3 0 moss Живая ткань поля
+stribog	Стрибог	1	god	340	0.9	2.8	0.3	hostile	24 30 fan 6 16 .54 cut Воздушные лезвия;36 36 wind 0 13 0 side Поворот ветра;30 40 vortex 6 1.5 0 gale Два смерча
+dazhbog	Дажьбог	1	god	360	0.95	2.7	0.25	hostile	32 36 sweep 7 16 .6 magic Солнечный проход;24 36 discs 5 14 .7 cut Раскалённые диски;48 50 sun 8 14 0 fire Полдень в ладони
+perun	Перун	1	chief	720	1.1	2.9	0.27	hostile	28 40 axe 10 18 1 push Топор небес;56 40 rod 10 2 0 magic Отвести молнию;20 40 guard 0 6 60 cut Дубовый заслон;36 40 oak 8 14 0 magic Кольцо дуба
+leshy	Леший	1	mini	130	1.2	3.0	0.24	hostile	26 30 roots 5 8 .5 root Корни леса;30 30 grove 0 5 0 veil Смена дерева;36 40 call 0 2 0 forest_lesser Лесной зов
+vodyanoy	Водяной	1	mini	120	1.1	2.1	0.2	hostile	28 32 line 5 8 .5 pull Водяная рука;30 32 bubbles 0 1.5 0 bubbles Пузыри;32 36 wave 6 12 1.5 push Волна омута
+poludnitsa	Полудница	1	mini	110	0.85	2.7	0.27	hostile	20 30 cone 6 4 50 cut Серп;30 32 line 4 12 1.5 fire Сухой ветер;40 40 sun 1 11 0 magic Стояние полудня
+forest_lesser	Малый лесовик	1	mob	16	0.55	1.1	0.24	neutral	20 28 cone 2 2.45 46 push Корневой толчок
+kikimora	Болотная кикимора	1	mob	18	0.6	1.5	0.24	hostile	20 36 bolt 2 9 .51 mud Плевок грязью
+upyr	Упырь	1	mob	28	0.75	2.0	0.28	hostile	18 40 leap 4 1.47 0 drain Кровавый укус
+nav_shadow	Навья тень	1	mob	16	0.65	2.0	0.23	hostile	24 36 bolt 3 10 .53 magic Сгусток тьмы
+polevik	Полевик	1	mob	18	0.65	1.3	0.2	neutral	20 28 cone 2 2.6 43 push Сноп
 domovoy	Домовой	1	mob	20	0.5	0.9	0.2	passive
 fujin	Фудзин	2	god	340	1.25	2.7	0.28	hostile	26 32 four 6 14 .6 push Веер ветров;30 40 cone 3 12 35 pull Вдох мешка;32 40 triple 5 1.5 0 lift Воздушные ступени
 raijin	Райдзин	2	god	360	1.2	2.7	0.25	hostile	28 32 ring 7 13 .7 push Кольцо грома;40 40 beats 6 2 0 sky Три доли;36 40 call 0 2 0 hitodama Духи барабанов

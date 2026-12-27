@@ -105,6 +105,14 @@ public final class Blueprint {
             if(r.layout=='L'||r.has("light"))four(5,"reflector",-1,"mirror");
             if(r.layout=='O')four(r.has("light")?7:5,"seal_pedestal",-1,"seal");
             if(r.has("wind"))four(5,"wind_banner",-1,"wind");
+            if(id.equals("veles"))for(int i=0;i<4;i++){
+                int x=(i<2?-5:5),z=(i%2==0?-5:5);
+                add(x,0,z,"oak_log",-1,"stump",i);
+                add(x,1,z,"oak_log",-1,"stump",i);
+            }
+            if(id.equals("mokosh"))posts(new int[][]{{-7,-7},{7,-7},{-7,7},{7,7}},3,"loom");
+            if(id.equals("stribog")||id.equals("fujin"))posts(new int[][]{{-5,-5},{5,-5},{-5,5},{5,5}},2,"shelter");
+            if(id.equals("dazhbog"))for(int i=0;i<4;i++)roof(i<2?-6:6,i%2==0?-6:6,i);
             if(r.has("dark"))four(5,"ritual_lamp",0,"dark");
             if(r.has("cups"))four(5,"water_bowl",-1,"cup");
             if(r.has("rods"))four(7,marker,-1,"rod");

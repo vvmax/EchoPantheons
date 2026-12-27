@@ -34,7 +34,7 @@ class Duel implements Battle.Fighter {
         world.now++;
         if(!b.pause(this)){
             b.tick(this,true,p.x(),p.z());b.publish(this);
-            b.affect(this,p,p.id(),p.x(),p.y(),p.z(),p.lookX(),p.lookZ(),!p.midair);
+            if(b.checking())b.affect(this,p,p.id(),p.x(),p.y(),p.z(),p.lookX(),p.lookZ(),!p.midair);
         }
     }
     void skip(int n){for(int i=0;i<n;i++)next();}
@@ -70,6 +70,8 @@ class Duel implements Battle.Fighter {
         check(packed.length()<256&&copy!=null&&copy.encode().equals(packed),"wire "+cue.kind.id);
     }
     public Hero hero(Object actor){return (Hero)actor;}
+    public void mend(Object actor,float hp){hero(actor).heal(hp);}
+    public void healSelf(float hp){health=min(1,health+hp/b.kind.hp);}
     public void summon(String type,double a,double v,int cap){
         limit=cap;
         if(children(type).size()>=cap)return;

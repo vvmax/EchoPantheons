@@ -73,6 +73,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     @Override protected void addAdditionalSaveData(ValueOutput out){
         super.addAdditionalSaveData(out);
         life.saved();
+        out.putBoolean("EchoHerd",life.herd);
         out.putString("EchoAttack",battle.save());out.putString("EchoParent",life.parent);
         out.putString("EchoRaid",life.token);out.putString("EchoMaster",life.master);
         out.putLong("EchoDay",life.marketDay);out.putLong("EchoSales",life.sales);
@@ -90,7 +91,8 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         String home=in.getStringOr("EchoHome","");if(!home.isEmpty())
             life.lodge(Point.parse(home),in.getIntOr("EchoRoom",-1),in.getStringOr("EchoTicket",""));
         battle.load(in.getStringOr("EchoAttack",""),in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
-        lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);battle.illusion(illusion);state(battle.state());
+        lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);if(life.helper()&&kind.id.equals("forest_lesser")&&in.getBooleanOr("EchoHerd",false))life.herd=true;
+        battle.illusion(illusion);state(battle.state());
     }
     int still;
     boolean enemy(Player p){
@@ -129,6 +131,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(instinct.patrol(world(),this,battle.busy(),tickCount)){foe=null;battle.idle();return;}
         if(battle.pause(this)){halt();return;}
         if(still>0){still--;halt();return;}
+        if(illusion&&kind.id.equals("leshy")){halt();return;}
         if(kind.moves.length==0)return;
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0){
             int sight=instinct.sight(kind);
@@ -146,14 +149,14 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(live&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())){
             getLookControl().setLookAt(foe,30,30);
             if(!instinct.ranged(this,foe.getX(),foe.getZ(),tickCount)&&tickCount%10==0&&distanceToSqr(foe)>6)
-                getNavigation().moveTo(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
+                getNavigation().moveTo(foe,instinct.speed(kind,healthRatio(),isInWater()));
         }
         battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?foe.getX():x(),live?foe.getZ():z());
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet())getNavigation().stop();
-        if(battle.active()||battle.sealed())for(Player p:world.players())if(valid(p)){
+        if(battle.checking()||battle.sealed())for(Player p:world.players())if(valid(p)){
             battle.channel(p.getUUID(),p.getX(),p.getY(),p.getZ());
-            if(!battle.active())continue;
+            if(!battle.checking())continue;
             Vec3 look=p.getLookAngle();
             battle.affect(this,p,p.getUUID(),p.getX(),p.getY(),p.getZ(),look.x,look.z,p.onGround());
         }
@@ -248,7 +251,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     public void release(){discard();}
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return world().level.isBrightOutside();}
-    public void state(int mode){getEntityData().set(MODE,mode);}
+    public void state(int mode){
+        if(life.herd)mode|=Battle.BEAST;
+        getEntityData().set(MODE,mode);}
     int mode(){return getEntityData().get(MODE);}
     private String uid(){return getUUID().toString();}
     private java.util.List<EchoMob> neighbors(double r){
@@ -271,6 +276,21 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         for(EchoMob child:neighbors(32))if(child.lifetime>0&&child.isAlive()&&child.kind.id.equals(type)
             &&child.life.parent.equals(owner))result.add(child);
         return result;
+    }
+    public boolean blink(double a,double h,double b){
+        if(!world().ready((int)Math.floor(a),(int)Math.floor(b)))return false;
+        if(!level().noCollision(this,getBoundingBox().move(a-x(),h-y(),b-z())))return false;
+        snapTo(a,h,b);setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+    public void crosswind(double a,double b,double r){
+        for(var arrow:level().getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.AbstractArrow.class,
+                getBoundingBox().inflate(r,5,r))){
+            if(arrow.distanceToSqr(this)>r*r||arrow.getDeltaMovement().lengthSqr()<.001)continue;
+            if(!(arrow.getOwner() instanceof ServerPlayer p)||!valid(p))continue;
+            arrow.setDeltaMovement(arrow.getDeltaMovement().add(a*.04,0,b*.04));
+            arrow.syncVelocity=true;
+        }
     }
     public double floor(){return Life.floor(world(),this);}
     public double aim(){return foe==null?y()+kind.height*.6:foe.getY()+.97;}
@@ -297,9 +317,12 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(!world().ready((int)Math.floor(a),(int)Math.floor(b))||children(type).size()>=cap)return;
         EntityType<EchoMob> t=EchoFabric.TYPES.get(type);
         EchoMob child=t.create(level(),EntitySpawnReason.MOB_SUMMONED);if(child==null)return;
-        child.snapTo(a,y(),b);child.illusion=type.equals("loki");child.foe=foe;
+        child.snapTo(a,y(),b);child.illusion=type.equals("loki")||type.equals("leshy");child.foe=foe;
         child.life.master=life.owner();child.life.parent=uid();
-        child.battle.illusion(child.illusion);child.lifetime=child.illusion?160:200;child.state(child.battle.state());
+        child.battle.illusion(child.illusion);
+        child.lifetime=child.illusion?(type.equals("loki")?160:100):kind.id.equals("veles")?240:200;
+        if(kind.id.equals("veles")&&type.equals("forest_lesser"))child.life.herd=true;
+        child.state(child.battle.state());
         if(level().noCollision(child))level().addFreshEntity(child);
     }
     public Hero hero(Object target){return (Hero)visitor((Entity)target);}
