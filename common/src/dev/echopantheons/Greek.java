@@ -19,6 +19,11 @@ final class Greek {
     private int repair;
 
     Greek(String key){id=key;front=key.equals("ares")?new Fighter[3]:null;}
+    void reset(){
+        slot=-1;raised=streak=previous=guard=guardTime=exposed=repair=0;facing=0;
+        if(front!=null)Arrays.fill(front,null);
+        cracked=null;
+    }
     void write(DataOutputStream out)throws IOException{
         out.writeByte(slot);out.writeByte(raised);out.writeByte(streak);out.writeByte(previous);
         out.writeByte(guard);out.writeByte(guardTime);out.writeByte(exposed);out.writeDouble(facing);

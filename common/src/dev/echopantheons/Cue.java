@@ -23,7 +23,7 @@ public final class Cue {
     int special;
     static final int PHASE=100,KNIFE=101,MELEE=102;
     static final int MAGIC=1,SKY=2,PIERCING=4,GAZE=8,LEAP=16,VEILED=32,FIELD=64;
-    static final int ECHO=128,ENRAGED=256;
+    static final int ECHO=128,ENRAGED=256,LOCKED=512;
     /** Convert an arena offset to the local u,v basis without re-aiming. */
     double east(double x,double z){return centerU+x*dx+z*dz;}
     double south(double x,double z){return centerV+z*dx-x*dz;}
@@ -64,6 +64,14 @@ public final class Cue {
     }
     public boolean magic(){return (flags&MAGIC)!=0;}
     public boolean has(int bit){return (flags&bit)!=0;}
+    int lock(){
+        if(resume>0||has(LOCKED))return 0;
+        switch(move.shape){
+            case "tactic":case "lunge":return -14;
+            case "rod":return -26;
+            default:return 0;
+        }
+    }
     public int wind(){return wind;}
     public int length(){return duration;}
     public double wx(double u,double v){return x+dx*u-dz*v;}
@@ -125,13 +133,20 @@ public final class Cue {
     static Cue read(Kind k,DataInputStream in)throws IOException{
         if(in.readUnsignedByte()!=2||in.readUnsignedByte()!=k.number)throw new IOException("Wrong cue");
         int action=in.readUnsignedByte(),phase=in.readUnsignedByte(),variant=in.readInt();
-        if(phase<1||phase>4)throw new IOException("Wrong phase");
+        if(phase<1||phase>4||variant<0)throw new IOException("Invalid phase or variant");
         Cue c=new Cue(k,action,phase,variant,in.readDouble(),in.readDouble(),in.readDouble(),
             in.readDouble(),in.readDouble(),in.readDouble());
         c.pitch=in.readFloat();c.floor=in.readDouble();c.wind=in.readUnsignedShort();c.duration=in.readUnsignedShort();
         c.flags=in.readUnsignedShort();c.broken=in.readInt();c.resume=in.readUnsignedShort();
         c.centerU=in.readFloat();c.centerV=in.readFloat();c.turn=in.readFloat();c.limit=in.readFloat();
         c.special=in.readInt();c.marks=in.readUnsignedByte();
+        // Loki's swap carries an entity id. All other specials select
+        // physical fixtures or track progress in a short sequence.
+        if(!c.move.shape.equals("swap")){
+            int bound=k.rank.equals("final")?5:4;
+            if(c.move.shape.equals("night")||c.move.shape.equals("springs")||c.move.shape.equals("veil"))bound=3;
+            if(c.special<0||c.special>=bound)throw new IOException("Invalid fixture");
+        }
         if(c.marks>c.u.length||!Float.isFinite(c.centerU+c.centerV+c.turn+c.limit)||c.limit<0||c.limit>128||c.resume>=c.duration||c.wind<1||c.wind>1200||c.duration<1||c.duration>1200||c.range<0||c.range>128
             ||abs(hypot(c.dx,c.dz)-1)>.0001||!Double.isFinite(c.x+c.y+c.z+c.dx+c.dz+c.range+c.pitch+c.floor))
             throw new IOException("Invalid cue");

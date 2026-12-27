@@ -96,14 +96,7 @@ final class BossGauge {
         }
     }
 
-    static int lock(Cue c){
-        if(c.resume>0)return 0;
-        switch(c.move.shape){
-            case "tactic":case "lunge":return -14;
-            case "rod":return -26;
-            default:return 0;
-        }
-    }
+    static int lock(Cue c){return c.lock();}
     // Remaining ticks in the low word, total interval in the high word.
     // All cues are at most 1200 ticks. A zero result means no upcoming beat.
     static int deadline(Cue c,int t){

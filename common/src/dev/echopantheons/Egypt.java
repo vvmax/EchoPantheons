@@ -16,6 +16,7 @@ final class Egypt {
     private double facing;
     private final String id;
     Egypt(String name){id=name;}
+    void reset(){fury=landed=open=count=0;facing=0;}
     void write(DataOutputStream out)throws IOException{
         out.writeByte(fury);out.writeByte(landed);out.writeByte(open);out.writeByte(count);
         out.writeDouble(facing);

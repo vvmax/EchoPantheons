@@ -63,13 +63,18 @@ public final class Battle {
     private int used;
     private Cue cast;
     private Move move;
-    private boolean illusion,blocked,reflected,dirty,resuming;
+    private boolean illusion,blocked,reflected,dirty,resuming,retiring;
+    // Replay the warning visually. The server must not replay movement,
+    // target locks or objectives that already happened before an unload.
+    private int frozenThrough=Integer.MIN_VALUE;
+    private boolean warningOnly(){return busy()&&clock<0&&(cast.resume>0||clock<=frozenThrough);}
+    private boolean replaying(){return resuming||busy()&&clock< -1&&(cast.resume>0||clock+1<=frozenThrough);}
     private int clock,rest=10,pause,sequence,phase=1,last,waited,melee,calls,ride,age;
     private int stun,sun,immune,stone,cursor,follow,disguise;
     static final int SHADE=1,PETRIFIED=2,DAZED=4,BEAST=8,FOLDED=16,SPIRIT=32,BOW=64;
     private double x,y,z,dx,dz,range;
     public void illusion(boolean enabled){illusion=enabled;}
-    public Cue cue(){return cast;}
+    public Cue cue(){return retiring?null:cast;}
     public boolean staggered(){return stun>0;}
     public int state(){
         int mode=(illusion?SHADE:0)|(stone>0?PETRIFIED:stun>0?DAZED:0);
@@ -86,7 +91,7 @@ public final class Battle {
     }
     /** A successful attack can reveal the original Loki only once per set. */
     public void cancel(Fighter f){
-        if(busy()&&kind.group==2)Japan.close(f,cast);
+        if(cast!=null&&kind.group==2)Japan.close(f,cast);
         restore(sequence,seals);
         f.state(state());f.signal(0,0);f.sync(null);
     }
@@ -137,6 +142,8 @@ public final class Battle {
         }
     }
     public boolean pause(Fighter f){
+        if(retiring){tick(f,false,0,0);return true;}
+        if(replaying())return false;
         if(egypt!=null)egypt.tick(this,f);
         if(greek!=null&&greek.tick(this,f))return true;
         if(immune>0&&--immune==0)f.state(state());
@@ -162,9 +169,13 @@ public final class Battle {
         if(parry()&&d<=5&&f.visible(actor,cast))f.strike(actor,move,a/d,b/d,move.damage);
         return true;
     }
-    public boolean busy(){return cast!=null;}
+    public boolean busy(){return cast!=null&&!retiring;}
     public boolean active(){return busy()&&clock>=0;}
-    public boolean checking(){return active()||busy()&&finale!=null&&cast.action==Convergence.SAND_SHADOW||busy()&&clock>=-10&&kind.id.equals("stribog")&&move.shape.equals("fan")&&phase>1;}
+    public boolean checking(){
+        if(!busy()||warningOnly())return false;
+        return active()||finale!=null&&cast.action==Convergence.SAND_SHADOW||
+            clock>=-10&&kind.id.equals("stribog")&&move.shape.equals("fan")&&phase>1;
+    }
     public boolean transitioning(){return busy()&&cast.action==Cue.PHASE;}
     public boolean quiet(){return !busy()&&rest>0;}
     boolean restingGuard(){return quiet()&&last==2&&kind.id.equals(Retinue.GUARD);}
@@ -197,7 +208,7 @@ public final class Battle {
     }
     public int sequence(){return sequence;}
     public int clock(){return clock;}
-    public boolean marking(){return busy()&&move.shape.equals("mark")&&clock==-cast.wind;}
+    public boolean marking(){return busy()&&!warningOnly()&&move.shape.equals("mark")&&clock==-cast.wind;}
     public void extraMark(double px,double pz){
         if(!marking())return;
         int n=cast.marks;cast.add(px,pz);
@@ -262,7 +273,8 @@ public final class Battle {
         sequence=max(0,step);seals=done&31;
         channel.clear();station.clear();vulnerable=0;
         rest=25;pause=0;cast=null;move=null;hit.clear();exposure.clear();lastGaze.clear();
-        resuming=false;dirty=false;stun=stone=follow=disguise=0;
+        resuming=retiring=dirty=blocked=reflected=false;stun=stone=follow=disguise=stepBack=0;
+        frozenThrough=Integer.MIN_VALUE;
         touched.clear();contact.clear();
     }
     private int neutral(){
@@ -346,6 +358,7 @@ public final class Battle {
     }
     void start(Fighter f,int action,int stage,double tx,double tz){
         phase=stage;waited=stepBack=0;
+        frozenThrough=Integer.MIN_VALUE;retiring=resuming=false;
         if(kind.id.equals("amaterasu")&&action==3){
             double cx=f.x(),cz=f.z();
             if(f.raid()!=null){
@@ -458,10 +471,18 @@ public final class Battle {
             }
         }
         cast=null;move=null;hit.clear();exposure.clear();lastGaze.clear();dirty=false;
+        frozenThrough=Integer.MIN_VALUE;resuming=retiring=false;
         f.signal(0,0);f.sync(null);
     }
     public void tick(Fighter f,boolean target,double tx,double tz){
-        timers();
+        if(retiring){
+            // The last hit was already applied, but its normal recovery,
+            // follow-up, mirror cleanup etc. still need the native fighter.
+            retiring=false;timers();finish(f);return;
+        }
+        // Timers advance with the simulation tick we are about to run.
+        // A re-announcement must not consume stun windows or cooldowns.
+        if(!replaying())timers();
         if(stun>0)return;
         if(resuming){
             resuming=false;dirty=true;f.face(dx,dz);f.signal(cast.action,cast.wind);
@@ -501,6 +522,11 @@ public final class Battle {
             finish(f);return;
         }
         f.face(dx,dz);
+        if(warningOnly()){
+            if(move.shape.equals("lunge")||move.shape.equals("tactic"))
+                f.face(cos(cast.heading()+cast.turn),sin(cast.heading()+cast.turn));
+            return;
+        }
         if(move.shape.equals("eight")){
             for(int i=0;i<8;i++){
                 int k=Sequence.head(i,phase);
@@ -591,7 +617,7 @@ public final class Battle {
     }
     public void affect(Fighter f,Object player,UUID uuid,double px,double py,double pz,
                        double lookX,double lookZ,boolean grounded){
-        if(!busy()||blocked||transitioning()||abs(py-cast.floor)>4)return;
+        if(!busy()||warningOnly()||blocked||transitioning()||abs(py-cast.floor)>4)return;
         if(kind.group==1&&Slavic.current(f,cast,clock,player,px,py,pz))return;
         if(kind.group==2&&Japan.current(f,cast,clock,player,px,py,pz))return;
         if(finale!=null&&Convergence.school(cast)){
@@ -681,7 +707,7 @@ public final class Battle {
             out.writeBoolean(false); // obsolete proximity puzzle in versions 4–6
             out.writeBoolean(cast!=null);
             if(cast!=null){
-                cast.write(out);out.writeInt(clock);out.writeBoolean(blocked);out.writeBoolean(reflected);
+                cast.write(out);out.writeInt(max(clock,frozenThrough));out.writeBoolean(blocked);out.writeBoolean(reflected);
                 out.writeInt(hit.size());
                 for(UUID id:hit)uuid(out,id);
                 out.writeInt(contact.size());
@@ -700,8 +726,20 @@ public final class Battle {
         out.writeLong(id.getMostSignificantBits());out.writeLong(id.getLeastSignificantBits());
     }
     private static UUID uuid(DataInputStream in)throws IOException{return new UUID(in.readLong(),in.readLong());}
-    public void load(String encoded,int fallback,int mask){
+    private void resetSave(int fallback,int mask){
         restore(fallback,mask);
+        phase=1;age=last=calls=ride=melee=sun=immune=waited=cursor=used=clock=0;
+        marked=null;
+        if(greek!=null)greek.reset();
+        if(egypt!=null)egypt.reset();
+    }
+    private static int entries(DataInputStream in,int bytes)throws IOException{
+        int count=in.readInt();
+        if(count<0||count>in.available()/bytes)throw new IOException();
+        return count;
+    }
+    public void load(String encoded,int fallback,int mask){
+        resetSave(fallback,mask);
         if(encoded==null||encoded.isEmpty()||encoded.length()>64000)return;
         try{
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(encoded)));
@@ -713,33 +751,43 @@ public final class Battle {
             seals=in.readInt()&31;vulnerable=in.readInt();
             stun=in.readInt();sun=in.readInt();immune=in.readInt();stone=in.readInt();
             cursor=in.readInt();follow=in.readInt();disguise=in.readInt();
-            if(cursor<0||follow<0||follow>kind.moves.length||stun>1200||stone>1200)throw new IOException();
+            if(cursor<0||follow<0||follow>kind.moves.length||last<0||last>kind.moves.length)throw new IOException();
+            for(int timer:new int[]{stun,stone,melee,calls,ride,vulnerable,sun,immune,disguise})
+                if(timer<0||timer>1200)throw new IOException();
             if(phase<1||phase>4||sequence<0||rest<0||rest>1200||pause<0||pause>1200)throw new IOException();
             if(egypt!=null&&version>=5)egypt.read(in);
             if(greek!=null&&version>=6)greek.read(in);
             used=in.readInt();marked=in.readBoolean()?uuid(in):null;
             if(in.readBoolean()){in.readDouble();in.readDouble();in.readDouble();}
-            if(!in.readBoolean())return;
+            if(!in.readBoolean()){
+                if(in.available()!=0)throw new IOException();
+                return;
+            }
             Cue c=Cue.read(kind,in);
             int elapsed=in.readInt();
             blocked=in.readBoolean();reflected=in.readBoolean();
-            if(elapsed+1>=c.duration||blocked||reflected){
-                rest=c.move.recovery;pause=neutral();if(c.action<Cue.PHASE)coreWindow();return;
-            }
-            c.wind=max(20,-elapsed);
-            if(elapsed>=0)c.resume=elapsed+1;
-            for(int n=in.readInt();n>0;n--)hit.add(uuid(in));
-            for(int n=in.readInt();n>0;n--){
+            if(c.phase!=phase||elapsed< -c.wind||elapsed>=c.duration)throw new IOException();
+            for(int n=entries(in,16);n>0;n--)hit.add(uuid(in));
+            for(int n=entries(in,24);n>0;n--){
                 UUID id=uuid(in);contact.put(id,in.readInt());touched.put(id,in.readInt());
             }
-            for(int n=in.readInt();n>0;n--){
+            for(int n=entries(in,24);n>0;n--){
                 UUID id=uuid(in);exposure.put(id,in.readInt());lastGaze.put(id,in.readInt());
             }
-            if(in.available()!=0||c.wind>1200)throw new IOException();
+            if(in.available()!=0)throw new IOException();
+            if(elapsed+1>=c.duration||blocked||reflected){
+                resetPose(c);clock=elapsed;retiring=true;return;
+            }
+            if(elapsed>=0)c.resume=elapsed+1;
+            else{
+                frozenThrough=elapsed;
+                int lock=c.lock();
+                if(lock<0&&elapsed>=lock)c.flags|=Cue.LOCKED;
+            }
+            c.wind=max(20,-elapsed);
             resetPose(c);resuming=true;
         }catch(IOException|IllegalArgumentException ex){
-            phase=1;last=calls=ride=melee=0;
-            restore(fallback,mask);
+            resetSave(fallback,mask);
         }
     }
 }

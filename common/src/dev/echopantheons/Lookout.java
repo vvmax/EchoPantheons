@@ -67,7 +67,8 @@ final class Lookout {
             double dx=c.x-x,dz=c.z-z,d2=dx*dx+dz*dz;
             if(d2>(c.kind.elite?32*32:23*23))continue;
             boolean harm=c.move.damage>0;
-            boolean under=harm&&!c.above(y,t)&&pointsAt(c,x,z,t);
+            int impact=t<0&&c.resume>0?c.resume:t;
+            boolean under=harm&&!c.above(y,impact)&&pointsAt(c,x,z,impact);
             if(!under&&!c.kind.elite&&d2>144)continue;
             if(!harm&&t>=5)continue;
             double score=(under?108:0)+(harm?38:4)+(t<0&&t>=-10?15:0)+
