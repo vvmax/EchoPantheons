@@ -77,6 +77,26 @@ def blow(m):
                 (41,high),(63,ready),(89,gale),(116,high),(122,strike),(132,{}))
     return {1:fan,2:push(1),61:push(-1),3:swirl,102:palm(m,11,1)}
 
+def invocation(take,harvest=False):
+    """The lower tip remains above his halo or her raised arm.
+    A full disk collapses after each push. The sickle pitches with the cut."""
+    key='omen_harvest' if harvest else 'omen_wheel'
+    gap=20 if harvest else 18
+    for t,joints in take.keys.items():
+        p=Pose(take.m,joints)
+        hit=max(0,1-min(abs(t-i*gap) for i in range(4 if harvest else 3))/7)
+        if harvest:
+            size=smooth(-29,-8,t)*(1-smooth(78,93,t))*(1+.14*hit)
+            loc=vec(-1.6,76.4-3.1*hit,1.56)
+            spin=(-7+hit*21,19*np.sin(t*.092),-17+34*hit)
+        else:
+            size=smooth(-37,-13,t)*(1-smooth(36,52,t))*(.87+.22*hit)
+            loc=vec(2.66,78.43-1.42*hit,-.32+hit*4)
+            spin=(12,15*np.sin(t*.083),2.68*t)
+        locate(p,key,loc,rot(spin),size)
+        joints[key]=p.joints[key]
+    return take
+
 def sunrise(m):
     # The face of the sun shield, including its forward normal, sweeps
     # continuously with the ray. The spear rests clear of the shield arm.
@@ -102,9 +122,14 @@ def sunrise(m):
         hits.extend(((at-11,beam(ang+11,-27)),(at-5,beam(ang-16,-11)),
                      (at,beam(ang)),(at+3,beam(ang,19))))
     discs=score(m,24,(-18,rest),*hits,(41,rest),(53,{}))
+    # The first ring breaks at his feet. Each new stroke of the shield
+    # sends the blaze farther out, with a higher finish to the last lift.
+    brace=pose((-8,8,2),(-14,6,-3),(-20,25,-2),(14,3,-2),(13,42,12),(-19,12,11))
+    far=pose((11,-9,-3),(-2,3,-4),(-23,28,-1),(-7,1,16),(7,32,28),(2,7,-4))
     noon=score(m,48,(-37,rest),(-26,call),(-13,raise_sun),(-5,raise_sun),
-               (0,down),(6,down),(15,rest),(28,{}))
-    return {1:sweep,2:discs,3:noon,102:thrust(m,11,high=.62)}
+               (0,down),(5,down),(12,brace),(14,brace),(18,far),(21,far),
+               (29,raise_sun),(32,raise_sun),(36,down),(41,down),(52,rest),(63,{}))
+    return {1:sweep,2:discs,3:invocation(noon),102:thrust(m,11,high=.62)}
 
 def oak(m):
     def stance_axe(c,h,hand,axe,oak,direction,cloak,turn):
@@ -198,9 +223,11 @@ def harvest(m):
     dust=score(m,30,(-21,nod),(-12,sow),(-6,sow),(0,wind),(6,wind),(13,nod),(26,{}))
     sun=cut((-9,-3,-7),(-38,-6,9),(-13,45,2),(4,2,14),(12,43,3),(4,13,-22))
     stop=cut((7,4,1),(3,-6,-7),(-19,41,4),(9,0,36),(17,42,6),(16,11,-22))
-    noon=score(m,40,(-29,nod),(-17,sow),(-8,sun),(0,stop),(24,sun),(45,stop),(66,sun),
-               (80,stop),(86,sow),(93,nod),(107,{}))
-    return {1:slash(m,20,high=.51),2:dust,3:noon,102:slash(m,10,high=.44)}
+    # Alternate the sickle and the ears of rye on each crossing.
+    noon=score(m,40,(-29,nod),(-17,sow),(-8,sun),(0,stop),(9,sun),(17,sow),(20,wind),
+               (24,wind),(33,sun),(40,stop),(49,sun),(57,sow),(60,wind),(65,wind),
+               (73,sun),(80,stop),(86,sow),(93,nod),(107,{}))
+    return {1:slash(m,20,high=.51),2:dust,3:invocation(noon,True),102:slash(m,10,high=.44)}
 
 def wild(m):
     if m.id=='forest_lesser':

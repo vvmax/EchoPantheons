@@ -299,9 +299,9 @@ final class Slavic {
                 out.beam(0,0,r,(-.5+Pattern.progress(t,c.duration))*PI*.5,w,HAZARD);
                 return true;
             case "sun":
-                out.disc(x,z,r,HAZARD);
+                if(Solar.harvest(c))Solar.sickles(c,out,time);
+                else Solar.burst(c,out,time);
                 shelters(c,out);
-                if(out.client)out.orb(0,0,c.kind.height+.7,.96+min(.9,time/c.wind*.78),OBJECT);
                 return true;
             case "discs":
                 for(int i=0;i<3;i++){

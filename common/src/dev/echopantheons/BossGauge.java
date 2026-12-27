@@ -86,6 +86,8 @@ final class BossGauge {
                 caption=(en?"Core • damage +":"Ядро • урон +")+(stage==4?25:20)+"%";
             }else if(cast!=null&&t<lock(cast)&&lock(cast)!=0){
                 caption=en?"Tracking your position":"Цель движется";
+            }else if(cast!=null&&(Solar.flash(cast)||Solar.harvest(cast))){
+                caption=Solar.tip(cast,t,en);
             }else{
                 caption=BattleWords.caption(note,en);
             }
@@ -120,6 +122,7 @@ final class BossGauge {
             if(c.action==Convergence.ROOT_SPEAR)return tick==Convergence.SECOND;
             if(c.action==Convergence.GLASS_SUN)return tick==Convergence.NOON;
         }
+        if(Solar.beat(c,tick))return true;
         if(c.move.shape.equals("half")&&c.phase>1)return tick==40;
         if(c.move.shape.equals("eclipse"))return tick==40;
         return Sequence.trigger(c,tick);

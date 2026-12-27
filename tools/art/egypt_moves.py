@@ -119,7 +119,10 @@ def barge(m):
     cast=score(m,30,(-21,palm),(-13,flare),(-5,aim),(0,fire),(6,fire),(14,palm),(24,{}))
     snake=score(m,36,(-29,palm),(-19,flare),(-9,draw),(-4,draw),(0,release),(7,release),
                 (15,aim),(24,palm),(32,{}))
-    flash=score(m,48,(-37,sink),(-23,sides),(-14,flare),(-5,high),(0,sides),(9,sides),(18,palm),(29,{}))
+    # Arms open for the outer disk, fold inwards as the centre ignites.
+    gather=falcon((22,3,6),(26,-1,-5),(-8,37,17),(-17,-3,15),(3,34,21),(32,7,-23),17,-10)
+    flash=score(m,48,(-37,sink),(-23,sides),(-14,flare),(-5,high),(0,sides),(6,sides),
+                (15,high),(19,high),(24,gather),(29,gather),(38,palm),(51,{}))
     dark=score(m,40,(-29,sides),(-18,palm),(-9,draw),(0,sink),(9,sink),(23,palm),(37,draw),
                (54,aim),(60,release),(69,palm),(78,{}))
     staff=score(m,12,(-7,draw),(-4,aim),(0,fire),(4,fire),(9,palm),(15,{}))

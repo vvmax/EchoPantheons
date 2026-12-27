@@ -31,3 +31,4 @@ java -cp "$dest:common/resources" dev.echopantheons.GaugeChecks
 java -cp "$dest:common/resources" dev.echopantheons.SettingChecks
 java -cp "$dest:common/resources" dev.echopantheons.ClarityChecks
 java -cp "$dest:common/resources" dev.echopantheons.TerrainChecks
+java -cp "$dest:common/resources" dev.echopantheons.AreaChecks

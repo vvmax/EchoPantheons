@@ -573,8 +573,8 @@ public final class Battle {
             if(s.equals("garden")&&test.sample(cast,clock,f.x(),f.z())==Zones.HEAL)f.healSelf(1);
         }
     }
-    private static boolean repeats(String s){
-        return s.equals("height")||s.equals("eclipse")||s.equals("dusk")||s.equals("wind")||s.equals("half")||s.equals("sun")||s.equals("storm")||s.equals("garden");
+    private boolean repeats(String s){
+        return s.equals("height")||s.equals("eclipse")||s.equals("dusk")||s.equals("wind")||s.equals("half")||s.equals("sun")&&Solar.harvest(cast)||s.equals("storm")||s.equals("garden");
     }
     private void converge(Fighter f,Object player,UUID uuid,double px,double pz){
         int result=test.sample(cast,clock,px,pz);
@@ -639,7 +639,10 @@ public final class Battle {
             if((parts&bit)!=0||clock-contact.getOrDefault(uuid,-12)<12)return;
             touched.put(uuid,parts|bit);contact.put(uuid,clock);
         }else{
-            if(repeats(s)&&clock-contact.getOrDefault(uuid,-12)<12)return;
+            if(repeats(s)){
+                int wait=Solar.harvest(cast)?20:12;
+                if(clock-contact.getOrDefault(uuid,-wait)<wait)return;
+            }
             contact.put(uuid,clock);hit.add(uuid);
         }
         double length=max(.3,hypot(a,b));

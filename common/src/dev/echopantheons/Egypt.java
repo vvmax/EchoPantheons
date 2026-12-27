@@ -421,7 +421,7 @@ final class Egypt {
                 }
                 break;
             case "noon":
-                out.disc(c.centerU,c.centerV,r,HAZARD);sun(c,out);break;
+                Solar.burst(c,out,time);sun(c,out);break;
             case "uraeus":
                 if(out.client)for(int i=0;i<32;i++){
                     double a=.5*i,b=a+.5;

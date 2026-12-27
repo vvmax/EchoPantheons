@@ -239,6 +239,51 @@ def stribog():
         m.link('root',pts,'snow' if j==0 else 'ice')
     return m
 
+def sun_wheel(m):
+    """The shield's diamond and eight teeth open into a two-sided pinwheel.
+    Empty space between the spokes survives the foreshortened side view."""
+    y=80
+    k=m.bone('omen_wheel',(0,y,0))
+    rim(m,k,(0,y,0),9.48,1.76,3.83,'bronze',count=16)
+    rim(m,k,(0,y,0),8.35,1.23,4.15,'sun',count=16)
+    for i in range(8):
+        a=pi*.25*i
+        def ray(d,t=0,z=0):return d*sin(a)+t*cos(a),y+d*cos(a)-t*sin(a),z
+        reach=17.64-i%2*2.88
+        m.beam(k,ray(8.91),ray(reach,1.32),4.12,3.66,'gilt',top=(.12,.52),v=1)
+        m.beam(k,ray(8.34,-3.07),ray(12.37,-3.28),1.85,1.83,'ember',top=.18)
+        m.beam(k,ray(2.12),ray(8),2.82,2.77,'ember',top=.48)
+        for side in (-1,1):
+            m.beam(k,ray(8.74,.01,side*1.94),ray(reach-.59,1.32,side*1.03),2.38,.88,'sun',top=.12,v=1)
+    m.box(k,(0,y,0),(7.81,7.81,4.94),'gilt',(0,0,45))
+    m.box(k,(0,y,0),(5.5,5.5,5.68),'ember',(0,0,45))
+    m.box(k,(0,y,0),(3.79,3.79,6.53),'sun',(0,0,45),style='flat',v=2)
+
+def harvest_moon(m):
+    """The reaper's sickle becomes a crescent with rye in its open arc."""
+    y=80
+    k=m.bone('omen_harvest',(0,y,0))
+    # Thicken the heel and run the white cutting edge to a fine point.
+    arc=[(-1.41,-11.1,3.2),(-9.13,-7.76,4.46),(-11.47,.66,5.38),
+         (-8.19,8.3,4.16),(-1.93,11.67,3),(5.17,10.36,1.38),(10.56,6.36,.13)]
+    for i,((x,h,w),(u,v,n)) in enumerate(zip(arc,arc[1:])):
+        m.beam(k,(x,y+h,0),(u,y+v,0),w,2.84,'gilt',top=(n/w,.72),v=1)
+        for s in (-1,1):
+            m.beam(k,(x*(1+.022*w),y+h*(1+.022*w),s*1.47),
+                   (u*(1+.022*n),y+v*(1+.022*n),s*1.47),w*.52,.74,'sun',top=(n/w,.92),v=1)
+    m.beam(k,(-4.73,y-11.81,0),(12.47,y-8.37,0),2.58,2.74,'wine',style='sash')
+    for s in (-1,1):
+        m.box(k,(4.5+7*s,y-9.96+1.43*s,0),(2.44,4.31,4.06),'gilt',(0,0,11))
+    for j in range(3):
+        a=radians(-14+24*j)
+        def ear(d,side,z=0):return 2.26+sin(a)*d+side*cos(a),y-9+cos(a)*d-side*sin(a),z
+        m.beam(k,ear(0,0),ear(15,0),.82,.77,'ember')
+        for n in range(5):
+            s=(-1)**n;d=5.1+n*2.05
+            m.beam(k,ear(d-.47,0),ear(d+3.46,s*2.01),2.06,2.54,'sun' if n%2 else 'gilt',top=.27,v=1)
+    m.box(k,(2,y-9.85,0),(4.31,4.31,4.47),'ember',(0,0,45))
+    m.box(k,(2,y-9.85,0),(2.73,2.73,4.94),'sun',(0,0,45),v=1)
+
 def dazhbog():
     m=Body('dazhbog',51,1.52);b=m.box
     C=m.bone('chest',(0,20,0),'root',(3,16,2))
@@ -299,6 +344,7 @@ def dazhbog():
             b(H,(s*(4.17+j*.79),41.72-j*1.66,1.49-j*.89),(2.97,7.9-j,4.35),'flax',
               (29,0,s*(7+j*7)),bottom=.37,style='hair',v=j%2)
         b(H,(s*4.77,42.68,4.37),(1.54,2.18,1.58),'gilt',(0,0,s*18))
+    sun_wheel(m)
     return m
 
 def perun():
@@ -575,6 +621,7 @@ def poludnitsa():
         for i in range(3):
             wheat(m,H,s*(1.17+i*1.64),43,4.66-i,9.57-i*.7,husk='linen',angle=s*(13+i*19))
             b(H,(s*(1.11+i*2.14),43-i*.41,5-i*.43),(2.38,2.3,1.94),'scarlet' if i==1 else 'snow',(0,0,45),v=i%2)
+    harvest_moon(m)
     return m
 
 def sedge(m,b,pivot,n=3):

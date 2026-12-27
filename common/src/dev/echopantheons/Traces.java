@@ -143,7 +143,7 @@ public final class Traces {
             fade=min(1,max(.02,1-(time-c.duration)/5));
         }
         private static boolean persistent(Cue c){
-            if(c.duration<20)return false;
+            if(c.duration<20||Solar.flash(c))return false;
             switch(c.move.shape){
                 case "dusk":case "eclipse":case "half":case "haze":case "sun":
                 case "rails":case "garden":case "noon":case "height":case "vortex":

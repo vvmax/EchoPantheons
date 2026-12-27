@@ -51,7 +51,7 @@ final class Voice {
         if(tick==0&&shape.equals("leap")&&elite)emit("combat.sink",Bus.HIT,2,.48f,21);
         if(tick==0&&shape.equals("swap"))emit("combat.escape",Bus.HIT,2,.53f,19);
         if(tick==c.duration/2&&shape.equals("eagle"))emit("combat.beak",Bus.STRIKE,7,.53f,37);
-        if(tick==20&&shape.equals("sun"))emit("combat.sun",Bus.TELL,7,.54f,37);
+        if(tick>0&&Solar.beat(c,tick))emit("combat.sun",Bus.STRIKE,7,.63f,37);
         if(tick==0||Sequence.trigger(c,tick))strike(c,tick!=0);
         else if(c.move.shape.equals("half")&&c.phase>1&&tick==20)
             emit("combat.lock",Bus.TELL,9,.73f,38);

@@ -132,6 +132,12 @@ public final class AudioChecks {
             check(l.count(SoundKey.cast(c,false))>0,"silent strike "+k.id);
         }
         Listener l=new Listener();
+        for(String id:new String[]{"dazhbog","ra","poludnitsa"}){
+            Cue solar=move(id,3,2);
+            Listener light=new Listener();
+            for(int t=-solar.wind;t<solar.duration;t++)light.on(solar,t);
+            check(light.count("combat.sun")==Solar.waves(solar)-1,"untimed solar pulse");
+        }
         Cue c=move("athena",2,1);
         for(int t=-c.wind;t<2;t++)l.on(c,t);
         check(l.count("combat.lock")==1,"one lock");
