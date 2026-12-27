@@ -11,6 +11,7 @@ final class MotionBook {
     static final int COLUMNS=7;
     static final class Take {
         final short[] start;
+        final BladeTrail[] trails;
         final float[] time;
         final float[][] data;
         final boolean linear;
@@ -34,6 +35,8 @@ final class MotionBook {
                     data[i][j]=in.readShort()/(key<3?20f:key==6?4096f:256f);
                 }
             }
+            trails=new BladeTrail[in.readUnsignedByte()];
+            for(int i=0;i<trails.length;i++)trails[i]=new BladeTrail(in,bones);
         }
         Frame at(float t){
             if(t<time[0]||t>time[time.length-1])return null;
@@ -43,14 +46,18 @@ final class MotionBook {
                 if(t<time[mid])hi=mid;else lo=mid;
             }
             float a=(t-time[lo])/(time[hi]-time[lo]);
-            return new Frame(start,data[lo],data[hi],linear?a:a*a*(3-2*a));
+            BladeTrail trail=null;
+            for(BladeTrail edge:trails)if(edge.active(t)){trail=edge;break;}
+            return new Frame(start,data[lo],data[hi],linear?a:a*a*(3-2*a),t,trail);
         }
     }
     static final class Frame {
         final short[] start;
         final float[] a,b;
-        final float amount;
-        Frame(short[] index,float[] a,float[] b,float amount){
+        final float amount,tick;
+        final BladeTrail trail;
+        Frame(short[] index,float[] a,float[] b,float amount,float tick,BladeTrail trail){
+            this.tick=tick;this.trail=trail;
             start=index;this.a=a;this.b=b;this.amount=amount;
         }
         boolean animates(int bone){return start[bone]>=0;}
@@ -77,7 +84,7 @@ final class MotionBook {
     private static final Map<String,Rig> CAST=new HashMap<>();
     static {
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(Roster.resource("motion.bin")))){
-            if(in.readInt()!=0x45504131)throw new IOException("Motion header");
+            if(in.readInt()!=0x45504132)throw new IOException("Motion header");
             int count=in.readUnsignedShort();
             for(int i=0;i<count;i++){
                 String key=in.readUTF();

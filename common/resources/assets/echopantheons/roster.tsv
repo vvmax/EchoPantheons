@@ -65,7 +65,7 @@ cyclops_smith	Циклоп-кузнец	4	mini	160	1.6	3.4	0.21	hostile	32 50 sl
 spartoi_warrior	Спарт-воин	4	mob	24	0.75	2.1	0.23	hostile	20 28 line 4 4 .56 cut Копьё;16 26 guard 0 6 55 block Щит
 spartoi_archer	Спарт-лучник	4	mob	20	0.7	2.0	0.23	hostile	24 26 bolt 3 16 .54 cut Выстрел
 harpy	Гарпия	4	mob	22	0.9	1.8	0.28	hostile	26 36 cone 2 7 35 gale Крик;24 30 dash 4 9 .72 cut Пикирование
-satyr	Сатир	4	mob	28	0.75	1.9	0.25	neutral	20 36 cone 3 3 40 push Посох
+satyr	Сатир	4	mob	28	0.75	1.9	0.25	neutral	20 36 cone 3 3 40 push Защитный толчок
 bronze_automaton	Бронзовый автомат	4	mob	36	0.9	2.3	0.2	hostile	26 40 fist 5 3 44 cut Кулак
 sacred_owl	Священная сова	4	mob	8	0.4	0.6	0.25	passive
 nameless	Безымянный	5	final	1500	1.8	4.2	0.24	hostile	36 40 lance 9 24 .6 magic Руническое копьё;36 40 thorns 6 12 .5 root Корни забывания;40 40 mirrors 8 24 .45 magic Разбитые зеркала;44 40 sundial 8 18 1.5 fire Чужое солнце;34 40 shadow 9 20 1.25 cut Небесная тень;36 60 grove 12 24 .6 root Корень и копьё;34 60 sand 9 20 1.25 cut Песок и небесная тень;40 60 refraction 12 18 1.5 magic Зеркало и солнце

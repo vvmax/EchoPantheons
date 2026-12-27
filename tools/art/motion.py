@@ -93,7 +93,8 @@ class Take:
                 if np.max(abs(cur[:3]-last[:3]))>120:
                     cur[:3]=euler(rot(cur[:3]),last[:3])
         return names,ticks,data
-    def write(self,out):
+    def write(self,out,slot):
+        from . import trails
         names,ticks,data=self.arrays()
         out.write(struct.pack('>?HBH',self.linear,self.lead,len(names),len(ticks)))
         out.write(bytes(list(self.m.bones).index(b) for b in names))
@@ -104,6 +105,7 @@ class Take:
         for tick,row in zip(ticks,values):
             out.write(struct.pack('>h',round(tick*16)))
             out.write(row.astype('>i2').tobytes())
+        trails.write(out,self,slot,names,ticks,values/factors)
 
 def write_cast(path,actors):
     with path.open('wb') as out:
@@ -111,7 +113,7 @@ def write_cast(path,actors):
             data=s.encode('ascii')
             out.write(struct.pack('>H',len(data)))
             out.write(data)
-        out.write(struct.pack('>4sH',b'EPA1',len(actors)))
+        out.write(struct.pack('>4sH',b'EPA2',len(actors)))
         for m,actions in actors:
             name(m.id)
             out.write(bytes([len(m.bones)]))
@@ -119,7 +121,7 @@ def write_cast(path,actors):
             out.write(bytes([len(actions)]))
             for slot,take in sorted(actions.items()):
                 out.write(bytes([slot]))
-                take.write(out)
+                take.write(out,slot)
 
 def offset(m,b,delta):
     if isinstance(delta,(int,float)):delta=(delta,)

@@ -214,7 +214,7 @@ ATTACKS.update({
     'harpy': [
         '26 36 cone 2 7 35 gale Крик',
         '24 30 dash 4 9 .72 cut Пикирование'],
-    'satyr': ['20 36 cone 3 3 40 push Посох'],
+    'satyr': ['20 36 cone 3 3 40 push Защитный толчок'],
     'bronze_automaton': ['26 40 fist 5 3 44 cut Кулак'],
     'sacred_owl': [],
 })

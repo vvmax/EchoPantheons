@@ -354,6 +354,48 @@ public final class ChoreographyChecks {
         check(moves==165&&close==41,"attack coverage");
         System.out.println(moves+" move clips, "+close+" melee clips and "+variants+" alternates with recovery");
     }
+    static void trails(){
+        int casts=0,sweeps=0;
+        for(Roster.Kind k:Roster.ALL.values()){
+            Mesh m=new Mesh(k);
+            for(int a=1;a<=Cue.MELEE;a++){
+                MotionBook.Take clip=MotionBook.take(k.id,a);
+                if(clip==null||clip.trails.length==0)continue;
+                casts++;
+                int action=a==61?1:a;
+                Cue c=new Cue(k,action,a==61?2:1,1,7,67,3,.6,-.8,5);
+                for(BladeTrail trail:clip.trails){
+                    sweeps++;
+                    String key=k.id+" "+a+" "+trail.impact;
+                    for(int i=-42;i<=42;i++){
+                        float local=trail.impact+i/12f;
+                        float t=local<0?local*c.wind/clip.lead:local;
+                        Mesh.Pose p=new Mesh.Pose(k,19+t,0,action,c.wind+t,c);
+                        check(p.frame!=null,key+" no frame");
+                        if(abs(i)==42){
+                            check(!trail.active(local),key+" timed out");
+                            continue;
+                        }
+                        check(p.frame.trail==trail&&Ribbons.visible(p),key+" missing trail");
+                        // The renderer must still follow the edge during knockback.
+                        float yaw=i*11+45;
+                        if(i%3==0)p.hit=.68f;
+                        Motion v=new Motion();
+                        trail.tip(v,m,p,yaw);
+                        int[] n={0};
+                        trail.draw(m,p,yaw,p.frame.tick,(x,y,z,rgba)->{
+                            check(Double.isFinite(x+y+z)&&abs(x)+abs(y)+abs(z)<15,key+" invalid point");
+                            if(n[0]==1)check(abs(x-v.x)+abs(y-v.y)+abs(z-v.z)<.00001,key+" detached edge");
+                            n[0]++;
+                        });
+                        check(n[0]>0&&n[0]<=80&&n[0]%8==0,key+" budget "+n[0]);
+                    }
+                }
+            }
+        }
+        check(sweeps==68&&casts==57,"swing coverage");
+        System.out.println(casts+" armed moves, "+sweeps+" sweeps attached through full turns and flinches");
+    }
     static void charges(){
         for(String id:new String[]{"kikimora","nav_shadow","sand_wraith","rune_leech","medusa","hitodama"}){
             int index=id.equals("medusa")?2:1;
@@ -380,7 +422,7 @@ public final class ChoreographyChecks {
         }
     }
     public static void main(String[] args){
-        coverage();charges();
+        coverage();charges();trails();
         acting();recovery();thunder();north();slavic();drums();grips();
         archery("draugr_archer");archery("spartoi_archer");
     }

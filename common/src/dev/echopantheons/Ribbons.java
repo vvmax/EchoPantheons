@@ -7,6 +7,9 @@ import static java.lang.Math.*;
 final class Ribbons {
     private Ribbons(){}
     static boolean visible(Mesh.Pose p){
+        return p.frame!=null&&p.frame.trail!=null||ornaments(p);
+    }
+    private static boolean ornaments(Mesh.Pose p){
         if(Corona.visible(p))return true;
         if(p.cue==null)return false;
         switch(p.id){
@@ -28,6 +31,10 @@ final class Ribbons {
         }
     }
     static void draw(Mesh m,Mesh.Pose p,float yaw,double x,double y,double z,Glyphs.Sink out){
+        if(p.frame!=null&&p.frame.trail!=null){
+            p.frame.trail.draw(m,p,yaw,p.frame.tick,out);
+            if(!ornaments(p))return;
+        }
         if(Corona.visible(p)){
             Corona.draw(m,p,yaw,x,y,z,out);
             return;
