@@ -130,7 +130,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         return true;
     }
     private boolean valid(EntityPlayer p){
-        return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&life.target(p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ)&&getDistanceSqToEntity(p)<1024;
+        return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&getDistanceSqToEntity(p)<1024&&life.target(p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ);
     }
     @Override public void moveEntityWithHeading(float strafe,float forward){
         if(!kind.flying&&(worldObj.isRemote?(mode()&Swim.WATER)==0:!instinct.wet())){

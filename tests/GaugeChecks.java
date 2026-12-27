@@ -82,6 +82,23 @@ public final class GaugeChecks {
         a.update(60,true);check(a.school==3&&a.warn==44,"Egyptian sun");
         check(BattleWords.caption("Барабаны  [ С ]   Ю   З",true).equals("Drums  [ N ]   S   W"),"directions");
     }
+    static void gathering(){
+        EncounterChecks t=new EncounterChecks("sekhmet");
+        t.world.guest();t.step();
+        int n=info(t.life,t.battle);
+        check(warmup(n)>0&&detail(n)==2,"gathering used fury");
+        View v=new View();Screen g=new Screen();
+        v.offer(gauge,level,t.kind,3,n,51,"",0,0,5,null,1,1,1,100,100);
+        gauge.select(level,5,20,3,51,0,0,0,true,id->true);
+        check(gauge.current()==v&&v.caption.contains("players 2"),"party counter");
+        check(gauge.indicators(g,320,36,0,true)==36,"premature fury bar");
+        for(int i=0;i<100;i++)t.step();
+        n=info(t.life,t.battle);
+        check(warmup(n)==0&&detail(n)==t.battle.fury(),"combat used party size");
+        v.offer(gauge,level,t.kind,3,n,51,"",0,0,105,null,1,1,1,100,100);
+        gauge.select(level,105,20,3,51,0,0,0,true,id->true);
+        check(gauge.indicators(g,320,36,0,true)==56,"no fury bar");
+    }
     static void layout(){
         Screen g=new Screen();int views=0;
         for(Kind k:Roster.ALL.values())if(k.elite)for(int slot=1;slot<=k.moves.length;slot++){
@@ -109,5 +126,5 @@ public final class GaugeChecks {
         check(g.textures.size()==13,"textures "+g.textures);
         System.out.println("Boss focus, cast deadlines, phase emblems, fury, pylon locks and "+views+" HUD layouts");
     }
-    public static void main(String[] args){focus();readings();layout();}
+    public static void main(String[] args){focus();readings();gathering();layout();}
 }

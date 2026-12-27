@@ -91,7 +91,7 @@ final class BossGauge {
             }else{
                 caption=BattleWords.caption(note,en);
             }
-            if(wait>0&&detail(report)>0&&!kind.id.equals("sekhmet"))
+            if(wait>0&&detail(report)>0)
                 caption+=(en?" • players ":" • участников ")+detail(report);
         }
     }
@@ -276,7 +276,7 @@ final class BossGauge {
         }
         View v=chosen;
         if(v==null)return y;
-        if(v.kind.id.equals("sekhmet")){
+        if(v.kind.id.equals("sekhmet")&&warmup(v.report)==0){
             side(g,x,y,"battle/fury",en?"Fury":"Ярость",min(100,detail(v.report)),0xffff9a5c);
             y+=20;
         }

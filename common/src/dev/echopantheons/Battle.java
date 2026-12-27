@@ -123,7 +123,7 @@ public final class Battle {
         f.state(state());f.caption(label);
     }
     private void bow(Fighter f){
-        for(Pilgrim p:f.realm().players()){
+        for(Pilgrim p:f.realm().nearby(f.x(),f.z(),6)){
             if(!(p instanceof Hero))continue;
             Hero hero=(Hero)p;UUID id=p.id();
             double d=hypot(f.x()-p.x(),f.z()-p.z());
@@ -490,7 +490,7 @@ public final class Battle {
             resuming=false;dirty=true;f.face(dx,dz);f.signal(cast.action,cast.wind);
         }else if(!busy()){
             if(target&&kind.id.equals("medusa")&&f.realm()!=null){
-                for(Pilgrim p:f.realm().players())if(p instanceof Hero&&hypot(p.x()-tx,p.z()-tz)<.51
+                for(Pilgrim p:f.realm().nearby(tx,tz,.51))if(p instanceof Hero&&hypot(p.x()-tx,p.z()-tz)<.51
                     &&((Hero)p).state().stone>p.now())return;
             }
             int next=sealed()?2:kind.phase(f.healthRatio());

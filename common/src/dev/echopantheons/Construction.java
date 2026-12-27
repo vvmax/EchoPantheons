@@ -185,7 +185,7 @@ public final class Construction {
             }
             if(stage==SELECT&&!select(w))return reject(w,trouble==null?lang.tr("Здесь нельзя поставить строение.","Cannot build on this site."):trouble);
             if(stage==BUILD){
-                for(Pilgrim p:w.players())if(!p.observer()&&abs(p.x()-x-.5)<=plan.radius+1&&abs(p.z()-z-.5)<=plan.radius+1
+                for(Pilgrim p:w.nearby(x+.5,z+.5,plan.radius+1))if(!p.observer()
                     &&p.y()>=origin.y-6&&p.y()<=origin.y+Monument.HIGH){
                     if(manual&&offset==0)return reject(w,lang.tr("Внутри площадки стоит игрок. Освободите её и повторите осмотр.","A player is inside the site. Clear it and survey again."));
                     skipUntil=w.now()+20;return false;

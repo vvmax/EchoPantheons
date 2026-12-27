@@ -25,8 +25,17 @@ final class Objectives {
     static boolean strike(Battle.Fighter from,Cue c,int first,int count,int hits,double h){
         Realm world=from.realm();
         if(world==null||count==0)return false;
+        // A node may be well away from its caster. Bound the query by all
+        // live nodes and the swing reach plus the target radius, not the mob.
+        double minX=Double.MAX_VALUE,maxX=-Double.MAX_VALUE,minZ=minX,maxZ=maxX;
+        for(int i=first;i<first+count;i++)if(!c.gone(i)){
+            double x=c.wx(c.u[i],c.v[i]),z=c.wz(c.u[i],c.v[i]);
+            minX=min(minX,x);maxX=max(maxX,x);minZ=min(minZ,z);maxZ=max(maxZ,z);
+        }
+        if(maxX<minX)return false;
         int old=c.broken;
-        for(Pilgrim p:world.players()){
+        double reach=max(maxX-minX,maxZ-minZ)*.5+4.4;
+        for(Pilgrim p:world.nearby((minX+maxX)*.5,(minZ+maxZ)*.5,reach)){
             if(!(p instanceof Hero)||!eligible(from,p))continue;
             Hero player=(Hero)p;Condition state=player.state();
             if(state.swung<0||state.swung<world.now()-1||state.swung-state.lastCut<5)continue;
@@ -84,7 +93,7 @@ final class Objectives {
         if(f.realm()==null)return null;
         Pilgrim selected=null;
         double best=1.5;
-        for(Pilgrim p:f.realm().players()){
+        for(Pilgrim p:f.realm().nearby(x,z,best)){
             double gap=hypot(p.x()-x,p.z()-z);
             if(gap>best||!eligible(f,p))continue;
             selected=p;best=gap;

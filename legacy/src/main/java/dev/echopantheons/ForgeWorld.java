@@ -183,9 +183,22 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         return block.getCollisionBoundingBoxFromPool(level,p.x,p.y,p.z)!=null;
     }
     @Override public List<Pilgrim> players(){
-        ArrayList<Pilgrim> list=new ArrayList<>(level.playerEntities.size());
-        for(Object o:level.playerEntities)if(o instanceof EntityPlayerMP)list.add(new Visitor((EntityPlayerMP)o));
+        return nearby(0,0,Double.POSITIVE_INFINITY);
+    }
+    @Override public List<Pilgrim> nearby(double x,double z,double reach){
+        ArrayList<Pilgrim> list=new ArrayList<>();
+        for(Object o:level.playerEntities)if(o instanceof EntityPlayerMP){
+            EntityPlayerMP p=(EntityPlayerMP)o;
+            if(p.worldObj==level&&Realm.inside(p.posX,p.posZ,x,z,reach))list.add(new Visitor(p,this));
+        }
         return list;
+    }
+    @Override public Pilgrim player(UUID uuid){
+        for(Object o:level.playerEntities)if(o instanceof EntityPlayerMP){
+            EntityPlayerMP p=(EntityPlayerMP)o;
+            if(p.worldObj==level&&uuid.equals(p.getUniqueID()))return new Visitor(p,this);
+        }
+        return null;
     }
     @Override public boolean desert(Point p){
         if(!loaded(p))return false;
@@ -226,7 +239,8 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         private static final UUID CONDITION=UUID.fromString("6b38b13b-fb97-4555-b6d8-b11b174ebc76");
         final EntityPlayerMP player;
         final ForgeWorld realm;
-        Visitor(EntityPlayerMP p){player=p;realm=new ForgeWorld(p.worldObj);}
+        Visitor(EntityPlayerMP p){this(p,new ForgeWorld(p.worldObj));}
+        private Visitor(EntityPlayerMP p,ForgeWorld w){player=p;realm=w;}
         @Override public ForgeWorld world(){return realm;}
         @Override public UUID id(){return player.getUniqueID();}
         @Override public boolean creative(){return player.capabilities.isCreativeMode;}

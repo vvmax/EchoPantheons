@@ -13,7 +13,7 @@ final class Tactics {
         Realm w=f.realm();
         if(w==null)return players;
         Encounter raid=f.party();
-        for(Pilgrim p:w.players()){
+        for(Pilgrim p:w.nearby(c.x,c.z,radius+.01)){
             if(!p.eligible()||raid!=null&&(!raid.accepts(p.id())||!raid.involved(p)))continue;
             double u=c.along(p.x(),p.z()),v=c.across(p.x(),p.z());
             if(u*u+v*v>radius*radius||abs(p.y()-c.floor)>4)continue;

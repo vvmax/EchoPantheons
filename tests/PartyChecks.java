@@ -219,7 +219,34 @@ public final class PartyChecks {
         t.world.now+=Encounter.DEATH_GRACE+1;
         check(t.fight.finish(t.world,true)&&t.p.data().has("heavens")&&!late.data().has("heavens"),"expired death credit");
     }
+    static void neighbourhood(){
+        EncounterChecks t=new EncounterChecks("thor");
+        Guest rim=t.world.guest(),out=t.world.guest(),corner=t.world.guest();
+        rim.position=CENTER.offset(28,0);
+        out.position=CENTER.offset(29,0);
+        corner.position=CENTER.offset(28,28);
+        for(int i=0;i<256;i++)t.world.guest().position=CENTER.offset(200+i,0);
+        t.step();
+        Encounter fight=t.life.fight;
+        check(fight.radius()==28&&fight.accepts(rim.id())&&!fight.accepts(out.id())&&!fight.accepts(corner.id()),"round arena rim");
+        check(t.world.nearby(t.x(),t.z(),28).size()==3,"horizontal candidate count");
+        out.position=CENTER.offset(0,-28);
+        for(int i=0;i<10;i++)t.step();
+        check(fight.people()==3&&fight.accepts(out.id()),"stale roster after entry");
+        check(t.world.player(out.id())==out,"present player");
+        t.world.players.remove(out);
+        check(t.world.player(out.id())==null,"departed player");
+        Duel f=new Duel("mokosh");
+        Cue c=new Cue(f.b.kind,1,1,0,f.x,f.y,f.z,1,0,20);
+        c.fixed(-15,0);c.fixed(18,0);c.breakAt(0);
+        f.at(21,0);f.p.lx=-1;f.p.lz=0;f.p.state().swung=f.world.now;
+        check(Objectives.strike(f,c,0,2,1,1.62)&&c.gone(1),"far node within reach");
+        check(!Objectives.strike(f,c,0,2,1,1.62),"removed node");
+        check(Objectives.closest(f,c,f.p.x()-1.5,f.p.z())==f.p,"edge of interaction");
+        check(Objectives.closest(f,c,f.p.x()-1.51,f.p.z())==null,"outside interaction");
+    }
     public static void main(String[] args){
+        neighbourhood();
         int count=0;
         for(Content.Rite r:Content.RITES.values())if(!r.finale()){
             battle(r);cancellations(r.kind.id);count++;

@@ -158,7 +158,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         else halt();
         return true;
     }
-    private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&life.target(p.getUUID(),p.getX(),p.getY(),p.getZ())&&distanceToSqr(p)<1024;}
+    private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&distanceToSqr(p)<1024&&life.target(p.getUUID(),p.getX(),p.getY(),p.getZ());}
     @Override protected void customServerAiStep(ServerLevel world){
         super.customServerAiStep(world);
         if(lifetime>0&&--lifetime==0){discard();return;}

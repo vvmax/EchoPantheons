@@ -15,6 +15,17 @@ public interface Realm extends Garden.Soil {
     boolean sky(Point pos);
     boolean solid(Point pos);
     List<Pilgrim> players();
+    /** Horizontal broad phase only. Keep the actual height, visibility and
+     * shape checks at the call site. The native adapters filter before they
+     * allocate a player view. Never cache entities across ticks or portals. */
+    default List<Pilgrim> nearby(double x,double z,double reach){
+        List<Pilgrim> result=new ArrayList<>();
+        for(Pilgrim p:players())if(inside(p.x(),p.z(),x,z,reach))result.add(p);
+        return result;
+    }
+    static boolean inside(double px,double pz,double x,double z,double reach){
+        return Math.abs(px-x)<=reach&&Math.abs(pz-z)<=reach;
+    }
     default boolean barrier(Point p,boolean gaze){
         if(!solid(p))return false;
         String id=at(p);

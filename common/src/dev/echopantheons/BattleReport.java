@@ -9,8 +9,9 @@ final class BattleReport {
     private BattleReport(){}
     static int info(Life life,Battle battle){
         Encounter fight=life.fight;
-        int detail=battle.kind.id.equals("sekhmet")?battle.fury():fight==null?0:fight.people();
-        return pack(life.displayMax(),battle.phase(),detail,fight==null?0:fight.countdown(),
+        int warm=fight==null?0:fight.countdown();
+        int detail=warm==0&&battle.kind.id.equals("sekhmet")?battle.fury():fight==null?0:fight.people();
+        return pack(life.displayMax(),battle.phase(),detail,warm,
                     life.linked(),battle.weakened());
     }
     static int pack(double maxHP,int phase,int detail,int warm,boolean linked,boolean weak){

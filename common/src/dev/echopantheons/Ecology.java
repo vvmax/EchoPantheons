@@ -130,8 +130,9 @@ public final class Ecology {
         if(w.dimension()!=0)return;
         long now=w.now();
         w.archive().watch.tick(w,now);
+        List<Pilgrim> players=null;
         if(now%20==0){
-            List<Pilgrim> players=w.players();
+            players=w.players();
             if(players.isEmpty()){queue.clear();queued.clear();loaded.clear();return;}
             if(now%200==0)scout(w,players);
             for(Pilgrim player:players)if(!player.observer()){
@@ -145,14 +146,15 @@ public final class Ecology {
             }
             if(now%200==0)loaded.keySet().removeIf(k->!queued.contains(k));
         }
-        if(queue.isEmpty())return;
-        List<Pilgrim> players=w.players();
         for(int i=0;i<2&&!queue.isEmpty();i++){
             Point p=queue.removeFirst();queued.remove(p);
             Site site=w.archive().site(p);
             if(site==null||!w.loaded(p)||site.active())continue;
             long first=loaded.computeIfAbsent(p,q->now);
-            populate(w,site,players,first);
+            // The district cap counts players within 128 of a candidate.
+            // A candidate can be 24 blocks from the anchor. Reuse this tick's
+            // census when available, otherwise ask only for that neighbourhood.
+            populate(w,site,players!=null?players:w.nearby(p.x+.5,p.z+.5,152),first);
         }
     }
     private static boolean close(List<Pilgrim> players,Point location,double radius){

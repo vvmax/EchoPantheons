@@ -121,9 +121,20 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         return !id.contains("glass")&&!id.equals("ice");
     }
     @Override public List<Pilgrim> players(){
-        ArrayList<Pilgrim> list=new ArrayList<>(level.players().size());
-        for(ServerPlayer p:level.players())list.add(new Visitor(p));
+        return nearby(0,0,Double.POSITIVE_INFINITY);
+    }
+    @Override public List<Pilgrim> nearby(double x,double z,double reach){
+        ArrayList<Pilgrim> list=new ArrayList<>();
+        for(ServerPlayer p:level.players()){
+            if(p.level()==level&&Realm.inside(p.getX(),p.getZ(),x,z,reach))list.add(new Visitor(p,this));
+        }
         return list;
+    }
+    @Override public Pilgrim player(UUID uuid){
+        for(ServerPlayer p:level.players()){
+            if(p.level()==level&&uuid.equals(p.getUUID()))return new Visitor(p,this);
+        }
+        return null;
     }
     @Override public boolean source(int x,int y,int z){
         BlockPos at=new BlockPos(x,y,z);
@@ -168,7 +179,8 @@ final class FabricWorld extends FabricContent.Field implements Transit {
     static class Visitor extends Hero {
         final ServerPlayer player;
         final FabricWorld realm;
-        Visitor(ServerPlayer p){player=p;realm=new FabricWorld(p.level());}
+        Visitor(ServerPlayer p){this(p,new FabricWorld(p.level()));}
+        private Visitor(ServerPlayer p,FabricWorld w){player=p;realm=w;}
         @Override public FabricWorld world(){return realm;}
         @Override public UUID id(){return player.getUUID();}
         @Override public boolean creative(){return player.isCreative();}

@@ -71,8 +71,9 @@ public final class Encounter {
     }
     public int radius(){return radius(altar);}
     public boolean involved(Pilgrim p){
-        return p.world().archive()==archive&&p.world().dimension()==record.number("dim")&&p.eligible()
-            &&(p.world().dimension()!=1||Passages.belongs(p,token))&&p.distance(center)<=radius()*radius()
+        int r=radius();
+        return p.distance(center)<=r*r&&p.eligible()&&p.world().dimension()==record.number("dim")
+            &&p.world().archive()==archive&&(p.world().dimension()!=1||Passages.belongs(p,token))
             &&Ritual.sworn(p,altar);
     }
     public boolean accepts(UUID player){return team.containsKey(player);}
@@ -191,7 +192,7 @@ public final class Encounter {
         if(scan--<=0){
             scan=9;
             boolean found=false;
-            for(Pilgrim p:w.players())if(join(p))found=true;
+            for(Pilgrim p:w.nearby(center.x+.5,center.z+.5,radius()))if(join(p))found=true;
             absence=found?0:absence+10;
             if(absence>=ABANDON){finish(w,false);return State.CLOSED;}
             record.set("beat",w.now());record.set("location",point(x,y,z).toString());
@@ -213,7 +214,7 @@ public final class Encounter {
         altar.finish(w.now(),won);
         if(w.dimension()==0)Ritual.reset(w,altar,true);
         Map<UUID,Pilgrim> present=new HashMap<>();
-        for(Pilgrim p:w.players())present.put(p.id(),p);
+        for(Pilgrim p:w.players())if(accepts(p.id()))present.put(p.id(),p);
         int winners=0;
         for(Map.Entry<UUID,Credit> entry:team.entrySet()){
             UUID id=entry.getKey();
