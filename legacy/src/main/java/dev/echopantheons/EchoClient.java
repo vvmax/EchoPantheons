@@ -9,7 +9,9 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 public final class EchoClient extends EchoForge.Proxy {
+    @Override public void receive(Page page){BookScreen.receive(page);}
     @Override public void renderers(){
+        BookScreen.setup();
         for(String id:Content.HELD.keySet())
             net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(ForgeContent.ITEMS.get(id),new HeldRelic(id));
         ForgeContent.renderId=RenderingRegistry.getNextAvailableRenderId();

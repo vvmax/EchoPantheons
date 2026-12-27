@@ -75,6 +75,7 @@ final class FabricWorld extends FabricContent.Field implements Realm {
         @Override public double x(){return player.getX();}
         @Override public double y(){return player.getY();}
         @Override public double z(){return player.getZ();}
+        @Override public void display(Page page){BookPackets.send(player,page);}
         @Override public void notice(String text){player.sendSystemMessage(Component.literal(text));}
         @Override public boolean allowed(Point p){return player.mayInteract(player.level(),FabricWorld.pos(p))&&player.mayBuild();}
         private ItemStack item(int slot){return player.getInventory().getItem(slot);}

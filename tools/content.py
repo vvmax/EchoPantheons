@@ -369,6 +369,11 @@ def write():
         for q in (price.replace('/',' ')+' '+award).split():assert quantity(q)[0] in valid,(k,q)
     for k,(_,drops) in loot.items():
         for q in drops.split():assert q=='-' or q.split(':')[0] in valid,(k,q)
+    def ingredient(key):
+        if key in ('iron_sword','iron_axe','blank_shield'):
+            return {'fabric:type':'fabric:components','base':registry(key),
+                    'components':{'!minecraft:custom_name':{},'minecraft:enchantments':{}}}
+        return registry(key)
     seen={}
     number=Counter()
     for out,count,shaped,slots in recipes:
@@ -381,10 +386,10 @@ def write():
         if shaped:
             letters={k:chr(65+i) for i,k in enumerate(sorted(set(slots)-{'.'}))}
             pattern=''.join(letters.get(s,' ') for s in slots)
-            data.update(type='minecraft:crafting_shaped',key={v:registry(k) for k,v in letters.items()},
+            data.update(type='minecraft:crafting_shaped',key={v:ingredient(k) for k,v in letters.items()},
                         pattern=[pattern[n:n+3] for n in range(0,9,3) if pattern[n:n+3].strip()])
         else:
-            data.update(type='minecraft:crafting_shapeless',ingredients=list(map(registry,slots)))
+            data.update(type='minecraft:crafting_shapeless',ingredients=list(map(ingredient,slots)))
         suffix='' if number[out]==1 else '_'+str(number[out])
         dump(DATA/'recipe'/(out+suffix+'.json'),data)
     for lang in ('ru_ru','en_us'):

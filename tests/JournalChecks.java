@@ -1,0 +1,127 @@
+package dev.echopantheons;
+
+import java.util.*;
+import static dev.echopantheons.Page.*;
+import static dev.echopantheons.SandboxWorld.*;
+
+public final class JournalChecks {
+    static int pages,largest;
+    static final class Layout implements BookView.Canvas {
+        private boolean clipped;
+        private int limit;
+        final Set<String> resources=new HashSet<>();
+        public int width(String text){return text.length()*6;}
+        public void box(int x,int y,int w,int h,int color){check(w>0&&h>0,"invalid rectangle");}
+        public void text(String t,int x,int y,int color){
+            if(clipped)check(x+width(t)<=limit,"overflow "+t+" "+(x+width(t)-limit));
+        }
+        public void texture(String name,int x,int y,int w,int h){
+            if(name.startsWith("item/")||name.startsWith("bestiary/")||name.equals("chronicle")){
+                String path="/assets/echopantheons/textures/"+(name.startsWith("item/")?"":"gui/")+name+".png";
+                if(resources.add(name))check(getClass().getResource(path)!=null,"missing "+path);
+            }else throw new AssertionError(name);
+        }
+        public void item(String id,int x,int y){check(Content.ITEMS.containsKey(id)||Content.VANILLA.containsKey(id),"icon "+id);}
+        public void clip(int x,int y,int w,int h){
+            check(!clipped,"nested clip");clipped=true;limit=x+w;
+        }
+        public void unclip(){check(clipped,"clip lost");clipped=false;}
+    }
+    static final Layout layout=new Layout();
+    static void render(Page page){
+        check(page!=null&&!page.hide&&!page.rows.isEmpty(),page==null?"null":"empty page "+page.title);
+        largest=Math.max(largest,page.encode().length);pages++;
+        for(int[] size:new int[][]{{320,240},{427,240},{550,350},{854,480}}){
+            int w=size[0],h=size[1],x=(w-316)/2,y=(h-222)/2;
+            BookView view=new BookView(page);
+            view.draw(layout,w,h,0,0);
+            for(int i=0;i<8;i++)check(view.click(x+15,y+44+i*18)==TAB+i,"unreachable tab");
+            check(view.click(x+283,y+11)==CLOSE,"close");
+            do{
+                view.draw(layout,w,h,x+140,y+80);
+                if(view.scroll()==view.range())break;
+                view.scroll(109);
+            }while(true);
+            check(!layout.clipped,"scissor leak");view.first();check(view.scroll()==0,"scrolling");
+        }
+    }
+    static int find(Page page,String title){
+        for(Page.Row row:page.rows)if(row.button>=0&&row.text.contains(title))return row.button;
+        throw new AssertionError(page.title+" missing button "+title);
+    }
+    static void click(Guest p,String label){
+        p.world.now++;
+        Journal.click(p,p.page.nonce,find(p.page,label));
+    }
+    static void pages(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        for(String id:Roster.ALL.keySet()){
+            p.data().meet(id);
+            Journal.open(p,"creature:"+id,null);render(p.page);
+            if(Content.RITES.containsKey(id)){
+                p.data().win(id);
+                for(String path:new String[]{"plan:","rite:","select:"}){
+                    Journal.open(p,path+id,null);render(p.page);
+                }
+            }
+        }
+        for(String id:Content.ITEMS.keySet()){
+            Journal.open(p,"item:"+id,null);render(p.page);p.data().owe(id,1);
+        }
+        for(String key:Content.VANILLA.keySet())p.data().owe(key,1);
+        for(String id:new String[]{"home","regions","bestiary","rituals","recipes","map","charm","claims","school:challenges"}){
+            Journal.open(p,id,null);render(p.page);
+        }
+        for(int i=0;i<12;i++){
+            Journal.open(p,"group:"+i,null);render(p.page);
+        }
+        for(int i=0;i<6;i++)for(String mode:new String[]{"region","bestiary","rituals"}){
+            Journal.open(p,"school:"+mode+i,null);render(p.page);
+        }
+    }
+
+    static void buttons(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest(),friend=w.guest();
+        p.login();p.login();check(p.count("pantheon_codex")==1,"repeat login");
+        check(Journal.use(p),"codex");
+        Page home=p.page;int index=find(home,"Первый призыв");
+        Journal.click(p,home.nonce+1,index);check(home==p.page,"wrong nonce");
+        w.now++;Journal.click(p,home.nonce,99999);check(home==p.page,"bad index");
+        w.now++;Journal.click(p,home.nonce,index);check(p.page.title.equals("Тор"),"navigation");
+        w.now++;Journal.click(p,p.page.nonce,BACK);check(p.page.title.equals(home.title),"back");
+        Journal.open(p,"rite:thor",null);
+        for(Row row:p.page.rows)check(!row.text.contains("Скопировать"),"unearned page");
+        p.data().discover("thor");p.give("paper",2,"");Journal.open(p,"rite:thor",null);
+        Page issued=p.page;int copy=find(issued,"Скопировать");click(p,"Скопировать");
+        check(p.count("paper")==1,"paper price");
+        w.now++;Journal.click(p,issued.nonce,copy);check(p.count("paper")==1,"copy replay");
+        p.hold("copied_page");friend.give("copied_page",1,p.tag());
+        check(Journal.use(friend)&&friend.data().known("thor")&&!friend.data().defeated("thor")
+            &&friend.count("thor_seal")==0,"leaked victory");
+        p.data().disconnect();w.now++;Journal.click(p,p.page.nonce,copy);check(p.count("paper")==1,"closed session");
+        Journal.open(p,"rite:thor",null);w.now+=12001;click(p,"Скопировать");check(p.count("paper")==1,"expired session");
+        w.place(CENTER,"runic_altar",0);
+        check(Journal.block(p,CENTER),"altar not opened");
+        p.position=CENTER.offset(11,0);
+        Journal.open(p,"rite:thor",null);click(p,"недостающие блоки");
+        check(p.page.hide&&p.page.marks.size()==8,"missing blueprint");
+        Hints.receive(p.page);
+        check(Hints.blocks.size()==8,"hints missing");
+        final int[] vertices={0};
+        Glyphs.blueprint((x,y,z,c)->vertices[0]++,Hints.blocks,p.x(),p.y(),p.z(),45);
+        check(vertices[0]>0&&vertices[0]%4==0,"invalid geometry");
+        for(int i=0;i<10;i++)Hints.tick((q,c,f)->c.index==0);
+        check(Hints.blocks.size()==7,"fixed cells not hidden");
+        for(int i=0;i<1190;i++)Hints.tick((q,c,f)->false);
+        check(Hints.blocks.isEmpty(),"overlay not timed out");
+        p.position=CENTER.offset(0,2);Journal.block(p,CENTER);
+        p.position=CENTER.offset(9,0);click(p,"Снять алтарь");
+        check(w.at(CENTER).equals("runic_altar")&&p.count("runic_altar")==0,"remote packing");
+        p.position=CENTER.offset(0,2);Journal.block(p,CENTER);p.denied=true;
+        click(p,"Снять алтарь");check(w.at(CENTER).equals("runic_altar"),"protection bypass");
+    }
+    public static void main(String[] args){
+        pages();buttons();
+        System.out.println("Journal PASS "+pages+" pages × 4 viewports. Largest payload "+largest+" bytes.");
+    }
+}

@@ -46,7 +46,7 @@ final class FabricContent {
                 if(d.seed)properties.noCollision().randomTicks();
                 ShrineBlock block=Registry.register(BuiltInRegistries.BLOCK,id,new ShrineBlock(d,properties));
                 BLOCKS.put(d.id,block);
-                item=new BlockItem(block,props.useBlockDescriptionPrefix());
+                item=d.cat.equals("altar")?new Portable(block,props.useBlockDescriptionPrefix()):new BlockItem(block,props.useBlockDescriptionPrefix());
             }else if(d.armor){
                 ArmorMaterial iron=ArmorMaterials.IRON;
                 ResourceKey<EquipmentAsset> art=ResourceKey.create(EquipmentAssets.ROOT_ID,EchoFabric.id(Content.SCHOOL[d.group]));
@@ -98,6 +98,27 @@ final class FabricContent {
         CustomData.update(DataComponents.CUSTOM_DATA,stack,t->t.putString("Echo",text));
     }
 
+    static final class Portable extends BlockItem {
+        Portable(ShrineBlock block,Properties properties){super(block,properties);}
+        @Override protected boolean placeBlock(net.minecraft.world.item.context.BlockPlaceContext ctx,BlockState state){
+            String data=tag(ctx.getItemInHand());
+            if(!Ritual.portable(data)||!(ctx.getLevel() instanceof ServerLevel level))return super.placeBlock(ctx,state);
+            FabricWorld w=new FabricWorld(level);
+            Point pos=FabricWorld.point(ctx.getClickedPos());
+            String key=((ShrineBlock)getBlock()).def.id;
+            if(!Ritual.validTicket(w,pos,key,data))return false;
+            BlockState prior=level.getBlockState(ctx.getClickedPos());
+            if(!super.placeBlock(ctx,state))return false;
+            if(Ritual.redeem(w,pos,key,data))return true;
+            level.setBlock(ctx.getClickedPos(),prior,Block.UPDATE_ALL);
+            return false;
+        }
+        @Override public void appendHoverText(ItemStack s,TooltipContext ctx,TooltipDisplay display,Consumer<Component> add,TooltipFlag flags){
+            String data=tag(s);
+            if(Ritual.portable(data))add.accept(Component.literal(Ritual.label(data)));
+        }
+    }
+
     static class Relic extends Item {
         final Def def;
         Relic(Def d,Properties props){super(props);def=d;}
@@ -125,7 +146,8 @@ final class FabricContent {
             return id.getNamespace().equals("minecraft")?id.getPath():"other";
         }
         @Override public int mode(int x,int y,int z){
-            return level.getBlockState(new BlockPos(x,y,z)).getValueOrElse(MODE,0);
+            BlockPos p=new BlockPos(x,y,z);
+            return level.hasChunkAt(p)?level.getBlockState(p).getValueOrElse(MODE,0):0;
         }
         @Override public boolean set(int x,int y,int z,String id,int mode){
             BlockPos p=new BlockPos(x,y,z);

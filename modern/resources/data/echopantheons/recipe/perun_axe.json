@@ -1,1 +1,1 @@
-{"result":{"id":"echopantheons:perun_axe","count":1},"type":"minecraft:crafting_shapeless","ingredients":["echopantheons:perun_blade","minecraft:iron_axe","minecraft:oak_log"]}
+{"result":{"id":"echopantheons:perun_axe","count":1},"type":"minecraft:crafting_shapeless","ingredients":["echopantheons:perun_blade",{"fabric:type":"fabric:components","base":"minecraft:iron_axe","components":{"!minecraft:custom_name":{},"minecraft:enchantments":{}}},"minecraft:oak_log"]}

@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 
 public final class EchoClient implements ClientModInitializer {
     @Override public void onInitializeClient(){
+        BookScreen.setup();
         Vestments.register();
         Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,EchoFabric.id("armory"),HeldRelic.Definition.CODEC);
         EchoFabric.TYPES.forEach((name,type)->{

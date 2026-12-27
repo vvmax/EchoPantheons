@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.*;
 import net.minecraft.init.*;
 import net.minecraft.item.*;
 import net.minecraft.nbt.NBTTagCompound;
@@ -19,6 +19,9 @@ import net.minecraft.util.*;
 import net.minecraft.world.*;
 import net.minecraftforge.common.util.EnumHelper;
 import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.oredict.RecipeSorter;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.crafting.ShapelessRecipes;
 
 public final class ForgeContent {
     static final Map<String,Item> ITEMS=new LinkedHashMap<>();
@@ -63,13 +66,30 @@ public final class ForgeContent {
         }
     }
 
+    private static boolean base(String id){
+        return id.equals("iron_axe")||id.equals("iron_sword")||id.equals("blank_shield");
+    }
+    static final class PlainRecipe extends ShapelessRecipes {
+        PlainRecipe(ItemStack output,List<Object> slots){super(output,slots);}
+        @Override public boolean matches(InventoryCrafting grid,World world){
+            if(!super.matches(grid,world))return false;
+            for(int i=0;i<grid.getSizeInventory();i++){
+                ItemStack s=grid.getStackInSlot(i);
+                if(s!=null&&base(key(s))&&(s.isItemEnchanted()||s.hasDisplayName()||!tag(s).isEmpty()))return false;
+            }
+            return true;
+        }
+    }
     static void recipes(){
+        RecipeSorter.register(Roster.DOMAIN+":plain",PlainRecipe.class,RecipeSorter.Category.SHAPELESS,"after:minecraft:shapeless");
         for(Content.Recipe r:Content.RECIPES){
             ItemStack output=stack(r.output,r.count);
             List<Object> args=new ArrayList<>();
             if(!r.shaped){
                 for(String id:r.slots)if(!id.equals("."))args.add(ingredient(id));
-                GameRegistry.addShapelessRecipe(output,args.toArray());
+                if(r.ingredients.keySet().stream().anyMatch(ForgeContent::base))
+                    GameRegistry.addRecipe(new PlainRecipe(output,args));
+                else GameRegistry.addShapelessRecipe(output,args.toArray());
                 continue;
             }
             int left=2,right=0,top=2,bottom=0;
@@ -93,7 +113,7 @@ public final class ForgeContent {
     }
     private static ItemStack ingredient(String id){
         ItemStack stack=stack(id,1);
-        if(id.equals("white_wool"))stack.setItemDamage(OreDictionary.WILDCARD_VALUE);
+        if(id.equals("white_wool")||base(id))stack.setItemDamage(OreDictionary.WILDCARD_VALUE);
         return stack;
     }
 
@@ -158,6 +178,11 @@ public final class ForgeContent {
     static class Relic extends Item {
         final Def def;
         Relic(Def d){def=d;if(d.attack>1)setFull3D();}
+        @Override public ItemStack onItemRightClick(ItemStack s,World w,EntityPlayer player){
+            if(!w.isRemote&&player instanceof EntityPlayerMP)
+                Journal.use(new ForgeWorld.Visitor((EntityPlayerMP)player));
+            return s;
+        }
         @Override public boolean hitEntity(ItemStack s,EntityLivingBase target,EntityLivingBase attacker){
             if(def.durability>0)s.damageItem(1,attacker);
             return true;
@@ -177,6 +202,29 @@ public final class ForgeContent {
     }
     public static class Portable extends ItemBlock {
         public Portable(Block b){super(b);}
+        // Forge calls onBlockAdded both during capture and after listeners accept placement.
+        // Leave the archive receipt intact when a region mod restores a snapshot.
+        static final Map<Point,String> placements=new HashMap<>();
+        @Override public boolean placeBlockAt(ItemStack stack,EntityPlayer player,World world,int x,int y,int z,
+                                               int side,float hitX,float hitY,float hitZ,int metadata){
+            if(world.isRemote||world.provider.dimensionId!=0&&!Ritual.portable(tag(stack)))
+                return super.placeBlockAt(stack,player,world,x,y,z,side,hitX,hitY,hitZ,metadata);
+            Point pos=new Point(x,y,z);
+            placements.remove(pos);
+            String data=tag(stack);
+            if(Ritual.portable(data)){
+                String key=((ShrineBlock)field_150939_a).def.id;
+                if(!Ritual.validTicket(new ForgeWorld(world),pos,key,data))return false;
+                placements.put(pos,data);
+            }
+            boolean ok=super.placeBlockAt(stack,player,world,x,y,z,side,hitX,hitY,hitZ,metadata);
+            if(!ok)placements.remove(pos);
+            return ok;
+        }
+        @Override @SideOnly(Side.CLIENT) public void addInformation(ItemStack s,EntityPlayer p,List lines,boolean advanced){
+            String data=tag(s);
+            if(Ritual.portable(data))lines.add(Ritual.label(data));
+        }
     }
     static class Field implements Garden.Soil {
         final World level;
@@ -189,7 +237,7 @@ public final class ForgeContent {
             if((b==Blocks.log||b==Blocks.leaves)&&(mode(x,y,z)&3)!=0)return "other";
             return vanilla((String)Block.blockRegistry.getNameForObject(b));
         }
-        @Override public int mode(int x,int y,int z){return level.getBlockMetadata(x,y,z);}
+        @Override public int mode(int x,int y,int z){return level.blockExists(x,y,z)?level.getBlockMetadata(x,y,z):0;}
         @Override public boolean set(int x,int y,int z,String id,int mode){
             if(!level.blockExists(x,y,z))return false;
             Block block=BLOCKS.get(id);
@@ -211,6 +259,16 @@ public final class ForgeContent {
             if(d.seed)setTickRandomly(true);
             setLightOpacity(0);
             bounds(0);
+        }
+        @Override public void onBlockAdded(World w,int x,int y,int z){
+            if(w.isRemote||w.provider.dimensionId!=0||w.captureBlockSnapshots||w.restoringBlockSnapshots||Portable.placements.isEmpty())return;
+            Point pos=new Point(x,y,z);
+            String data=Portable.placements.remove(pos);
+            if(data!=null)Ritual.redeem(new ForgeWorld(w),pos,def.id,data);
+        }
+        @Override public boolean onBlockActivated(World w,int x,int y,int z,EntityPlayer p,int face,float hx,float hy,float hz){
+            return w.isRemote&&!def.seed&&!def.cat.equals("tree")
+                &&!(p.isSneaking()&&p.getHeldItem()!=null&&p.getHeldItem().getItem() instanceof ItemBlock);
         }
         @Override public int getLightValue(IBlockAccess w,int x,int y,int z){
             return Furnishing.light(def.id,w.getBlockMetadata(x,y,z));

@@ -1,1 +1,1 @@
-{"result":{"id":"echopantheons:aegis_shield","count":1},"type":"minecraft:crafting_shapeless","ingredients":["echopantheons:aegis_shard","echopantheons:blank_shield","echopantheons:olive_branch"]}
+{"result":{"id":"echopantheons:aegis_shield","count":1},"type":"minecraft:crafting_shapeless","ingredients":["echopantheons:aegis_shard",{"fabric:type":"fabric:components","base":"echopantheons:blank_shield","components":{"!minecraft:custom_name":{},"minecraft:enchantments":{}}},"echopantheons:olive_branch"]}

@@ -80,6 +80,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Realm {
         @Override public double x(){return player.posX;}
         @Override public double y(){return player.posY;}
         @Override public double z(){return player.posZ;}
+        @Override public void display(Page page){BookPackets.send(player,page);}
         @Override public void notice(String text){player.addChatMessage(new ChatComponentText(text));}
         @Override public boolean allowed(Point p){
             return player.worldObj.canMineBlock(player,p.x,p.y,p.z)

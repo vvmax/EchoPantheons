@@ -1,0 +1,124 @@
+package dev.echopantheons;
+
+import java.util.*;
+import cpw.mods.fml.client.registry.ClientRegistry;
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.*;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import org.lwjgl.input.*;
+import org.lwjgl.opengl.GL11;
+
+public final class BookScreen extends GuiScreen implements BookView.Canvas {
+    private static final String CATEGORY="key.categories.echopantheons";
+    private static final KeyBinding journal=new KeyBinding("key.echopantheons.journal",Keyboard.KEY_J,CATEGORY);
+    private static final KeyBinding charm=new KeyBinding("key.echopantheons.charm",Keyboard.KEY_V,CATEGORY);
+    private static final Map<String,ResourceLocation> textures=new HashMap<>();
+    private final Map<String,ItemStack> icons=new HashMap<>();
+    private final BookView book;
+    private boolean scrollDrag;
+    private int scaleFactor;
+
+    static void setup(){
+        Signs.setup();
+        ClientRegistry.registerKeyBinding(journal);
+        ClientRegistry.registerKeyBinding(charm);
+        FMLCommonHandler.instance().bus().register(new Keys());
+    }
+    public static final class Keys {
+        @SubscribeEvent public void update(TickEvent.ClientTickEvent event){
+            if(event.phase!=TickEvent.Phase.END)return;
+            Minecraft game=Minecraft.getMinecraft();
+            if(game.thePlayer==null){Hints.reset();return;}
+            if(game.currentScreen!=null)return;
+            if(journal.isPressed())send(0,Page.OPEN);
+            if(charm.isPressed())send(0,Page.CHARM);
+            Signs.tick(game);
+        }
+    }
+    static void receive(Page page){
+        Minecraft mc=Minecraft.getMinecraft();
+        mc.func_152344_a(()->{
+            if(mc.thePlayer==null)return;
+            Hints.receive(page);
+            if(!page.hide)mc.displayGuiScreen(new BookScreen(page));
+            else if(mc.currentScreen instanceof BookScreen)mc.displayGuiScreen(null);
+        });
+    }
+    private static void send(int nonce,int index){BookPackets.NET.sendToServer(new BookPackets.Click(nonce,index));}
+    BookScreen(Page page){book=new BookView(page);}
+    @Override public boolean doesGuiPauseGame(){return false;}
+    @Override public void initGui(){
+        book.invalidate();
+        scaleFactor=new ScaledResolution(mc,mc.displayWidth,mc.displayHeight).getScaleFactor();
+    }
+    @Override protected void keyTyped(char letter,int code){
+        if(code==journal.getKeyCode()||code==Keyboard.KEY_ESCAPE){mc.displayGuiScreen(null);return;}
+        switch(code){
+            case Keyboard.KEY_BACK:send(book.nonce(),Page.BACK);break;
+            case Keyboard.KEY_PRIOR:book.scroll(-130);break;
+            case Keyboard.KEY_NEXT:book.scroll(130);break;
+            case Keyboard.KEY_DOWN:book.scroll(20);break;
+            case Keyboard.KEY_UP:book.scroll(-20);break;
+            case Keyboard.KEY_HOME:book.first();break;
+            case Keyboard.KEY_END:book.last();break;
+            default:super.keyTyped(letter,code);
+        }
+    }
+    @Override public void handleMouseInput(){
+        super.handleMouseInput();
+        int wheel=Mouse.getEventDWheel();
+        if(wheel!=0)book.scroll(wheel<0?25:-25);
+    }
+    @Override protected void mouseClicked(int x,int y,int button){
+        if(button==1){send(book.nonce(),Page.BACK);return;}
+        if(button!=0)return;
+        int choice=book.click(x,y);scrollDrag=book.slider();
+        if(choice==Page.CLOSE)mc.displayGuiScreen(null);
+        else if(choice>=0||choice==Page.BACK)send(book.nonce(),choice);
+    }
+    @Override protected void mouseClickMove(int x,int y,int button,long dt){if(scrollDrag&&button==0)book.drag(y);}
+    @Override protected void mouseMovedOrUp(int x,int y,int button){if(button==0)scrollDrag=false;}
+    @Override public void drawScreen(int mouseX,int mouseY,float dt){
+        drawDefaultBackground();
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_SCISSOR_BIT);
+        try{
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            book.draw(this,width,height,mouseX,mouseY);
+        }finally{GL11.glPopAttrib();}
+    }
+    public int width(String text){return fontRendererObj.getStringWidth(text);}
+    public void box(int x,int y,int w,int h,int argb){drawRect(x,y,x+w,y+h,argb);}
+    public void text(String label,int x,int y,int argb){fontRendererObj.drawString(label,x,y,argb);}
+    public void texture(String name,int x,int y,int w,int h){
+        ResourceLocation texture=textures.computeIfAbsent(name,v->new ResourceLocation(Roster.DOMAIN,
+            "textures/"+(v.startsWith("item/")?"items/"+v.substring(5):"gui/"+v)+".png"));
+        GL11.glColor4f(1,1,1,1);
+        GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
+        mc.getTextureManager().bindTexture(texture);
+        func_146110_a(x,y,0f,0f,w,h,w,h);
+        GL11.glDisable(GL11.GL_BLEND);
+    }
+    public void item(String key,int x,int y){
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT);
+        try{
+            GL11.glColor4f(1,1,1,1);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            RenderHelper.enableGUIStandardItemLighting();
+            itemRender.renderItemAndEffectIntoGUI(fontRendererObj,mc.getTextureManager(),
+                icons.computeIfAbsent(key,k->ForgeContent.stack(k,1)),x,y);
+            RenderHelper.disableStandardItemLighting();
+        }finally{GL11.glPopAttrib();}
+    }
+    public void clip(int x,int y,int w,int h){
+        int f=scaleFactor;
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);GL11.glScissor(x*f,mc.displayHeight-(y+h)*f,w*f,h*f);
+    }
+    public void unclip(){GL11.glDisable(GL11.GL_SCISSOR_TEST);}
+}

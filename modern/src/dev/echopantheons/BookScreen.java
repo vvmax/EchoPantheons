@@ -1,0 +1,95 @@
+package dev.echopantheons;
+
+import java.util.*;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.*;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import com.mojang.blaze3d.platform.InputConstants;
+
+final class BookScreen extends Screen implements BookView.Canvas {
+    private static KeyMapping journal,charm;
+    private static final Map<String,Identifier> textures=new HashMap<>();
+    private final Map<String,ItemStack> icons=new HashMap<>();
+    private final BookView book;
+    private GuiGraphicsExtractor gui;
+    private boolean scrollDrag;
+
+    BookScreen(Page page){super(Component.literal(page.title));book=new BookView(page);}
+    static void setup(){
+        Signs.setup();
+        var category=KeyMapping.Category.register(EchoFabric.id("controls"));
+        journal=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.echopantheons.journal",InputConstants.KEY_J,category));
+        charm=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.echopantheons.charm",InputConstants.KEY_V,category));
+        ClientPlayNetworking.registerGlobalReceiver(BookPackets.Leaf.ID,(msg,ctx)->{
+            Page leaf=Page.decode(msg.bytes());
+            if(ctx.client().player==null)return;
+            Hints.receive(leaf);
+            if(!leaf.hide)ctx.client().gui.setScreen(new BookScreen(leaf));
+            else if(ctx.client().gui.screen() instanceof BookScreen)ctx.client().gui.setScreen(null);
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->Hints.reset());
+        ClientTickEvents.END_CLIENT_TICK.register(client->{
+            if(client.player==null||client.gui.screen()!=null)return;
+            while(journal.consumeClick())send(0,Page.OPEN);
+            while(charm.consumeClick())send(0,Page.CHARM);
+            Signs.tick(client);
+        });
+    }
+    private static void send(int nonce,int index){
+        if(ClientPlayNetworking.canSend(BookPackets.Click.ID))
+            ClientPlayNetworking.send(new BookPackets.Click(nonce,index));
+    }
+    @Override public boolean isPauseScreen(){return false;}
+    @Override public boolean keyPressed(KeyEvent key){
+        if(journal.matches(key)||key.key()==InputConstants.KEY_ESCAPE){onClose();return true;}
+        switch(key.key()){
+            case InputConstants.KEY_BACKSPACE -> send(book.nonce(),Page.BACK);
+            case InputConstants.KEY_PAGEUP -> book.scroll(-130);
+            case InputConstants.KEY_PAGEDOWN -> book.scroll(130);
+            case InputConstants.KEY_DOWN -> book.scroll(20);
+            case InputConstants.KEY_UP -> book.scroll(-20);
+            case InputConstants.KEY_HOME -> book.first();
+            case InputConstants.KEY_END -> book.last();
+            default -> {return super.keyPressed(key);}
+        }
+        return true;
+    }
+    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        book.scroll((int)(-dy*25));return true;
+    }
+    @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
+        if(e.isRightMouse()){send(book.nonce(),Page.BACK);return true;}
+        if(!e.isLeftMouse())return false;
+        int button=book.click((int)e.x(),(int)e.y());scrollDrag=book.slider();
+        if(button==Page.CLOSE)onClose();
+        else if(button>=0||button==Page.BACK)send(book.nonce(),button);
+        return true;
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
+        if(scrollDrag)book.drag((int)e.y());return scrollDrag;
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent e){scrollDrag=false;return true;}
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics){
+        gui=graphics;
+        gui.fill(0,0,width,height,0x55202a3f);
+        book.draw(this,width,height,graphics.mouseX(),graphics.mouseY());
+    }
+    public int width(String text){return font.width(text);}
+    public void box(int x,int y,int w,int h,int argb){gui.fill(x,y,x+w,y+h,argb);}
+    public void text(String label,int x,int y,int argb){gui.text(font,label,x,y,argb,false);}
+    public void texture(String name,int x,int y,int w,int h){
+        Identifier tex=textures.computeIfAbsent(name,v->EchoFabric.id("textures/"+(v.startsWith("item/")?"":"gui/")+v+".png"));
+        gui.blit(GuiPipeline.TEXTURED,tex,x,y,0f,0f,w,h,w,h);
+    }
+    public void item(String key,int x,int y){gui.item(icons.computeIfAbsent(key,k->FabricContent.stack(k,1)),x,y);}
+    public void clip(int x,int y,int w,int h){gui.enableScissor(x,y,x+w,y+h);}
+    public void unclip(){gui.disableScissor();}
+}

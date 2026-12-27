@@ -68,6 +68,8 @@ class SandboxWorld implements Realm {
         public double y(){return position.y;}
         public double z(){return position.z+.5;}
         public void notice(String t){inbox.add(t);}
+        Page page;
+        public void display(Page packet){page=Page.decode(packet.encode());}
         public boolean allowed(Point p){return !denied;}
         public int selected(){return selected;}
         public String key(int slot){return counts[slot]==0?"":items[slot];}

@@ -15,6 +15,7 @@ public abstract class Pilgrim {
     public abstract double y();
     public abstract double z();
     public abstract void notice(String text);
+    public abstract void display(Page page);
     public abstract boolean allowed(Point point);
     public abstract int selected();
     public abstract String key(int slot);

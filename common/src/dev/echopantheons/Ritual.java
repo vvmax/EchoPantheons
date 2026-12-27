@@ -75,7 +75,10 @@ public final class Ritual {
             for(String key:PACKED)parcel.set(key,site.get(key));
             if(p.give(block,1,tag)!=1){
                 if(w.place(site.pos,block,mode))w.archive().remove(ticket);
-                else{p.data().set("recovery."+ticket,tag);w.archive().forget(site.pos);}
+                else{
+                    p.data().set("recovery."+ticket,tag);clearSeals(w,site);w.archive().forget(site.pos);
+                    return "Алтарь доступен в разделе «Награды» Летописи.";
+                }
                 return "Алтарь не удалось поместить в инвентарь.";
             }
             clearSeals(w,site);
@@ -84,14 +87,25 @@ public final class Ritual {
         }finally{site.flag("packing",false);}
     }
     public static boolean portable(String tag){return tag.startsWith("shrine.")&&tag.length()<128;}
-    public static boolean redeem(Realm w,Point pos,String block,String tag){
-        if(w.dimension()!=0||w.archive().site(pos)!=null||!portable(tag)||!w.at(pos).equals(block))return false;
+    public static String label(String tag){
+        String[] parts=tag.split("\\|",-1);
+        Roster.Kind kind=parts.length==3?Roster.ALL.get(parts[1]):null;
+        return kind==null?"":"§6"+kind.name+(!parts[2].equals("0")?" • печати установлены":"");
+    }
+    public static boolean validTicket(Realm w,Point pos,String block,String tag){
+        if(w.dimension()!=0||w.archive().site(pos)!=null||!portable(tag))return false;
         String[] parts=tag.split("\\|",-1);
         if(parts.length!=3)return false;
         Row packed=w.archive().existing(parts[0]);
         if(packed==null||!packed.get("type").equals(parts[1]))return false;
         Blueprint scheme=Blueprint.get(packed.get("type"));
-        if(scheme==null||!scheme.controller.equals(block))return false;
+        return scheme!=null&&scheme.controller.equals(block);
+    }
+    public static boolean redeem(Realm w,Point pos,String block,String tag){
+        if(!validTicket(w,pos,block,tag)||!w.at(pos).equals(block))return false;
+        String[] parts=tag.split("\\|",-1);
+        Row packed=w.archive().existing(parts[0]);
+        Blueprint scheme=Blueprint.get(packed.get("type"));
         int group=scheme.rite.kind.group;
         if(w.mode(pos)!=group&&!w.place(pos,block,group))return false;
         Site s=w.archive().register(pos);
@@ -172,19 +186,29 @@ public final class Ritual {
     }
 
     public static final class Check {
+        private final Point reader;
+        Check(Pilgrim p){reader=p.pos();}
         public final List<String> issues=new ArrayList<>();
         public final List<Point> highlight=new ArrayList<>();
         public Point spawn;
         public Map<String,Integer> cost=Collections.emptyMap();
         public boolean valid(){return issues.isEmpty();}
         public String status(){return valid()?"Всё готово":issues.get(0);}
-        void mark(Point p){if(highlight.size()<64)highlight.add(p);}
+        void mark(Point p){if(highlight.size()<64&&reader.distanceSq(p)<289&&!highlight.contains(p))highlight.add(p);}
         void add(String message){issues.add(message);}
     }
 
     public static Check preview(Pilgrim p,Site s){
-        Check check=new Check();
-        if(!usable(p,s)){check.add(INVALID);return check;}
+        return preview(p,s,false);
+    }
+    static boolean visible(Pilgrim p,Site s){
+        return s!=null&&s.named()&&!s.active()&&p.world().dimension()==0&&p.distance(s.pos)<=256
+            &&p.world().archive().site(s.pos)==s&&p.world().at(s.pos).equals(s.scheme().controller);
+    }
+    /** The larger radius only permits read-only blueprints, never a remote start. */
+    static Check preview(Pilgrim p,Site s,boolean fromBook){
+        Check check=new Check(p);
+        if(fromBook?!visible(p,s):!usable(p,s)){check.add(INVALID);return check;}
         Realm w=p.world(); Rite r=s.rite();Blueprint bp=s.scheme();Point o=s.pos;
         check.cost=price(p,s);
         if(s.active()){check.add(LOCKED);return check;}
@@ -392,7 +416,7 @@ public final class Ritual {
         if(w.dimension()!=0)return null;
         for(Site s:w.archive().near(q,13))if(s.named()&&s.scheme().relative(s.pos,q)!=null){
             long d=s.pos.distanceSq(q);
-            if((d<distance||s.active()&&chosen!=null&&!chosen.active())
+            if((chosen==null||s.active()&&!chosen.active()||s.active()==chosen.active()&&d<distance)
                     &&w.at(s.pos).equals(s.scheme().controller)){chosen=s;distance=d;}
         }
         return chosen;

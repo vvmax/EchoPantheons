@@ -8,3 +8,4 @@ java -cp "$dest:common/resources" dev.echopantheons.CombatChecks
 java -cp "$dest:common/resources" dev.echopantheons.ContentChecks
 java -cp "$dest:common/resources" dev.echopantheons.RitualChecks
 java -cp "$dest:common/resources" dev.echopantheons.EncounterChecks
+java -cp "$dest:common/resources" dev.echopantheons.JournalChecks

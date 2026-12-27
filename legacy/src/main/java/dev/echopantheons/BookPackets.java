@@ -1,0 +1,90 @@
+package dev.echopantheons;
+
+import cpw.mods.fml.common.*;
+import cpw.mods.fml.common.eventhandler.*;
+import cpw.mods.fml.common.gameevent.*;
+import cpw.mods.fml.common.network.NetworkRegistry;
+import cpw.mods.fml.common.network.simpleimpl.*;
+import cpw.mods.fml.relauncher.Side;
+import io.netty.buffer.ByteBuf;
+import java.util.concurrent.*;
+import net.minecraft.entity.player.*;
+import net.minecraft.init.Blocks;
+import net.minecraft.world.World;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.world.BlockEvent;
+
+public final class BookPackets {
+    static final SimpleNetworkWrapper NET=NetworkRegistry.INSTANCE.newSimpleChannel("echo_codex");
+    // Netty only enqueues bounded intents. All game access happens during END of the server tick.
+    private static final ConcurrentMap<EntityPlayerMP,Click> PENDING=new ConcurrentHashMap<>();
+
+    public static final class Click implements IMessage,IMessageHandler<Click,IMessage> {
+        int nonce,index;
+        public Click(){}
+        Click(int n,int i){nonce=n;index=i;}
+        public void toBytes(ByteBuf b){b.writeInt(nonce);b.writeInt(index);}
+        public void fromBytes(ByteBuf b){nonce=b.readInt();index=b.readInt();}
+        public IMessage onMessage(Click msg,MessageContext ctx){
+            PENDING.put(ctx.getServerHandler().playerEntity,msg);
+            return null;
+        }
+    }
+    public static final class Leaf implements IMessage,IMessageHandler<Leaf,IMessage> {
+        byte[] data;
+        public Leaf(){}
+        Leaf(Page page){data=page.encode();}
+        public void toBytes(ByteBuf b){b.writeBytes(data);}
+        public void fromBytes(ByteBuf b){
+            int n=b.readableBytes();
+            if(n<=0||n>Page.LIMIT)throw new IllegalArgumentException("Invalid journal packet");
+            data=new byte[n];b.readBytes(data);
+        }
+        public IMessage onMessage(Leaf msg,MessageContext ctx){
+            EchoForge.proxy.receive(Page.decode(msg.data));return null;
+        }
+    }
+    static void send(EntityPlayerMP p,Page page){NET.sendTo(new Leaf(page),p);}
+    static void register(){
+        NET.registerMessage(Click.class,Click.class,0,Side.SERVER);
+        NET.registerMessage(Leaf.class,Leaf.class,1,Side.CLIENT);
+        BookPackets receiver=new BookPackets();
+        FMLCommonHandler.instance().bus().register(receiver);
+        MinecraftForge.EVENT_BUS.register(receiver);
+    }
+    @SubscribeEvent public void tick(TickEvent.ServerTickEvent event){
+        if(event.phase!=TickEvent.Phase.END)return;
+        ForgeContent.Portable.placements.clear();
+        if(PENDING.isEmpty())return;
+        PENDING.forEach((p,msg)->{
+            if(PENDING.remove(p,msg)&&!p.isDead&&p.worldObj!=null&&p.worldObj.playerEntities.contains(p))
+                Journal.click(new ForgeWorld.Visitor(p),msg.nonce,msg.index);
+        });
+    }
+    @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event){
+        if(event.player instanceof EntityPlayerMP){
+            EntityPlayerMP p=(EntityPlayerMP)event.player;
+            PENDING.remove(p);
+            new ForgeWorld.Visitor(p).data().disconnect();
+        }
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public void death(LivingDeathEvent event){
+        if(event.entityLiving instanceof EntityPlayerMP)
+            Encounter.onDeath(new ForgeWorld.Visitor((EntityPlayerMP)event.entityLiving));
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public void breaking(BlockEvent.BreakEvent e){
+        if(e.world.isRemote||!(e.getPlayer() instanceof EntityPlayerMP)||!(e.block instanceof ForgeContent.ShrineBlock))return;
+        if(!Journal.allowBreak(new ForgeWorld.Visitor((EntityPlayerMP)e.getPlayer()),new Point(e.x,e.y,e.z)))e.setCanceled(true);
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public void use(PlayerInteractEvent e){
+        if(e.action!=PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK||e.world.isRemote||!(e.entityPlayer instanceof EntityPlayerMP)
+                ||e.useBlock==Event.Result.DENY)return;
+        net.minecraft.block.Block block=e.world.getBlock(e.x,e.y,e.z);
+        if(block!=Blocks.anvil&&!(block instanceof ForgeContent.ShrineBlock))return;
+        if(Journal.block(new ForgeWorld.Visitor((EntityPlayerMP)e.entityPlayer),new Point(e.x,e.y,e.z))){
+            e.useBlock=Event.Result.DENY;e.useItem=Event.Result.DENY;
+        }
+    }
+}

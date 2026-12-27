@@ -78,6 +78,7 @@ public final class Archive {
         Row(Runnable dirty){this.dirty=dirty;}
         public String get(String key){return values.getOrDefault(key,"");}
         public boolean has(String key){return values.containsKey(key);}
+        public Set<String> keys(){return Collections.unmodifiableSet(values.keySet());}
         public void set(String key,String value){
             if(value==null||value.isEmpty()){if(values.remove(key)!=null)dirty.run();}
             else if(!value.equals(values.put(key,value)))dirty.run();
@@ -104,12 +105,31 @@ public final class Archive {
 
     public static final class Profile extends Row {
         Profile(Runnable r){super(r);}
+        Journal session;
+        long lastClick=Long.MIN_VALUE;
+        long toolPrepared;
+        String toolSite="";
+        public void disconnect(){session=null;toolPrepared=0;toolSite="";lastClick=Long.MIN_VALUE;}
         public boolean known(String id){return has("lore."+id);}
         public boolean seen(String id){return has("seen."+id);}
         public boolean defeated(String id){return has("victory."+id);}
         public void discover(String id){flag("lore."+id,true);}
         public void meet(String id){flag("seen."+id,true);}
         public void win(String id){meet(id);discover(id);add("victory."+id,1);}
+        public List<String> parcels(){
+            List<String> result=new ArrayList<>();
+            for(String key:keys())if(key.startsWith("recovery.shrine."))result.add(get(key));
+            Collections.sort(result);return result;
+        }
+        public boolean collect(Pilgrim p,String tag){
+            String[] parts=tag.split("\\|",-1);
+            if(!Ritual.portable(tag)||parts.length!=3||!tag.equals(get("recovery."+parts[0])))return false;
+            Blueprint scheme=Blueprint.get(parts[1]);
+            if(scheme==null||p.world().archive().existing(parts[0])==null)return false;
+            if(p.give(scheme.controller,1,tag)!=1)return false;
+            set("recovery."+parts[0],"");
+            return true;
+        }
         public int pending(String key){return number("due."+key);}
         public void owe(String key,int amount){
             if(amount<=0||!Content.ITEMS.containsKey(key)&&!Content.VANILLA.containsKey(key))
