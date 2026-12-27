@@ -333,23 +333,187 @@ def boots(k):
             line('verdigris4',11,4,10,7,12,6)
     return s.finish()
 
+# Folded storm steel, oak scales, laced lamellae, a winged collar and a
+# round laurel boss. The outline also distinguishes them at 16 pixels.
+PLATE_INLAYS = {
+    'norse': (2, 3, {
+        'A':'gilt2', 'B':'gilt4', 'C':'gilt6', 'D':'ice1', 'E':'ice6',
+        'F':'steel0', 'G':'steel1', 'H':'steel2', 'I':'steel3', 'J':'steel4',
+        'K':'steel5', 'L':'steel6', 'M':'storm0', 'N':'storm1', 'P':'storm2',
+        'Q':'storm3', 'R':'storm4', 'S':'storm5', 'T':'storm6',
+    }, (
+        '...S............LK..........',
+        '...S..........LLKKINK.......',
+        '...S........LLKKINRNIKK.....',
+        '.RRTTR....LLKKINRTNIIJJJ....',
+        '...S...CCFKKINRTTRNIIIJJ....',
+        '...S..LBBAINRTSRRNIIIJJJJ...',
+        '...S.LKFFFNTSSRRRNNRRRRNJF..',
+        '....JLIIIRSSDRRRRRRRTRNJJJ..',
+        '....LIIISSDRRRRRRRTTNJJKKGF.',
+        '...LKISSDRRRPRRRETCCFKKIIHH.',
+        '..JKITRRRRPPNNEERRBBAIIHHHH.',
+        '..HJRRRNNPMMNERRJKFFFHHHHHJF',
+        '..FNNNIMMMMMERRKKIIHHHHHJFFF',
+        '..LFHLLMMMJJRKKIIHHHHHIFFFF.',
+        '.JKFIHGLMLLKKIIHHHHHIFFFFH..',
+        '.HJJFIHHGGGGGHHHHHIFFFFHHSF.',
+        '.FHLFFIKHHHHHHHHIFFFFHHJFSF.',
+        '.LFHLFFIIIKHHHIFFFFHHIFQQTQQ',
+        'JKFIHFFFFFIIIFFFFHHIFFFFHS..',
+        'HJJFIHHFFFFFFFFHHIFFFFHHJS..',
+        'FHLFFIKHHHHFFHHIFFFFHHJFFF..',
+        '.FHLFFIIIKHHHIFFFFHHIFFFF...',
+        '.FIHFFFFFIIIFFFFHHIFFFF.....',
+        '..FIHHFFFFFFFFHHIFFFF.......',
+        '..FFIKHHHHFFHHIFFFF.........',
+        '...FFIIIKHHHIFFFF...........',
+        '...FFFFFFFFFFFF.............',
+        '............................',
+        '.........FF.................',
+    )),
+    'slavic': (2, 2, {
+        'A':'bark1', 'B':'bark2', 'C':'bark3', 'D':'bark6', 'E':'bronze1',
+        'F':'bronze4', 'G':'bronze5', 'H':'bronze6', 'I':'hide0', 'J':'jade4',
+        'K':'jade6', 'L':'leaf3', 'M':'leaf4', 'N':'leaf5', 'P':'leaf6',
+        'Q':'pine1', 'R':'pine4', 'S':'wine3', 'T':'wine5',
+    }, (
+        '................HHE.........',
+        '..............HHFFHHFE......',
+        '............HHFFRRRFHHFE....',
+        '..........FHFFRRRRRQQFFE....',
+        '.........GEFRNRRRRRQQFFE....',
+        '.......GGCEFFRNRRRRQQFF.....',
+        '....GNGDCAFEFRRNLRPQQFE.....',
+        '..GGCNCDCAFEFFRRNPRQFFEEE...',
+        'GGDMMPMMCAFEEFQRNPRQFFFFFFFE',
+        'FCDCANCDCEEFFFQRPLRRRRNRQFFE',
+        'FCDCANCDEFFQRRRRPLRRNNRQFFFE',
+        'FCDCAFCDEFFQRNRRRNNNRRQQFFEE',
+        'FCDCAFCCEEFFRRNRRNRRQQQFFFE.',
+        'FCDCAFCBCEFFQQRNNNRQQQFFFEE.',
+        'FCCDCACFBEFFFFFQRNNRRFFEEEE.',
+        'FCBCCCACFEEEFFFMRNLNNNQFEE..',
+        'ACFBCCCACFEGEEFQMNLRMQQFFE..',
+        '.AIIBCCCEEGGGEFQMNMMRQQIIEE.',
+        '..ITIIEEGGGQGGGEQMLRIIIIIE..',
+        '...STTEGGQQQQGGGENIIITTSIE..',
+        '...ISSGGQJKKQQGGEIITTSSIE...',
+        '...IIIGGQJJJQGGGETTSSIIIE...',
+        '...IIIEGQQQQQGGETSSIIIIE....',
+        '....IIEGGGQQGGGESIIIIEE.....',
+        '....IIEEGGGGGGEIIIIIEE......',
+        '.....IIEEEGGEEIIIIEE........',
+        '.......IIEEEEIII............',
+        '.........IIEI...............',
+    )),
+    'japanese': (2, 2, {
+        'A':'gilt2', 'B':'gilt3', 'C':'gilt4', 'D':'gilt5', 'E':'gilt6',
+        'F':'indigo4', 'G':'indigo6', 'H':'pitch1', 'I':'scarlet4', 'J':'scarlet5',
+        'K':'scarlet6', 'L':'sun6', 'M':'wine0', 'N':'wine1', 'P':'wine2',
+    }, (
+        '.............E..........HH..',
+        '.EEHH.......ECE......HHEEH..',
+        'PBBEEEEHHHHECJCE.HHHEEEBBH..',
+        'PHHBBBBEENECLLJCNEEEHBBHHH..',
+        'KKCHHHHBNECCLLJCCNBBBHHHIP..',
+        'IIADDAINECCJLLJJCCNHHDDAPH..',
+        'PIMGMIJJNCCCJJJCCNJIMGMIPH..',
+        'MIMFMIKKANCCCJCCNAIIMFMPDH..',
+        'PDMFMIIIMGNNCCCNMIIIMFMDMHP.',
+        'MMMMFPIIMFMINCNFMIIPMMFMHHP.',
+        '.PMMGDDDMFMDDNMFMDDDMMGHIIP.',
+        '.KMMFMMMMMFMMMMMFMMMMMFJJIP.',
+        '.IMADDAHMMGHHHMMGHHHMADDAPH.',
+        '.PIMGMIJMMFJJJMMFJJJIMGMIPH.',
+        '.MIMFMIKMADDAKMADDAIIMFMPDH.',
+        '.PDMFMIIIMGMIIIMGMIIIMFMDMHP',
+        '.MMMMFPIIMFMIIIMFMIIPMMFMHHP',
+        '..PMMGDDDMFMDDDMFMDDDMMGHIIP',
+        '..KMMFMMMMMFMMMMMFMMMMMFJJIP',
+        '..IMDEDJHMMGHHHMMGHHHMDEDIPH',
+        '..PIIIIIJMMFJJJMMFJJJIIIIIPH',
+        '..MIIIIIKMDEDKKMDEDIIIIIIPDH',
+        '..PCDIIIIIIIIIIIIIIIICIPDDMH',
+        '..MCPDDPIIIIIIIIIIIIICDDMMHH',
+        '...LEEEDDDDDDDDDDDDDDLEEEHH.',
+        '...C.HHMMMMMMMMMMMMMMCHHHH..',
+        '...C...HHHHHHHHHHHHHHCHH....',
+        '........HHHHHHHH............',
+    )),
+    'egyptian': (2, 4, {
+        'A':'bronze1', 'B':'ember2', 'C':'ember4', 'D':'ghost3', 'E':'ghost5',
+        'F':'gilt1', 'G':'gilt3', 'H':'gilt4', 'I':'gilt5', 'J':'gilt6',
+        'K':'jade3', 'L':'jade6', 'M':'ocean1', 'N':'ocean4', 'P':'sun4',
+        'Q':'sun5', 'R':'sun6', 'S':'verdigris2', 'T':'wine0',
+    }, (
+        '..........TIIIIII...........',
+        'IJ.......TIIIIIIII........JI',
+        'IIJJII...TIQRQQCBIT...IIJJII',
+        'GIIIJJJITIIQRQQCBIITIJJJIIIG',
+        'IMGGIIIJTIICCCCCBIITJIIIGGMI',
+        'GIDDGGGGTIICCCCCBIITGGGGDDMI',
+        'GIMEEDMMTIIBBBBBBITGMMDEEMIG',
+        'GIIMHEEFTTIIIIIIIITHDEEHDMIG',
+        'AGIMDHDFRTTIIIIIITHHFDHDMIGA',
+        '.GIHHHJFRHTTTIITTMHHFJHHHIG.',
+        '.GGIMHHFRHMTTTTTMMHHFHHMIGG.',
+        '.AGGIMHFRHMKKKKKKMHHFHMMGGA.',
+        '..AAGMNFRHMKKKKKKMHHFNMGAA..',
+        '....AGQFFRMPRRPPPMHHFQGA....',
+        '....AGGQFRHMLKKKSMHFQGGA....',
+        '....AGGMFRHMKLKKSHHFMMGA....',
+        '....AGGMFRHMKLKSMHHFMGGA....',
+        '....AGGGFRHMKLKSMHHFGGGA....',
+        '.....AAJFRHMMKKKMHHFJAA.....',
+        '.......AFHRHMKKMMHHFG.......',
+        '....J...FFHRMMMMHHFGA.......',
+        '....J...AFFRHMHHHFGA........',
+        '..IIRII..AFHRHHHFFA.........',
+        '....J......FHRHFF...........',
+        '....J........HFF............',
+        '..............F.............',
+    )),
+    'greek': (2, 2, {
+        'A':'bronze1', 'B':'bronze2', 'C':'bronze3', 'D':'bronze4', 'E':'bronze5',
+        'F':'bronze6', 'G':'gilt4', 'H':'gilt5', 'I':'gilt6', 'J':'jade6',
+        'K':'sun5', 'L':'sun6', 'M':'verdigris1', 'N':'verdigris2', 'P':'verdigris4',
+        'Q':'verdigris5', 'R':'verdigris6', 'S':'wine1', 'T':'wine3',
+    }, (
+        '............DIID............',
+        '..........DIIEEIIIID..K.....',
+        '........DIIEEEEEEEEIIDK.....',
+        '......DIIEEEAAAAAEEEIILLII..',
+        '....DIIEEAAAIIIIEAAAEEKDD...',
+        '...ADIEEAIIICCEEIIIEABKBDA..',
+        '...DIEEIMMNNEENQNMMFBAABBDA.',
+        '..ADIFINJMMMENMMQJMBFBBABBDA',
+        '.ADICAIMPJPMEQQJJQMCCCCSCBBA',
+        '.ADCAIEMPPJMNMJQQMNNNCCHFSBS',
+        'ADIIIGAEPPJPQJQQQMPMMMMHFSSS',
+        'ADEGGGAEMPPPHQQQMPMJJMMHFTTS',
+        'AEEGGGAEEMPPHQMNMJJPPMSHFTTS',
+        'AEBAAAAEEMMMMHPPPPPPMMSHFTTS',
+        'ADEBBEFFFBMMPHPPPPPMMNSHFTTS',
+        'ADDEEIBBBMPRMMHHPMMMMMSFTTSS',
+        '.AADFBEEEMMPRRPMHHMMMMHFTTSS',
+        '...ADFBEEEMPPPRPMMHHHNHFTTS.',
+        '...AAFBEEEMMPPPPMMMMMHFTTSS.',
+        '...SADFBEEEMMMPPPMMDNHFTSSS.',
+        '....ADFBEEEDAMMMCCBDSHTSSS..',
+        '....ASDFBBDCCAACCBBSHSSSS.A.',
+        '....AASSFFBBCCCBBAAHSSS.....',
+        '.....ADHSSFCBBBSSBSSSSA.....',
+        '.....AADHHSSSSSBHHDAAAA.....',
+        '......AAADHHDDHHDAAAA.......',
+        '........AAADHHAAAAASS.......',
+        '..........AAAAAA............',
+    )),
+}
+
 @group(' '.join('charged_plate_'+n for n in DYES))
 def plate(k):
-    n=k.split('_')[-1]
-    t,r,p,q,g=DYES[n]
+    x,y,palette,rows=PLATE_INLAYS[k.split('_')[-1]]
     s=Sprite()
-    s.poly(t+'1',3,10,14,4,28,8,28,22,18,28,3,24)
-    s.poly(t+'4',3,10,14,4,28,8,18,14)
-    s.poly(t+'3',3,10,18,14,18,25,3,21)
-    s.poly(t+'2',18,14,28,8,28,19,18,25)
-    for j in (0,5,11):
-        s.line(t+'0',3,12+j,18,16+j,28,10+j)
-        s.line(t+'5',4,10+j,18,14+j,28,8+j)
-        s.line(t+'6',6,11+j,10,12+j)
-    s.line(r+'1',8,23,8,12,17,6,w=4);s.line(r+'4',8,23,8,12,18,5,w=2)
-    s.line(r+'6',8,14,8,12,12,9)
-    s.line(r+'2',21,25,21,12,10,9,w=3);s.line(r+'5',21,23,21,12,11,9)
-    s.gem(16,11,6,g,r)
-    s.spark(25,4,g)
-    s.spark(5,7,g,2)
+    s.tile('/'.join(rows),x,y,palette)
     return s.finish()
