@@ -1,5 +1,5 @@
 """Wearable equipment seen in the inventory. Use the same materials on the player."""
-from .sprites import Sprite, group
+from .sprites import Sprite, from_tile, group
 
 # cuirass, trim, padding, secondary material, enamel
 DYES = {
@@ -229,109 +229,367 @@ def chest(k):
         s.gem(16,11,3,'verdigris')
     return s.finish()
 
-@group(keys('leggings'))
-def leggings(k):
-    s=Sprite()
-    n=k.split('_')[0]
-    t,r,p,q,g=DYES[n]
-    fabric={'norse':'hide','slavic':'pine','japanese':'pitch','egyptian':'pearl','greek':'wine'}[n]
-    for right in (False,True):
-        x=17 if right else 5
-        s.poly(fabric+'1',x,9,x+9,9,x+9,25,x+7,27,x,27)
-        s.box(fabric+('2' if right else '3'),x+1,12,x+6,25)
-        s.line(fabric+'4',x+2,15,x+2,24)
-        s.line(r+'3',x,24,x+8,24)
-        s.line(r+'5',x,24,x+3,24)
-        if n=='norse':
-            mail(s,x,11,'steel',3,3)
-            s.poly('steel3',x,19,x+4,17,x+9,19,x+7,22,x+1,22)
-            s.line('steel5',x,19,x+4,17,x+8,18)
-            s.line('storm4',x+3,20,x+4,19,x+5,20)
-        elif n=='slavic':
-            s.box('linen4',x,15,x+9,20)
-            s.line('linen6',x,15,x+8,15)
-            stitching(s,x+1,17,8)
-            s.line('bark3',*reflect((6,11,3,16,6,17),right),w=4)
-            s.line('bronze5',*reflect((6,11,4,16),right))
-        elif n=='japanese':
-            for j in (0,1,2):lamella(s,x+(-j if not right else 0),9+4*j,x+9+(j if right else 0),not right)
-        elif n=='egyptian':
-            for i in range(3):
-                a=x+3*i
-                s.line('linen3',a,12,a,23);s.line('linen6',a+1,13,a+1,23)
-            s.line('ghost2',x,22,x+8,22,w=2)
-        else:
-            for i in range(3):
-                a=x+3*i
-                s.line('bronze1',a,10,a+1,20,w=3)
-                s.line('bronze4',a,10,a+1,19)
-                s.xy('gilt6',a,12,a+1,18)
-            s.line('wine4',x,21,x+8,21,w=2)
-    s.box(p+'1',5,4,26,12)
-    s.box(p+'3',5,5,26,10)
-    s.line(r+'5',5,4,26,4)
-    s.line(r+'3',5,10,26,10)
-    for x in (7,10,21,24):s.xy(r+'6',x,7)
-    if n=='egyptian':
-        s.poly('ghost2',11,9,20,9,19,19,16,23,12,19)
-        s.line('gilt4',11,10,12,18,16,23,19,19,20,10)
-        s.line('sun5',15,11,15,20)
-    if n=='slavic':
-        s.line('wine3',15,10,15,17,12,22,w=3);s.line('wine5',14,11,14,17,12,21)
-    s.gem(16,8,5,g,r)
-    return s.finish()
+# Use the cuts of the actual worn pieces. Separate both shoes with one
+# stroke of ink so fur, gilding and cuffs do not visually merge.
+LEG_ARMOR = {
+    'norse_leggings': (2, 2, {
+        'A':'gilt3', 'B':'gilt5', 'C':'gilt6', 'D':'hide1', 'E':'hide2',
+        'F':'hide3', 'G':'hide4', 'H':'iron0', 'I':'iron3', 'J':'steel1',
+        'K':'steel2', 'L':'steel3', 'M':'steel4', 'N':'steel5', 'P':'steel6',
+        'Q':'storm0', 'R':'storm1', 'S':'storm3', 'T':'storm4', 'U':'storm5',
+        'V':'storm6',
+    }, (
+        '.............J..............',
+        '...BBBBBB...BPJ....AAAAAA...',
+        '..HFFGDFDBBJPRPJAAADEDGEEH..',
+        '..HFFGDFFFJPRSRMJEEEEDGEEH..',
+        '..DDFGDFCBPRSVSRMBBCEDGEED..',
+        '..DDFGDFJPRSVUTSRMJEEDGEDD..',
+        '..AAAGDFFJMRSTSRMBEEEDGAAA..',
+        '..NDDDAAAAJMRSRMBAAAAADDDM..',
+        '.JNLPHHDDDDMMRMMDDDDDHHPKMJ.',
+        '.JNNLLJMHHMDMMMDDIHHIJKKLMJ.',
+        '.NHNLLJHKKHKKMHHJHJJHJKKLHM.',
+        '.NLNLJKMMKMKKHHJJIJIIJJKKLM.',
+        '.NNPLJMHHMHKKHHJJHIHHIJKPLM.',
+        'JNNLLJHHHHKKHHHHJJHHHHJKKLMJ',
+        'JHLLJHNNHHHKHHHHJHHHMMHJKKHM',
+        'NLLHNNMQNNHHH..HHHMMQLMMHKKM',
+        'JHNNMQQVQQNKH..HKMQQVQQLMMHJ',
+        '.HMQQTVTQTKKH..HKKTQTVTQQLH.',
+        '.JHMTMTTTMKHD..DHKKTTTLTLKH.',
+        '..HLMMTMMKKHD..DHKKLLTLLLH..',
+        '..HKLLMMKKHHD..DHHKKLLLLKH..',
+        '..DGHKKKHHHDD..DDHHHKKKHGD..',
+        '...DFFHHHGDD....DDGHHHEED...',
+        '...DBBBFFFDD....DDEEEBBBD...',
+        '...DFFFAAADD....DDAAAEEED...',
+        '...DDDDDDDDD....DDDDDDDDD...',
+        '...DDDDDDDDD....DDDDDDDDD...',
+    )),
+    'slavic_leggings': (2, 3, {
+        'A':'bark1', 'B':'bark2', 'C':'bark3', 'D':'bark4', 'E':'bark6',
+        'F':'bone6', 'G':'bronze1', 'H':'bronze4', 'I':'bronze5', 'J':'bronze6',
+        'K':'gilt3', 'L':'gilt4', 'M':'gilt5', 'N':'gilt6', 'P':'hide3',
+        'Q':'leaf1', 'R':'leaf4', 'S':'leaf5', 'T':'leaf6', 'U':'linen4',
+        'V':'linen6', 'W':'pine0', 'X':'pine2', 'Y':'pine3', 'Z':'pine4',
+        'a':'scarlet5', 'b':'wine1', 'c':'wine2', 'd':'wine3', 'e':'wine4',
+        'f':'wine5',
+    }, (
+        '..............G............',
+        '....aaaMd....GJG...dMaaa...',
+        '....dddMaaaaGJQJGaaaMddd...',
+        '..AAEEBMdNdGJQTQHGNdMdNd...',
+        '.AEEDDEEBdGJQTSRQHGdMddd...',
+        'EEDDDDDDDBdGHQRQHGdLMLLL...',
+        'BDDDDDDDDBLLGHQHGbbbbbbbW..',
+        'BDDDLDDDBBbeeGHGfbbbbbbbC..',
+        'BBDLNLDDBPAeaeGedfbbXXXIC..',
+        'AIBBLDBBBPAeaeebbdfbXXZXIW.',
+        'AIBBBBBBPAbeaeebbdfbbXZXIC.',
+        'APIPBBPPPAeeaeebbbdfNXZXIC.',
+        'AAIIIIPPAYeaeebbbbbNfbZVVV.',
+        '.APPPPPAAbeaeebXbbbbdbVUUUW',
+        '.WAAAAAAUbeaeeWVVbbbdbbeUUW',
+        '.WcfUUUUebaeebWUefbbbdbUfcW',
+        '..YUUdUFfeaeebWUUeefbbdUUX.',
+        '..WUdUddFNeebbWUUFUFdbUdUW.',
+        '...WccUUUeeNb..UUUUUUUccX..',
+        '...WcccccebbU..UUUccccccW..',
+        '....WYYYcbbbc..cccccXXXW...',
+        '....WYYYYbbW....WXXXXXXW...',
+        '....MMMKKbYW....WXKKKMMM...',
+        '....YYYYYYW......WXXXXXX...',
+        '....WWWWWWW......WWWWWWW...',
+    )),
+    'japanese_leggings': (1, 3, {
+        'A':'bronze4', 'B':'ember1', 'C':'ember4', 'D':'ember5', 'E':'ember6',
+        'F':'gilt1', 'G':'gilt3', 'H':'gilt4', 'I':'gilt5', 'J':'gilt6',
+        'K':'indigo0', 'L':'indigo1', 'M':'indigo2', 'N':'indigo3', 'P':'indigo4',
+        'Q':'indigo5', 'R':'pitch0', 'S':'pitch2', 'T':'scarlet2', 'U':'scarlet3',
+        'V':'scarlet4', 'W':'scarlet5', 'X':'wine0', 'Y':'wine1', 'Z':'wine2',
+        'a':'wine3',
+    }, (
+        '.......QQQL....F...LQQQ.......',
+        '.....QQNKPQQQ.FJFQQQPKMQQ.....',
+        '.....NNNKPNNNFJBJFMMPKMMM.....',
+        '.....NNNKPNNFJBEBHFMMPKMML....',
+        '....LNNKPNNFJBEDCBHFMPKMML....',
+        '....IIIKPNNNFHBCBHFMMPKIII....',
+        '....aaLIIIGGNFHBHFGGIIILZZ....',
+        '....aaZZHLLLGGFHFGLLLAZZZZ....',
+        '...WWYaaZZaaaVHFLZZZZZZZYVV...',
+        '...aJYWYWWZZaJHRRZZZVVYVYIZ...',
+        '...THYaYJaWJWVJRRVIVZIYZTATZ..',
+        '..aaHaYTHTaHaVHRSZAZTATYZAZZ..',
+        '..aaZZYaHaTHTVHRSTATZAZYZZZZ..',
+        '.WWYXaZZZZaaaVJRSZZZZZZZZXYVV.',
+        '.aJYWYWWWWZZaUURSZZZVVVVYVYIZ.',
+        '.THYaYaaJaWJWURRSVIVZIZZYZTATZ',
+        'aaHaYTTTHTaHaURRSZAZTATTTYZAZZ',
+        'aaZZZaaaHaTHTMRRSTATZAZZZZZZZZ',
+        'XXXaaZZZZaaaaRRRRZZZZZZZZZZXXX',
+        '..XXXXXXXZZZaRRRRZZZZXXXXXXX..',
+        '.....RXXXXXXXRRRRXXXXXXXR.....',
+        '.....RMMPQXXXR..RXXXQPSSR.....',
+        '......RGGMPPGR..RGPPSGGS......',
+        '......RMMGGGMR..RSGGGSSR......',
+        '......RMMMMMMR..RSSSSSSR......',
+        '......RRRRRRRR..RRRRRRRR......',
+    )),
+    'egyptian_leggings': (2, 2, {
+        'A':'bone3', 'B':'bone4', 'C':'bone5', 'D':'bone6', 'E':'ghost2',
+        'F':'ghost3', 'G':'gilt1', 'H':'gilt4', 'I':'gilt5', 'J':'gilt6',
+        'K':'ice4', 'L':'indigo1', 'M':'jade1', 'N':'jade3', 'P':'jade4',
+        'Q':'jade5', 'R':'jade6', 'S':'linen1', 'T':'linen3', 'U':'linen4',
+        'V':'linen6',
+    }, (
+        '..............G.............',
+        '.............GJG............',
+        '....JJHHH...GJMJG..HHHJJ....',
+        '....GFFFFHHGJMNMHGHEEEEE....',
+        '....FFFFFFGJMNRNMHGEEEEE....',
+        '...GFFFJGGJMNRQPNMHGJEEEE...',
+        '...FFFFFHEGHMNPNMHGHEEEEE...',
+        '...JHJFFHEEGHMNMHGEHEEJHJ...',
+        '...STGHHHEFEGHMHGEEHHHGAS...',
+        '...CTDCTHJFEEGHGEEEHABDAB...',
+        '...TDCTDGJFEEEGEEEHGDABDAS..',
+        '..CTDCTDGJEFIJHEIEHGDABDAB..',
+        '..CTDCTDGJEFEJHIEEHBDABDAB..',
+        '.CCTDCTDCJEFEEHEEEHBDABDABB.',
+        '.CCTDCTDCHJFEEHEEEHBDABDABB.',
+        '.KKKCTDCTHJEFEHEEEHABDABKKK.',
+        '.EEEKKKKEHJEFIJIEHGEKKKKEEEE',
+        'EEEEEEEEKGJEFEHEEHGKEEEEEEEE',
+        'JJHEEEEEEGJEEFHEEHGEEEEEEHJJ',
+        'LLLHJHHHHGHJEFJEEHGHHHHJHLLL',
+        '...LLLLLLGHJEEFEHGHLLLLLL...',
+        '....EEUUULGHJEFEHGLUUUEE....',
+        '....SVEEEEGGJEEHGEEEEEVS....',
+        '....HHHHHHHGHHJHGHHHHHHH....',
+        '....SSSSSSS.GHHG.SSSSSSS....',
+        '.............GHG............',
+        '.............GG.............',
+        '..............G.............',
+    )),
+    'greek_leggings': (1, 3, {
+        'A':'bronze1', 'B':'bronze2', 'C':'bronze3', 'D':'bronze4', 'E':'bronze6',
+        'F':'gilt1', 'G':'gilt3', 'H':'gilt4', 'I':'gilt5', 'J':'gilt6',
+        'K':'hide1', 'L':'hide2', 'M':'hide3', 'N':'jade4', 'P':'scarlet4',
+        'Q':'verdigris2', 'R':'verdigris4', 'S':'verdigris5', 'T':'verdigris6', 'U':'wine0',
+        'V':'wine2', 'W':'wine3', 'X':'wine5',
+    }, (
+        '.......II............II.......',
+        '.....JHJHHKKDEFEEKKKHHJHJ.....',
+        '.....QNMMMHEEFJFDDHHLLLNQ.....',
+        '.....MQNMMDEFJTJFDDLLLQNLL....',
+        '....MNNNQQEFJTSRHFDAQQNNNL....',
+        '....MMMMMMEDFHRHFDDALLLLLL....',
+        '....HHHHJJADDFHFDDDLJJHHHH....',
+        '...DIDBKKHHADDFDDDAHHKKBCDC...',
+        '...DJDDJDBJIAADDAADJBCJCCJC...',
+        '..DIDDDIDBDIDAAAACDCACDCCCDC..',
+        '..DIDBDIDADIDAUUACDCACDCACDC..',
+        '.BIDDABDDAIBDAUUACBDACCBACCDB.',
+        '.BIDBABDDAIBDAUUACBDACCBAACDB.',
+        '.IDDADIDDAIDDAUUACCDBACDCACCD.',
+        'DIDDAIDDAAIDDAU.ACCDVACCDBACDC',
+        'IJDAAIJDAWIJDA..ACJDVACJDAACJD',
+        'AJDBWAJDBPAJDB..BCJCPBCJCVBCJC',
+        'ADAAXADAAPADAA..AACAPAACAXAACA',
+        '.AAUWXAAWPWAAW..VAAVPVAAXVUAA.',
+        '.A.UWXAWWPXAXU..UXAXPVVAXVU.A.',
+        '....UWXXXXWWWU..UVVVXXXXVU....',
+        '....UWWWWWWWWU..UVVVVVVVVU....',
+        '.....IIIWWWGGU..UGGVVVIII.....',
+        '.....UWGGGGWWU..UVVGGGGVU.....',
+        '......WWWWUUUU..UUUUVVVV......',
+        '......UUUU..........UUUU......',
+    )),
+    'norse_boots': (1, 2, {
+        'A':'gilt3', 'B':'gilt5', 'C':'hide1', 'D':'hide2', 'E':'hide3',
+        'F':'ink0', 'G':'iron0', 'H':'iron1', 'I':'pitch0', 'J':'snow1',
+        'K':'snow3', 'L':'snow4', 'M':'snow5', 'N':'snow6', 'P':'steel2',
+        'Q':'steel3', 'R':'steel4', 'S':'steel5', 'T':'steel6', 'U':'storm3',
+        'V':'storm5',
+    }, (
+        '......................KKKKK..',
+        '................JNMMMMMMNMMK.',
+        '...............KNMMMMKMNKKNKK',
+        '..............KMMMMMKMMMKMKKK',
+        '..............KNMMMKMMMKMKKKJ',
+        '..............FFFMMMKKKKMKKKI',
+        '............LLLLLFMKKKKMKJJJI',
+        '......JNNNNNNNNMMLFKKJKKKJJJI',
+        '.....LNNNNNKNNLLNLLFJHJKJHHHI',
+        '....LNNNNNKNNMLMLLLFQQQQJQQH.',
+        '....LNNNNKNNMLMLLLJFVVQUTQQH.',
+        '....LNNNNNLLLLMLLLIFQUUQQQQI.',
+        '....INNLNLLLLMLJJJIFUQHHHHHI.',
+        '....ILLLNLLJLLLJJJIFHHHHHHHI.',
+        '.....LJJLLJHJLJHHHIFHHDCCCII.',
+        '.....JJQLJQQQQJQQHFPGDDDCCII.',
+        '.....HQTJQVVQUTQQHFPPGGDCCCI.',
+        '.....IQQVVQUUQQQQIFPPPGDDCCI.',
+        '.....IQQQQUQHHHHHIFPPPGGDCCI.',
+        '....IIHHHHHHHHHHHIFPPGGGAAAI.',
+        '..IIQSHHHHHHEDDDIIFAAAAAIIII.',
+        '.IQTRQQHSQGEEEDDIIFIIIIIIIII.',
+        'ITSRRPPHQQQGGEDDDI...........',
+        'IGQPPQQQHQQQGEEDDI...........',
+        'GGQQQQQQHQQQGGEDDI...........',
+        'IBBBBBQQQQQGGGAAAI...........',
+        'IIIIIIAAAAAAAAIIII...........',
+        '..IIIIIIIIIIIIIIII...........',
+    )),
+    'slavic_boots': (1, 3, {
+        'A':'bark1', 'B':'bark2', 'C':'bark3', 'D':'bark4', 'E':'bark5',
+        'F':'bark6', 'G':'bone6', 'H':'bronze2', 'I':'bronze4', 'J':'bronze6',
+        'K':'gilt4', 'L':'gilt6', 'M':'hide2', 'N':'hide3', 'P':'hide4',
+        'Q':'ink0', 'R':'linen4', 'S':'linen5', 'T':'linen6', 'U':'pine1',
+        'V':'pine2', 'W':'pine3', 'X':'pine4', 'Y':'scarlet4', 'Z':'wine3',
+        'a':'wine4',
+    }, (
+        '........................GGGR.',
+        '....................GGGGRGRR.',
+        '.................GGGRRGRRRZRA',
+        '.................RRGZRaRGZRZR',
+        '................ARaZRZRRYYYaR',
+        '............GGGSQRZRYRZYGRaTT',
+        '........GGGGSGSS.URYRaRYTTTRR',
+        '.....GGGSSGSSSZSAQRRRTYTRRRHH',
+        '.....SSGZSaSGZSZSQRTTRRRHHHWU',
+        '....ASaZSZSSYYYaSQRRHHHHVWWU.',
+        '....ASZSYSZYGSaTT.UHHWWWVWWU.',
+        '.....USYSaSYTTTSS.EEEEWKWWWU.',
+        '.....USSSTYTSSSHH.ABBBKLKEBU.',
+        '.....USTTSSSHHHXUQFABBBKBBBA.',
+        '.....ASSHHHHVXXUQPBBCABBBBBB.',
+        '......UHHXXXVXXUQCPCBCABBBBBA',
+        '......EEEEXKXXXUQCCPBCAAMMMMA',
+        '......ABBBKLKEBUQCCPCBCAMCCMA',
+        '....ABFABBBKBBBAQCCCCCIIIIIIA',
+        '..AAFPBBDABBBBBBQIIIIIAAAAAA.',
+        '.AFFDDPDBDABBBBBAQAAAAAAAAA..',
+        'AFDDDDDPBDAANNNNA............',
+        'ADDDDDDPDBDANCCNA............',
+        'IJJDDDDDDDIIIIIIA............',
+        'AAIIJIIIIIAAAAAA.............',
+        '..AAAAAAAAAAAAA..............',
+    )),
+    'japanese_boots': (1, 2, {
+        'A':'gilt3', 'B':'gilt5', 'C':'gilt6', 'D':'indigo1', 'E':'indigo2',
+        'F':'indigo3', 'G':'indigo4', 'H':'indigo5', 'I':'ink0', 'J':'pitch0',
+        'K':'pitch1', 'L':'scarlet3', 'M':'scarlet5', 'N':'wine0', 'P':'wine1',
+        'Q':'wine2', 'R':'wine3',
+    }, (
+        '..................LLLLQQN....',
+        '..............LLLLCQQBQQN....',
+        '..............QCQQAQQAQQNJJ.H',
+        '..............QAQQQQQQPPNJJHH',
+        '.............QQQQQPLLLLQQNHHE',
+        '.............IILLLLCQQBQQNDH.',
+        '........MMMMRRNICQQAQQAQQNDE.',
+        '....MMMMCRRBRRNIIQIQQQQPPNE..',
+        '....RCRRARRARRNJJIHILLLLQQNJ.',
+        '....RARRRRRRPPNJJHHICQQBQQNJ.',
+        '...RRRRRPMMMMRRNHHEIAQQAQQNH.',
+        '...RRMMMMCRRBRRNDHIQQQQQPPNG.',
+        '...NNRCRRARRARRNDEIQPPPPNNNG.',
+        '...NNRARRRRRRPPNEIPPNNNNJNNJ.',
+        '....RRRRRPMMMMRRNJINGNNJHGKJ.',
+        '....RRMMMMCRRBRRNJIJEGHGGEDJ.',
+        '....NNRCRRARRARRNHIEHHGEEEEJ.',
+        '....NNRARRRRRRPPNGIHEEEKKKEJ.',
+        '.....RRRRRPPPPNNNGIAAAAAAAJJ.',
+        '....JRRJPPNNNNJNNJIDDDDDJJJJ.',
+        '..JDDNNHJNGNNJHGKJIJJJJJJJJ..',
+        'JJDHHNNNHJFGHGGFDJ...........',
+        'JHHFJFFFHFHHGFFFFJ...........',
+        'JJJJFFFFFHFFFKKKFJ...........',
+        'JKKKKKKKKAAAAAAAJJ...........',
+        'JBBBBBBAADDDDDJJJJ...........',
+        'JJJJJJJJJJJJJJJJJ............',
+        '.JJJJ........................',
+    )),
+    'egyptian_boots': (1, 4, {
+        'A':'bone5', 'B':'bone6', 'C':'ghost1', 'D':'ghost2', 'E':'ghost3',
+        'F':'gilt1', 'G':'gilt2', 'H':'gilt3', 'I':'gilt4', 'J':'gilt5',
+        'K':'gilt6', 'L':'ice4', 'M':'ink0', 'N':'jade1', 'P':'jade4',
+        'Q':'jade5', 'R':'jade6', 'S':'linen2', 'T':'linen3', 'U':'sun5',
+        'V':'umber1',
+    }, (
+        '..........................UJC',
+        '................UJU....JJJDDC',
+        '................CLLJJJJCDDDDC',
+        '................CDDLFDDDDDDDG',
+        '................MMDFKFDDDDDCG',
+        '...............UJCMKNKFDDCUJC',
+        '.....UJU....JJJEECMNRNIFJJDDC',
+        '.....CLLJJJJCEEEECMRQPNIFDDDC',
+        '.....CEELFEEEEEEEGMNPNIFDDDD.',
+        '.....CEEFKFEEEEECGMINIFDDDDC.',
+        '.....CCFKNKFEECUJCMFIFDDDCHG.',
+        '.....UFKNRNIFJJEECMCFCCCHHGG.',
+        '.....FKNRQPNIFEEECMHGHHHGGAV.',
+        '.....CFINPNIFEEEEMJHHGGGAAAV.',
+        '.....CEFINIFEEEECMHHHFFABBAV.',
+        '.....CCCFIFEEECIGMGHHHFSSAAVV',
+        '.....FIGCFCCCIIGGMGHHHFSSSSVV',
+        '...FIGIIIGIIIGGAVMFFFFFSSSSVV',
+        '.FIKKIGJIIGGGAAAVMSSSSIIIIIV.',
+        'IJKIJIGIIIFFABBAVMIIIIVVVVVV.',
+        'VIIJIIIGIIIFSSAAVVMVVVVVVVV..',
+        'VFIIIIIGIIIFTTSSVV...........',
+        'IKKIIIIFFFFFTTTTVV...........',
+        '.VIKKFFTTTTIIIIIV............',
+        '..VVIIIIIIIVVVVVV............',
+        '.....VVVVVVVVVVV.............',
+    )),
+    'greek_boots': (1, 1, {
+        'A':'bronze1', 'B':'bronze2', 'C':'bronze3', 'D':'bronze4', 'E':'bronze5',
+        'F':'gilt3', 'G':'gilt4', 'H':'gilt5', 'I':'gilt6', 'J':'hide2',
+        'K':'hide3', 'L':'hide4', 'M':'hide6', 'N':'ink0', 'P':'jade5',
+        'Q':'scarlet4', 'R':'scarlet5', 'S':'umber1', 'T':'verdigris1', 'U':'verdigris4',
+        'V':'wine2', 'W':'wine3', 'X':'wine5',
+    }, (
+        '...................I.........',
+        '..................IEII.......',
+        '.................IEECCCAGGGG.',
+        '................IEEECCCIAIAG.',
+        '...............HEEEUCCCCACGA.',
+        '...............HEEEPUCCCAGGA.',
+        '........I......CHEPUCUCCAHCA.',
+        '.......IEII....NNEUUUCCACHCA.',
+        '......IEEDDDAGGGGNUPCCCACHCS.',
+        '.....IEEEDDDIAIAGNEETCCACHAS.',
+        '....HEEEUDDDDADGANEETCACCHAS.',
+        '....HEEEPUDDDAGGANIECCCCHBAS.',
+        '....DHEPUDUDDAHDANCHCACCBCAS.',
+        '....AHEUUUDDADHDANACACCBAASS.',
+        '....AHEUPDDDADHDSNAACAAALLSS.',
+        '.....DHEETDDADHASNAAALLLLLSS.',
+        '.....DIEETDADDHASNQWLLLLLLLSS',
+        '.....DDIEDDDDHBASNWQQWLLLLLSS',
+        '.....DDDHDADDBDASNWWWQWJJJJJS',
+        '.....ADADADDBAASSNWWWWWJJJJJS',
+        '...RQSAAADAAALLSSNJFWWFFFFSSS',
+        '...WRRQAAALLLLLSSNFSSSSSSSSS.',
+        '..SKWWWQWLLLLLLLSSNSS........',
+        '.SMMVWWWQQWLLLLLSS...........',
+        'SMLLXVWWWWQWJJJJKS...........',
+        'SSKVVVVWWWWWKKKKKS...........',
+        'JJJKKVVKFWWFFFFSSS...........',
+        'SFFFFFFFSSSSSSSSS............',
+        '.SSSSSSSSS...................',
+    )),
+}
 
-@group(keys('boots'))
-def boots(k):
-    s=Sprite()
-    n=k.split('_')[0]
-    t,r,p,q,g=DYES[n]
-    if n=='greek': p='hide'
-    if n=='egyptian':p='linen'
-    for i in (0,1):
-        a,b=((12,4),(1,8))[i]
-        def line(col,*points,w=1):
-            s.line(col,*[v+(b if j%2 else a) for j,v in enumerate(points)],w=w)
-        s.poly(p+'1',a+6,b+1,a+16,b+1,a+15,b+20,a,b+20,a,b+16,a+6,b+12)
-        s.box(p+'3',a+7,b+2,a+13,b+17)
-        line(p+'4',1,16,7,12,8,5,w=2)
-        line('ink0',0,20,15,20,w=2)
-        line(r+'3',0,18,11,18,14,17)
-        if n=='norse':
-            line('steel3',1,16,5,14,8,17,w=3)
-            line('steel5',0,16,5,14)
-            line('steel2',6,11,14,11,w=3)
-            for x in (6,9,12,15):
-                line('snow3',x,1,x,5,w=3);line('snow6',x-1,4,x,1,x+1,1)
-            line('storm4',8,10,11,10)
-        elif n=='slavic':
-            line('pine3',7,1,7,11,14,13,16,1,w=3)
-            line('pine5',6,1,6,8);line('linen5',5,3,16,3,w=5)
-            stitching(s,a+5,b+2,12)
-            line('bark2',1,17,6,14,11,17,w=3)
-            line('bark5',0,16,6,13)
-            line('pine4',6,11,12,14,w=2)
-        elif n=='japanese':
-            for j in range(3):lamella(s,a+5,b+4*j,a+17,i)
-            line('pitch2',1,16,6,14,12,15,w=3)
-            line('indigo4',7,13,11,17,w=2)
-            line('indigo5',10,13,13,16)
-        elif n=='egyptian':
-            for j in range(3):
-                y=4*j
-                line('gilt4',6,y,16,y,w=2);line('sun6',6,y,9,y)
-                line('ghost3',7,y+2,15,y+2,w=2)
-            line('linen6',7,11,15,15,w=2)
-            line('gilt3',1,16,5,13,8,17,w=3)
-            s.gem(a+9,b+7,3,'jade')
-        else:
-            line('bronze2',7,1,7,12,11,10,15,12,15,1,w=4)
-            line('bronze4',8,3,8,11,11,9,14,9,14,4,w=3)
-            line('bronze6',6,11,7,2,13,2)
-            line('wine3',8,13,5,17,w=2)
-            line('wine4',4,13,8,17,w=2)
-            line('verdigris4',11,4,10,7,12,6)
-    return s.finish()
+@group(keys('leggings')+' '+keys('boots'))
+def leg_armor(k):
+    return from_tile(LEG_ARMOR[k])
+
 
 # Folded storm steel, oak scales, laced lamellae, a winged collar and a
 # round laurel boss. The outline also distinguishes them at 16 pixels.
@@ -513,7 +771,4 @@ PLATE_INLAYS = {
 
 @group(' '.join('charged_plate_'+n for n in DYES))
 def plate(k):
-    x,y,palette,rows=PLATE_INLAYS[k.split('_')[-1]]
-    s=Sprite()
-    s.tile('/'.join(rows),x,y,palette)
-    return s.finish()
+    return from_tile(PLATE_INLAYS[k.split('_')[-1]])

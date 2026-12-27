@@ -1,5 +1,5 @@
 """Large inlays that survive nearest-neighbour scaling to one inventory cell."""
-from .sprites import Sprite,group
+from .sprites import from_tile,group
 
 # The guardian's jade eye, the scribe's quill, Raijin's three tomoe and the
 # sphinx's paw also distinguish these rewards when the bright pixels disappear.
@@ -151,7 +151,4 @@ INLAYS = {
 
 @group(' '.join(INLAYS))
 def inlay(key):
-    x,y,inks,rows=INLAYS[key]
-    s=Sprite()
-    s.tile('/'.join(rows),x,y,inks)
-    return s.finish()
+    return from_tile(INLAYS[key])

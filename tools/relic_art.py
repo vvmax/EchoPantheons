@@ -7,16 +7,28 @@ import sys
 def validate(items):
     assert set(items)==DRAWINGS.keys(),set(items)^DRAWINGS.keys()
     assert not HELD.keys()-DRAWINGS.keys()
-    seen={16:{},32:{}}
+    # Depending on GUI scale, reductions to 16 texels can sample either
+    # neighbour on each axis. A single resize misses three of those grids.
+    phases=[(1,0,0)]+[(2,x,y) for y in range(2) for x in range(2)]
+    seen={phase:{} for phase in phases}
+    shapes={phase:{} for phase in phases}
     for key in items:
         im=DRAWINGS[key](key)
         assert im.size==(32,32) and im.mode=='RGBA',key
-        for size,bucket in seen.items():
-            raw=im.resize((size,size),Image.Resampling.NEAREST)
-            assert raw.getbbox() and set(raw.getchannel('A').tobytes())=={0,255},key
-            data=raw.tobytes()
-            assert data not in bucket,(key,bucket.get(data))
-            bucket[data]=key
+        pixels=im.load()
+        for phase,bucket in seen.items():
+            step,x,y=phase
+            colors=bytes(c for j in range(y,32,step) for i in range(x,32,step)
+                         for c in pixels[i,j])
+            mask=colors[3::4]
+            assert set(mask)=={0,255},(key,phase)
+            assert colors not in bucket,(key,bucket.get(colors),phase)
+            bucket[colors]=key
+            # The family frames on seals deliberately stay alike.
+            if objects[key][1]!='seal':
+                other=shapes[phase].get(mask)
+                assert other is None,(key,other,phase)
+                shapes[phase][mask]=key
 
 def samples(items):
     dest=ROOT/'docs/visuals'

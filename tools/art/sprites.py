@@ -80,6 +80,16 @@ class Sprite:
                          if 0<=i<32 and 0<=j<32):result.putpixel((x,y),ink)
         return result
 
+def from_tile(inlay):
+    """Expand a tight hand-drawn tile. Dots stay transparent until outlining."""
+    x,y,inks,rows=inlay
+    w=len(rows[0])
+    assert 0<=x<=32-w and 0<=y<=32-len(rows)
+    assert w>0 and all(len(row)==w for row in rows)
+    sprite=Sprite()
+    sprite.tile('/'.join(rows),x,y,inks)
+    return sprite.finish()
+
 def hammer(key):
     s=Sprite()
     if key=='mjolnir':
