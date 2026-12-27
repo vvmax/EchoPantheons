@@ -16,6 +16,19 @@ public final class FabricCombat {
     private static final ResourceKey<DamageType> SORCERY=ResourceKey.create(Registries.DAMAGE_TYPE,EchoFabric.id("sorcery"));
 
     static void register(){
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity,level)->{
+            if(entity.tickCount>0||!(entity instanceof Projectile shot)||!(shot.getOwner() instanceof ServerPlayer p))return;
+            if(shot instanceof net.minecraft.world.entity.projectile.arrow.Arrow){
+                Encounter.breach(new FabricWorld.Visitor(p),1);
+            }else if(shot instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion potion){
+                var contents=potion.getItem().get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+                if(contents!=null)for(var effect:contents.getAllEffects()){
+                    if(effect.getEffect().value().getCategory()==net.minecraft.world.effect.MobEffectCategory.HARMFUL){
+                        Encounter.breach(new FabricWorld.Visitor(p),2);break;
+                    }
+                }
+            }
+        });
         ServerLivingEntityEvents.ALLOW_DEATH.register((target,source,n)->
             !(target instanceof ServerPlayer p)||!Protection.save(new FabricWorld.Visitor(p),bypass(source)));
         ServerTickEvents.END_SERVER_TICK.register(server->{

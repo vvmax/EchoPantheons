@@ -14,7 +14,7 @@ public final class Life {
         double x();double y();double z();
         void recall(Point origin);
     }
-    public String token="",master="";
+    public String token="",master="",parent="";
     public Point home;
     public long marketDay,sales;
     public String ticket="";
@@ -41,7 +41,7 @@ public final class Life {
         return b.y();
     }
     public boolean linked(){return !token.isEmpty();}
-    public boolean helper(){return !master.isEmpty();}
+    public boolean helper(){return !master.isEmpty()||!parent.isEmpty();}
     public String owner(){return linked()?token:master;}
     public boolean accepts(UUID id){return !linked()||fight!=null&&fight.accepts(id);}
     public void saved(){if(fight!=null&&fight.living())fight.persist();}
@@ -73,7 +73,7 @@ public final class Life {
             if(!world.rules().enabled(kind.id)||world.difficulty()==0&&(kind.temper.equals("hostile")||kind.elite||helper())){
                 cancel(world);return State.CLOSED;
             }
-            if(helper()&&world.archive().existing("fight."+master)==null)return State.CLOSED;
+            if(!master.isEmpty()&&world.archive().existing("fight."+master)==null)return State.CLOSED;
         }
         State state=fight==null?State.READY:fight.step(world,body.x(),body.y(),body.z());
         if(state==State.RETURN)body.recall(fight.center);

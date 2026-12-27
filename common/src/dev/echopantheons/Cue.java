@@ -15,10 +15,12 @@ public final class Cue {
     public final Move move;
     public final int action,phase,variant;
     public final double x,y,z,dx,dz,range;
-    public final double[] u=new double[4],v=new double[4];
+    public final double[] u=new double[8],v=new double[8];
     public int marks;
     int wind,duration,flags,broken,resume;
     double pitch,floor;
+    float centerU,centerV,turn,limit;
+    int special;
     static final int PHASE=100,KNIFE=101,MELEE=102;
     static final int MAGIC=1,SKY=2,PIERCING=4,GAZE=8,LEAP=16,VEILED=32;
     public Cue(Kind k,int action,int phase,int variant,double x,double y,double z,double dx,double dz,double range){
@@ -26,7 +28,7 @@ public final class Cue {
         move=resolve(k,action,phase);
         this.x=x;this.floor=y;this.y=y;this.z=z;this.dx=dx;this.dz=dz;this.range=range;
         this.wind=move.wind;duration=Sequence.length(k.id,move,phase);
-        flags=move.flags;
+        flags=move.flags;limit=(float)move.reach;
     }
     static Move resolve(Kind k,int action,int phase){
         if(action==KNIFE)return Battle.KNIFE;
@@ -44,11 +46,17 @@ public final class Cue {
     public double wz(double u,double v){return z+dz*u+dx*v;}
     public double along(double x,double z){return (x-this.x)*dx+(z-this.z)*dz;}
     public double across(double x,double z){return (z-this.z)*dx-(x-this.x)*dz;}
+    public double heading(){return atan2(dz,dx);}
+    double hammer(double t){return min(limit,min(1+t,duration-t));}
+    void point(double a,double b){
+        if(marks>=u.length)return;
+        u[marks]=(float)a;v[marks++]=(float)b;
+    }
     public void add(double px,double pz){
         if(marks>=4)return;
         double a=along(px,pz),b=across(px,pz);
         for(int i=0;i<marks;i++)if(hypot(a-u[i],b-v[i])<.5)return;
-        u[marks]=a;v[marks++]=b;
+        point(a,b);
     }
     public String encode(){
         try{
@@ -67,28 +75,30 @@ public final class Cue {
         }catch(IllegalArgumentException|IOException e){return null;}
     }
     void write(DataOutputStream out)throws IOException{
-        out.writeByte(1);out.writeByte(kind.number);
+        out.writeByte(2);out.writeByte(kind.number);
         out.writeByte(action);out.writeByte(phase);out.writeInt(variant);
         out.writeDouble(x);out.writeDouble(y);out.writeDouble(z);
         out.writeDouble(dx);out.writeDouble(dz);out.writeDouble(range);out.writeFloat((float)pitch);out.writeDouble(floor);
         out.writeShort(wind);out.writeShort(duration);out.writeShort(flags);out.writeInt(broken);out.writeShort(resume);
-        out.writeByte(marks);
-        for(int i=0;i<marks;i++){out.writeDouble(u[i]);out.writeDouble(v[i]);}
+        out.writeFloat(centerU);out.writeFloat(centerV);out.writeFloat(turn);out.writeFloat(limit);
+        out.writeInt(special);out.writeByte(marks);
+        for(int i=0;i<marks;i++){out.writeFloat((float)u[i]);out.writeFloat((float)v[i]);}
     }
     static Cue read(Kind k,DataInputStream in)throws IOException{
-        if(in.readUnsignedByte()!=1||in.readUnsignedByte()!=k.number)throw new IOException("Wrong cue");
+        if(in.readUnsignedByte()!=2||in.readUnsignedByte()!=k.number)throw new IOException("Wrong cue");
         int action=in.readUnsignedByte(),phase=in.readUnsignedByte(),variant=in.readInt();
         if(phase<1||phase>4)throw new IOException("Wrong phase");
         Cue c=new Cue(k,action,phase,variant,in.readDouble(),in.readDouble(),in.readDouble(),
             in.readDouble(),in.readDouble(),in.readDouble());
         c.pitch=in.readFloat();c.floor=in.readDouble();c.wind=in.readUnsignedShort();c.duration=in.readUnsignedShort();
         c.flags=in.readUnsignedShort();c.broken=in.readInt();c.resume=in.readUnsignedShort();
-        c.marks=in.readUnsignedByte();
-        if(c.marks>4||c.resume>=c.duration||c.wind<1||c.wind>1200||c.duration<1||c.duration>1200||c.range<0||c.range>128
+        c.centerU=in.readFloat();c.centerV=in.readFloat();c.turn=in.readFloat();c.limit=in.readFloat();
+        c.special=in.readInt();c.marks=in.readUnsignedByte();
+        if(c.marks>c.u.length||!Float.isFinite(c.centerU+c.centerV+c.turn+c.limit)||c.limit<0||c.limit>128||c.resume>=c.duration||c.wind<1||c.wind>1200||c.duration<1||c.duration>1200||c.range<0||c.range>128
             ||abs(hypot(c.dx,c.dz)-1)>.0001||!Double.isFinite(c.x+c.y+c.z+c.dx+c.dz+c.range+c.pitch+c.floor))
             throw new IOException("Invalid cue");
         for(int i=0;i<c.marks;i++){
-            c.u[i]=in.readDouble();c.v[i]=in.readDouble();
+            c.u[i]=in.readFloat();c.v[i]=in.readFloat();
             if(!(hypot(c.u[i],c.v[i])<128))throw new IOException("Bad mark");
         }
         return c;

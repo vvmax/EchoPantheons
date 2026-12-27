@@ -56,6 +56,30 @@ public final class ForgeCombat {
                 e.source.canHarmInCreative()||e.source==DamageSource.outOfWorld||e.source==DamageSource.generic))
             e.setCanceled(true);
     }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public void projectile(net.minecraftforge.event.entity.EntityJoinWorldEvent e){
+        if(e.world.isRemote||e.entity.ticksExisted>0)return;
+        if(e.entity instanceof net.minecraft.entity.projectile.EntityArrow){
+            Entity archer=((net.minecraft.entity.projectile.EntityArrow)e.entity).shootingEntity;
+            if(archer instanceof EntityPlayerMP)Encounter.breach(new ForgeWorld.Visitor((EntityPlayerMP)archer),1);
+        }else if(e.entity instanceof net.minecraft.entity.projectile.EntityPotion){
+            net.minecraft.entity.projectile.EntityPotion potion=(net.minecraft.entity.projectile.EntityPotion)e.entity;
+            if(!(potion.getThrower() instanceof EntityPlayerMP))return;
+            net.minecraft.nbt.NBTTagCompound n=new net.minecraft.nbt.NBTTagCompound();
+            potion.writeEntityToNBT(n);
+            net.minecraft.item.ItemStack stack=net.minecraft.item.ItemStack.loadItemStackFromNBT(n.getCompoundTag("Potion"));
+            java.util.List effects=stack==null?null:net.minecraft.init.Items.potionitem.getEffects(stack);
+            if(effects!=null)for(Object effect:effects){
+                // isBadEffect is absent on 1.7.10 dedicated servers.
+                int id=((net.minecraft.potion.PotionEffect)effect).getPotionID();
+                switch(id){
+                    case 2:case 4:case 7:case 9:case 15:case 17:case 18:case 19:case 20:
+                        Encounter.breach(new ForgeWorld.Visitor((EntityPlayerMP)potion.getThrower()),2);return;
+                    default:break;
+                }
+            }
+        }
+    }
     @SubscribeEvent(priority=EventPriority.LOWEST) public void incoming(LivingHurtEvent e){
         if(e.ammount<=0||e.source.canHarmInCreative())return;
         if(e.source.getEntity() instanceof EntityPlayerMP&&e.source.getEntity()==e.source.getSourceOfDamage()

@@ -27,6 +27,7 @@ public final class EchoClient extends EchoForge.Proxy {
         RenderingRegistry.registerEntityRenderingHandler(EchoMob.class,new SpiritRenderer());
     }
     static class SpiritRenderer extends Render {
+        final Motion path=new Motion();
         final Map<Roster.Kind,Mesh> meshes=new HashMap<>();
         final Map<Mesh.Bone,Integer> lists=new IdentityHashMap<>();
         @Override public ResourceLocation getEntityTexture(Entity entity){
@@ -35,22 +36,27 @@ public final class EchoClient extends EchoForge.Proxy {
         @Override public void doRender(Entity entity,double x,double y,double z,float yaw,float dt){
             EchoMob e=(EchoMob)entity;
             if(e.isInvisible())return;
-            if(e.kind.elite&&x*x+y*y+z*z<1024)BossStatus.setBossStatus(e,false);
+            shadowSize=(e.mode()&Battle.SHADE)==0?e.kind.width*.6f:0;
+            if(e.kind.elite&&(e.mode()&Battle.SHADE)==0&&x*x+y*y+z*z<1024)BossStatus.setBossStatus(e,false);
             Mesh mesh=meshes.computeIfAbsent(e.kind,Mesh::new);
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
             Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,e.getDataWatcher().getWatchableObjectInt(21),((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,
-                Traces.CLIENT.local(e.getEntityId()));
+                Traces.CLIENT.local(e.getEntityId())).with(e.mode());
             if(e.getDataWatcher().getWatchableObjectInt(21)>0)yaw=e.getDataWatcher().getWatchableObjectFloat(23);
+            double a=e.lastTickPosX+(e.posX-e.lastTickPosX)*dt,h=e.lastTickPosY+(e.posY-e.lastTickPosY)*dt,
+                v=e.lastTickPosZ+(e.posZ-e.lastTickPosZ)*dt;
+            if(pose.project(path,a,h,v)){x+=path.x-a;y+=path.y-h;z+=path.z-v;}
             GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
             GL11.glPushMatrix();
             try{
                 GL11.glDisable(GL11.GL_CULL_FACE);GL11.glEnable(GL11.GL_NORMALIZE);
-                GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
+                if(e.hurtTime==0&&(pose.mode&Battle.PETRIFIED)!=0)GL11.glColor4f(.58f,.68f,.81f,1);
+                else GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
                 bindEntityTexture(entity);
                 GL11.glTranslated(x,y,z);GL11.glRotatef(180-yaw,0,1,0);
                 if(pose.flight>0&&mesh.projectile!=null){
                     GL11.glPushMatrix();
-                    GL11.glTranslatef(0,mesh.scale*17,-pose.flight);
+                    GL11.glTranslatef(0,pose.flightY,-pose.flight);
                     GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
                     GL11.glRotatef(pose.spin,1,0,0);
                     GL11.glTranslatef(0,e.kind.id.equals("thor")?-8.34f:9,0);
@@ -65,7 +71,7 @@ public final class EchoClient extends EchoForge.Proxy {
         void draw(Mesh.Bone b,Mesh.Pose pose,Mesh mesh){
             if(!b.visible(pose))return;
             GL11.glPushMatrix();
-            GL11.glTranslatef(b.x,b.y,b.z);
+            GL11.glTranslatef(b.x,b.height(pose),b.z);
             float scale=b.size(pose);
             if(scale!=1)GL11.glScalef(scale,scale,scale);
             GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);

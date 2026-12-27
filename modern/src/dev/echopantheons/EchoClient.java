@@ -23,6 +23,7 @@ public final class EchoClient implements ClientModInitializer {
         });
     }
     static class State extends EntityRenderState {
+        final Motion path=new Motion();
         Mesh.Pose pose;float yaw;int color;
     }
     static class Renderer extends EntityRenderer<EchoMob,State> {
@@ -37,9 +38,15 @@ public final class EchoClient implements ClientModInitializer {
             super.extractRenderState(entity,state,partial);
             state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo),
                 entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial,
-                Traces.CLIENT.local(entity.getId()));
+                Traces.CLIENT.local(entity.getId())).with(entity.mode());
+            if(state.pose.project(state.path,state.x,state.y,state.z)){
+                state.x=state.path.x;state.y=state.path.y;state.z=state.path.z;
+            }
             state.yaw=entity.getEntityData().get(EchoMob.ACTION)>0?entity.getEntityData().get(EchoMob.AIM):entity.getYRot(partial);
-            state.color=entity.hurtTime>0?0xffff8787:0xffffffff;
+            state.color=entity.hurtTime>0?0xffff8787:(entity.mode()&Battle.PETRIFIED)!=0?0xff93adce:0xffffffff;
+        }
+        @Override protected float getShadowRadius(State state){
+            return state.pose!=null&&(state.pose.mode&Battle.SHADE)!=0?0:super.getShadowRadius(state);
         }
         @Override public void submit(State s,PoseStack stack,SubmitNodeCollector nodes,CameraRenderState camera){
             super.submit(s,stack,nodes,camera);
@@ -48,7 +55,7 @@ public final class EchoClient implements ClientModInitializer {
             stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
             if(s.pose.flight>0&&mesh.projectile!=null){
                 stack.pushPose();
-                stack.translate(0,mesh.scale*17,-s.pose.flight);
+                stack.translate(0,s.pose.flightY,-s.pose.flight);
                 stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
                 stack.rotate(Axis.XP.rotationDegrees(s.pose.spin));
                 stack.translate(0,mesh.key.equals("thor")?-8.34f:9,0);
@@ -63,7 +70,7 @@ public final class EchoClient implements ClientModInitializer {
         void draw(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
             if(!b.visible(s.pose))return;
             stack.pushPose();
-            stack.translate(b.x,b.y,b.z);
+            stack.translate(b.x,b.height(s.pose),b.z);
             float scale=b.size(s.pose);
             if(scale!=1)stack.scale(scale,scale,scale);
             stack.rotate(Axis.ZP.rotationDegrees(b.roll(s.pose)));

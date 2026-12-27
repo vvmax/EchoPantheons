@@ -109,6 +109,13 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
         Block b=level.getBlock(p.x,p.y,p.z);
         return b.isSideSolid(level,p.x,p.y,p.z,ForgeDirection.UP)&&!b.getMaterial().isLiquid();
     }
+    @Override public boolean barrier(Point p,boolean gaze){
+        if(!level.blockExists(p.x,p.y,p.z))return true;
+        Block block=level.getBlock(p.x,p.y,p.z);
+        if(gaze&&(block.getMaterial()==net.minecraft.block.material.Material.glass
+            ||block.getMaterial()==net.minecraft.block.material.Material.ice))return false;
+        return block.getCollisionBoundingBoxFromPool(level,p.x,p.y,p.z)!=null;
+    }
     @Override public List<Pilgrim> players(){
         ArrayList<Pilgrim> list=new ArrayList<>(level.playerEntities.size());
         for(Object o:level.playerEntities)if(o instanceof EntityPlayerMP)list.add(new Visitor((EntityPlayerMP)o));

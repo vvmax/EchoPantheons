@@ -1,0 +1,139 @@
+package dev.echopantheons;
+
+import static dev.echopantheons.SandboxWorld.*;
+import static dev.echopantheons.Zones.*;
+import static java.lang.Math.*;
+import java.util.*;
+
+public final class NorthChecks {
+    static void thor(){
+        Duel f=new Duel("thor");
+        Point wall=CENTER.plus(8,1,0);
+        f.world.place(wall,"glass",0);
+        f.world.place(wall.plus(0,-1,0),"glass",0);
+        Cue c=f.start(1,1);
+        check(c.limit<8&&c.duration==16,"glass stops hammer");
+        f.finish();check(f.hits==2,"return arm");
+        f=new Duel("thor");
+        for(int i=1;i<=7;i++){Guest next=f.world.guest();next.position=CENTER.offset(7,i);}
+        Set<Double> marked=new HashSet<>();
+        for(int i=0;i<2;i++){
+            c=f.start(3,2);
+            check(c.marks==4,"cap");
+            for(int j=0;j<c.marks;j++){
+                check(marked.add(c.v[j]),"same player twice");
+                check(f.sample(c,0,c.u[j],c.v[j]+3)==HAZARD,"paired mark");
+            }
+            f.finish();
+        }
+        check(marked.size()==8,"fairness");
+    }
+    static void loki(){
+        Duel f=new Duel("loki");
+        f.start(1,2);f.finish();
+        check(f.summons.size()==4,"set");
+        for(Duel npc:f.summons){
+            npc.skip(160);
+            check(npc.b.sequence()==3&&npc.hits<=3&&npc.summons.isEmpty(),"clone recursively cloned");
+        }
+        f.start(2,2);
+        double startX=f.x,startZ=f.z;
+        f.finish();
+        check(abs(f.x-startX)<.01&&abs(f.z-startZ)<.01&&f.maxY>f.y+2&&f.hits==1,"bird return deals damage");
+        Cue c=f.start(3,2);
+        f.at(0,0);
+        f.skip(26);
+        check(hypot(f.x-startX,f.z-startZ)>5&&f.hits==1,"exchange");
+        check(abs(f.x-c.wx(c.u[0],c.v[0]))<.01,"chosen clone");
+        f.skip(15);check(f.hits==1,"early detonation");
+        f.next();check(f.hits==2&&f.last==6,"late detonation "+f.hits+"/"+f.last+" broken "+c.broken+" t"+f.b.clock()+" result "+f.sample(c,16,0,0));
+        f.b.wounded(f,f.p);
+        check(f.b.staggered()&&f.children("loki").isEmpty(),"revealed");
+        f.skip(40);check(!f.b.staggered(),"Loki stuck");
+        f=new Duel("loki");f.start(1,1);f.finish();c=f.start(3,1);
+        for(Duel clone:f.summons)if(clone.identity()==c.special)clone.release();
+        f.at(0,0);f.finish();
+        check(f.hits==0&&f.x==startX&&c.broken!=0,"killed copy still worked");
+    }
+    static void hel(){
+        Duel f=new Duel("hel");
+        f.at(1,3);
+        Cue c=f.start(3,2);
+        double angle=c.heading();
+        for(int t=0;t<80;t++){
+            check(f.sample(c,t,0,0)==SAFE,"central path");
+            int plus=f.sample(c,t,cos(angle)*5,-sin(angle)*5);
+            int minus=f.sample(c,t,-cos(angle)*5,sin(angle)*5);
+            check((plus==HAZARD)==(t<40)&&(minus==HAZARD)==(t>=40),"crypt halves "+t);
+        }
+        f.finish();
+        check(f.hits==0&&f.captions.size()==1,"crossing");
+        f.at(7,0);f.start(3,1);f.at(-4,0);f.finish();
+        check(f.hits==4,"crypt duration");
+        f.start(2,2);f.finish();check(f.summons.size()==3,"Hel spirits");
+    }
+    static void tyr(){
+        Duel f=new Duel("tyr");f.at(2,0);
+        f.start(1,2);f.finish();
+        check(f.hits==2&&abs(f.z-CENTER.z-.5-1.65)<.01,"third blow follows step");
+        f=new Duel("tyr");f.at(4,0);
+        Cue c=f.start(2,1);check(!c.magic(),"chain is physical");
+        f.skip(30);check(f.hits==1&&f.p.state().root==f.p.now()+16,"chain root");
+        f.at(-4,0);f.skip(11);check(f.hits==1,"chain grace");
+        f.next();check(f.hits==2,"other line");
+        f.at(4,0);f.finish();check(f.hits==2,"one hit per side");
+        f=new Duel("tyr");f.start(3,1);f.skip(16);
+        f.at(-3,0);check(!f.b.defend(f,f.p,f.p),"parry behind");
+        f.at(3,0);check(f.b.defend(f,f.p,f.p)&&!f.b.defend(f,f.p,f.p)&&f.last==7,"counter once");
+        EncounterChecks e=new EncounterChecks("tyr");
+        check(!Encounter.breach(e.p,2),"warmup");
+        for(int i=0;i<103;i++)e.step();
+        check(!Encounter.breach(e.p,1)&&Encounter.breach(e.p,2),"oath enforced");
+        long due=e.world.now+120;
+        e.world.now+=60;
+        check(!Encounter.breach(e.p,2)&&e.life.fight.furious(due-1)&&!e.life.fight.furious(due),"oath reset");
+    }
+    static void odin(){
+        Duel f=new Duel("odin");
+        check(f.b.kind.phase(.6)==2&&f.b.kind.phase(.3)==3,"Odin thresholds");
+        Cue c=f.start(1,2);f.clear=false;
+        f.skip(30);check(f.hits==1&&f.last==11,"piercing spear");
+        f.at(0,5);f.skip(15);check(f.hits==1,"early follow-up");
+        f.next();check(f.hits==2&&f.last==8,"single sector");
+        f.finish();f.at(7,0);
+        c=f.start(2,2);
+        check(c.marks==2&&hypot(c.u[1]-c.u[0],c.v[1]-c.v[0])>4,"two ravens");
+        f.finish();c=f.start(3,2);
+        int safe=0,bad=0;
+        for(int i=0;i<4;i++){
+            double a=c.turn+i*PI*.5;
+            int n=f.sample(c,0,cos(a)*9,sin(a)*9);
+            if(n==SAFE)safe++;
+            if(n==HAZARD)bad++;
+        }
+        check(safe==1&&bad==3,"rune count");
+        f.finish();f.start(4,3);f.finish();check(f.b.quiet(),"dismount");
+        f.skip(59);check(!f.b.busy(),"recovery");
+    }
+    static void trial(){
+        Duel f=new Duel("mountain_troll");f.day=true;f.skip(99);check(!f.b.staggered(),"early sun");
+        f.next();check(f.mode==Battle.PETRIFIED&&f.b.incoming(10,10,8)==10,"sun vulnerability");
+        f.skip(60);check(!f.b.staggered()&&f.b.incoming(10,10,8)==8,"stone expired");
+        f.skip(200);check(!f.b.staggered(),"immunity");
+        f.day=false;f.path=false;f.start(3,1);f.finish();
+        check(f.b.staggered()&&f.b.incoming(10,10,8)==8,"collision");
+        f=new Duel("draugr_jarl");f.health=.38;f.skip(31);
+        check(f.limit==2&&f.summons.size()==1,"extra warrior");
+        f=new Duel("valkyrie_trial");f.start(1,2);f.finish();
+        f.next();check(f.b.busy()&&f.b.cue().action==2&&f.b.clock()==-16,"warned follow-up");
+        f=new Duel("frost_wight");f.at(2,0);f.start(1,1);f.skip(20);
+        check(f.p.state().ice-f.p.now()==40,"small frost");
+        f=new Duel("draugr_warrior");f.at(2,0);f.start(2,1);f.skip(16);
+        f.at(-2,0);f.b.wounded(f,f.p);
+        check(!f.b.guarding(),"shield break");
+    }
+    public static void main(String[] args){
+        thor();loki();hel();tyr();odin();trial();
+        System.out.println("North PASS ricochet, fair marks, transformations, oaths, crypt, charge and guards");
+    }
+}

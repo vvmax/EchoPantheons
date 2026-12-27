@@ -160,7 +160,9 @@ def loki():
         b(C,(s*6.66,34.13,.53),(3.36,8.5,8.13),'pine',(0,0,-s*44),bottom=.78)
     b(C,(0,34,2),(11,3,5.87),'wine',(0,0,9),style='sash')
     b(C,(.91,32.71,3.57),(9.7,2.4,3.4),'pine',(0,0,-7),style='sash')
-    rivet(m,C,(-3.55,32.63,5.34),3.16,'gilt','jade')
+    b(C,(-3.55,32.63,5.31),(3.86,3.86,.47),'pitch',(0,0,45))
+    clasp=m.bone('true_pin',(-3.55,32.63,5.34),C)
+    rivet(m,clasp,(-3.55,32.63,5.49),3.43,'gilt','jade')
     # Loaded cross-belt with a different token at each end.
     b(C,(0,21.21,0),(9.62,3.45,7.08),'hide',(0,0,13),style='leather')
     b(C,(0,21.15,3.65),(3.64,3.1,1.16),'bronze',(0,0,13),style='rivet')
@@ -204,6 +206,9 @@ def loki():
     b(H,(-2.21,39.2,5.41),(1.87,.47,.23),'rust',(0,0,-18))
     b(H,(-4,39.66,6.1),(1.5,8.64,1.4),'rust',(0,0,7),bottom=(.67,.67))
     m.link(cloak,[(1,35,-4,1.77,3), (12,34,-8,2.74,1.6),(19,35,-8,2,1.45),(26,32,-10,.6,.87)],'scarlet')
+    m.group('wanderer')
+    from .changes import trickster
+    trickster(m)
     return m
 
 from .armory import hel_staff, oath_blade, gungnir
@@ -468,6 +473,9 @@ def odin():
     rivet(m,H,(-4,44.8,7.52),2.27,'bronze','ghost')
     raven(m,C,(12.8,38.78,1.72),1.02,yaw=-26)
     raven(m,C,(-14.6,52.46,-5.01),.89,label='munin',yaw=30,perched=False)
+    m.group('rider')
+    from .changes import sleipnir
+    sleipnir(m)
     return m
 
 from .armory import bearded_axe, buckler, bow

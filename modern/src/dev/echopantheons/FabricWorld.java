@@ -86,6 +86,15 @@ final class FabricWorld extends FabricContent.Field implements Land {
         BlockPos at=pos(p);
         return level.hasChunkAt(at)&&level.getBlockState(at).isFaceSturdy(level,at,Direction.UP);
     }
+    @Override public boolean barrier(Point p,boolean gaze){
+        BlockPos at=pos(p);
+        if(!level.hasChunkAt(at))return true;
+        var state=level.getBlockState(at);
+        if(state.getCollisionShape(level,at).isEmpty())return false;
+        if(!gaze)return true;
+        String id=at(p);
+        return !id.contains("glass")&&!id.equals("ice");
+    }
     @Override public List<Pilgrim> players(){
         ArrayList<Pilgrim> list=new ArrayList<>(level.players().size());
         for(ServerPlayer p:level.players())list.add(new Visitor(p));

@@ -50,15 +50,33 @@ public final class Encounter {
     public int group(){return Math.max(1,Math.min(8,record.number("count")));}
     public double health(){return solo*(1+(group()-1)*(kind.rank.equals("mini")?.35:.5));}
     public double ratio(float nativeMaximum){return nativeMaximum/health();}
-    public int radius(){return kind.id.equals("thor")?28:altar.rite().finale()?30:altar.rite().size/2+8;}
+    public int radius(){return kind.id.equals("loki")?16:kind.id.equals("thor")?28:altar.rite().finale()?30:altar.rite().size/2+8;}
     public boolean involved(Pilgrim p){
         return p.world().dimension()==record.number("dim")&&p.eligible()&&p.distance(center)<=radius()*radius()
             &&Ritual.sworn(p,altar);
     }
     public boolean accepts(UUID player){return team.containsKey(player);}
+    public boolean furious(long now){return record.time("oath.end")>now;}
+    public static boolean breach(Pilgrim p,int oath){
+        if(!p.eligible()||!p.data().has("encounter"))return false;
+        Encounter e=forPlayer(p);
+        if(e==null||e.preparing()||!e.kind.id.equals("tyr")||!e.accepts(p.id())||!e.involved(p)
+                ||e.altar.number("oath")!=oath)return false;
+        // A volley or a lingering potion counts once. The timer never stacks.
+        if(e.furious(p.now()))return false;
+        e.record.set("oath.end",p.now()+120);
+        for(Pilgrim other:p.world().players())if(e.accepts(other.id()))
+            other.notice("§cКлятва нарушена • Тюр наносит на 20% больше урона 6 с.");
+        return true;
+    }
+    public String warning(long now){
+        if(!altar.has("oath"))return "";
+        return " • "+Blueprint.OATHS[altar.number("oath")-1]+
+            (furious(now)?" • ⚔ +20% "+((record.time("oath.end")-now+19)/20)+" с":"");
+    }
     public String summary(){
         return (warmup>0?"Сбор "+((warmup+19)/20)+" с • ":"")+team.size()+" уч. • "+Math.round(health())+" HP"+
-            (altar.has("oath")?" • "+Blueprint.OATHS[altar.number("oath")-1]:"");
+            warning(record.time("beat"));
     }
 
     /** All counters use fixed fractions of one HP. Contributions stay server authoritative. */

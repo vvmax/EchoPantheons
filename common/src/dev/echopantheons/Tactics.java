@@ -1,0 +1,122 @@
+package dev.echopantheons;
+
+import java.util.*;
+import static java.lang.Math.*;
+import dev.echopantheons.Battle.Fighter;
+
+/** Decisions made once, before the first warning packet. No world queries
+ * from renderers. Only the compact result from the server reaches the client. */
+final class Tactics {
+    private Tactics(){}
+    static List<Pilgrim> targets(Fighter f,Cue c,double radius){
+        List<Pilgrim> players=new ArrayList<>();
+        Realm w=f.realm();
+        if(w==null)return players;
+        Encounter raid=f.raid();
+        for(Pilgrim p:w.players()){
+            if(!p.eligible()||raid!=null&&!raid.accepts(p.id()))continue;
+            double u=c.along(p.x(),p.z()),v=c.across(p.x(),p.z());
+            if(u*u+v*v>radius*radius||abs(p.y()-c.floor)>4)continue;
+            if(!c.has(Cue.PIERCING)&&!Sight.clear(w,c.x,c.y+c.kind.height*.6,c.z,p.x(),p.y()+1,p.z(),false))continue;
+            players.add(p);
+        }
+        players.sort(Comparator.comparing(Pilgrim::id));
+        return players;
+    }
+    private static void marks(Fighter f,Cue c,double tx,double tz,int cursor){
+        List<Pilgrim> list=targets(f,c,20);
+        if(list.isEmpty()){c.add(tx,tz);return;}
+        for(int i=0;i<list.size()&&c.marks<4;i++){
+            Pilgrim p=list.get((i+cursor)%list.size());
+            c.add(p.x(),p.z());
+        }
+    }
+    private static boolean ground(Realm w,double x,double y,double z){
+        Point p=new Point((int)floor(x),(int)floor(y+.1),(int)floor(z));
+        return w.loaded(p)&&w.solid(p.plus(0,-1,0))&&!w.barrier(p,false)&&!w.barrier(p.plus(0,1,0),false);
+    }
+    /** Prefer a safe rune with a walkable approach and a landing tile. */
+    static float opening(Fighter f,Cue c,int count,double distance){
+        double start=-c.heading()+(c.variant%count)*2*PI/count;
+        Realm w=f.realm();
+        if(w==null)return (float)start;
+        int best=-1;
+        double chosen=start;
+        for(int i=0;i<count;i++){
+            double a=start+i*2*PI/count,dx=cos(a),dz=sin(a);
+            int score=0;
+            for(int j=0;j<3;j++){
+                double r=distance*(.45+j*.24);
+                for(int side=-1;side<=1;side++){
+                    double x=c.centerU+r*dx-side*dz,z=c.centerV+r*dz+side*dx;
+                    if(ground(w,c.wx(x,z),c.floor,c.wz(x,z)))score+=side==0?3:1;
+                }
+            }
+            if(score>best){best=score;chosen=a;}
+            if(score==15)break;
+        }
+        return (float)chosen;
+    }
+    static void prepare(Fighter f,Cue c,double tx,double tz,int cursor){
+        Encounter fight=f.raid();
+        if(fight!=null){
+            c.centerU=(float)c.along(fight.center.x+.5,fight.center.z+.5);
+            c.centerV=(float)c.across(fight.center.x+.5,fight.center.z+.5);
+        }
+        String id=c.kind.id;
+        switch(c.move.shape){
+            case "mark":marks(f,c,tx,tz,cursor);break;
+            case "bolt":case "hammer":
+                if(f.realm()!=null){
+                    double depth=Sight.reach(f.realm(),c.x,c.y+c.kind.height*.55,c.z,c.dx,c.pitch,c.dz,c.move.reach);
+                    if(id.endsWith("_archer"))depth=min(depth,f.alliedCover(c));
+                    c.limit=(float)max(0,depth);
+                    c.duration=max(1,c.move.shape.equals("hammer")?2*(int)ceil(depth):(int)ceil(depth/.85));
+                }
+                break;
+            case "mirror":
+                // Clones are flagged independently of display names and are
+                // only ever owned by their original Loki.
+                int count=c.phase==1?3:4;
+                for(int i=0;i<count;i++){
+                    double angle=2*PI*(i+.33)/count;
+                    double a=c.centerU+cos(angle)*7,b=c.centerV+sin(angle)*7;
+                    if(f.realm()!=null&&!ground(f.realm(),c.wx(a,b),c.floor,c.wz(a,b))){
+                        a=cos(angle)*3;b=sin(angle)*3;
+                    }
+                    c.point(a,b);
+                }
+                break;
+            case "swap":
+                if(id.equals("loki")){
+                    double distance=0;
+                    for(Fighter actor:f.children(id)){
+                        double r=hypot(actor.x()-f.x(),actor.z()-f.z());
+                        if(r<distance||r>26)continue;
+                        distance=r;c.marks=0;c.add(actor.x(),actor.z());c.special=actor.identity();
+                    }
+                }
+                break;
+            case "twins":
+                if(id.equals("odin")){
+                    c.add(tx,tz);
+                    for(Pilgrim other:targets(f,c,22))if(hypot(other.x()-tx,other.z()-tz)>=4.75){
+                        c.add(other.x(),other.z());break;
+                    }
+                    if(c.marks<2){
+                        double sign=(c.v[0]-c.centerV>0)?-1:1;
+                        c.point(c.u[0],c.v[0]+5.5*sign);
+                    }
+                }
+                break;
+            case "sector":
+                if(id.equals("odin"))c.turn=opening(f,c,4,11);
+                break;
+            case "pierce":
+                if(id.equals("odin"))c.turn=(float)((c.variant%2==0?1:-1)*PI*.5);
+                break;
+            case "half":case "rails":c.turn=(float)-c.heading();break;
+            default:break;
+        }
+    }
+}

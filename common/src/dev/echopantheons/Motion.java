@@ -1,0 +1,37 @@
+package dev.echopantheons;
+
+import static java.lang.Math.*;
+
+/** The native engines interpolate packets a few ticks behind the server.
+ * A fast mover should stay in the middle of the visible hit area. */
+final class Motion {
+    double x,y,z;
+    static double distance(Cue c,double time){return min(c.move.reach,max(0,time+1)*.85);}
+    boolean project(Cue cue,double time,double baseY){
+        if(cue==null||time<0)return false;
+        double u=0,v=0;
+        y=baseY;
+        switch(cue.move.shape){
+            case "dash":{
+                int run=Sequence.run(cue.move);
+                if(cue.kind.id.equals("loki")&&cue.phase>1&&time>=run-1){
+                    double t=min(1,(time-run+1)/20.),lift=sin(PI*t);
+                    u=(1-t)*cue.move.reach;v=lift*2.1;y=cue.y+lift*2.35;
+                }else u=distance(cue,time);
+                break;
+            }
+            case "leap":{
+                double t=min(1,time/12.);
+                u=cue.range*t;y=cue.y+7.6*t*(1-t);
+                break;
+            }
+            case "combo":
+                v=Sequence.sidestep(cue,time);
+                if(v==0||time>24)return false;
+                break;
+            default:return false;
+        }
+        x=cue.wx(u,v);z=cue.wz(u,v);
+        return true;
+    }
+}

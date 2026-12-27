@@ -1,17 +1,17 @@
 thor	Тор	0	god	320	1.05	2.9	0.28	hostile	30 30 hammer 9 18 .85 push Мьёльнир;44 26 ring 8 15 .65 push Удар по земле;56 30 mark 9 2.2 0 sky Громовые метки
-loki	Локи	0	god	340	0.8	2.4	0.3	hostile	24 40 mirror 4 12 .65 veil Три отражения;20 30 dash 7 12 1 push Волчий проход;26 36 swap 5 2 0 blind Подмена
-hel	Хель	0	god	360	0.9	2.6	0.24	hostile	28 32 cone 6 10 35 frost Мёртвое дыхание;36 40 call 0 2 0 frost_wight Погребённые;40 40 half 1 14 0 frost Граница живого
-tyr	Тюр	0	god	360	0.9	2.7	0.28	hostile	20 40 combo 4 5 48 push Три удара;30 30 rails 4 14 .7 root Цепь границы;16 40 parry 7 5 50 push Ответ на поспешность
-odin	Один	0	chief	720	1.0	2.8	0.28	hostile	30 36 pierce 11 24 .6 magic Гунгнир;32 36 twins 7 2 0 blind Мысль и память;40 40 sector 8 14 45 magic Руническое кольцо;30 60 dash 10 26 1.5 push Проход Слейпнира
-draugr_jarl	Ярл-драугр	0	mini	120	0.95	2.4	0.22	hostile	24 32 guard 5 4 70 push guard;28 32 cone 5 8 40 frost cone;36 32 call 0 2 0 draugr_warrior call
-mountain_troll	Горный тролль	0	mini	160	1.8	3.4	0.21	hostile	30 32 bolt 7 16 1 push bolt;34 32 dash 8 12 1.5 push dash;35 32 ring 6 9 .75 lift ring
-valkyrie_trial	Валькирия-испытательница	0	mini	140	0.85	2.5	0.29	neutral	26 32 dash 6 14 1 push dash;18 32 combo 3 4 40 push combo;26 32 fan 4 12 .6 magic fan
-draugr_warrior	Погребённый дружинник	0	mob	24	0.7	2.0	0.23	hostile	16 42 cone 4 3 55 cut cone;18 42 guard 3 3 60 push guard
-draugr_archer	Мёртвый лучник	0	mob	20	0.65	2.0	0.22	hostile	24 42 bolt 3 14 .5 cut bolt
-frost_wight	Морозная тень	0	mob	18	0.7	2.1	0.25	hostile	20 42 cone 3 3 55 frost cone
-runic_wolf	Рунический волк-страж	0	mob	22	0.9	1.1	0.31	hostile	18 42 leap 4 1.6 0 cut leap
+loki	Локи	0	god	340	0.8	2.4	0.3	hostile	24 8 mirror 0 3 0 loki Три отражения;20 30 dash 7 12 1 push Волчий проход;26 36 swap 6 2 0 magic Подмена
+hel	Хель	0	god	360	0.9	2.6	0.24	hostile	28 32 cone 6 10 35 frost Мёртвое дыхание;36 40 call 0 2 0 frost_wight Погребённые;40 40 half 1 11.5 0 magic Граница живого
+tyr	Тюр	0	god	360	0.9	2.7	0.28	hostile	20 40 combo 4 3.5 35 cut Три удара;30 30 rails 4 12 .54 root Цепь границы;16 40 parry 7 5 60 cut Ответ на поспешность
+odin	Один	0	chief	720	1.0	2.8	0.28	hostile	30 36 pierce 11 24 .6 magic Гунгнир;32 36 twins 8 2 0 magic Мысль и память;40 40 sector 8 14 45 magic Руническое кольцо;30 60 dash 10 26 1.5 push Проход Слейпнира
+draugr_jarl	Ярл-драугр	0	mini	120	0.95	2.4	0.22	hostile	24 32 cone 7 4 50 cut Заплечный топор;26 30 cone 4 6 35 frost Дыхание кургана;36 36 call 0 2 0 draugr_warrior Зов дружины
+mountain_troll	Горный тролль	0	mini	160	1.8	3.4	0.21	hostile	30 28 bolt 7 16 1 push Валун;32 40 cone 8 5 65 push Дубина;28 32 dash 7 12 1.5 push Таран
+valkyrie_trial	Валькирия-испытательница	0	mini	140	0.85	2.5	0.29	neutral	26 28 dash 6 14 1 push Пикирование;20 30 combo 3 4 40 cut Копейная серия;20 30 guard 0 3 60 cut Щитовая стойка
+draugr_warrior	Погребённый дружинник	0	mob	24	0.7	2.0	0.23	hostile	16 22 cone 4 3 55 cut Топор дружинника;16 12 guard 0 3 60 cut Обломок щита
+draugr_archer	Мёртвый лучник	0	mob	20	0.65	2.0	0.22	hostile	24 50 bolt 3 20 .45 cut Мёртвая стрела
+frost_wight	Морозная тень	0	mob	18	0.7	2.1	0.25	hostile	20 18 cone 3 2.7 43 frost Стылое касание
+runic_wolf	Рунический волк-страж	0	mob	22	0.9	1.1	0.31	hostile	18 30 leap 4 1.55 0 cut Прыжок стража
 northern_raven	Северный ворон	0	mob	8	0.45	0.55	0.26	passive
-dvergr_smith	Дверг-кузнец	0	mob	30	0.7	1.4	0.2	neutral	18 42 cone 4 3 55 push cone
+dvergr_smith	Дверг-кузнец	0	mob	30	0.7	1.4	0.2	neutral	16 22 cone 4 2.8 47 push Молоток кузнеца
 veles	Велес	1	god	360	1.0	2.7	0.25	hostile	30 36 lanes 6 10 .5 root Движение корней;28 30 snake 7 14 1 magic Змеиная тень;36 40 call 0 2 0 forest_lesser Туман стада
 mokosh	Мокошь	1	god	340	0.9	2.6	0.23	hostile	32 36 rails 5 16 .65 root Нити между опорами;30 40 line 6 14 .7 root Связанное веретено;40 40 garden 4 3 0 root Живая ткань поля
 stribog	Стрибог	1	god	340	0.9	2.8	0.3	hostile	24 30 fan 6 14 .65 push Воздушные лезвия;36 36 wind 1 13 0 side Поворот ветра;30 40 vortex 3 3 0 pull Два смерча

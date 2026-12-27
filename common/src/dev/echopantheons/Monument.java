@@ -117,6 +117,10 @@ public final class Monument {
                     case 0:
                         if((u==2||v==2)&&edge>4&&edge<inside)tile=edge%3==0?dye:base;
                         if(u+v==5)tile=carved;
+                        if(id.equals("hel")&&edge<inside){
+                            if(u<=1)tile=u==0?wood:carved;
+                            else if(tile.equals(plain)||tile.equals(base))tile=x<0?"cyan_terracotta":"stone_bricks";
+                        }
                         break;
                     case 1:
                         if((u+v==inside-1||abs(u-v)==3)&&!aisle)tile=dye;

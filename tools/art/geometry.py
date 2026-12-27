@@ -87,6 +87,19 @@ class Body:
         c=R.T@([foot[0],0,foot[2]]+rotation@center-t)
         self.box(bone,c,size,mat,matrix=R.T@rotation,**opts)
 
+    def group(self,name):
+        """Wrap the existing figure in a joint. Added forms are siblings,
+        so the renderer can skip the entire hidden skeleton in one test."""
+        original=self.bones
+        self.bones={}
+        self.bone('root')
+        for key,(parent,origin,xyz,faces) in original.items():
+            if key=='root':
+                self.bones[name]=('root',origin,xyz,faces)
+                if key in self.solids:self.solids[name]=self.solids.pop(key)
+            else:self.bones[key]=(name if parent=='root' else parent,origin,xyz,faces)
+        return name
+
     def cull(self):
         # A convex face entirely inside a solid on the SAME joint stays hidden
         # under every pose. Leave coplanar faces and other joints untouched.

@@ -75,6 +75,7 @@ final class Powers {
         }
         switch(d.id){
             case "illusion_brooch":
+                Encounter.breach(p,3);
                 s.lure=now+80;s.decoyX=p.x();s.decoyY=p.y();s.decoyZ=p.z();
                 p.show(new Flourish(d.id,DECOY,now,80,p.x(),p.y(),p.z(),p.x()+p.lookX(),p.y(),p.z()+p.lookZ()));break;
             case "oath_blade":

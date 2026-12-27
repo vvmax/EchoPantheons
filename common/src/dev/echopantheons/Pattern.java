@@ -16,6 +16,7 @@ final class Pattern {
         String id=c.kind.id;
         boolean second=c.phase>=2;
         double percent=progress(t,c.duration);
+        if(c.kind.group==0&&North.emit(c,time,out))return;
         switch(move.shape){
             case "shift":
                 out.ring(0,0,r*max(.02,min(1,-time/c.wind)),.12,GUIDE);
@@ -29,6 +30,7 @@ final class Pattern {
                 if(id.equals("hel")&&second)n=3;
                 for(int i=0;i<n;i++){
                     double a=Zones.TAU*i/n,x=cos(a)*3,z=sin(a)*3;
+                    if(i<c.marks){x=c.u[i];z=c.v[i];}
                     out.disc(x,z,.85,OBJECT);
                     out.vertical(x,z,.68,.03,1.4,OBJECT);
                 }
@@ -91,14 +93,15 @@ final class Pattern {
             }
             case "hammer":case "dash":case "bolt":{
                 boolean missile=move.shape.equals("bolt"),hammer=move.shape.equals("hammer");
-                double x=hammer?move.hammerDistance(t):min(r,(t+1)*.85);
+                if(hammer||missile)r=c.limit;
+                double x=hammer?c.hammer(t):min(r,Motion.distance(c,t));
                 if(preview||hammer&&out.client){
                     out.box(0,-w,r,w,PATH);
                     out.arrow(.38,0,min(3,r*.75),0,HAZARD);
                     if(hammer)out.arrow(r-.25,0,2.5,PI,HAZARD);
                 }
                 if(!active)return;
-                out.box(x-1,-w,x+1,w,HAZARD);
+                out.box(max(0,x-1),-w,min(r,x+1),w,HAZARD);
                 if(missile)out.orb(x,0,max(.25,c.kind.height*.55+c.pitch*x),.22,IMPACT);
                 return;
             }

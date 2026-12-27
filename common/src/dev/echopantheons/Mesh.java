@@ -60,6 +60,11 @@ public final class Mesh {
             }
         }
         public boolean visible(Pose p){
+            if(name.equals("wanderer"))return p==null||!p.hound&&!p.bird;
+            if(name.equals("true_pin"))return p==null||(p.mode&Battle.SHADE)==0;
+            if(name.equals("hound"))return p!=null&&p.hound;
+            if(name.equals("kite"))return p!=null&&p.bird;
+            if(name.equals("sleipnir"))return p!=null&&p.mounted;
             if(name.startsWith("cerberus_"))return p!=null&&p.shape.equals("beats");
             if(name.startsWith("orochi_"))return p!=null&&p.shape.equals("eight")&&size(p)>.01f;
             if(name.startsWith("surge_"))return p!=null&&p.shape.equals("eight")&&p.bite(name)>=-19&&p.bite(name)<=0;
@@ -74,7 +79,36 @@ public final class Mesh {
             }
             return 1;
         }
+        public float height(Pose p){
+            if(p==null)return y;
+            if(name.equals("rider")&&p.mounted)return y-10.52f+p.bob;
+            if(name.equals("sleipnir")||name.equals("hound"))return y+p.bob;
+            return y;
+        }
         public float pitch(Pose p){
+            if(name.contains("_stride")||name.contains("_fetlock")){
+                int index=name.charAt(name.length()-1)-'0';
+                float beat=(float)sin(p.age*.92+(index<2?3:0)+index*.84+sign*.91);
+                return pitch+(name.contains("_stride")?beat*27:max(0,-beat)*(index<2?22:-46))*p.pace;
+            }
+            if(name.endsWith("_hind")||name.endsWith("_pounce"))
+                return pitch+(float)sin(p.age*.92+sign*.69)*(name.endsWith("_hind")?38:-43)*p.pace;
+            if(name.endsWith("_paw")||name.endsWith("_hock"))
+                return pitch-19*p.pace*max(0,(float)cos(p.age*.92+sign*.69));
+            if(name.equals("kite"))return pitch+(float)sin(.157*(p.strike-15))*12-6;
+            if(name.equals("snarl"))return pitch-19+9*(float)sin(p.age*.53);
+            if(name.equals("mane"))return pitch+p.pace*6*(float)cos(p.age*.92);
+            if(name.equals("bridle"))return pitch+4*p.breath+p.pace*9*(float)sin(p.age*.92);
+            if(p.mounted){
+                if(name.endsWith("_leg"))return -37;
+                if(name.endsWith("_knee"))return 49;
+                if(name.equals("right_arm"))return pitch-34;
+                if(name.equals("left_arm"))return pitch-38;
+                if(name.equals("weapon"))return pitch+98;
+                if(name.equals("chest"))return pitch+5+p.bob*3;
+                if(name.equals("cloak"))return pitch+29;
+            }
+            if(p.mode!=0&&(p.mode&Battle.DAZED)!=0&&name.equals("chest"))return pitch+17+3*p.breath;
             if(name.startsWith("jaw_wave_")){
                 float t=p.bite(name);
                 return pitch+3*p.breath+37*max(0,min(1,(t+13)/6))*max(0,min(1,(1-t)/6));
@@ -111,6 +145,8 @@ public final class Mesh {
         }
         public float yaw(Pose p){
             if(name.startsWith("orochi_"))return yaw-(float)toDegrees(Sequence.spread(name.charAt(7)-'0'))*.61f;
+            if(p.mounted&&name.equals("weapon"))return yaw-18;
+            if(name.equals("kite"))return yaw+180;
             if(name.equals("soar"))return yaw+42*(float)sin(p.age*.064);
             if(name.startsWith("snake_"))return yaw+11*(float)sin(p.age*.17+x*.43);
             if(name.equals("owl_beak"))return yaw+(float)sin(p.age*.063)*31;
@@ -123,6 +159,14 @@ public final class Mesh {
             return yaw;
         }
         public float roll(Pose p){
+            if(name.endsWith("_aero"))return roll+sign*(float)sin(p.age*.62)*34;
+            if(name.equals("kite"))return roll+17*(float)cos(.157*(p.strike-15));
+            if(p.mounted){
+                if(name.endsWith("_leg"))return -sign*38;
+                if(name.endsWith("_knee"))return sign*31;
+                if(name.equals("weapon"))return roll-11;
+                if(name.equals("right_arm"))return roll+7;
+            }
             if(name.endsWith("_arm")&&!p.quadruped)return roll-sign*(p.casting*53+p.spring*24)-p.twist*.55f;
             if(name.endsWith("_wing"))return roll+sign*(float)sin(p.age*.33)*24;
             if(name.equals("wheel"))return roll+p.orbit;
@@ -137,7 +181,15 @@ public final class Mesh {
     }
     public static final class Pose {
         public final float walk,age,breath,lift,recoil,twist,guard,casting,spring,flight,spin;
-        final boolean gown,quadruped;
+        final boolean gown,quadruped,hound,bird,mounted;
+        final float pace,bob,flightY;
+        int mode;
+        private final Cue cue;
+        private final boolean moving;
+        boolean project(Motion path,double x,double y,double z){
+            return moving&&path.project(cue,strike,y)&&hypot(x-path.x,z-path.z)<8&&abs(path.y-y)<5;
+        }
+        public Pose with(int flags){mode=flags;return this;}
         final String id,shape;
         final float strike,orbit;
         final int phase;
@@ -148,6 +200,8 @@ public final class Mesh {
         public Pose(Roster.Kind kind,float age,float speed,int action,float elapsed,Cue cue){
             this.age=age;id=kind.id;
             if(cue!=null&&cue.action!=action)cue=null;
+            this.cue=cue;
+            moving=cue!=null&&elapsed>=cue.wind;
             phase=cue==null?1:cue.phase;
             orbit=id.equals("nameless")?(age*1.14f)%360:0;
             walk=(float)sin(age*.57)*min(1,max(0,speed-.004f)*4.3f);
@@ -163,6 +217,12 @@ public final class Mesh {
             int span=cue!=null?cue.wind:move==null?0:move.wind;
             float t=move==null?0:min(1,max(0,elapsed/span));
             strike=cue!=null&&cue.resume>0?cue.resume+max(0,elapsed-span):elapsed-span;
+            boolean change=id.equals("loki")&&shape.equals("dash")&&strike>=-9;
+            hound=change&&strike<15;
+            bird=change&&strike>=15;
+            mounted=id.equals("odin")&&shape.equals("dash")&&strike>=-22;
+            pace=shape.equals("dash")?max(0,min(1,(strike+7)/7)):0;
+            bob=-pace*(.47f+.44f*(float)cos(age*.92));
             float charge=t*t*(3-2*t);
             float beat=combo&&strike>0?strike%Sequence.interval(id,move):strike;
             float swing=combo&&strike>=0?max(0,(beat-5)/9):charge;
@@ -174,7 +234,8 @@ public final class Mesh {
             guard=block?charge:0;
             casting=cast?charge:0;
             spring=shape.equals("leap")&&strike>=0?(float)sin(PI*min(1,strike/12)):0;
-            flight=shape.equals("hammer")&&strike>=0&&strike<36?(float)move.hammerDistance(strike):0;
+            flight=shape.equals("hammer")&&strike>=0&&strike<(cue==null?36:cue.duration)?(float)(cue==null?move.hammerDistance(strike):cue.hammer(strike)):0;
+            flightY=cue==null?kind.height*.55f:(float)(kind.height*.55+flight*cue.pitch);
             spin=strike*33;
         }
     }

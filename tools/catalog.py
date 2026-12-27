@@ -1,5 +1,6 @@
 """Generate one portable combat table, retaining IDs, timings and names from the design."""
 import re, json
+from fights import ATTACKS
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 ASSET=ROOT/'common/resources/assets/echopantheons'
@@ -76,7 +77,9 @@ def roster():
    speed=float(speed[0]) if speed else .24
    rank=('final' if pos==0 else 'servant') if group==5 else ('chief' if pos==4 else 'god' if pos<5 else 'mini' if pos<8 else 'mob')
    attacks=[]
-   if key in bosses:
+   if key in ATTACKS:
+    attacks=ATTACKS[key]
+   elif key in bosses:
     rows=[line.split('|')[1:] for line in block.splitlines() if line.startswith('| ')][2:]
     specs=bosses[key].split(';')
     assert len(specs)==len(rows),(key,len(rows))

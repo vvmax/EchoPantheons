@@ -12,6 +12,7 @@ final class Impacts {
         Condition active=victim.state();
         active.shove=1;active.braced=active.negated=false;
         float value=(float)(power*w.rules().damage(cast.kind,w.difficulty()));
+        if(from.raid()!=null&&from.raid().furious(w.now()))value*=1.2f;
         if(value>0&&(!victim.damageBy(from,value,cast.magic())||active.negated||!victim.alive()))return;
         if(!victim.ready("rescued"))return;
         long now=victim.now();
@@ -25,8 +26,8 @@ final class Impacts {
             case "blind":
                 if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
             case "veil":active.sand(victim,80);break;
-            case "root":active.root(victim,24);break;
-            case "frost":active.frost(victim,60);break;
+            case "root":active.root(victim,cast.kind.id.equals("tyr")?16:24);break;
+            case "frost":active.frost(victim,cast.kind.id.equals("frost_wight")?40:60);break;
             case "fire":
                 if(active.heat<=now){active.lastHeat=now;active.cover=0;}
                 active.heat=now+81;break;
