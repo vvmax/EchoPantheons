@@ -17,7 +17,25 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.Vec3;
 
-public final class EchoMob extends PathfinderMob implements Battle.Fighter {
+public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.Body {
+    final Life life=new Life();
+    private FabricWorld realm;
+    private FabricWorld world(){
+        if(realm==null||realm.level!=level())realm=new FabricWorld((ServerLevel)level());
+        return realm;
+    }
+    private static Pilgrim visitor(Entity entity){
+        return entity instanceof ServerPlayer p?new FabricWorld.Visitor(p):null;
+    }
+    public void baseHealth(double health){
+        getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(health);
+    }
+    public void recall(Point origin){
+        if(!world().loaded(origin))return;
+        snapTo(origin.x+.5,origin.y+1.05,origin.z+.5);
+        setDeltaMovement(Vec3.ZERO);
+        battle.restore(battle.sequence(),battle.seals);signal(0,0);
+    }
     static final EntityDataAccessor<Integer> ACTION=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Integer> START=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Float> AIM=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.FLOAT);
@@ -46,21 +64,33 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter {
     @Override public void startSeenByPlayer(ServerPlayer p){super.startSeenByPlayer(p);if(bar!=null&&!illusion)bar.addPlayer(p);}
     @Override public void stopSeenByPlayer(ServerPlayer p){super.stopSeenByPlayer(p);if(bar!=null)bar.removePlayer(p);}
     @Override protected void addAdditionalSaveData(ValueOutput out){
-        super.addAdditionalSaveData(out);out.putInt("EchoStep",battle.sequence());out.putInt("EchoSeals",battle.seals);
+        super.addAdditionalSaveData(out);
+        life.saved();
+        out.putString("EchoRaid",life.token);out.putString("EchoMaster",life.master);
+        if(life.home!=null)out.putString("EchoHome",life.home.toString());
+        out.putInt("EchoStep",battle.sequence());out.putInt("EchoSeals",battle.seals);
         out.putInt("EchoLife",lifetime);out.putBoolean("EchoClone",illusion);
     }
     @Override protected void readAdditionalSaveData(ValueInput in){
-        super.readAdditionalSaveData(in);battle.restore(in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
+        super.readAdditionalSaveData(in);
+        life.token=in.getStringOr("EchoRaid","");life.master=in.getStringOr("EchoMaster","");
+        String home=in.getStringOr("EchoHome","");if(!home.isEmpty())life.home=Point.parse(home);
+        battle.restore(in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
         lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);battle.illusion(illusion);
     }
-    private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&distanceToSqr(p)<1024;}
+    private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&life.accepts(p.getUUID())&&distanceToSqr(p)<1024;}
     @Override protected void customServerAiStep(ServerLevel world){
         super.customServerAiStep(world);
         if(lifetime>0&&--lifetime==0){discard();return;}
+        Encounter.State state=life.tick(world(),kind,this);
+        if(state==Encounter.State.CLOSED){discard();return;}
         if(bar!=null){
+            if(life.fight!=null&&tickCount%10==0&&!battle.busy())
+                bar.setName(getName().copy().append(" • "+life.fight.summary()));
             bar.setProgress(getHealth()/getMaxHealth());
             if(battle.sealed()&&tickCount%5==0)bar.setName(getName().copy().append("  ✧ "+Integer.bitCount(battle.seals)+"/5"));
         }
+        if(state!=Encounter.State.READY){getNavigation().stop();return;}
         if(kind.flying&&tickCount%4==0){
             Vec3 v=getDeltaMovement();
             boolean low=!world.getBlockState(blockPosition().below(2)).isAir();
@@ -72,7 +102,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter {
         }else sun=0;
         if(stun>0&&!battle.busy()){stun--;getNavigation().stop();return;}
         if(!valid(foe))foe=null;
-        if(foe==null&&(kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0)
+        if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0)
             foe=world.getNearestPlayer(x(),y(),z(),kind.elite?28:14,true);
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
@@ -94,6 +124,10 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter {
         }
     }
     @Override public boolean hurtServer(ServerLevel world,DamageSource source,float amount){
+        if(source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
+            ||source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)){
+            life.cancel(world());discard();return true;
+        }
         if(illusion){discard();return true;}
         if(source.getEntity() instanceof Player p){
             if(!kind.temper.equals("passive"))foe=p;
@@ -102,10 +136,11 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter {
                 return false;
             }
         }
-        if(kind.hp>1000)amount*=1000f/kind.hp;
-        amount=battle.incoming(getHealth(),getMaxHealth(),amount);
+        amount=life.impact(world(),this,battle,visitor(source.getEntity()),stun>0?amount*1.25f:amount);
         if(amount<=0)return false;
-        return super.hurtServer(world,source,stun>0?amount*1.25f:amount);
+        boolean result=super.hurtServer(world,source,amount);
+        life.applied(this);
+        return result;
     }
     @Override protected InteractionResult mobInteract(Player p,InteractionHand hand){
         ItemStack stack=p.getItemInHand(hand);
@@ -150,6 +185,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter {
         if(level().getEntitiesOfClass(EchoMob.class,getBoundingBox().inflate(32),e->e.getType()==t&&e.lifetime>0).size()>=cap)return;
         EchoMob child=t.create(level(),EntitySpawnReason.MOB_SUMMONED);if(child==null)return;
         child.snapTo(a,y(),b);child.illusion=type.equals("loki");child.foe=foe;
+        child.life.master=life.owner();
         child.battle.illusion(child.illusion);child.lifetime=child.illusion?136:200;
         if(level().noCollision(child))level().addFreshEntity(child);
     }
@@ -168,9 +204,17 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter {
             case "fire" -> p.igniteForSeconds(3);
         }
     }
+    @Override public void die(DamageSource src){
+        super.die(src);
+        if(!level().isClientSide()&&dead)life.finish(world(),this,visitor(src.getEntity()));
+    }
+    @Override protected int getBaseExperienceReward(ServerLevel world){
+        return lifetime>0||illusion?0:life.exp(kind);
+    }
     @Override protected void dropCustomDeathLoot(ServerLevel world,DamageSource src,boolean byPlayer){
-        if(lifetime>0||illusion)return;
-        super.dropCustomDeathLoot(world,src,byPlayer);
-        if(byPlayer&&kind.elite)spawnAtLocation(world,new ItemStack(kind.chief?Items.GOLD_INGOT:Items.AMETHYST_SHARD,kind.chief?5:3));
+        life.finish(world(),this,visitor(src.getEntity()));
+        Content.Loot loot=Content.LOOT.get(kind.id);
+        if(lifetime>0||illusion||loot==null||!life.prizes(kind))return;
+        loot.roll(new Random(getRandom().nextLong())).forEach((key,n)->spawnAtLocation(world,FabricContent.stack(key,n)));
     }
 }

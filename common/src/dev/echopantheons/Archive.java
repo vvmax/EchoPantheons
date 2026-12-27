@@ -11,12 +11,40 @@ public final class Archive {
     private final Map<UUID,Profile> people=new HashMap<>();
     private final Map<Point,Site> sites=new HashMap<>();
     private final Map<String,Row> global=new HashMap<>();
+    private final Map<Long,Set<Site>> regions=new HashMap<>();
 
     public Archive(Runnable dirty){this.dirty=dirty;}
     public Profile profile(UUID id){return people.computeIfAbsent(id,k->new Profile(dirty));}
     public Site site(Point p){return sites.get(p);}
-    public Site register(Point p){return sites.computeIfAbsent(p,k->new Site(k,dirty));}
-    public void forget(Point p){if(sites.remove(p)!=null)dirty.run();}
+    private static long region(int x,int z){return ((long)x<<32)^(z&0xffffffffL);}
+    public Site register(Point p){
+        return sites.computeIfAbsent(p,k->{
+            Site s=new Site(k,dirty);
+            regions.computeIfAbsent(region(k.x>>5,k.z>>5),t->new LinkedHashSet<>()).add(s);
+            return s;
+        });
+    }
+    public void forget(Point p){
+        Site site=sites.remove(p);
+        if(site==null)return;
+        long key=region(p.x>>5,p.z>>5);
+        Set<Site> cell=regions.get(key);
+        cell.remove(site);
+        if(cell.isEmpty())regions.remove(key);
+        dirty.run();
+    }
+    /** Spatial queries never walk the full list of structures discovered on a server. */
+    public List<Site> near(Point p,int radius){
+        ArrayList<Site> found=new ArrayList<>();
+        long r2=(long)radius*radius;
+        for(int x=(p.x-radius)>>5;x<=(p.x+radius)>>5;x++)
+            for(int z=(p.z-radius)>>5;z<=(p.z+radius)>>5;z++){
+                Set<Site> bucket=regions.get(region(x,z));
+                if(bucket!=null)for(Site s:bucket)if(s.pos.distanceSq(p)<=r2)found.add(s);
+            }
+        return found;
+    }
+    public Row existing(String id){return global.get(id);}
     public Collection<Site> sites(){return sites.values();}
     public Row global(String id){return global.computeIfAbsent(id,k->new Row(dirty));}
     public void remove(String id){if(global.remove(id)!=null)dirty.run();}
@@ -28,7 +56,7 @@ public final class Archive {
         return entries;
     }
     public void read(Map<String,String> values){
-        people.clear();sites.clear();global.clear();
+        people.clear();sites.clear();regions.clear();global.clear();
         values.forEach((k,v)->{
             String[] parts=k.split("/",3);
             if(parts.length!=3)return;
@@ -115,11 +143,14 @@ public final class Archive {
         public Content.Rite rite(){return Content.RITES.get(id());}
         public boolean active(){return has("active");}
         public boolean attuned(){return has("seals");}
+        public Blueprint scheme(){return Blueprint.get(id());}
+        public boolean found(){return has("natural");}
+        public boolean named(){return rite()!=null;}
         public void finish(long now,boolean won){
             set("active","");set("expires",0);set("arena",0);
             set("ready",now+(won?rite().cooldown():1200));
             if(won)add("clears",1);
-            set("sequence",0);set("riddle",0);set("steps",0);set("oath","");
+            set("sequence",0);set("riddle",0);set("steps",0);set("oath","");set("arranged",0);set("confirm","");
         }
     }
 }

@@ -15,6 +15,10 @@ public interface Realm extends Garden.Soil {
     boolean sky(Point pos);
     boolean solid(Point pos);
     List<Pilgrim> players();
+    default boolean desert(Point p){return false;}
+    /** A created, reversible encounter. A null result means the world refused the spawn. */
+    interface Arrival {void cancel();}
+    Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner);
     default String at(Point p){return block(p.x,p.y,p.z);}
     default int mode(Point p){return mode(p.x,p.y,p.z);}
     default boolean place(Point p,String id,int mode){return set(p.x,p.y,p.z,id,mode);}

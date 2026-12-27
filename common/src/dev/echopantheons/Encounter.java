@@ -1,0 +1,179 @@
+package dev.echopantheons;
+
+import dev.echopantheons.Archive.*;
+import java.util.*;
+
+/** One persistent receipt for one battle, independent from clients and chunk lifetimes. */
+public final class Encounter {
+    public enum State { READY, PREPARING, RETURN, CLOSED }
+    public static final int WARMUP=100, ABANDON=1200, DEATH_GRACE=2400;
+    public final String token;
+    public final Point center;
+    public final Site altar;
+    public final Roster.Kind kind;
+    public final Row record;
+    private final Archive archive;
+    private final Map<UUID,Credit> team=new LinkedHashMap<>();
+    private int warmup,absence,scan;
+    private boolean ended;
+    private final double solo;
+
+    private static String key(String token){return "fight."+token;}
+    public static Encounter open(Realm world,Site altar,Point center,UUID token){
+        if(!token.toString().equals(altar.get("active")))throw new IllegalStateException("Reservation lost");
+        Row row=world.archive().global(key(token.toString()));
+        row.set("center",center.toString());row.set("site",altar.pos.toString());
+        row.set("warm",WARMUP);row.set("born",world.now());
+        Roster.Kind kind=altar.rite().kind;
+        row.set("solo",Math.round(kind.hp*world.rules().health(kind,world.difficulty())*1000));
+        row.set("dim",world.dimension());
+        return new Encounter(world,altar,token.toString(),row);
+    }
+    public static Encounter resume(Realm world,String token){
+        if(token==null||token.isEmpty())return null;
+        Row row=world.archive().existing(key(token));
+        if(row==null||!row.has("site")||world.dimension()!=row.number("dim"))return null;
+        Site altar=world.archive().site(Point.parse(row.get("site")));
+        return altar==null||!altar.named()||!token.equals(altar.get("active"))?null:new Encounter(world,altar,token,row);
+    }
+    private Encounter(Realm w,Site s,String id,Row row){
+        archive=w.archive();token=id;altar=s;record=row;
+        kind=s.rite().kind;center=Point.parse(row.get("center"));solo=row.time("solo")/1000.;
+        warmup=row.number("warm");absence=row.number("idle");
+        for(int i=0;i<row.number("count");i++){
+            UUID uuid=UUID.fromString(row.get("uuid"+i));
+            team.put(uuid,new Credit(i));
+        }
+    }
+    public boolean living(){return !ended&&token.equals(altar.get("active"))&&archive.site(altar.pos)==altar;}
+    public boolean preparing(){return warmup>0;}
+    public int group(){return Math.max(1,Math.min(8,record.number("count")));}
+    public double health(){return solo*(1+(group()-1)*(kind.rank.equals("mini")?.35:.5));}
+    public double ratio(float nativeMaximum){return nativeMaximum/health();}
+    public int radius(){return kind.id.equals("thor")?28:altar.rite().finale()?30:altar.rite().size/2+8;}
+    public boolean involved(Pilgrim p){
+        return p.world().dimension()==record.number("dim")&&p.eligible()&&p.distance(center)<=radius()*radius()
+            &&Ritual.sworn(p,altar);
+    }
+    public boolean accepts(UUID player){return team.containsKey(player);}
+    public String summary(){
+        return (warmup>0?"Сбор "+((warmup+19)/20)+" с • ":"")+team.size()+" уч. • "+Math.round(health())+" HP"+
+            (altar.has("oath")?" • "+Blueprint.OATHS[altar.number("oath")-1]:"");
+    }
+
+    /** All counters use fixed fractions of one HP. Contributions stay server authoritative. */
+    private final class Credit {
+        private final String prefix;
+        Credit(int i){prefix="m"+i+".";}
+        long value(String name){return record.time(prefix+name);}
+        void add(String name,long n){if(n>0)record.add(prefix+name,n);}
+        void set(String name,long value){record.set(prefix+name,value);}
+        boolean earned(){
+            return value("hit")>=Math.round(kind.hp*10.)||value("object")>0||value("adds")>=2||
+                value("heal")>=8000||value("shield")>=10000;
+        }
+    }
+    public boolean join(Pilgrim player){
+        if(!living()||!involved(player))return false;
+        UUID id=player.id();
+        if(!team.containsKey(id)){
+            int index=record.number("count");
+            record.set("uuid"+index,id.toString());record.add("count",1);
+            team.put(id,new Credit(index));
+            player.data().meet(kind.id);
+            player.notice("§6"+kind.name+" §7• §f"+summary());
+        }
+        player.data().set("encounter",token);
+        player.data().fight(player.now());
+        return true;
+    }
+    public void damage(UUID who,double actual){
+        Credit c=team.get(who);
+        if(c!=null&&actual>0&&Double.isFinite(actual))c.add("hit",Math.round(1000*actual));
+    }
+    public void helper(UUID who){Credit c=team.get(who);if(c!=null)c.add("adds",1);}
+    public void objective(UUID who){Credit c=team.get(who);if(c!=null)c.add("object",1);}
+    public void block(UUID who,double n){Credit c=team.get(who);if(c!=null)c.add("shield",Math.round(n*1000));}
+    public void heal(UUID who,UUID recipient,double actual){
+        Credit c=team.get(who);
+        if(c!=null&&!who.equals(recipient)&&team.containsKey(recipient))c.add("heal",Math.round(actual*1000));
+    }
+    public void death(Pilgrim player){
+        Credit c=team.get(player.id());
+        if(c!=null&&player.distance(center)<=4096)c.set("grace",player.now()+DEATH_GRACE);
+    }
+    public static Encounter forPlayer(Pilgrim p){
+        return resume(p.world(),p.data().get("encounter"));
+    }
+    public static void onDeath(Pilgrim player){
+        Encounter fight=forPlayer(player);
+        if(fight!=null)fight.death(player);
+    }
+    public void persist(){
+        record.set("warm",warmup);record.set("idle",absence);
+    }
+    public State step(Realm w,double x,double y,double z){
+        if(!living())return State.CLOSED;
+        if(w.difficulty()==0||!w.rules().enabled(kind.id)){
+            finish(w,false);return State.CLOSED;
+        }
+        // Two participant scans per second, irrespective of how many clients track the entity.
+        if(scan--<=0){
+            scan=9;
+            boolean found=false;
+            for(Pilgrim p:w.players())if(join(p))found=true;
+            absence=found?0:absence+10;
+            if(absence>=ABANDON){finish(w,false);return State.CLOSED;}
+            record.set("beat",w.now());record.set("location",point(x,y,z).toString());
+            persist();
+        }
+        if(warmup>0){warmup--;if(warmup==0)persist();return State.PREPARING;}
+        int radius=radius();
+        return center.distanceSq(x,y,z)>radius*radius?State.RETURN:State.READY;
+    }
+    private static Point point(double x,double y,double z){
+        return new Point((int)Math.floor(x),(int)Math.floor(y),(int)Math.floor(z));
+    }
+    public boolean finish(Realm w,boolean victory){
+        if(!living())return false;
+        ended=true;
+        boolean won=victory&&w.difficulty()>0&&w.rules().enabled(kind.id);
+        // Consume entitlement before any inventory callbacks, including callbacks from other mods.
+        altar.finish(w.now(),won);
+        if(w.dimension()==0)Ritual.reset(w,altar,true);
+        Map<UUID,Pilgrim> present=new HashMap<>();
+        for(Pilgrim p:w.players())present.put(p.id(),p);
+        int winners=0;
+        for(Map.Entry<UUID,Credit> entry:team.entrySet()){
+            UUID id=entry.getKey();
+            Credit credit=entry.getValue();
+            Profile profile=archive.profile(id);
+            if(profile.get("encounter").equals(token))profile.set("encounter","");
+            Pilgrim p=present.get(id);
+            if(!won){
+                if(p!=null)p.notice("§7Испытание завершено без награды. Повтор через минуту.");
+                continue;
+            }
+            boolean nearby=p!=null&&p.eligible()&&p.distance(center)<=4096;
+            if(!credit.earned()||!nearby&&credit.value("grace")<w.now())continue;
+            if(p!=null&&(p.creative()||p.observer()))continue;
+            profile.win(kind.id);
+            if(kind.group<5&&kind.chief){
+                profile.flag("rift",true);
+                boolean all=true;
+                for(String chief:Content.CHIEFS)all&=profile.defeated(chief);
+                if(all)profile.discover("nameless");
+            }
+            if(kind.id.equals("nameless"))profile.flag("heavens",true);
+            Map<String,Integer> rewards=altar.rite().rewards;
+            rewards.forEach(profile::owe);
+            if(nearby){
+                for(String name:rewards.keySet())profile.claim(p,name);
+                p.notice("§6Победа • "+kind.name+" §f"+Content.describe(rewards)+"§7. Остаток доступен в Летописи.");
+            }
+            winners++;
+        }
+        archive.remove(key(token));
+        return winners>0;
+    }
+}

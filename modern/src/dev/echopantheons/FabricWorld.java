@@ -50,6 +50,18 @@ final class FabricWorld extends FabricContent.Field implements Realm {
         for(ServerPlayer p:level.players())list.add(new Visitor(p));
         return list;
     }
+    @Override public boolean desert(Point p){
+        return loaded(p)&&level.getBiome(pos(p)).is(net.minecraft.world.level.biome.Biomes.DESERT);
+    }
+    @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
+        if(altar.rite().finale())return null;
+        EchoMob mob=EchoFabric.TYPES.get(altar.id()).create(level,net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        if(mob==null)return null;
+        mob.life.token=encounter.toString();
+        mob.snapTo(spawn.x+.5,spawn.y+.04,spawn.z+.5);
+        if(!level.noCollision(mob)||!level.isUnobstructed(mob)||!level.addFreshEntity(mob)||mob.isRemoved())return null;
+        return mob::discard;
+    }
     static class Visitor extends Pilgrim {
         final ServerPlayer player;
         final FabricWorld realm;
@@ -57,6 +69,7 @@ final class FabricWorld extends FabricContent.Field implements Realm {
         @Override public FabricWorld world(){return realm;}
         @Override public UUID id(){return player.getUUID();}
         @Override public boolean creative(){return player.isCreative();}
+        @Override public boolean crouching(){return player.isShiftKeyDown();}
         @Override public boolean observer(){return player.isSpectator();}
         @Override public boolean alive(){return player.isAlive();}
         @Override public double x(){return player.getX();}

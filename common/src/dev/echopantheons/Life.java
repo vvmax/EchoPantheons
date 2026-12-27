@@ -1,0 +1,98 @@
+package dev.echopantheons;
+
+import dev.echopantheons.Encounter.State;
+import java.util.*;
+
+/** Bridges native health and logical HP above the 1.7.10 attribute cap.
+ * A fresh instance belongs to a single entity, never to its client replica. */
+public final class Life {
+    public interface Body {
+        float getHealth();
+        float getMaxHealth();
+        void setHealth(float value);
+        void baseHealth(double max);
+        double x();double y();double z();
+        void recall(Point origin);
+    }
+    public String token="",master="";
+    public Point home;
+    public Encounter fight;
+    private double vitality;
+    private float oldHP;
+    private UUID attacker;
+    private boolean disabled,rewarding,settled;
+    private int age;
+    private Realm realm;
+
+    public boolean linked(){return !token.isEmpty();}
+    public boolean helper(){return !master.isEmpty();}
+    public String owner(){return linked()?token:master;}
+    public boolean accepts(UUID id){return !linked()||fight!=null&&fight.accepts(id);}
+    public void saved(){if(fight!=null&&fight.living())fight.persist();}
+    public boolean prizes(Roster.Kind kind){return !disabled&&!helper()&&(!kind.elite||rewarding);}
+    public int exp(Roster.Kind kind){
+        Content.Loot l=Content.LOOT.get(kind.id);
+        return l==null||!prizes(kind)?0:l.xp;
+    }
+
+    private boolean connect(Realm world,Roster.Kind kind){
+        if(!linked())return true;
+        if(fight==null||realm==null||realm.archive()!=world.archive())fight=Encounter.resume(world,token);
+        realm=world;
+        return fight!=null&&fight.kind==kind&&fight.living();
+    }
+    private void update(Realm world,Roster.Kind kind,Body b){
+        double hp=fight!=null?fight.health():kind.hp*world.rules().health(kind,world.difficulty());
+        if(vitality==hp)return;
+        float fraction=b.getMaxHealth()<=0?1:b.getHealth()/b.getMaxHealth();
+        vitality=hp;
+        b.baseHealth(Math.min(1000,hp));
+        b.setHealth(fraction*b.getMaxHealth());
+    }
+    public State tick(Realm world,Roster.Kind kind,Body body){
+        if(disabled||!connect(world,kind))return State.CLOSED;
+        if(age++%20==0){
+            if(!world.rules().enabled(kind.id)||world.difficulty()==0&&(kind.temper.equals("hostile")||kind.elite||helper())){
+                cancel(world);return State.CLOSED;
+            }
+            if(helper()&&world.archive().existing("fight."+master)==null)return State.CLOSED;
+        }
+        State state=fight==null?State.READY:fight.step(world,body.x(),body.y(),body.z());
+        if(state==State.RETURN)body.recall(fight.center);
+        if(fight!=null||vitality==0)update(world,kind,body);
+        return state;
+    }
+    public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount){
+        attacker=null;
+        if(disabled||!connect(world,battle.kind))return 0;
+        if(fight!=null&&(fight.preparing()||player==null||!fight.join(player)))return 0;
+        update(world,battle.kind,body);
+        oldHP=body.getHealth();
+        if(player!=null&&player.eligible())attacker=player.id();
+        float nativeHit=(float)(amount*(body.getMaxHealth()/vitality));
+        return battle.incoming(oldHP,body.getMaxHealth(),nativeHit);
+    }
+    /** Called both at return from hurt and before native death drops. Counts each strike once. */
+    public void applied(Body body){
+        UUID who=attacker;
+        attacker=null;
+        if(who!=null&&fight!=null&&fight.living()&&body.getHealth()<oldHP)
+            fight.damage(who,(oldHP-Math.max(0,body.getHealth()))*vitality/body.getMaxHealth());
+    }
+    public void cancel(Realm world){
+        disabled=true;
+        if(fight==null&&linked())fight=Encounter.resume(world,token);
+        if(fight!=null)fight.finish(world,false);
+    }
+    public void finish(Realm world,Body body,Pilgrim killer){
+        if(settled)return;
+        settled=true;
+        applied(body);
+        if(disabled)return;
+        if(fight!=null&&fight.living())rewarding=fight.finish(world,true);
+        else if(helper()&&killer!=null&&killer.eligible()){
+            Encounter parent=Encounter.resume(world,master);
+            if(parent!=null&&parent.involved(killer))parent.helper(killer.id());
+        }
+    }
+}

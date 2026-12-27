@@ -8,6 +8,7 @@ public abstract class Pilgrim {
     public abstract Realm world();
     public abstract UUID id();
     public abstract boolean creative();
+    public abstract boolean crouching();
     public abstract boolean observer();
     public abstract boolean alive();
     public abstract double x();

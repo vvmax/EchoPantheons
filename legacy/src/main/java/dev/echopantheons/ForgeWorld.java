@@ -53,6 +53,20 @@ public final class ForgeWorld extends ForgeContent.Field implements Realm {
         for(Object o:level.playerEntities)if(o instanceof EntityPlayerMP)list.add(new Visitor((EntityPlayerMP)o));
         return list;
     }
+    @Override public boolean desert(Point p){
+        if(!loaded(p))return false;
+        net.minecraft.world.biome.BiomeGenBase b=level.getBiomeGenForCoords(p.x,p.z);
+        return b==net.minecraft.world.biome.BiomeGenBase.desert||b==net.minecraft.world.biome.BiomeGenBase.desertHills;
+    }
+    @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
+        if(altar.rite().finale())return null;
+        EchoMob mob=new EchoMob(level,altar.rite().kind);
+        mob.life.token=encounter.toString();
+        mob.setLocationAndAngles(spawn.x+.5,spawn.y+.04,spawn.z+.5,0,0);
+        if(!level.getCollidingBoundingBoxes(mob,mob.boundingBox).isEmpty()
+            ||!level.checkNoEntityCollision(mob.boundingBox)||!level.spawnEntityInWorld(mob)||mob.isDead)return null;
+        return mob::setDead;
+    }
     static class Visitor extends Pilgrim {
         final EntityPlayerMP player;
         final ForgeWorld realm;
@@ -60,6 +74,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Realm {
         @Override public ForgeWorld world(){return realm;}
         @Override public UUID id(){return player.getUniqueID();}
         @Override public boolean creative(){return player.capabilities.isCreativeMode;}
+        @Override public boolean crouching(){return player.isSneaking();}
         @Override public boolean observer(){return false;}
         @Override public boolean alive(){return player.isEntityAlive();}
         @Override public double x(){return player.posX;}
