@@ -19,6 +19,8 @@ def bounds(m):
         ext.append((points.min(axis=(0,1))[1],points.max(axis=(0,1))[1],name))
     base,_,bone=min(ext)
     high=max(ext,key=lambda row:row[1])[1]
+    if base/m.height<-.015:
+        raise ValueError(f'{m.id}.{bone} below floor by {-base/m.height:.1%} of body height')
     return '%5.2f -%5.2f %s'%(base/m.height,high/m.height,bone)
 
 def export(names):

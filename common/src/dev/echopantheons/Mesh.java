@@ -57,8 +57,8 @@ public final class Mesh {
         }
         public float pitch(Pose p){
             if(name.endsWith("_arm")){
-                if(p.quadruped)return pitch+sign*p.walk*28-p.spring*32;
-                return pitch+sign*p.walk*29-p.lift*(sign<0?115:55)-p.recoil*49
+                if(p.quadruped)return pitch-sign*p.walk*28-p.spring*32;
+                return pitch-sign*p.walk*22-p.lift*(sign<0?115:55)-p.recoil*49
                     -p.guard*(sign>0?81:48)-p.casting*(sign>0?53:0)+p.spring*32;
             }
             if(name.endsWith("_elbow"))return pitch-p.lift*16-p.recoil*11-p.guard*29;
@@ -89,7 +89,7 @@ public final class Mesh {
         final boolean gown,quadruped;
         public Pose(Roster.Kind kind,float age,float speed,int action,float elapsed){
             this.age=age;
-            walk=(float)sin(age*.57)*min(1,speed*5);
+            walk=(float)sin(age*.57)*min(1,max(0,speed-.004f)*4.3f);
             breath=(float)sin(age*.104);
             gown=kind.id.equals("hel");
             quadruped=kind.id.equals("runic_wolf")||kind.id.equals("nile_crocodile")||kind.id.equals("sphinx_guardian");

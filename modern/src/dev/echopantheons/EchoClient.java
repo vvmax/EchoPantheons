@@ -33,7 +33,7 @@ public final class EchoClient implements ClientModInitializer {
         public State createRenderState(){return new State();}
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
             super.extractRenderState(entity,state,partial);
-            state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)entity.getDeltaMovement().horizontalDistance(),
+            state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo),
                 entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial);
             state.yaw=entity.getEntityData().get(EchoMob.ACTION)>0?entity.getEntityData().get(EchoMob.AIM):entity.getYRot(partial);
             state.color=entity.hurtTime>0?0xffff8787:0xffffffff;

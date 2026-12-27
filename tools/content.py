@@ -14,6 +14,8 @@ SCHOOLS = 'norse slavic japanese egyptian greek'.split()
 SCHOOL_NAMES = 'Асгарда Полесья Ямато Нила Олимпа'.split()
 MARKERS = ['runestone']+[k+'_marker' for k in SCHOOLS[1:]]
 HELD = {'mjolnir':'maul','ritual_hammer':'maul','hel_staff':'staff','oath_blade':'sword','gungnir':'polearm'}
+HELD.update(stonehide_shield='shield',veles_staff='staff',perun_axe='maul')
+HELD.update(ritual_axe='maul',ritual_horn='maul')
 objects = {}
 recipes = []
 rituals = {}

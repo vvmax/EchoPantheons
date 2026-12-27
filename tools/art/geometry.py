@@ -23,6 +23,7 @@ class Body:
         self.id,self.height,self.density=id,height,density
         self.bones={}
         self.faces=[]
+        self.solids={}
         self.bone('root')
     def bone(self,name,pivot=(0,0,0),parent='root',angles=(0,0,0)):
         if name=='root':parent=''
@@ -42,6 +43,7 @@ class Body:
         if matrix is None:matrix=rot(angles)
         parts=self.bones[bone]
         P=(points@matrix.T+np.asarray(center)-parts[1])[PLANES]
+        if not skip:self.solids.setdefault(bone,[]).append(P)
         spans=np.maximum(np.linalg.norm(P[:,3]-P[:,0],axis=1),np.linalg.norm(P[:,2]-P[:,1],axis=1))
         heights=np.maximum(np.linalg.norm(P[:,1]-P[:,0],axis=1),np.linalg.norm(P[:,2]-P[:,3],axis=1))
         for idx,face in enumerate(FACES):
@@ -85,7 +87,32 @@ class Body:
         c=R.T@([foot[0],0,foot[2]]+rotation@center-t)
         self.box(bone,c,size,mat,matrix=R.T@rotation,**opts)
 
-    def atlas(self,size=512):
+    def cull(self):
+        # A convex face entirely inside a solid on the SAME joint stays hidden
+        # under every pose. Leave coplanar faces and other joints untouched.
+        remap={}
+        for name,(_,_,_,faces) in self.bones.items():
+            covered=set()
+            if faces:
+                polys=np.asarray([f for f,i in faces])
+                lo=polys.min(axis=1);hi=polys.max(axis=1)
+                for shape in self.solids.get(name,[]):
+                    ids=np.flatnonzero(((lo>shape.min(axis=(0,1))+.001)&(hi<shape.max(axis=(0,1))-.001)).all(axis=1))
+                    if not len(ids):continue
+                    axes=np.cross(shape[:,1]-shape[:,0],shape[:,2]-shape[:,0])
+                    axes/=np.maximum(np.linalg.norm(axes,axis=1)[:,None],1e-8)
+                    axes*=np.sign(((shape[:,0]-shape.mean(axis=(0,1)))*axes).sum(axis=1))[:,None]
+                    plane=(shape[:,0]*axes).sum(axis=1)
+                    inside=((polys[ids]@axes.T)<plane-.004).all(axis=(1,2))
+                    covered.update(ids[inside])
+            for i,(_,tex) in enumerate(faces):
+                if i not in covered:remap[tex]=len(remap)
+            faces[:]=[(p,remap[t]) for p,t in faces if t in remap]
+        self.faces=[self.faces[t] for t in remap]
+
+    def atlas(self,size=128):
+        area=sum((x+2)*(y+2) for x,y,*_ in self.faces)
+        while size*size<area and size<1024:size*=2
         layers=Image.new('RGB',(size,size),(16,16,30))
         coords=[None]*len(self.faces)
         x=y=h=0
@@ -100,13 +127,14 @@ class Body:
             island=paint(*rect)
             edge=np.pad(np.asarray(island),((1,1),(1,1),(0,0)),mode='edge')
             layers.paste(Image.fromarray(edge),(x,y))
-            x1,y1,x2,y2=x+1.02,y+1.02,x+1+w-.02,y+1+l-.02
+            x1,y1,x2,y2=x+1.03125,y+1.03125,x+1+w-.03125,y+1+l-.03125
             coords[index]=np.array([[x1,y1],[x1,y2],[x2,y2],[x2,y1]])/size
             h=max(h,l+2)
             x+=w+2
         return layers,coords
 
     def export(self,folder=ASSET):
+        self.cull()
         atlas,coords=self.atlas()
         (folder/'textures/entity').mkdir(parents=True,exist_ok=True)
         (folder/'models').mkdir(parents=True,exist_ok=True)
