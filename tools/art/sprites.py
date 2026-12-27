@@ -50,6 +50,24 @@ class Sprite:
         self.line(trim+'1',x-2,y-2,x+2,y+2,w=3)
         self.line(trim+'4',x-2,y-2,x+2,y+2)
         self.line(trim+'6',x-2,y-2,x,y)
+    def rim(self,x,y,r,t,inside=None,*,w=2):
+        """Chiselled ring with two short, high-contrast highlights."""
+        self.d.ellipse((x-r,y-r,x+r,y+r),fill=pigment(inside) if inside else None,
+                       outline=pigment(t+'1'),width=w+1)
+        for start,end,v in ((10,105,3),(105,165,2),(165,274,4),(274,370,3),
+                            (202,235,6),(252,278,5),(21,42,5)):
+            self.d.arc((x-r,y-r,x+r,y+r),start,end,pigment(t+str(v)),width=w)
+        if r>=5:self.d.arc((x-r+1,y-r+1,x+r-1,y+r-1),33,134,pigment(t+'2'),width=1)
+    def cord(self,x,y,a,b,t,*,w=3):
+        self.line(t+'0',x,y,a,b,w=w+2)
+        self.line(t+'2',x,y,a,b,w=w)
+        self.line(t+'4',x,y-1,a,b-1,w=max(1,w-2))
+    def tile(self,pattern,x,y,palette,sz=1):
+        for j,row in enumerate(pattern.split('/')):
+            for i,ch in enumerate(row):
+                if ch!='.':
+                    a,b=x+i*sz,y+j*sz
+                    self.box(palette[ch],a,b,a+sz-1,b+sz-1)
     def finish(self,outline='ink0'):
         rgba=self.image
         result=Image.new('RGBA',rgba.size)
@@ -126,8 +144,22 @@ def shard():
     return s.finish()
 
 DRAWINGS={'mjolnir':hammer,'ritual_hammer':hammer,'mjolnir_shard':lambda k:shard()}
+def group(names):
+    def register(func):
+        for name in names.split():
+            assert name not in DRAWINGS,name
+            DRAWINGS[name]=func
+        return func
+    return register
+
+from . import weapons
+from . import supplies
+from . import expedition
+
 def write(keys=None):
     for k in (keys or DRAWINGS):
         im=DRAWINGS[k](k)
         im.save(ASSET/'textures/item'/(k+'.png'))
-if __name__=='__main__':write()
+if __name__=='__main__':
+    from art.sprites import write as export_all
+    export_all()

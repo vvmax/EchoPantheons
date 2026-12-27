@@ -434,6 +434,15 @@ def write():
                     disp['translation']=[-1.6,-4,-3]
                     disp['scale']=[.64]*3
                     display['thirdperson_'+side+'hand']['rotation']=[42,-32*direction,-19*direction]
+                if HELD[k]=='shield':
+                    display['firstperson_'+side+'hand']={'rotation':[-22,-144*direction,-8*direction],
+                        'translation':[-1.85,-1.43,-4.47],'scale':[.61]*3}
+                    display['thirdperson_'+side+'hand']={'rotation':[79,-12*direction,-8*direction],
+                        'translation':[0,1.53,-1.31],'scale':[.97]*3}
+                # Game coordinates look down -Z. Show the outside of the gear to observers.
+                third=display['thirdperson_'+side+'hand']['rotation']
+                third[1]+=180*direction
+                third[2]*=-1
             dump(dest/'models/item/held'/(k+'.json'),{'textures':{'particle':path},'display':display})
         dump(dest/'items'/(k+'.json'),{'model':item_view})
     print(len(objects),'objects',len(recipes),'recipes',len(powers),'rewards')

@@ -3,7 +3,7 @@ from PIL import Image,ImageDraw
 from math import sin,cos,pi
 import random,zlib
 from content import objects, SCHOOLS, MODERN, ASSET, BLOCKS, dump, table
-from relic_art import PALETTE,shade,glyph,bronze,wood,silver,vellum,ink
+from art.masonry import PALETTE,shade,glyph,bronze,wood,silver,vellum,ink
 
 dest=ASSET/'textures/block';dest.mkdir(parents=True,exist_ok=True)
 models=MODERN/'assets/echopantheons'

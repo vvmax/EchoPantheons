@@ -64,6 +64,18 @@ def held(key):
     else:
         f=globals()[key]
         f(m,'root',(0,0,0),PLAYER_SCALE[key])
+        if key.endswith('_shield'):
+            # Two riveted leather straps and a bridge stand off the reverse.
+            finish={'yata_shield':'gilt','kappa_shield':'verdigris','blank_shield':'iron',
+                    'stonehide_shield':'bronze','guardian_shield':'gilt','aegis_shield':'bronze'}[key]
+            g=Grip(m,'root',(0,0,-.44),PLAYER_SCALE[key])
+            for s,_ in sides():
+                g.box(3.43*s,0,0,1.97,11.31,1.91,'hide',(0,0,-s*12),style='leather')
+                g.box(.01,2.77*s,-.41,1.51,1.61,4.87,finish,style='rivet')
+                for t in (1,-1):
+                    g.box(s*(3.46+t*.87),t*4.11,-1.03,1.46,1.41,.84,finish,(0,0,24),style='polish')
+                g.box(s*2.14,0,-.54,4.31,1.47,1.44,finish)
+            g.box(0,0,-2.61,1.46,5.77,1.46,'umber',style='leather')
     return m
 
 class Grip:
