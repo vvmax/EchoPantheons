@@ -84,6 +84,30 @@ public final class WaystoneChecks {
         w.far.players.add(p);p.world=w.far;
         check(depart(p,A,1)!=null&&visit(p,A)<0,"same dimension");
     }
+    static void returnToTrial(){
+        Road w=new Road();Guest p=w.walker();
+        Archive.Site site=w.archive.register(B.offset(7,0));
+        java.util.UUID key=java.util.UUID.randomUUID();
+        site.set("type","thor");site.set("active",key.toString());
+        Encounter e=Encounter.open(w,site,site.pos,key);
+        p.position=B.offset(-2,0);
+        check(e.join(p),"registered fighter");
+        e.damage(p.id(),5);
+        w.now+=110;
+        check(depart(p,B,0)!=null&&fuel(p.data())==4,"travel from inside sleeping trial");
+        p.engaged();p.dead=true;Encounter.onDeath(p);p.logout();w.reload();
+        p.dead=false;p.position=A.offset(0,2);w.cold=true;
+        check(depart(p,A,1)!=null,"recent combat expiry");
+        w.now+=105;
+        check(depart(p,A,1)==null,"cannot resume unloaded fight");
+        w.wait(p,11);check(w.requests==1&&fuel(p.data())==4,"pending wakeup");
+        w.cold=false;w.wait(p,2);
+        Encounter resumed=Encounter.forPlayer(p);
+        check(resumed!=null&&resumed.involved(p)&&resumed.qualified(p.id()),"lost receipt during return");
+        check(fuel(p.data())==3&&p.position.distanceSq(B)==1,"one charge to return");
+        w.now+=200;
+        check(depart(p,B,0)!=null,"cannot flee live fight");
+    }
     static void distant(){
         Road w=new Road();Guest p=w.walker();w.cold=true;
         check(depart(p,A,1)==null,"sleeping");
@@ -105,7 +129,7 @@ public final class WaystoneChecks {
         }
     }
     public static void main(String[] args){
-        book();interruption();distant();
+        book();interruption();distant();returnToTrial();
         System.out.println("Waystones PASS personal journal, charge, interrupted trips, stale blocks, asynchronous loads and replay");
     }
 }

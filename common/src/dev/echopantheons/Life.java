@@ -119,15 +119,42 @@ public final class Life {
         if(fight!=null||vitality==0)update(world,kind,body);
         return state;
     }
+    /** Read-only target filter for abilities. In particular a slowing field
+     * need not deal any damage, so the native damage event is insufficient. */
+    boolean targetable(Pilgrim player){
+        if(disabled||settled)return false;
+        if(!linked()&&master.isEmpty())return true;
+        Encounter group=party();
+        return player!=null&&group!=null&&group.living()&&!group.preparing()&&!group.record.has("fading")&&
+            (linked()||!group.record.has("dismissed"))&&group.accepts(player.id())&&group.involved(player);
+    }
+    /** Check the source before the first hit can change AI or bypass a guard.
+     * Assistants and one-hit copies share their summoner's roster. */
+    boolean admit(Realm world,Roster.Kind kind,Body body,Pilgrim player){
+        if(disabled||settled||!connect(world,kind,body)||!assigned(world))return false;
+        if(fight!=null)return !fight.record.has("fading")&&!fight.preparing()&&player!=null&&fight.join(player);
+        return leader==null||player==null||targetable(player);
+    }
+    boolean shatter(Realm world,Roster.Kind kind,Body body,Pilgrim player,float amount){
+        if(linked()||!helper()||player==null||!player.eligible()||!(amount>0)||!Float.isFinite(amount)||
+                !admit(world,kind,body,player))return false;
+        // A copy earns assistant credit once, without the base boss rewards.
+        species=kind;
+        finish(world,body,player);
+        return true;
+    }
     public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount){
         return impact(world,body,battle,player,amount,1);
     }
     public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount,int category){
+        if(!Float.isFinite(amount)||amount<0||!admit(world,battle.kind,body,player))return 0;
+        return admittedHit(world,body,battle,player,amount,category);
+    }
+    /** Native adapters first validate admission, then evaluate directional
+     * guards. No second registration, scaling or combat lock is needed. */
+    float admittedHit(Realm world,Body body,Battle battle,Pilgrim player,float amount,int category){
         species=battle.kind;
         attacker=null;
-        if(disabled||!connect(world,battle.kind,body)||!assigned(world))return 0;
-        if(leader!=null&&player!=null&&(!leader.accepts(player.id())||!leader.involved(player)))return 0;
-        if(fight!=null&&(fight.record.has("fading")||fight.preparing()||player==null||!fight.join(player)))return 0;
         if(player!=null&&player.eligible())player.data().meet(battle.kind.id);
         update(world,battle.kind,body);
         oldHP=body.getHealth();

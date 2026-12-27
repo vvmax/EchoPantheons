@@ -251,6 +251,16 @@ public final class Ritual {
         void add(String message){issues.add(message);}
     }
 
+    private static boolean overlap(Site a,Site b){
+        long distance=a.pos.distanceSq(b.pos);
+        if(a.rite().finale()||b.rite().finale()){
+            // A portal is only an entrance. Its actual trial is in the Interworld.
+            int space=a.scheme().radius+b.scheme().radius+12;
+            return distance<(long)space*space;
+        }
+        int reach=Encounter.radius(a)+Encounter.radius(b);
+        return distance<=(long)reach*reach;
+    }
     public static Check preview(Pilgrim p,Site s){
         return preview(p,s,false);
     }
@@ -272,8 +282,10 @@ public final class Ritual {
         if(w.difficulty()==0)check.add(p.tr("На мирной сложности призыв отключён.","Rituals are disabled on Peaceful."));
         if(!w.rules().enabled(s.id()))check.add(p.tr("Встреча отключена на сервере.","This encounter is disabled on this server."));
         if(w.now()<s.time("ready"))check.add(p.tr("До следующей встречи ","Available again in ")+waitTime(p.lang(),s.time("ready")-w.now()));
-        for(Site other:w.archive().near(o,56))if(other.active()&&other.named()&&other!=s
-                &&o.distanceSq(other.pos)<Math.pow(other.scheme().radius+bp.radius+12,2)){
+        // Participants carry one active receipt. Use the actual join ranges
+        // (including Thor's wider ring), not just the footprint of the floor.
+        for(Site other:w.archive().near(o,2*Encounter.MAX_OUTDOOR_RADIUS))if(other.active()&&other.named()&&other!=s
+                &&overlap(s,other)){
             check.add(p.tr("Слишком близко идёт другое испытание.","Another trial is in progress too close by."));break;
         }
         Map<String,int[]> counts=new LinkedHashMap<>();

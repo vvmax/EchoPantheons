@@ -64,8 +64,10 @@ public final class Encounter {
     public int group(){return Math.max(1,Math.min(8,record.number("count")));}
     public double health(){return solo*(1+(group()-1)*(kind.rank.equals("mini")?.35:.5));}
     public double ratio(float nativeMaximum){return nativeMaximum/health();}
+    static final int MAX_OUTDOOR_RADIUS=28;
     static int radius(Site site){
-        return site.id().equals("loki")?16:site.id().equals("thor")?28:site.rite().finale()?30:site.rite().size/2+8;
+        return site.id().equals("loki")?16:site.id().equals("thor")?MAX_OUTDOOR_RADIUS:
+            site.rite().finale()?30:site.rite().size/2+8;
     }
     public int radius(){return radius(altar);}
     public boolean involved(Pilgrim p){

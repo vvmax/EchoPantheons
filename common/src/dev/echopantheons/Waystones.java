@@ -61,7 +61,11 @@ final class Waystones {
     private static String problem(Pilgrim p,Point from,int slot){
         if(!(p instanceof Hero)||!p.eligible()||p.world().dimension()!=0)return p.tr("Только в обычном мире в режиме выживания.","You must be in survival in the Overworld.");
         Profile d=p.data();
-        if(d.busy(p.now())||d.has("encounter")&&Encounter.forPlayer(p)!=null)return p.tr("Во время боя переход закрыт.","Travel is disabled during combat.");
+        // A suspended arena retains its receipt and contribution, even after
+        // respawn thousands of blocks away. Only actual combat blocks travel.
+        Encounter fight=Encounter.forPlayer(p);
+        if(d.busy(p.now())||fight!=null&&fight.involved(p))
+            return p.tr("Во время боя переход закрыт.","Travel is disabled during combat.");
         if(!nearby(p,from)||!known(p,index(d,from))||!known(p,slot))return unknown(p);
         Point to=point(d,slot);
         if(from.equals(to))return p.tr("Вы уже здесь.","You are already here.");

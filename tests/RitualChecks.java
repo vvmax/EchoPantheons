@@ -82,6 +82,7 @@ public final class RitualChecks {
     static void attempt(String id){
         SandboxWorld w=new SandboxWorld();Guest p=w.guest();
         Site s=prepare(w,p,id);
+        check(s.rite().finale()||Encounter.radius(s)<=Encounter.MAX_OUTDOOR_RADIUS,id+" radius too large");
         int[] counts=p.counts.clone();
         w.reads=0;
         Ritual.Check preview=Ritual.preview(p,s);
@@ -265,6 +266,20 @@ public final class RitualChecks {
         w.place(CENTER.offset(0,3),"runestone",0);w.onSpawn=()->{};
         Ritual.begin(p,s);check(s.active()&&w.alive==1,"retry lost lock");
     }
+    static void ranges(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        Site s=prepare(w,p,"thor");int[] before=p.counts.clone();
+        int reach=Encounter.radius(s)*2;
+        for(int d:new int[]{reach-1,reach,reach+1}){
+            Site other=w.archive.register(CENTER.offset(d,0));
+            other.set("type","thor");other.set("active",UUID.randomUUID().toString());
+            Ritual.begin(p,s);
+            if(d<=reach){
+                check(!s.active()&&w.attempts==0&&Arrays.equals(before,p.counts),"overlapping trial "+d);
+            }else check(s.active()&&w.attempts==1,"disjoint trials blocked");
+            w.archive.forget(other.pos);
+        }
+    }
     static void oldPage(){
         SandboxWorld w=new SandboxWorld();Guest p=w.guest();
         Site s=prepare(w,p,"kappa_elder");
@@ -309,7 +324,7 @@ public final class RitualChecks {
     }
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())attempt(id);
-        errors();signal();fixtures();sockets();nestedPlacement();changedArena();oldPage();inscription();
+        errors();signal();fixtures();sockets();nestedPlacement();changedArena();ranges();oldPage();inscription();
         System.out.println("Rites OK: 41 layouts, puzzles, locks, costs, refunds, saved attunements, relocation");
     }
 }

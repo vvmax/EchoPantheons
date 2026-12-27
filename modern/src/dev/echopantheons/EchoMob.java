@@ -135,7 +135,8 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     }
     int still;
     boolean enemy(Player p){
-        return kind.temper.equals("hostile")||kind.elite||lifetime>0||foe==p&&!Market.social(kind);
+        if(!(kind.temper.equals("hostile")||kind.elite||lifetime>0||foe==p&&!Market.social(kind)))return false;
+        return !life.linked()&&life.master.isEmpty()||life.targetable(visitor(p));
     }
     private boolean distracted(Player p){
         if(p==null||kind.elite||lifetime>0)return false;
@@ -229,23 +230,29 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             ||source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)){
             life.cancel(world(),this);discard();return true;
         }
-        if(illusion){discard();return true;}
+        if(!(amount>0)||!Float.isFinite(amount))return false;
+        Hero attacker=hero(source.getEntity());
+        if(illusion){
+            if(!life.shatter(world(),kind,this,attacker,amount))return false;
+            discard();return true;
+        }
+        if(!life.admit(world(),kind,this,attacker))return false;
         if(source.getEntity() instanceof Player p){
             instinct.recoil(this,p.getX(),p.getZ());
             if(!kind.temper.equals("passive"))foe=p;
-            if(battle.defend(this,p,hero(p)))return false;
+            if(battle.defend(this,p,attacker))return false;
         }
         if(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow&&battle.arrow(this)){
             arrow.discard();return false;
         }
         int category=source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)?2:source.getDirectEntity()==source.getEntity()?1:0;
-        amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount,category);
+        amount=life.admittedHit(world(),this,battle,attacker,amount,category);
         if(amount<=0)return false;
         boolean result;
         receivingHit=true;
         try{result=super.hurtServer(world,source,amount);}
         finally{receivingHit=false;life.applied(this);}
-        if(result&&source.getEntity() instanceof Player)battle.wounded(this,hero(source.getEntity()),category);
+        if(result&&source.getEntity() instanceof Player)battle.wounded(this,attacker,category);
         return result;
     }
     @Override protected void checkFallDamage(boolean ground,net.minecraft.world.level.block.state.BlockState surface,net.minecraft.core.BlockPos at){

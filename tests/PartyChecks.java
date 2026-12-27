@@ -176,6 +176,32 @@ public final class PartyChecks {
         t.life.cancel(t.world);
         check(add.tick(t.world,kind,t)==State.CLOSED,"orphan helper");
     }
+    static void copies(String id){
+        EncounterChecks t=new EncounterChecks(id);
+        t.step();
+        check(!t.life.targetable(t.p),"during countdown");
+        for(int i=1;i<=100;i++)t.step();
+        Guest outsider=member(t);
+        Life copy=new Life();copy.master=t.life.token;copy.parent=t.uid();
+        check(!copy.shatter(t.world,t.kind,t,null,5),"environment removed copy");
+        check(!copy.shatter(t.world,t.kind,t,outsider,9),"outsider removed copy");
+        check(!t.life.targetable(outsider)&&!copy.targetable(outsider),"outsider could bind");
+        check(!t.life.shatter(t.world,t.kind,t,t.p,5),"copy flag on original");
+        check(!copy.shatter(t.world,t.kind,t,t.p,0),"zero hit");
+        t.p.position=CENTER.offset(t.life.fight.radius()+1,0);
+        check(!t.life.targetable(t.p)&&!copy.shatter(t.world,t.kind,t,t.p,7),"from outside");
+        t.p.position=CENTER.offset(2,0);
+        check(t.life.targetable(t.p)&&copy.shatter(t.world,t.kind,t,t.p,7),"eligible strike");
+        check(!copy.shatter(t.world,t.kind,t,t.p,7)&&!copy.prizes(t.kind),"copy paid twice");
+        check(!t.life.fight.qualified(t.p.id()),"one copy enough");
+        Life other=new Life();other.master=t.life.token;other.parent=t.uid();
+        check(other.shatter(t.world,t.kind,t,t.p,2),"second strike");
+        check(t.life.fight.qualified(t.p.id())&&t.s.active()&&!t.p.data().defeated(id),"helper credit");
+        t.life.fight.record.flag("dismissed",true);
+        check(t.life.targetable(t.p),"dismissed helpers also disabled owner");
+        t.life.cancel(t.world);
+        check(!t.life.targetable(t.p)&&!t.p.data().defeated(id),"after encounter");
+    }
     static void finalParty(){
         FinaleChecks.Trial t=FinaleChecks.create();
         Guest late=t.root.guest();
@@ -184,7 +210,7 @@ public final class PartyChecks {
         check(late.world==t.world,"late passage");
         late.position=t.center.offset(3,2);
         for(int i=0;i<11;i++)t.tick();
-        check(t.fight.health()==2160&&t.fight.accepts(late.id()),"final newcomer");
+        check(t.fight.health()==2250&&t.fight.accepts(late.id()),"final newcomer");
         t.fight.objective(late.id());
         t.hit(160,0);float ratio=t.hp/t.max;
         t.reload();t.tick();
@@ -198,7 +224,7 @@ public final class PartyChecks {
         for(Content.Rite r:Content.RITES.values())if(!r.finale()){
             battle(r);cancellations(r.kind.id);count++;
         }
-        check(count==40,"outdoor total");support();helpers();finalParty();
+        check(count==40,"outdoor total");support();helpers();copies("loki");copies("leshy");finalParty();
         System.out.println("Party entry, scaling, saves, cancellation and personal rewards across 41 trials");
     }
 }

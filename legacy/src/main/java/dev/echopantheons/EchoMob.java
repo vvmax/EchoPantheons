@@ -107,7 +107,8 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
     }
     int still;
     boolean enemy(EntityPlayer p){
-        return kind.temper.equals("hostile")||kind.elite||lifetime>0||foe==p&&!Market.social(kind);
+        if(!(kind.temper.equals("hostile")||kind.elite||lifetime>0||foe==p&&!Market.social(kind)))return false;
+        return !life.linked()&&life.master.isEmpty()||life.targetable(visitor(p));
     }
     private boolean distracted(EntityPlayer p){
         if(p==null||kind.elite||lifetime>0)return false;
@@ -251,24 +252,30 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         if(source==DamageSource.outOfWorld||source==DamageSource.generic&&amount==Float.MAX_VALUE){
             life.cancel(world(),this);setDead();return true;
         }
-        if(illusion){setDead();return true;}
+        if(!(amount>0)||!Float.isFinite(amount))return false;
+        Hero attacker=hero(source.getEntity());
+        if(illusion){
+            if(!life.shatter(world(),kind,this,attacker,amount))return false;
+            setDead();return true;
+        }
+        if(!life.admit(world(),kind,this,attacker))return false;
         if(source.getEntity() instanceof EntityPlayer){
             EntityPlayer p=(EntityPlayer)source.getEntity();
             instinct.recoil(this,p.posX,p.posZ);
             if(!kind.temper.equals("passive"))foe=p;
-            if(battle.defend(this,p,hero(p)))return false;
+            if(battle.defend(this,p,attacker))return false;
         }
         if(source.getSourceOfDamage() instanceof net.minecraft.entity.projectile.EntityArrow&&battle.arrow(this)){
             source.getSourceOfDamage().setDead();return false;
         }
         int category=source.isProjectile()?2:source.getSourceOfDamage()==source.getEntity()?1:0;
-        amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount,category);
+        amount=life.admittedHit(world(),this,battle,attacker,amount,category);
         if(amount<=0)return false;
         boolean result;
         receivingHit=true;
         try{result=super.attackEntityFrom(source,amount);}
         finally{receivingHit=false;life.applied(this);}
-        if(result&&source.getEntity() instanceof EntityPlayer)battle.wounded(this,hero(source.getEntity()),category);
+        if(result&&source.getEntity() instanceof EntityPlayer)battle.wounded(this,attacker,category);
         return result;
     }
     @Override protected void updateFallState(double step,boolean ground){
