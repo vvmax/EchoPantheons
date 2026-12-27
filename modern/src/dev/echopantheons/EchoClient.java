@@ -42,7 +42,7 @@ public final class EchoClient implements ClientModInitializer {
             super.extractRenderState(entity,state,partial);
             state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo),
                 entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial,
-                Traces.CLIENT.local(entity.getId())).with(entity.mode());
+                Traces.CLIENT.local(entity.getId())).with(entity.mode()).wings(entity.wings(partial));
             if(state.pose.project(state.path,state.x,state.y,state.z)){
                 state.x=state.path.x;state.y=state.path.y;state.z=state.path.z;
             }

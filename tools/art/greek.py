@@ -117,6 +117,15 @@ def little_owl(m,B,p,sz,free=False):
         for k in range(4):
             w.box(s*4.41,4.86-k*.41,1.51-k*1.71,1.94,6.16+k*.54,2.41,
                   'umber' if k%2==0 else 'fur',(16,0,0),bottom=.51,style='plume')
+        if free:
+            tip=m.bone(side+'_primary',(s*4.44,5.21,-.51),side+'_wing',(70,0,0))
+            for j in range(6):
+                m.beam(tip,(s*(4.41+.11*j),4.01,2.03-j*1.28),
+                       (s*(4.21+j*.22),-8.7+.23*(j-2)**2,2.88-j*2.09),
+                       1.84,2.92,'umber' if j%2 else 'fur',top=(.22,.44),style='plume')
+                m.beam(tip,(s*(4.51+.13*j),5.41,2.28-j*1.29),
+                       (s*(5.64+j*.19),-4.1+.23*(j-2)**2,2.79-j*1.92),
+                       1.76,2.71,'flax' if j%2==0 else 'umber',top=.45,style='plume',v=-1)
         g.box(s*1.31,4.11,-5.51,2.91,8.36,2.06,'umber',(53,0,-s*12),top=.67,style='plume')
 def sacred_owl():
     m=Body('sacred_owl',17.71,1.52)

@@ -99,14 +99,17 @@ final class Pattern {
             case "hammer":case "dash":case "bolt":{
                 boolean missile=move.shape.equals("bolt"),hammer=move.shape.equals("hammer");
                 if(hammer||missile)r=c.limit;
-                double x=hammer?c.hammer(t):min(r,Motion.distance(c,t));
+                boolean dive=c.kind.flying&&move.shape.equals("dash");
+                double front=dive?Flight.TALONS+.05:1;
+                if(dive)r=min(r,c.limit+front);
+                double x=hammer?c.hammer(t):min(dive?c.limit:r,Motion.distance(c,t));
                 if(preview||hammer&&out.client){
                     out.box(0,-w,r,w,PATH);
                     out.arrow(.38,0,min(3,r*.75),0,HAZARD);
                     if(hammer)out.arrow(r-.25,0,2.5,PI,HAZARD);
                 }
                 if(!active)return;
-                out.box(max(0,x-1),-w,min(r,x+1),w,HAZARD);
+                out.box(max(0,x-1),-w,min(r,x+front),w,HAZARD);
                 if(missile)out.orb(x,0,max(.25,c.kind.height*.55+c.pitch*x),.22,IMPACT);
                 return;
             }

@@ -44,7 +44,9 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public EchoMob(World world,Roster.Kind type){
         super(world);configure(type);
         tasks.addTask(0,new EntityAISwimming(this));
-        tasks.addTask(6,new EntityAIWander(this,.65));
+        tasks.addTask(6,new EntityAIWander(this,.65){
+            @Override public boolean shouldExecute(){return !kind.flying&&super.shouldExecute();}
+        });
         tasks.addTask(7,new EntityAIWatchClosest(this,EntityPlayer.class,8));
     }
     @Override protected boolean isAIEnabled(){return true;}
@@ -112,21 +114,33 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(v==null||!v.concealed())return false;
         Condition s=v.state();
         if(s.lure>v.now()){
-            if(ticksExisted%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
-        }else halt();
+            if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,true,s.decoyX,s.decoyY,s.decoyZ);
+            else if(ticksExisted%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
+        }else if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,false,0,0,0);
+        else halt();
         return true;
     }
     private boolean valid(EntityPlayer p){
         return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&life.accepts(p.getUniqueID())&&getDistanceSqToEntity(p)<1024;
     }
+    @Override public void moveEntityWithHeading(float strafe,float forward){
+        if(!kind.flying){super.moveEntityWithHeading(strafe,forward);return;}
+        // In 1.7 the tracker advances its fixed-point origin on tick zero
+        // without sending a movement delta. Start at the advertised position.
+        // On clients use packet interpolation only. Applying gravity on top of
+        // the server's flight path drives small birds through their perch.
+        if(!worldObj.isRemote&&ticksExisted>1)moveEntity(motionX,motionY,motionZ);
+        motionX=motionY=motionZ=0;
+        fallDistance=0;
+    }
     @Override public void onLivingUpdate(){
         super.onLivingUpdate();
         if(worldObj.isRemote){
+            if(kind.flying)flap();
             Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
                 dataWatcher.getWatchableObjectString(25));
             ignoreFrustumCheck=(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
         }
-        if(kind.flying){fallDistance=0;motionY=worldObj.isAirBlock((int)Math.floor(posX),(int)posY-2,(int)Math.floor(posZ))?-.04:.07;}
     }
     @Override protected void updateAITick(){
         super.updateAITick();
@@ -159,7 +173,10 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(battle.pause(this)){halt();return;}
         if(still>0){still--;halt();return;}
         if(illusion&&kind.id.equals("leshy")){halt();return;}
-        if(kind.moves.length==0)return;
+        if(kind.moves.length==0){
+            if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,false,0,0,0);
+            return;
+        }
         boolean stationed=life.attend(world(),this,battle.busy());
         if(stationed&&ticksExisted%10==0)foe=null;
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&ticksExisted%10==0){
@@ -174,13 +191,16 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         }
         if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
         boolean live=valid(foe);
+        if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,live,
+            live?foe.posX:0,live?foe.posY:0,live?foe.posZ:0);
         if(!battle.busy()&&!live){battle.idle();return;}
-        if(live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
+        if(!kind.flying&&live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
             getLookHelper().setLookPositionWithEntity(foe,30,30);
             if(!instinct.ranged(this,foe.posX,foe.posZ,ticksExisted)&&ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)
                 getNavigator().tryMoveToEntityLiving(foe,instinct.speed(kind,healthRatio(),isInWater()));
         }
         battle.tick(this,live&&(visible(foe)||mutual())&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
+        if(kind.flying&&battle.busy())glide(0,0,0);
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet()||battle.restingGuard())getNavigator().clearPathEntity();
         if(battle.checking())for(Object obj:worldObj.playerEntities){
@@ -215,6 +235,13 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         return result;
     }
     private final Instinct instinct=new Instinct();
+    private float spread,previous;
+    private void flap(){
+        previous=spread;
+        if((mode()&Flight.AIR)!=0)spread=Math.min(1,spread+.17f);
+        else spread=Math.max(0,spread-.125f);
+    }
+    float wings(float dt){return previous+(spread-previous)*dt;}
     @Override public Roster.Kind species(){return kind;}
     @Override public Life life(){return life;}
     @Override public boolean near(Pilgrim p){
@@ -228,6 +255,14 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     @Override public void walk(double a,double h,double b,double speed){
         if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
             getNavigator().tryMoveToXYZ(a,h,b,speed);
+    }
+    @Override public void flightChanged(){state(battle.state());}
+    @Override public boolean space(double u,double v,double w){
+        double r=kind.width*.5+.15;
+        int x0=(int)Math.floor(x()+u-r),x1=(int)Math.floor(x()+u+r);
+        int z0=(int)Math.floor(z()+w-r),z1=(int)Math.floor(z()+w+r);
+        if(!world().ready(x0,z0)||!world().ready(x1,z0)||!world().ready(x0,z1)||!world().ready(x1,z1))return false;
+        return worldObj.getCollidingBoundingBoxes(this,boundingBox.getOffsetBoundingBox(u,v,w)).isEmpty();
     }
     @Override public void glide(double vx,double vy,double vz){
         motionX=vx;motionY=vy;motionZ=vz;
@@ -305,6 +340,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return worldObj.isDaytime();}
     public void state(int mode){
+        mode|=instinct.air();
         if(life.herd)mode|=Battle.BEAST;
         dataWatcher.updateObject(27,mode);}
     int mode(){return dataWatcher.getWatchableObjectInt(27);}

@@ -66,6 +66,15 @@ final class Tactics {
         String id=c.kind.id;
         switch(c.move.shape){
             case "mark":marks(f,c,tx,tz,cursor);break;
+            case "dash":
+                if(c.kind.flying){
+                    // Talons reach ahead of the body. Land short, or pass
+                    // beyond a point-blank target, leaving room to retaliate.
+                    double distance=hypot(tx-c.x,tz-c.z);
+                    c.limit=(float)min(c.move.reach,distance<2.5?distance+Flight.TALONS:distance-Flight.TALONS);
+                    c.duration=(int)ceil(c.limit/.85);
+                }
+                break;
             case "bolt":case "hammer":
                 if(f.realm()!=null){
                     double depth=Sight.reach(f.realm(),c.x,c.y+c.kind.height*.55,c.z,c.dx,c.pitch,c.dz,c.move.reach);

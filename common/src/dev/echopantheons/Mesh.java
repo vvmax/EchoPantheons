@@ -99,6 +99,11 @@ public final class Mesh {
         }
         public float size(Pose p){
             if(p.rift!=null)return p.rift.size(name,p);
+            if(p.winged){
+                if(name.endsWith("_primary"))return .52f+p.spread*.48f;
+                if(name.endsWith("_wing")&&(p.id.equals("harpy")||p.id.equals("karasu_tengu")))
+                    return .73f+.27f*p.spread-.11f*p.dive;
+            }
             if(name.equals("eagle"))return 1+.17f*p.swoop;
             if(name.equals("balance"))return max(.01f,min(1,(p.strike+50)/12));
             if(name.equals("sun")&&p.shape.equals("noon"))return 1+max(0,min(1,(p.strike+48)/48))*.85f;
@@ -114,6 +119,7 @@ public final class Mesh {
         }
         public float height(Pose p){
             if(p==null)return y;
+            if(p.winged&&name.equals("root"))return y-.48f*p.flap*p.spread;
             if(p.rift!=null)return p.rift.height(this,p);
             if(name.equals("eagle"))return y-10*p.swoop+min(1,p.travel*.036f)*23.17f;
             if(name.equals("root")&&p.shape.equals("height"))return y-p.casting*(4.15f+.61f*p.breath);
@@ -127,6 +133,7 @@ public final class Mesh {
             return y;
         }
         public float pitch(Pose p){
+            if(p.winged)return WingPose.pitch(this,p,sign);
             if(p.rift!=null)return p.rift.pitch(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint,pitch);
             if(name.equals("eagle"))return pitch+p.swoop*(min(34,max(0,35-1.6f*p.travel))-4);
@@ -251,6 +258,7 @@ public final class Mesh {
             return pitch;
         }
         public float yaw(Pose p){
+            if(p.winged)return WingPose.yaw(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint+1,yaw);
             if(name.equals("eagle"))return yaw*(1-p.swoop);
             if(name.equals("barge"))return yaw+3*p.breath;
@@ -273,6 +281,7 @@ public final class Mesh {
             return yaw;
         }
         public float roll(Pose p){
+            if(p.winged)return WingPose.roll(this,p,sign);
             if(p.rift!=null)return p.rift.roll(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint+2,roll);
             if(name.equals("eagle"))return roll*(1-p.swoop);
@@ -323,6 +332,12 @@ public final class Mesh {
             }
         }
         int mode;
+        boolean winged;
+        float spread,flap,dive;
+        Pose wings(float progress){
+            spread=progress*progress*(3-2*progress);
+            return this;
+        }
         final Cue cue;
         private final int drum;
         int reflections(){return cue!=null&&shape.equals("echo")&&id.equals("tsukuyomi")?cue.marks:0;}
@@ -336,7 +351,12 @@ public final class Mesh {
             return moving&&path.project(cue,strike,y)&&hypot(x-path.x,z-path.z)<8&&abs(path.y-y)<5;
         }
         final RiftPose rift;
-        public Pose with(int flags){mode=flags;if(rift!=null)rift.state(flags);return this;}
+        public Pose with(int flags){
+            mode=flags;
+            if(rift!=null)rift.state(flags);
+            if(winged)spread=(flags&Flight.AIR)!=0?1:0;
+            return this;
+        }
         final String id,shape;
         final float strike,orbit;
         final int phase;
@@ -365,6 +385,14 @@ public final class Mesh {
             if(cue==null&&action>=1&&action<=5&&id.equals("nameless"))span+=Convergence.PROMPT;
             float t=move==null?0:min(1,max(0,elapsed/span));
             strike=cue!=null&&cue.resume>0?cue.resume+max(0,elapsed-span):elapsed-span;
+            winged=kind.flying;
+            if(winged){
+                flap=WingPose.beat(id,age);
+                if(shape.equals("dash")){
+                    float end=cue==null?12:cue.duration+1;
+                    dive=max(0,min(1,min((strike+4)/4,(end-strike)/min(4,end))));
+                }
+            }
             hoplite=Hoplite.armed(id);
             shaft=shape.equals("combo")||shape.equals("line")||shape.equals("tactic")||shape.equals("cone")||shape.equals("phalanx");
             draw=move==null?0:Hoplite.ready(elapsed);

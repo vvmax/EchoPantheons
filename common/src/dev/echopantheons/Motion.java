@@ -29,7 +29,14 @@ final class Motion {
                 if(cue.kind.id.equals("loki")&&cue.phase>1&&time>=run-1){
                     double t=min(1,(time-run+1)/20.),lift=sin(PI*t);
                     u=(1-t)*cue.move.reach;v=lift*2.1;y=cue.y+lift*2.35;
-                }else u=distance(cue,time);
+                }else{
+                    u=distance(cue,time);
+                    if(cue.kind.flying){
+                        u=min(cue.limit,u);
+                        double t=min(1,(time+1)/cue.duration);
+                        y=cue.y+(cue.floor-cue.y)*t*t*(3-2*t);
+                    }
+                }
                 break;
             }
             case "leap":{

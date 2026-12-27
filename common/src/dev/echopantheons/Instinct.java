@@ -10,10 +10,21 @@ public final class Instinct {
         void halt();
         void walk(double x,double y,double z,double speed);
         void glide(double vx,double vy,double vz);
+        int identity();
+        boolean space(double dx,double dy,double dz);
+        void flightChanged();
         void face(double x,double z);
         void call(String sound);
     }
-    private Point guide,nest;
+    private Point guide,nest,perch;
+    private Flight flight;
+    int air(){return flight==null?0:flight.mode();}
+    void flight(Realm w,Local m,Battle battle,int tick,boolean live,double x,double y,double z){
+        if(battle.busy()){flight.stop(m);return;}
+        if(battle.weakened()){flight.land(m);return;}
+        if(live)flight.pursue(m,x,y,z,tick);
+        else flight.idle(w,m,nest,tick);
+    }
     private int rest,travel,warn,huddle,returning,aggro;
     private double awayX,awayZ;
     private long nextSeed;
@@ -34,7 +45,7 @@ public final class Instinct {
         m.halt();m.face(p.x()-m.x(),p.z()-m.z());rest=600;
     }
     public void lead(Point dest){
-        guide=dest;travel=340;rest=0;
+        guide=dest;perch=null;travel=340;rest=0;
     }
     public double speed(Kind k,double hp,boolean wet){
         switch(k.id){
@@ -91,7 +102,11 @@ public final class Instinct {
     /** Returns true while interaction, retreat or leash takes precedence over combat. */
     public boolean patrol(Realm w,Local m,boolean busy,int tick){
         Kind k=m.species();
-        if(k.elite||m.life().helper())return false;
+        if(k.elite||m.life().helper()&&!k.flying)return false;
+        if(k.flying){
+            if(flight==null)flight=new Flight();
+            flight.begin(w,m);
+        }
         if(warn>0)warn--;
         if(aggro>0)aggro--;
         if(nest==null){
@@ -112,29 +127,39 @@ public final class Instinct {
             return true;
         }
         if(huddle>0){
-            if(huddle--%8==0)flee(m,awayX,awayZ);
+            if(k.flying)flight.flee(m,awayX,awayZ);
+            else if(huddle%8==0)flee(m,awayX,awayZ);
+            huddle--;
             return true;
         }
         if(guide!=null&&travel>0){
             travel--;
-            double a=guide.x+.5-m.x(),b=guide.z+.5-m.z(),h=guide.y+1.15-m.y();
+            if(perch==null)perch=k.flying?Flight.perch(w,m,guide):guide;
+            double a=perch.x+.5-m.x(),b=perch.z+.5-m.z();
             double horizontal=hypot(a,b);
             m.face(a,b);
-            if(horizontal<1.6||travel==0){
+            if((k.flying?horizontal<.18&&abs(perch.y-m.y())<.38:horizontal<1.6)||travel==0){
+                if(k.flying)flight.land(m);
+                m.face(guide.x+.5-m.x(),guide.z+.5-m.z());
                 guide=null;rest=160;m.halt();m.call("thanks");return true;
             }
-            if(k.flying){
-                double speed=min(.27,horizontal*.11);
-                m.glide(speed*a/horizontal,max(-.14,min(.18,h*.16+.055)),speed*b/horizontal);
-            }else if(tick%16==0)m.walk(guide.x+.5,guide.y,guide.z+.5,1.08);
+            if(k.flying)flight.toward(m,perch,true);
+            else if(tick%16==0)m.walk(guide.x+.5,guide.y,guide.z+.5,1.08);
             return true;
         }
-        if(rest>0){rest--;if(tick%5==0)m.halt();return true;}
+        if(rest>0){
+            rest--;
+            if(k.flying)flight.land(m);
+            else if(tick%5==0)m.halt();
+            return true;
+        }
         if(m.life().home==null)return false;
         double d=nest.distanceSq(m.x(),m.y(),m.z());
         int limit=tether(k);
         if(d>limit*limit||returning>0&&d>9){
-            if(returning++%20==0&&w.loaded(nest))m.walk(nest.x+.5,nest.y,nest.z+.5,1.15);
+            if(k.flying)flight.toward(m,nest,false);
+            else if(returning%20==0&&w.loaded(nest))m.walk(nest.x+.5,nest.y,nest.z+.5,1.15);
+            returning++;
             aggro=0;return true;
         }
         returning=0;
@@ -155,7 +180,7 @@ public final class Instinct {
     void flee(Local m,double x,double z){
         double dx=m.x()-x,dz=m.z()-z;
         double scale=5/max(.25,hypot(dx,dz));
-        if(m.species().flying)m.glide(dx*scale*.054,.14,dz*scale*.054);
+        if(m.species().flying)flight.flee(m,x,z);
         else m.walk(m.x()+dx*scale,m.y(),m.z()+dz*scale,1.2);
     }
     public boolean ranged(Local m,double x,double z,int tick){

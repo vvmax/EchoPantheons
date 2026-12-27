@@ -404,8 +404,47 @@ def raven(m,parent,origin,scale,*,yaw=0,label='hugin',perched=True):
     for j in (-1,0,1):box(c,(j,-1,-5.06),(1.58,1.23,6.58),'ink',(23,j*9,0),v=1 if j else 0)
 
 def northern_raven():
-    m=Body('northern_raven',13,2.1)
-    raven(m,'root',(0,5.4,0),1.05,label='bird',perched=False)
+    # The guide folds its forearm against the ribs and the long flight
+    # feathers over the tail. Odin's much smaller shoulder birds stay put.
+    m=Body('northern_raven',20,2.14);b=m.box
+    C=m.bone('bird',(0,6.41,0),'root',(8,0,0))
+    H=m.bone('bird_gaze',(0,12.41,3.04),C,(-5,7,0))
+    b(C,(0,8.61,-.3),(8.64,9.11,13.43),'ink',(14,0,0),bottom=(.75,.71),style='plume')
+    b(C,(0,10.43,3.86),(8.12,8.87,7.56),'pitch',(-13,0,0),bottom=.73,style='plume',v=-1)
+    b(H,(0,15.46,4.27),(8.35,7.16,7.69),'ink',top=.81,style='plume')
+    b(H,(0,14.4,8.5),(4.97,3.02,4.24),'iron',(-8,0,0),top=.67,v=-1)
+    b(H,(0,14.48,11.02),(3.39,2.12,3.29),'pitch',(14,0,0),bottom=.78)
+    b(H,(0,13.78,12.52),(2.24,2.14,1.51),'ink',(35,0,0),bottom=.42)
+    b(H,(0,12.89,9.24),(3.66,1.06,5.08),'ink',(-8,0,0),bottom=.68,v=-1)
+    tail=m.bone('tail',(0,8.31,-4.75),C)
+    for j in range(-1,2):
+        b(tail,(j*2.08,8.26,-8.66),(2.53,1.49,11.74),'pitch',(-9,-12*j,0),
+          top=(.81,.94),style='plume',v=-1 if j else 0)
+    for s,side in sides():
+        b(H,(s*3.48,15.69,6.68),(1.54,1.82,2.53),'sun',(0,-s*18,0),v=1)
+        b(H,(s*3.36,16.98,6.34),(2.36,1.11,3.36),'ink',(-4,-s*19,-s*19))
+        for j in range(2):
+            b(H,(s*(3.74-j*.78),13.11-j*.57,3.87),(2.06,4.84,4.04),'pitch',
+              (-19,0,s*21),bottom=.21,style='plume',v=-1+j)
+        L=m.bone(side+'_leg',(2.03*s,5.81,.03),'root',(-7*s,0,0))
+        m.beam(L,(s*2.03,5.96,.14),(s*2.43,.96,1.12),1.11,1.32,'bronze')
+        b(L,(s*2.3,1.88,1.02),(1.61,.91,1.51),'gilt')
+        for j in (-1,1):
+            m.sole(L,(s*2.43,.82,1.05),(.58*j,.55,1.31),(.84,1.07,4.41),'pitch',yaw=j*16)
+        W=m.bone(side+'_wing',(s*3.49,11.37,3.06),C,(0,-s*9,0))
+        W=m.bone(side+'_fold',(s*3.49,11.37,3.06),W)
+        b(W,(s*4.44,9.79,-1.3),(3.64,6.52,10.61),'ink',(4,0,0),bottom=.71,style='plume')
+        for j in range(4):
+            b(W,(s*(5.11+.13*j),8.06+j*.91,.41-j*.81),(1.37,2.32,7.8),'pitch',
+              (-15-j*2,0,0),bottom=.48,style='plume',v=(j%3)-1)
+        # One small silver stripe and an amber spot give the bird a distinct wing.
+        b(W,(s*6.28,10.44,.63),(.45,1.19,3.24),'steel',(18,0,0),v=-1)
+        b(W,(s*6.41,10.94,2.06),(.56,1.06,1.04),'sun',(45,0,0))
+        P=m.bone(side+'_primary',(s*5.31,9.54,-4.01),W)
+        for j in range(5):
+            m.beam(P,(s*(5.11+.1*j),7.83+j*.91,-2.61),
+                   (s*(4.41+.84*j),6.31+j*1.35,-11.67-j*1.12),1.88,1.59,
+                   'ink' if j%2 else 'pitch',top=(.31,.43),style='plume',v=-1 if j%2 else 0)
     return m
 
 def odin():

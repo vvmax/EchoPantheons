@@ -44,6 +44,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     static final EntityDataAccessor<String> PATTERN=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.STRING);
     @Override public void tick(){
         super.tick();
+        if(level().isClientSide()&&kind.flying)flap();
         if(level().isClientSide())
             Traces.CLIENT.watch(level(),getId(),kind,getEntityData().get(START),getEntityData().get(PATTERN));
     }
@@ -67,7 +68,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     }
     @Override protected void registerGoals(){
         goalSelector.addGoal(0,new FloatGoal(this));
-        goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.65));
+        goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.65){
+            @Override public boolean canUse(){return kind!=null&&!kind.flying&&super.canUse();}
+        });
         goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,8));
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data){super.defineSynchedData(data);data.define(MODE,0);data.define(ACTION,0);
@@ -111,8 +114,10 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(v==null||!v.concealed())return false;
         Condition s=v.state();
         if(s.lure>v.now()){
-            if(tickCount%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
-        }else halt();
+            if(kind.flying)instinct.flight(world(),this,battle,tickCount,true,s.decoyX,s.decoyY,s.decoyZ);
+            else if(tickCount%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
+        }else if(kind.flying)instinct.flight(world(),this,battle,tickCount,false,0,0,0);
+        else halt();
         return true;
     }
     private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&life.accepts(p.getUUID())&&distanceToSqr(p)<1024;}
@@ -141,18 +146,16 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             bar.setProgress(getHealth()/getMaxHealth());
         }
         if(state!=Encounter.State.READY){getNavigation().stop();return;}
-        if(kind.flying&&tickCount%4==0){
-            Vec3 v=getDeltaMovement();
-            boolean low=!world.getBlockState(blockPosition().below(2)).isAir();
-            setDeltaMovement(v.x,low?.08:-.045,v.z);
-        }
         if((tickCount+getId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
         if(instinct.patrol(world(),this,battle.busy(),tickCount)){foe=null;battle.idle();return;}
         if(battle.pause(this)){halt();return;}
         if(still>0){still--;halt();return;}
         if(illusion&&kind.id.equals("leshy")){halt();return;}
-        if(kind.moves.length==0)return;
+        if(kind.moves.length==0){
+            if(kind.flying)instinct.flight(world(),this,battle,tickCount,false,0,0,0);
+            return;
+        }
         boolean stationed=life.attend(world(),this,battle.busy());
         if(stationed&&tickCount%10==0)foe=null;
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0){
@@ -166,14 +169,17 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         }
         if(!battle.busy()&&distracted(foe)){foe=null;battle.idle();return;}
         boolean live=valid(foe);
+        if(kind.flying)instinct.flight(world(),this,battle,tickCount,live,
+            live?foe.getX():0,live?foe.getY():0,live?foe.getZ():0);
         if(!battle.busy()&&!live){battle.idle();return;}
         boolean sees=live&&(visible(foe)||mutual());
-        if(live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
+        if(!kind.flying&&live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
             getLookControl().setLookAt(foe,30,30);
             if(!instinct.ranged(this,foe.getX(),foe.getZ(),tickCount)&&tickCount%10==0&&distanceToSqr(foe)>6)
                 getNavigation().moveTo(foe,instinct.speed(kind,healthRatio(),isInWater()));
         }
         battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?foe.getX():x(),live?foe.getZ():z());
+        if(kind.flying&&battle.busy())glide(0,0,0);
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet()||battle.restingGuard())getNavigation().stop();
         if(battle.checking())for(Player p:world.players())if(valid(p)){
@@ -206,6 +212,13 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         return result;
     }
     private final Instinct instinct=new Instinct();
+    private float spread,previous;
+    private void flap(){
+        previous=spread;
+        if((mode()&Flight.AIR)!=0)spread=Math.min(1,spread+.17f);
+        else spread=Math.max(0,spread-.125f);
+    }
+    float wings(float dt){return previous+(spread-previous)*dt;}
     @Override public Roster.Kind species(){return kind;}
     @Override public Life life(){return life;}
     @Override public boolean near(Pilgrim p){
@@ -219,6 +232,14 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     @Override public void walk(double a,double h,double b,double speed){
         if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
             getNavigation().moveTo(a,h,b,speed);
+    }
+    @Override public void flightChanged(){state(battle.state());}
+    @Override public boolean space(double u,double v,double w){
+        double r=kind.width*.5+.15;
+        int x0=(int)Math.floor(x()+u-r),x1=(int)Math.floor(x()+u+r);
+        int z0=(int)Math.floor(z()+w-r),z1=(int)Math.floor(z()+w+r);
+        if(!world().ready(x0,z0)||!world().ready(x1,z0)||!world().ready(x0,z1)||!world().ready(x1,z1))return false;
+        return level().noCollision(this,getBoundingBox().move(u,v,w));
     }
     @Override public void glide(double vx,double vy,double vz){
         setDeltaMovement(vx,vy,vz);
@@ -290,6 +311,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     public void waitHere(int ticks){battle.cancel(this);still=ticks;halt();}
     public boolean day(){return world().level.isBrightOutside();}
     public void state(int mode){
+        mode|=instinct.air();
         if(life.herd)mode|=Battle.BEAST;
         getEntityData().set(MODE,mode);}
     int mode(){return getEntityData().get(MODE);}

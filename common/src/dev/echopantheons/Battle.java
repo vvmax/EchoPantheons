@@ -263,7 +263,7 @@ public final class Battle {
         switch(m.shape){
             case "slam":case "fist":case "tactic":case "lunge":case "jaws":case "paw":case "gaze":case "combo":case "cone":case "line":case "bolt":case "pierce":
             case "dash":case "guard":case "parry":case "fan":case "axe":case "snake":case "discs":
-                return distance<=m.reach+.4;
+                return distance<=m.reach+(kind.flying&&m.shape.equals("dash")?0:.4);
             case "leap":return distance<=(kind.elite?14:7);
             default:return true;
         }

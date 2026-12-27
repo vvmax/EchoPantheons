@@ -707,9 +707,15 @@ def temple_ibis():
         b(K,(s*2.11,6.31,-.83),(1.84,1.27,1.88),'bronze')
         for j in range(3):m.sole(K,(s*2.11,.83,1),(0,.48,1.71),(.83,.96,4.47),'ink',yaw=s*11+(j-1)*24,top=.67)
         W=m.bone(side+'_wing',(s*3.67,18,4.81),C,(0,-s*13,0))
+        W=m.bone(side+'_fold',(s*3.67,18,4.81),W)
         b(W,(s*4.56,16.84,-.71),(4.33,7.19,12.78),'snow',(8,0,0),bottom=.78,style='plume',v=2)
         for j in range(5):m.beam(W,(s*5.04,14.31+j*.96,1.04),(s*5.71,12.91+j,-7.12-j*1.14),
                          2.81,2.14,'snow' if j>1 else 'pitch',top=.29,style='plume',v=1)
+        tip=m.bone(side+'_primary',(s*5.41,15.84,-5.41),W)
+        for j in range(6):
+            m.beam(tip,(s*5.61,12.74+j*1.17,-5.33),
+                   (s*(4.07+j*1.77),12.71+1.36*j,-15.86-j*.97),2.56,2.74,
+                   'ink' if j%2 else 'pitch',top=(.17,.54),v=0 if j>1 else -1,style='plume')
     return m
 
 def sand_wraith():
