@@ -1,0 +1,188 @@
+package dev.echopantheons;
+
+import dev.echopantheons.FrameStudy.Transform;
+import java.io.*;
+import java.util.*;
+import static java.lang.Math.*;
+
+/**
+ * Bake the *client* pose at each game tick. Only used by tools/preview.py.
+ * Each visible joint is a rigid transform with uniform scale. Keeping the
+ * quaternion allows the viewer to rotate a blade through a frame without
+ * shortening it. The exporter never opens an installed Minecraft instance.
+ */
+public final class ModelLibrary {
+    private static final Transform ORIGIN=new Transform(0,0,0,0,0,0);
+    private final Mesh mesh;
+    private final Roster.Kind kind;
+    private final List<Mesh.Bone> parts=new ArrayList<>();
+    private final List<Clip> clips=new ArrayList<>();
+
+    private static class Clip {
+        final String title;
+        final int slot,frames,mode;
+        final Cue cue;
+        Clip(String title,int slot,int frames,int mode,Cue cue){
+            this.title=title;this.slot=slot;this.frames=frames;this.mode=mode;this.cue=cue;
+        }
+    }
+
+    private ModelLibrary(Mesh mesh,Roster.Kind kind){
+        this.mesh=mesh;this.kind=kind;
+        for(Mesh.Bone b:mesh.bones)if(b.vertices.length!=0)parts.add(b);
+        if(parts.isEmpty())throw new IllegalStateException(mesh.key);
+        if(kind==null){
+            clips.add(new Clip("Снаряжение",0,1,0,null));
+            return;
+        }
+        ambient("Стойка",0);
+        clips.add(new Clip("В движении",-1,56,0,null));
+        if(kind.flying)ambient("В полёте",Flight.AIR);
+        if(kind.aquatic)ambient("В воде",Swim.WATER);
+        for(int i=1;i<=kind.moves.length;i++)attacks(i);
+        for(int slot:new int[]{Cue.MELEE,Cue.KNIFE})
+            if(MotionBook.take(mesh.key,slot)!=null)attacks(slot);
+        switch(kind.id){
+            case "ra":ambient("На земле",Egypt.LANDED);break;
+            case "kappa_elder":ambient("Поклон",Battle.BOW|Battle.DAZED);break;
+            case "mountain_troll":ambient("Окаменение",Battle.PETRIFIED);break;
+            case "bronze_automaton":ambient("Открытое ядро",Greek.EXPOSED);break;
+            case "nameless":ambient("Открытое ядро",Finale.OPEN);break;
+        }
+        String[] gestures={"Поражение","Приветствие","Обмен","Направление"};
+        for(int slot:new int[]{Performance.HELLO,Performance.ACCEPT,Performance.GUIDE,Performance.DEFEAT}){
+            MotionBook.Take clip=MotionBook.take(mesh.key,slot);
+            if(clip!=null)clips.add(new Clip(gestures[slot-Performance.DEFEAT],slot,1+last(clip),0,null));
+        }
+    }
+
+    private void ambient(String name,int flags){
+        clips.add(new Clip(name,0,flags==Battle.PETRIFIED?1:61,flags,null));
+    }
+    private static int last(MotionBook.Take clip){return (int)ceil(clip.time[clip.time.length-1]);}
+
+    private void attacks(int slot){
+        Set<Integer> seen=new HashSet<>();
+        boolean rhythm=slot==2&&kind.id.equals("raijin");
+        boolean opposite=slot==3&&kind.id.equals("hel")||slot==2&&kind.id.equals("stribog");
+        int phases=kind.elite&&slot<=kind.moves.length?2:1;
+        for(int phase=1;phase<=phases;phase++){
+            for(int direction=0;direction<(rhythm?8:opposite?2:1);direction++){
+                int level=kind.id.equals("nameless")&&slot>=6&&slot<=8?3:
+                    kind.id.equals("odin")&&slot==4?3:phase;
+                Cue c=new Cue(kind,slot,level,direction,0,0,0,0,1,8);
+                if(kind.id.equals("nameless")&&slot<=5)c.wind+=Convergence.PROMPT;
+                if(kind.id.equals("solar_scarab")&&c.move.shape.equals("boulder"))SunBall.prepare(null,c);
+                if(rhythm)c.special=direction/2;
+                if(opposite)c.turn=(float)(PI/2);
+                int variant=MotionBook.choose(c,slot);
+                // Loki's second dash has an extra bird form on the same take.
+                int distinct=kind.id.equals("loki")&&slot==2&&phase==2?-1:variant;
+                if(!seen.add(distinct))continue;
+                MotionBook.Take motion=MotionBook.take(mesh.key,variant);
+                if(motion==null)throw new IllegalStateException(mesh.key+" / "+variant);
+                String title=(slot==Cue.MELEE?"Вблизи · ":slot==Cue.KNIFE?"Двойник · ":"")+c.move.name;
+                if(phase==2)title+=" · II";
+                if(rhythm)title+=" · "+new String[]{"С","В","Ю","З"}[c.special]+((direction&1)==0?" ↻":" ↺");
+                else if(direction==1)title+=" · Обратно";
+                int tail=max(last(motion),c.duration+(c.move.shape.equals("eagle")?22:5));
+                int mode=kind.flying&&c.move.shape.equals("dash")?Flight.AIR:0;
+                clips.add(new Clip(title,slot,1+c.wind+tail,mode,c));
+            }
+        }
+    }
+
+    private Mesh.Pose sample(Clip clip,Performance play,int t){
+        if(kind==null)return null;
+        Cue c=clip.cue;
+        boolean active=c!=null&&t<c.wind+c.duration;
+        int action=active?c.action:0;
+        int flags=clip.mode;
+        if(flags==Flight.AIR&&c!=null&&!active)flags=0;
+        float speed=clip.slot<0||flags==Flight.AIR||flags==Swim.WATER?.23f:0;
+        play.tick(kind,0,t,active?c:null);
+        Mesh.Pose p=new Mesh.Pose(kind,42+t,speed,action,t,active?c:null).with(flags);
+        int gesture=clip.slot>Performance.DEFEAT?Performance.signal(0,clip.slot):0;
+        play.apply(p,action,t,0,gesture,0,clip.slot==Performance.DEFEAT?t:0);
+        play.recall(p,0,0,0,0,t,0);
+        return p;
+    }
+
+    private static int quantize(double x,double step){
+        if(!Double.isFinite(x)||abs(x*step)>Integer.MAX_VALUE)throw new IllegalStateException("Transform overflow");
+        return (int)round(x*step);
+    }
+
+    private static void writePose(DataOutputStream out,Transform transform)throws IOException{
+        if(transform==null){out.writeShort(0);return;}
+        double[] a=transform.m;
+        double scale=sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]);
+        int size=quantize(scale,4096);
+        if(size>65535)throw new IllegalStateException("Excessive scale "+scale);
+        out.writeShort(size);
+        if(size==0)return;
+        for(int i=3;i<12;i+=4)out.writeInt(quantize(a[i],1024));
+        // Pick the largest diagonal to keep half turns stable.
+        double x,y,z,w,trace=a[0]+a[5]+a[10];
+        if(trace>0){
+            w=sqrt((scale+trace)/scale)/2;
+            x=(a[9]-a[6])/(4*w*scale);
+            y=(a[2]-a[8])/(4*w*scale);
+            z=(a[4]-a[1])/(4*w*scale);
+        }else if(a[0]>a[5]&&a[0]>a[10]){
+            x=sqrt((scale+a[0]-a[5]-a[10])/scale)/2;
+            w=(a[9]-a[6])/(4*x*scale);
+            y=(a[1]+a[4])/(4*x*scale);
+            z=(a[2]+a[8])/(4*x*scale);
+        }else if(a[5]>a[10]){
+            y=sqrt((scale+a[5]-a[0]-a[10])/scale)/2;
+            w=(a[2]-a[8])/(4*y*scale);
+            x=(a[1]+a[4])/(4*y*scale);
+            z=(a[6]+a[9])/(4*y*scale);
+        }else{
+            z=sqrt((scale+a[10]-a[0]-a[5])/scale)/2;
+            w=(a[4]-a[1])/(4*z*scale);
+            x=(a[2]+a[8])/(4*z*scale);
+            y=(a[6]+a[9])/(4*z*scale);
+        }
+        if(abs(x*x+y*y+z*z+w*w-1)>1e-5)throw new IllegalStateException("Non-rigid joint");
+        out.writeShort(quantize(x,32767));out.writeShort(quantize(y,32767));
+        out.writeShort(quantize(z,32767));out.writeShort(quantize(w,32767));
+    }
+
+    private void write(File root)throws IOException{
+        File file=new File(root,mesh.key+".epv");
+        if(!file.getParentFile().isDirectory()&&!file.getParentFile().mkdirs())throw new IOException(file.toString());
+        try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(file)))){
+            out.writeInt(0x45505631); // EPV1
+            out.writeShort(parts.size());
+            for(Mesh.Bone b:parts){
+                out.writeShort(b.vertices.length/20);
+                out.writeShort(b.glowStart/20);
+                for(int j=0;j<b.vertices.length;j++)out.writeShort(quantize(b.vertices[j],j%5<3?512:16384));
+            }
+            out.writeShort(clips.size());
+            Map<Mesh.Bone,Transform> world=new IdentityHashMap<>();
+            for(Clip clip:clips){
+                out.writeUTF(clip.title);
+                out.writeShort(clip.slot);
+                out.writeShort(clip.cue==null?0:clip.cue.wind);
+                out.writeShort(clip.frames);
+                Performance play=new Performance();
+                for(int i=0;i<clip.frames;i++){
+                    world.clear();
+                    FrameStudy.walk(mesh,sample(clip,play,i),ORIGIN,world::put);
+                    for(Mesh.Bone b:parts)writePose(out,world.get(b));
+                }
+            }
+        }
+    }
+
+    public static void main(String[] args)throws Exception{
+        File root=new File(args[0]);
+        for(Roster.Kind k:Roster.ALL.values())new ModelLibrary(new Mesh(k),k).write(root);
+        for(String key:Content.HELD.keySet())new ModelLibrary(Mesh.held(key),null).write(root);
+        for(Content.Def item:Content.ITEMS.values())if(item.armor)new ModelLibrary(Mesh.worn(item.id),null).write(root);
+        new ModelLibrary(Mesh.diadem(),null).write(root);
+    }
+}

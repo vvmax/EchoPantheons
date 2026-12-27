@@ -31,6 +31,7 @@ def rows():
 def frames(where,data,full):
     common=ROOT/'common/src/dev/echopantheons'
     java=sorted(str(p) for p in common.glob('*.java'))+[str(ROOT/'tools/FrameStudy.java')]
+    if full:java.append(str(ROOT/'tools/ModelLibrary.java'))
     subprocess.run(['javac','-encoding','UTF-8','-d',str(where),*java],check=True)
     requests=[]
     run=['java','-Djava.awt.headless=true','-Xmx768m','-cp',
@@ -38,6 +39,7 @@ def frames(where,data,full):
     groups={}
     extra={r[0]:[] for r in data}
     if full:
+        subprocess.run([*run[:-1],'dev.echopantheons.ModelLibrary',str(where/'library')],check=True)
         for text in subprocess.check_output([*run,'--gestures'],encoding='UTF-8').splitlines():
             key,slot,wind,title=text.split('\t')
             if key in extra:extra[key].append((int(slot),int(wind),title))
@@ -127,18 +129,19 @@ def folio(i,r,render):
     details=[('Коллизия',f'{float(w):g} × {float(h):g} блока'),
         ('Габариты в стойке',f'{fw:.2f} × {fh:.2f} × {depth:.2f} блока'),
         ('Материалы',meta[0]),('Основа образа',meta[1]),('Игровая деталь',meta[2]),
-        ('Уязвимость' if moves else 'Взаимодействие',meta[3])]
+        ('Тактика' if moves and temp!='neutral' else 'Взаимодействие',meta[3])]
     for n,(label,body) in enumerate(details):
         x,y=1250,213+n*136
         type_at(d,(x,y),label.upper(),15,accent,bold=True)
-        words=body.split()
-        lines=['']
-        for part in words:
-            line=(lines[-1]+' '+part).strip()
-            if d.textlength(line,font=font(20))>426:lines.append(part)
-            else:lines[-1]=line
-        assert len(lines)<=3,(k,label,lines)
-        for j,line in enumerate(lines):type_at(d,(x,y+36+j*26),line,20)
+        for size in range(20,16,-1):
+            lines=['']
+            for part in body.split():
+                line=(lines[-1]+' '+part).strip()
+                if d.textlength(line,font=font(size))>426:lines.append(part)
+                else:lines[-1]=line
+            if len(lines)<=3:break
+        assert len(lines)<=3 and all(d.textlength(s,font=font(size))<=426 for s in lines),(k,label,lines)
+        for j,line in enumerate(lines):type_at(d,(x,y+36+j*26),line,size)
     type_at(d,(1250,1032),'Ширина × высота × глубина с экипировкой',15,MUTED)
     type_at(d,(48,1084),'Эхо пантеонов     /     Рендер игровой модели     /     Forge 1.7.10   ·   Fabric 26.4.1',16,MUTED)
     canvas.save(ART/f'{i:02}-{k}.png')
@@ -185,21 +188,6 @@ def studies(i,r,entries,render):
     type_at(d,(48,sheet.height-42),'20 тиков за секунду. Ноль отмечает начало действия приёма. Для жестов и поражения время отсчитывается от первого кадра.',18,MUTED)
     sheet.save(ART/f'{i:02}-{k}-motion.png')
 
-def album(rows,groups):
-    from html import escape
-    from string import Template
-    body=[]
-    for i,r in enumerate(rows,1):
-        key,title,index=r[:3]
-        prefix=f'{i:02}-{key}'
-        words=' '.join(s.title for s in groups[key] if s.lead)
-        body.append(f'<a href="{prefix}.png" data-part="{index}" data-stem="{prefix}" '
-                    f'data-tags="{escape(words,quote=True)}" style="--ink:{ACCENTS[int(index)]}">'
-                    f'<small>{i:02}</small><span>{escape(title)}</span></a>')
-    html=(Path(__file__).parent/'art'/'album.html').read_text(encoding='UTF-8')
-    chapters=''.join(f'<option value="{i}">{t}</option>' for i,t in enumerate(TITLES))
-    (ART/'index.html').write_text(Template(html).substitute(entries='\n'.join(body),sections=chapters),encoding='UTF-8')
-
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--folios',action='store_true')
@@ -219,4 +207,5 @@ if __name__=='__main__':
             for i,r in enumerate(data,1):
                 folio(i,r,render)
                 studies(i,r,groups[r[0]],render)
-            album(data,groups)
+            from art import album
+            album.render(ART,Path(tmp)/'library',data,LABELS,ACCENTS,TITLES)

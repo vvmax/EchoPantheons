@@ -1,131 +1,79 @@
 <!doctype html>
 <html lang="ru">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Эхо пантеонов • Альбом</title>
-<style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#0b141f;color:#f6eddc;--accent:#85e7fa}
-body{margin:0;display:grid;grid-template-columns:clamp(16rem,20vw,23rem) minmax(0,1fr)}
-aside{padding:1.2rem;background:#111e2c;height:100dvh;display:flex;flex-direction:column;gap:.6rem}
-h1{font-size:1.35rem;margin:0}
-small,footer,output{color:#b4c6cf}
-.chapters{font-weight:600;letter-spacing:.11em;font-size:.73rem;text-transform:uppercase;color:var(--accent)}
-input,select,button,.link{background:#1b3042;color:inherit;padding:.57rem .72rem;border:1px solid #35495e;border-radius:4px;
-    font:inherit;text-decoration:none}
-button,.link,select{cursor:pointer}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f6eddc;outline-offset:-2px}
-nav{flex:1;overflow:auto;scrollbar-color:#466178 transparent}
-nav a{display:flex;align-items:baseline;color:#efeee9;padding:.53rem .7rem;gap:.7rem;
-    text-decoration:none;border-left:3px solid transparent}
-nav small{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:bold;font-size:.75rem}
-nav a:hover,button:hover,.link:hover{background:#233e51}
-nav a[aria-current]{background:#203446;border-color:var(--ink)}
-nav a[hidden]{display:none}
-main{height:100dvh;padding:1rem clamp(.8rem,2vw,2rem);display:flex;flex-direction:column;gap:.85rem}
-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.switch{display:flex;align-items:center;gap:3px;margin-right:auto}
-button[aria-pressed=true]{color:#10202e;background:var(--accent);border-color:var(--accent)}
-button:disabled{opacity:.42;cursor:default}
-figure{margin:0;overflow:auto;scrollbar-color:#466178 transparent;background:#121c29;flex:1}
-figure a{display:block}
-img{display:block;width:100%;height:auto}
-footer{display:flex;justify-content:space-between;font-size:.86rem;gap:1rem;flex-wrap:wrap}
-footer a{color:var(--accent)}
-@media(max-width:850px){
-    body{grid-template-columns:minmax(0,1fr)}
-    aside{height:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:.6rem;padding:.8rem}
-    .chapters{display:none}
-    output{text-align:right}
-    h1{font-size:1.05rem}
-    input,select{font-size:.875rem}
-    input::placeholder{font-size:.76rem}
-    nav{grid-column:span 2;display:flex;white-space:nowrap;gap:.5rem}
-    nav a{padding:.4rem;gap:.4rem}
-    main{height:auto;padding:.8rem}
-    figure{flex:initial}
-    button{padding:.36rem .7rem}
-    footer{font-size:.77rem}
-}
-</style>
+<link rel="stylesheet" href="album.css">
+</head>
+<body>
 <aside>
-<div class="chapters">Альбом моделей</div>
-<h1>Эхо пантеонов</h1>
-<output id="count" aria-live="polite"></output>
-<select aria-label="Пантеон"><option value="">Все пантеоны</option>$sections</select>
-<input type="search" aria-label="Имя, код или приём" placeholder="Имя, код или приём">
-<nav aria-label="Персонажи">
-$entries
-</nav>
+  <div class="brand"><div class="sigil" aria-hidden="true">✦</div><div><h1>Эхо пантеонов</h1><small>Полевой атлас</small></div></div>
+  <form role="search" id="search">
+    <input type="search" id="query" aria-label="Имя, код или приём" placeholder="Имя, код или приём" autocomplete="off">
+    <select id="group" aria-label="Пантеон"><option value="">Все пантеоны</option>$sections</select>
+    <select id="family" aria-label="Раздел">
+      <option value="">Все разделы</option><option value="mob">Существа</option>
+      <option value="gear">Оружие и щиты</option><option value="wear">Доспехи</option>
+      <option value="loot">Печати и трофеи</option><option value="magic">Реликвии и обереги</option>
+      <option value="stock">Припасы и дары</option><option value="3d">Все модели 3D</option>
+    </select>
+  </form>
+  <div class="counter"><output id="count" aria-live="polite"></output><button id="clear" class="plain">Сбросить</button></div>
+  <nav aria-label="Каталог" id="catalog"></nav>
 </aside>
 <main>
-<header>
-<div class="switch">
-<button id="stand" aria-pressed="true">Модель</button><button id="motion" aria-pressed="false">Движение</button>
-</div>
-<button id="back" aria-label="Предыдущий персонаж">←</button>
-<button id="next" aria-label="Следующий персонаж">→</button>
-</header>
-<figure><a id="sheet" title="Открыть в полном размере" target="_blank" rel="noopener">
-<img alt="Тор" src="01-thor.png"></a></figure>
-<footer><span id="caption" aria-live="polite"></span><a id="save" download>Сохранить PNG</a></footer>
-<small>Стрелки листают альбом. Нажмите на лист для просмотра в полном размере. Кадры рассчитаны по моделям и анимациям обеих версий игры. Освещение, дистанция и масштаб подобраны для просмотра.</small>
+  <noscript>Для просмотра в объёме включите JavaScript. Иллюстрации открываются отдельно.<br>$entries</noscript>
+  <header id="head">
+    <div id="hero"><small id="subtitle"></small><h2 id="title"></h2></div>
+    <button id="back" aria-label="Предыдущая карточка">←</button><button id="next" aria-label="Следующая карточка">→</button>
+  </header>
+  <section id="views" aria-label="Режим просмотра">
+    <button id="rig">3D</button><button id="stand">Модель</button><button id="motion">Движение</button>
+    <button id="icon">В инвентаре</button>
+    <a id="save" download>PNG ↓</a>
+  </section>
+  <section id="empty" hidden><h2>Нет совпадений</h2><p>Попробуйте другое имя, приём или раздел.</p><button id="showAll">Показать весь атлас</button></section>
+  <figure id="paper" hidden>
+    <a id="sheet" title="Открыть в полном размере" target="_blank" rel="noopener"><img id="image" alt=""></a>
+  </figure>
+  <div id="viewer" hidden>
+    <div class="space">
+      <div id="load" role="status" hidden></div>
+      <canvas id="stage" tabindex="0" hidden></canvas>
+      <div id="controls" hidden>
+        <button id="closer" aria-label="Приблизить">+</button>
+        <button id="farther" aria-label="Отдалить">−</button>
+        <button id="reset" title="Сбросить камеру" aria-label="Сбросить камеру">↺</button>
+        <button id="extent" aria-pressed="false" title="Включить в кадр траекторию и выносные детали">Весь приём</button>
+      </div>
+    </div>
+    <div id="animation" hidden>
+      <div class="row">
+        <select id="pose" aria-label="Поза или приём"></select>
+        <select id="rate" aria-label="Скорость воспроизведения">
+          <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+        <button id="impact">К удару</button>
+      </div>
+      <div class="row transport">
+        <button id="play">Пуск</button>
+        <button id="prevTick" aria-label="На один тик назад">‹</button><button id="nextTick" aria-label="На один тик вперёд">›</button>
+        <div id="track"><input type="range" min="0" max="60" value="0" step="1" id="scrub" aria-label="Тик анимации"></div>
+        <span id="clock">0 т.</span>
+      </div>
+    </div>
+    <p id="tip" hidden></p>
+  </div>
+  <div id="pixel" hidden><img id="sprite" alt=""><div><h3 id="itemName"></h3><div id="spec"></div><p id="ability"></p></div></div>
+  <footer id="footer">
+    <small id="help"></small>
+    <div id="related"></div>
+    <div class="signature"><code id="id"></code><small>Forge 1.7.10 · Fabric 26.4.1</small></div>
+  </footer>
 </main>
-<script>
-'use strict';
-const find=q=>document.querySelector(q);
-const all=Array.from(document.querySelectorAll('nav a')), query=find('input'), part=find('select');
-let available=all, current=null, moving=false;
-function select(item,pose,scroll=true) {
-    if(!item)return;
-    if(current)current.removeAttribute('aria-current');
-    current=item;
-    moving=pose;
-    find('#stand').setAttribute('aria-pressed',String(!pose));
-    find('#motion').setAttribute('aria-pressed',String(pose));
-    document.documentElement.style.setProperty('--accent',item.style.getPropertyValue('--ink'));
-    const src=item.dataset.stem+(pose?'-motion':'')+'.png';
-    const name=item.querySelector('span').textContent+' • '+(pose?'Движение':'Модель');
-    find('img').alt=find('#caption').textContent=name;
-    find('img').src=find('#sheet').href=find('#save').href=src;
-    find('figure').scrollTop=0;
-    item.setAttribute('aria-current','page');
-    if(scroll)item.scrollIntoView({block:'nearest',inline:'nearest'});
-}
-function step(n){
-    if(available.length)select(available[(available.indexOf(current)+n+available.length)%available.length],moving);
-}
-function filter(){
-    const clean=t=>t.toLowerCase().replaceAll('ё','е');
-    const term=clean(query.value.trim());
-    available=all.filter(a=>{
-        a.hidden=(part.value!==''&&part.value!==a.dataset.part)
-            ||!clean(a.textContent+' '+a.dataset.stem+' '+a.dataset.tags).includes(term);
-        return !a.hidden;
-    });
-    find('#count').textContent=available.length?'Найдено '+available.length+' из '+all.length:'Нет совпадений';
-    find('#back').disabled=find('#next').disabled=available.length<2;
-    if(!available.includes(current))select(available[0],moving,false);
-    if(available.length)current.scrollIntoView({block:'nearest',inline:'nearest'});
-}
-all.forEach(a=>a.addEventListener('click',e=>{
-    if(e.ctrlKey||e.metaKey||e.shiftKey)return;
-    e.preventDefault();select(a,moving,false);
-}));
-part.addEventListener('change',filter);
-query.addEventListener('input',filter);
-find('#stand').onclick=()=>select(current,false);
-find('#motion').onclick=()=>select(current,true);
-find('#back').onclick=()=>step(-1);
-find('#next').onclick=()=>step(1);
-document.addEventListener('keydown',e=>{
-    if(e.target===part||e.target===query||e.altKey||e.ctrlKey||e.metaKey)return;
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-        e.preventDefault();
-        step(e.key==='ArrowLeft'?-1:1);
-    }
-});
-window.addEventListener('resize',()=>current.scrollIntoView({block:'nearest',inline:'nearest'}));
-filter();
-</script>
+<script src="catalog.js"></script>
+<script src="viewer.js"></script>
+<script src="album.js"></script>
+</body>
 </html>

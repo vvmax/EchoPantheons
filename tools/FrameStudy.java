@@ -49,13 +49,7 @@ public final class FrameStudy {
             if(pose.frame==null)throw new IllegalArgumentException(key+" missing clip "+action+" at "+frame);
         }
         Transform view=new Transform(0,0,0,pitch,0,0).apply(new Transform(0,0,0,0,yaw,0));
-        for(Mesh.Bone root:mesh.roots)gather(root,view,mesh);
-        if(pose!=null&&pose.flight>0&&mesh.projectile!=null){
-            Transform spin=new Transform(pose.flightX/mesh.scale,24-pose.flightY/mesh.scale,-pose.flight/mesh.scale,
-                pose.spin,0,0);
-            Transform center=new Transform(0,mesh.key.equals("thor")?-8.34:0,0,0,0,0);
-            surface(mesh.projectile,view.apply(spin).apply(center));
-        }
+        walk(mesh,pose,view,this::surface);
         double scale=min((w-6)/(right-left),(h-6)/(bottom-top));
         double x=w*.5-(right+left)*.5*scale,y=h*.5-(bottom+top)*.5*scale;
         if(!Double.isFinite(scale)||scale<=0||triangles.isEmpty())throw new IllegalStateException(key);
@@ -64,20 +58,32 @@ public final class FrameStudy {
         focusX=x+focusX*scale;focusY=y+focusY*scale;
         for(double[] t:triangles)raster(t,x,y,scale);
     }
-    void gather(Mesh.Bone b,Transform parent,Mesh mesh){
+    /** One traversal for contact sheets and the offline turntable, including
+     * symbols with animated scale and the hammer/trident during flight. */
+    interface Visitor { void visit(Mesh.Bone part,Transform world); }
+    static void walk(Mesh mesh,Mesh.Pose pose,Transform view,Visitor visitor){
+        for(Mesh.Bone root:mesh.roots)gather(root,view,mesh,pose,visitor);
+        if(pose!=null&&pose.flight>0&&mesh.projectile!=null){
+            Transform spin=new Transform(pose.flightX/mesh.scale,24-pose.flightY/mesh.scale,-pose.flight/mesh.scale,
+                pose.spin,0,0);
+            Transform center=new Transform(0,mesh.key.equals("thor")?-8.34:0,0,0,0,0);
+            visitor.visit(mesh.projectile,view.apply(spin).apply(center));
+        }
+    }
+    private static void gather(Mesh.Bone b,Transform parent,Mesh mesh,Mesh.Pose pose,Visitor visitor){
         if(!b.visible(pose))return;
         if(pose!=null&&pose.flight>0&&b==mesh.projectile)return;
         Transform shift=new Transform(b.lateral(pose),b.height(pose),b.depth(pose),pose==null?b.pitch:b.pitch(pose),
             pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose));
         if(pose!=null)for(int i=0;i<12;i++)if(i%4!=3)shift.m[i]*=b.size(pose);
         Transform world=parent.apply(shift);
+        for(Mesh.Bone child:b.children)gather(child,world,mesh,pose,visitor);
+        visitor.visit(b,world);
+    }
+    void surface(Mesh.Bone b,Transform world){
         if(b.name.equals("head")||b.name.equals("bird_gaze")){
             focusX=world.m[3];focusY=world.m[7]-3.2;
         }
-        for(Mesh.Bone child:b.children)gather(child,world,mesh);
-        surface(b,world);
-    }
-    void surface(Mesh.Bone b,Transform world){
         float[] p=b.vertices,n=b.normals;
         for(int i=0;i<p.length;i+=20){
             int k=i/20*3;
