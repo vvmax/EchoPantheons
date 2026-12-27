@@ -71,7 +71,7 @@ public final class FrameStudy {
             pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose));
         if(pose!=null)for(int i=0;i<12;i++)if(i%4!=3)shift.m[i]*=b.size(pose);
         Transform world=parent.apply(shift);
-        if(b.name.equals("head")){
+        if(b.name.equals("head")||b.name.equals("bird_gaze")){
             focusX=world.m[3];focusY=world.m[7]-3.2;
         }
         for(Mesh.Bone child:b.children)gather(child,world,mesh);
@@ -124,6 +124,18 @@ public final class FrameStudy {
         }
     }
     public static void main(String[] args)throws Exception{
+        if(args.length>0&&args[0].equals("--gestures")){
+            for(Roster.Kind k:Roster.ALL.values()){
+                for(int slot:new int[]{Cue.MELEE,Cue.KNIFE,Performance.HELLO,Performance.ACCEPT,Performance.GUIDE,Performance.DEFEAT}){
+                    MotionBook.Take clip=MotionBook.take(k.id,slot);
+                    if(clip==null)continue;
+                    Roster.Move hit=slot<Performance.DEFEAT?Cue.resolve(k,slot,1):null;
+                    System.out.printf(Locale.ROOT,"%s\t%d\t%d\t%s%n",
+                        k.id,slot,hit==null?0:hit.wind,hit==null?"-":hit.name);
+                }
+            }
+            return;
+        }
         BufferedReader reader=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
         for(String row;(row=reader.readLine())!=null;){
             String[] p=row.trim().split(" ",10);

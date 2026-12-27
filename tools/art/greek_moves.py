@@ -150,8 +150,17 @@ def smith(m):
         pose=Pose(m,blend)
         grip(pose,'weapon',(-4,15.46,21),(124,0,0),(-29,27,-4))
         hammer.key(t,pose)
-    shatter=score(m,28,(-21,release),(-14,first),(-7,over),(-3,swing),(-1,brake),(0,slam),
-                  (4,release),(11,swing),(22,{}))
+    # For flying slag the smith crouches to the side and skims the
+    # floor with a low sidearm stroke, then flicks the head back up.
+    # The long overhead smash is reserved for the circular shockwave.
+    turn=carry((22,-31,5),(9,2,7),(9,27,19),(0,0,0),(-29,21,-4),(88,-51,9))
+    sweep=carry((34,-14,9),(16,7,9),(19,24,16),(0,0,0),(-24,17,9),(112,-39,3))
+    scrape=carry((42,9,7),(21,4,0),(26,16,7),(0,0,0),(-16,18.1,18),(118,-22,2))
+    tap=carry((44,18,3),(22,3,1),(27,17,1),(0,0,0),(-10,16.9,19.5),(120,-10,1))
+    scoop=carry((29,36,-7),(-1,9,7),(22,21,-11),(0,0,0),(3,24,21),(87,26,-8))
+    arc=carry((17,34,-9),(-7,4,7),(27,27,-4),(0,0,0),(5,30,18),(71,46,3))
+    shatter=score(m,28,(-21,first),(-14,turn),(-7,turn),(-4,sweep),(-2,scrape),(-1,tap),(0,slam),
+                  (3,scoop),(7,arc),(11,scoop),(15,swing),(19,release),(28,{}))
     fist=score(m,12,(-7,first),(-4,over),(0,swing),(5,release),(14,{}))
     return {1:hammer,2:shatter,3:stone,102:fist}
 
@@ -174,8 +183,15 @@ def bull(m):
     dash=score(m,30,(-24,rise),(-17,paw),(-13,low),(-9,paw),(-5,low),(0,run),
                (16,run),(21,low),(28,rise),(37,{}))
     cut=score(m,26,(-21,rise),(-13,pull),(-7,pull),(-4,start),(0,point),(5,far),(11,back),(21,{}))
-    combo=score(m,20,(-13,pull),(-6,start),(0,point),(7,far),(13,far),(16,back),
-                (20,finish),(26,rise),(35,{}))
+    # Reverse grip across the chest warns of two shorter cuts, the
+    # first from the opposite shoulder and the second from below.
+    cross=horn((6,34,-6),(-1,-6,-3),(4,30,19),(58,48,-18),(9,24,28),16,-13)
+    lift=horn((14,38,-6),(1,4,1),(4,33,19),(69,51,13),(23,19,21),8,19)
+    snap=horn((31,18,3),(16,-3,6),(-6,21,26),(101,-1,6),(26,4,3),13,16)
+    drive=horn((26,-17,9),(8,-4,9),(-22,18,9),(99,-56,19),(-28,-7,9),-6,9)
+    low_cut=horn((28,23,-3),(6,-9,-3),(-7,24,26),(85,6,-16),(13,6,9),8,-13)
+    combo=score(m,20,(-14,far),(-9,cross),(-4,lift),(0,snap),(5,drive),
+                (10,drive),(13,finish),(16,low_cut),(20,far),(28,back),(35,{}))
     return {1:dash,2:cut,3:combo,102:score(m,12,(-8,pull),(-4,start),(0,point),(4,back),(13,{}))}
 
 def gorgon(m):
