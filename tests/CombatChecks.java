@@ -175,13 +175,11 @@ public final class CombatChecks implements Battle.Fighter {
         f=new CombatChecks("minotaur",0,1);f.path=false;f.run(2,0,0,-1);check(f.hits==0,"blocked charge");
         f=new CombatChecks("nameless",5,.7);
         f.step(0,0,9,1);
-        check(f.b.incoming(1000,1000,1200)==550,"skip barrier");
+        check(f.b.incoming(1000,1000,1200)==440,"resistance across phase change");
+        check(f.b.incoming(1000,1000,3000)==550,"skip barrier");
         check(f.b.incoming(450,1000,900)==0,"gate");
-        for(int i=0;i<5;i++){
-            double t=i*Math.PI*.4-Math.PI*.5;
-            for(int j=0;j<20;j++)f.b.channel(PLAYER,12*Math.cos(t),0,12*Math.sin(t));
-        }
-        check(f.b.seals==31&&f.b.incoming(450,1000,10)==12,"five seals");
+        for(int i=0;i<5;i++)for(int j=0;j<40;j++)f.step(12,0,0,1);
+        check(f.b.seals==0,"no proximity activation");
         f.b.restore(10,31);check(!f.b.busy()&&f.b.seals==31,"restore");
         System.out.println("Combat checks passed");
     }

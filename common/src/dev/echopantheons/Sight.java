@@ -18,7 +18,16 @@ public final class Sight {
         double fraction=trace(w,x,y,z,dx*length,dy*length,dz*length,false);
         return fraction>=1?length:max(0,length*fraction-.02);
     }
+    /** A player may see the face of an opaque target. A normal ray for
+     * damage or movement must still stop when it enters that same voxel. */
+    static boolean toBlock(Pilgrim p,Point block){
+        double x=p.x(),y=p.y()+1.47,z=p.z();
+        return trace(p.world(),x,y,z,block.x+.5-x,block.y+.5-y,block.z+.5-z,false,true)==1;
+    }
     private static double trace(Realm w,double x,double y,double z,double a,double b,double c,boolean gaze){
+        return trace(w,x,y,z,a,b,c,gaze,false);
+    }
+    private static double trace(Realm w,double x,double y,double z,double a,double b,double c,boolean gaze,boolean face){
         double X=x+a,Y=y+b,Z=z+c;
         if(!Double.isFinite(a+b+c)||a*a+b*b+c*c>128*128)return 0;
         int i=(int)floor(x),j=(int)floor(y),k=(int)floor(z);
@@ -32,6 +41,7 @@ public final class Sight {
             if(tx<=near+1e-9){i+=a>0?1:-1;tx+=ix;}
             if(ty<=near+1e-9){j+=b>0?1:-1;ty+=iy;}
             if(tz<=near+1e-9){k+=c>0?1:-1;tz+=iz;}
+            if(face&&i==ei&&j==ej&&k==ek)return 1;
             Point p=new Point(i,j,k);
             if(!w.loaded(p)||w.barrier(p,gaze))return min(.9999999,max(0,near));
         }

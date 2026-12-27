@@ -11,11 +11,20 @@ final class Channel {
     private long start,last;
     private int dimension;
     private String job;
+    private double x,y,z;
+    void cancel(){at=null;}
+    void check(Pilgrim p){
+        if(at==null)return;
+        double a=p.x()-x,b=p.z()-z;
+        if(a*a+b*b>.0025||Math.abs(p.y()-y)>.1||p.now()-last>6)cancel();
+    }
 
     boolean hold(Pilgrim p,Point pos,String task,int length){
+        check(p);
         long now=p.now();
         if(!pos.equals(at)||!task.equals(job)||p.world().dimension()!=dimension||now<last||now-last>6){
             start=now;at=pos;job=task;dimension=p.world().dimension();
+            x=p.x();y=p.y();z=p.z();
         }
         last=now;
         if(now-start>=length){at=null;return true;}

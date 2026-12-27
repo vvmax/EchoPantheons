@@ -51,6 +51,7 @@ public final class Battle {
     public final Kind kind;
     final Egypt egypt;
     final Greek greek;
+    final Finale finale;
     private final Set<UUID> hit=new HashSet<>();
     private final Map<UUID,Integer> touched=new HashMap<>();
     private final Map<UUID,Integer> contact=new HashMap<>();
@@ -75,7 +76,7 @@ public final class Battle {
         if(immune>0&&kind.id.equals("karakasa_obake"))mode|=FOLDED;
         if(stun>0&&kind.id.equals("kappa_elder"))mode|=BOW;
         if(charged()>=0)mode|=SPIRIT;
-        return mode|(greek!=null?greek.mode():egypt!=null?egypt.mode():0);
+        return mode|(finale!=null?finale.mode():greek!=null?greek.mode():egypt!=null?egypt.mode():0);
     }
     void charge(int slot){if(kind.id.equals("hitodama")&&slot>=0&&slot<2)cursor=slot+1;}
     int charged(){return cursor>0&&kind.id.equals("hitodama")&&immune==0?cursor-1:-1;}
@@ -210,58 +211,24 @@ public final class Battle {
         this.kind=kind;
         egypt=kind.group==3?new Egypt(kind.id):null;
         greek=kind.group==4?new Greek(kind.id):null;
+        finale=kind.rank.equals("final")?new Finale():null;
     }
     public int seals;
-    private boolean anchored;
-    private double anchorX,anchorY,anchorZ;
     private int vulnerable;
     private final Map<UUID,Integer> channel=new HashMap<>();
     private final Map<UUID,Integer> station=new HashMap<>();
-    private static double sealAngle(int index){return index*PI*.4-PI*.5;}
     public float incoming(float health,float maxHealth,float amount){
         if(active()&&move.shape.equals("reflect")&&!cast.gone(6))amount*=.2f;
         if(stone>0)amount*=1.25f;
         if(vulnerable>0&&(kind.id.equals("kappa_elder")||kind.id.equals("amaterasu")))return amount*1.25f;
-        if(!kind.rank.equals("final"))return vulnerable>0?amount*1.2f:amount;
-        if(seals==31)return vulnerable>0?amount*1.2f:amount;
-        if(health<=maxHealth*.75f)amount*=.2f;
-        return min(amount,max(0,health-maxHealth*.45f));
+        if(finale!=null)return Finale.incoming(this,health,maxHealth,amount);
+        return vulnerable>0?amount*1.2f:amount;
     }
-    private void updateSeals(Fighter f){
-
-        if(!kind.rank.equals("final")||seals==31||f.healthRatio()>.75)return;
-        if(!anchored){
-            anchorX=f.x();anchorY=f.y();anchorZ=f.z();anchored=true;
-        }
-        if(++pulse%5!=0)return;
-        for(int i=0;i<5;i++)if((seals&(1<<i))==0){
-            double angle=sealAngle(i);
-            double a=anchorX+12*cos(angle),b=anchorZ+12*sin(angle);
-            for(int j=0;j<4;j++)f.marker(a,anchorY+.25+j*.52,b,false);
-        }
-    }
-    private int pulse;
-    public void channel(UUID uuid,double px,double py,double pz){
-        if(!sealed())return;
-        if(abs(py-anchorY)<3)for(int i=0;i<5;i++){
-            if((seals&(1<<i))!=0)continue;
-            double a=sealAngle(i);
-            if(hypot(px-anchorX-12*cos(a),pz-anchorZ-12*sin(a))>1.65)continue;
-            int count=station.getOrDefault(uuid,-1)==i?channel.getOrDefault(uuid,0)+1:1;
-            station.put(uuid,i);channel.put(uuid,count);
-            if(count>=20){
-                seals|=1<<i;channel.remove(uuid);station.remove(uuid);
-                if(seals==31){vulnerable=100;channel.clear();station.clear();}
-            }
-            return;
-        }
-        channel.remove(uuid);station.remove(uuid);
-    }
-    public boolean sealed(){return anchored&&seals!=31;}
+    public boolean sealed(){return finale!=null&&phase>=2&&seals!=Finale.ALL;}
     /** Cancel spatial effects before a leash teleport. */
     public void restore(int step,int done){
         sequence=max(0,step);seals=done&31;
-        anchored=false;channel.clear();station.clear();vulnerable=0;
+        channel.clear();station.clear();vulnerable=0;
         rest=25;pause=0;cast=null;move=null;hit.clear();exposure.clear();lastGaze.clear();
         resuming=false;dirty=false;stun=stone=follow=disguise=0;
         touched.clear();contact.clear();
@@ -439,7 +406,7 @@ public final class Battle {
         f.signal(0,0);f.sync(null);
     }
     public void tick(Fighter f,boolean target,double tx,double tz){
-        timers();updateSeals(f);
+        timers();
         if(stun>0)return;
         if(resuming){
             resuming=false;dirty=true;f.face(dx,dz);f.signal(cast.action,cast.wind);
@@ -626,8 +593,7 @@ public final class Battle {
             if(egypt!=null)egypt.write(out);
             if(greek!=null)greek.write(out);
             out.writeInt(used);out.writeBoolean(marked!=null);if(marked!=null)uuid(out,marked);
-            out.writeBoolean(anchored);
-            if(anchored){out.writeDouble(anchorX);out.writeDouble(anchorY);out.writeDouble(anchorZ);}
+            out.writeBoolean(false); // obsolete proximity puzzle in versions 4–6
             out.writeBoolean(cast!=null);
             if(cast!=null){
                 cast.write(out);out.writeInt(clock);out.writeBoolean(blocked);out.writeBoolean(reflected);
@@ -666,8 +632,7 @@ public final class Battle {
             if(egypt!=null&&version>=5)egypt.read(in);
             if(greek!=null&&version>=6)greek.read(in);
             used=in.readInt();marked=in.readBoolean()?uuid(in):null;
-            anchored=in.readBoolean();
-            if(anchored){anchorX=in.readDouble();anchorY=in.readDouble();anchorZ=in.readDouble();}
+            if(in.readBoolean()){in.readDouble();in.readDouble();in.readDouble();}
             if(!in.readBoolean())return;
             Cue c=Cue.read(kind,in);
             int elapsed=in.readInt();

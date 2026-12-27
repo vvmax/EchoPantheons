@@ -24,6 +24,11 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         return entity instanceof net.minecraft.entity.player.EntityPlayerMP?
             new ForgeWorld.Visitor((net.minecraft.entity.player.EntityPlayerMP)entity):null;
     }
+    private boolean receivingHit;
+    @Override public void setHealth(float next){
+        if(receivingHit&&battle.finale!=null)next=Finale.clamp(life.fight,next,getMaxHealth());
+        super.setHealth(next);
+    }
     public void baseHealth(double health){getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(health);}
     public void recall(Point origin){
         if(!world().loaded(origin))return;
@@ -67,7 +72,6 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     @Override public String getCommandSenderName(){
         if(kind==null)return "Echo";
-        if(dataWatcher.getWatchableObjectInt(24)>0)return kind.name+" "+(dataWatcher.getWatchableObjectInt(24)-1)+"/5";
         if(kind.elite&&!dataWatcher.getWatchableObjectString(26).isEmpty())return kind.name+" • "+dataWatcher.getWatchableObjectString(26);
         return hasCustomNameTag()?getCustomNameTag():StatCollector.translateToLocal("entity.echopantheons."+kind.id+".name");
     }
@@ -130,7 +134,24 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(lifetime>0&&--lifetime==0){setDead();return;}
         Encounter.State state=life.tick(world(),kind,this);
         if(state==Encounter.State.CLOSED){setDead();return;}
-        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy())caption(life.fight.summary()+battle.adaptation());
+        if(battle.finale!=null&&state==Encounter.State.READY){
+            int stage=battle.finale.pulse(battle,this);
+            if(stage!=0){
+                halt();
+                if(stage>0){
+                    life.finish(world(),this,null);
+                    int xp=life.exp(kind);
+                    if(worldObj.getGameRules().getGameRuleBooleanValue("doMobLoot"))while(xp>0){
+                        int n=net.minecraft.entity.item.EntityXPOrb.getXPSplit(xp);
+                        worldObj.spawnEntityInWorld(new net.minecraft.entity.item.EntityXPOrb(worldObj,x(),y()+.4,z(),n));
+                        xp-=n;
+                    }
+                    setDead();
+                }
+                return;
+            }
+        }
+        if(life.fight!=null&&ticksExisted%10==0&&!battle.busy()&&!battle.sealed())caption(life.fight.summary()+battle.adaptation());
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
         if((ticksExisted+getEntityId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
@@ -158,13 +179,10 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
                 getNavigator().tryMoveToEntityLiving(foe,instinct.speed(kind,healthRatio(),isInWater()));
         }
         battle.tick(this,live&&(visible(foe)||mutual())&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
-        if(kind.rank.equals("final"))dataWatcher.updateObject(24,battle.sealed()?1+Integer.bitCount(battle.seals):0);
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet())getNavigator().clearPathEntity();
-        if(battle.checking()||battle.sealed())for(Object obj:worldObj.playerEntities){
+        if(battle.checking())for(Object obj:worldObj.playerEntities){
             EntityPlayer p=(EntityPlayer)obj;if(!valid(p))continue;
-            battle.channel(p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ);
-            if(!battle.checking())continue;
             Vec3 look=p.getLookVec();
             battle.affect(this,p,p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ,look.xCoord,look.zCoord,p.onGround);
         }
@@ -187,8 +205,10 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         int category=source.isProjectile()?2:source.getSourceOfDamage()==source.getEntity()?1:0;
         amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount,category);
         if(amount<=0)return false;
-        boolean result=super.attackEntityFrom(source,amount);
-        life.applied(this);
+        boolean result;
+        receivingHit=true;
+        try{result=super.attackEntityFrom(source,amount);}
+        finally{receivingHit=false;life.applied(this);}
         if(result&&source.getEntity() instanceof EntityPlayer)battle.wounded(this,hero(source.getEntity()),category);
         return result;
     }

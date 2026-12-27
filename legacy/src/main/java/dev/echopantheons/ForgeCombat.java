@@ -87,7 +87,8 @@ public final class ForgeCombat {
             EntityPlayerMP attacker=(EntityPlayerMP)e.source.getEntity();
             ForgeWorld.Visitor hero=new ForgeWorld.Visitor(attacker);
             hero.attack();
-            e.ammount=Powers.melee(hero,ForgeTargets.melee(attacker,e.entityLiving),e.ammount);
+            float modified=Powers.melee(hero,ForgeTargets.melee(attacker,e.entityLiving),e.ammount);
+            e.ammount=e.entityLiving instanceof EchoMob?((EchoMob)e.entityLiving).life.melee(e.ammount,modified):modified;
         }
         if(!(e.entityLiving instanceof EntityPlayerMP))return;
         EntityPlayerMP p=(EntityPlayerMP)e.entityLiving;

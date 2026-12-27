@@ -25,7 +25,12 @@ public final class Life {
     }
     public Encounter fight;
     private double vitality;
-    private float oldHP;
+    private float oldHP,bonusRatio=1;
+    /** Native melee events run after HP normalization and boss defenses.
+     * Only the additional logical damage needs to pass through that ratio. */
+    float melee(float original,float modified){
+        return modified>original?original+(modified-original)*bonusRatio:modified;
+    }
     private UUID attacker;
     private boolean disabled,rewarding,settled;
     private Roster.Kind species;
@@ -89,7 +94,7 @@ public final class Life {
         species=battle.kind;
         attacker=null;
         if(disabled||!connect(world,battle.kind))return 0;
-        if(fight!=null&&(fight.preparing()||player==null||!fight.join(player)))return 0;
+        if(fight!=null&&(fight.record.has("fading")||fight.preparing()||player==null||!fight.join(player)))return 0;
         if(player!=null&&player.eligible())player.data().meet(battle.kind.id);
         update(world,battle.kind,body);
         oldHP=body.getHealth();
@@ -99,12 +104,14 @@ public final class Life {
             nativeHit=battle.egypt.wound((Battle.Fighter)body,player,nativeHit);
         if(battle.greek!=null&&body instanceof Battle.Fighter)
             nativeHit=battle.greek.wound((Battle.Fighter)body,player,nativeHit,category);
-        return battle.incoming(oldHP,body.getMaxHealth(),nativeHit);
+        float hit=battle.finale!=null&&fight==null?nativeHit:battle.incoming(oldHP,body.getMaxHealth(),nativeHit);
+        bonusRatio=amount>0?hit/amount:0;
+        return hit;
     }
     /** Called both at return from hurt and before native death drops. Counts each strike once. */
     public void applied(Body body){
         UUID who=attacker;
-        attacker=null;
+        attacker=null;bonusRatio=1;
         if(who!=null&&fight!=null&&fight.living()&&body.getHealth()<oldHP)
             fight.damage(who,(oldHP-Math.max(0,body.getHealth()))*vitality/body.getMaxHealth());
     }

@@ -50,7 +50,8 @@ public final class FabricCombat {
                 !source.is(DamageTypes.PLAYER_ATTACK))return amount;
         var hero=new FabricWorld.Visitor(p);
         hero.attack();
-        return Powers.melee(hero,FabricTargets.melee(p,victim),amount);
+        float modified=Powers.melee(hero,FabricTargets.melee(p,victim),amount);
+        return victim instanceof EchoMob mob?mob.life.melee(amount,modified):modified;
     }
     static boolean hurt(FabricWorld.Visitor target,EchoMob from,float value,boolean magic){
         var level=target.realm.level;

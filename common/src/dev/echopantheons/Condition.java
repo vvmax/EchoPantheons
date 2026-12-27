@@ -98,6 +98,7 @@ public final class Condition {
         return true;
     }
     public void tick(Hero p){
+        channel.check(p);
         long now=p.now();
         if(now==lastFrame)return;
         lastFrame=now;

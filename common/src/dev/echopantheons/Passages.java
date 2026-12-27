@@ -329,6 +329,7 @@ final class Passages {
         if(id.equals("rift_gate")){exit(p);return true;}
         if(r==null)return false;
         Point c=origin(p.data().number("hall")-1);
+        if(id.equals(PYLON)){Finale.use(p,r,pos);return true;}
         if(pos.equals(cache(c))&&id.equals("return_cache")){
             Journal.open(p,"recovery:0",pos);return true;
         }

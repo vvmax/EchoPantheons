@@ -27,6 +27,11 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     private static Pilgrim visitor(Entity entity){
         return entity instanceof ServerPlayer p?new FabricWorld.Visitor(p):null;
     }
+    private boolean receivingHit;
+    @Override public void setHealth(float next){
+        if(receivingHit&&battle.finale!=null)next=Finale.clamp(life.fight,next,getMaxHealth());
+        super.setHealth(next);
+    }
     public void baseHealth(double health){
         getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(health);
     }
@@ -115,11 +120,24 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(lifetime>0&&--lifetime==0){discard();return;}
         Encounter.State state=life.tick(world(),kind,this);
         if(state==Encounter.State.CLOSED){discard();return;}
+        if(battle.finale!=null&&state==Encounter.State.READY){
+            int stage=battle.finale.pulse(battle,this);
+            if(stage!=0){
+                halt();
+                if(stage>0){
+                    life.finish(world(),this,null);
+                    int xp=life.exp(kind);
+                    if(xp>0&&world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_DROPS))
+                        ExperienceOrb.award(world,position(),xp);
+                    discard();
+                }
+                return;
+            }
+        }
         if(bar!=null){
-            if(life.fight!=null&&tickCount%10==0&&!battle.busy())
+            if(life.fight!=null&&tickCount%10==0&&!battle.busy()&&!battle.sealed())
                 bar.setName(getName().copy().append(" • "+life.fight.summary()+battle.adaptation()));
             bar.setProgress(getHealth()/getMaxHealth());
-            if(battle.sealed()&&tickCount%5==0)bar.setName(getName().copy().append("  ✧ "+Integer.bitCount(battle.seals)+"/5"));
         }
         if(state!=Encounter.State.READY){getNavigation().stop();return;}
         if(kind.flying&&tickCount%4==0){
@@ -155,9 +173,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?foe.getX():x(),live?foe.getZ():z());
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet())getNavigation().stop();
-        if(battle.checking()||battle.sealed())for(Player p:world.players())if(valid(p)){
-            battle.channel(p.getUUID(),p.getX(),p.getY(),p.getZ());
-            if(!battle.checking())continue;
+        if(battle.checking())for(Player p:world.players())if(valid(p)){
             Vec3 look=p.getLookAngle();
             battle.affect(this,p,p.getUUID(),p.getX(),p.getY(),p.getZ(),look.x,look.z,p.onGround());
         }
@@ -179,8 +195,10 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         int category=source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)?2:source.getDirectEntity()==source.getEntity()?1:0;
         amount=life.impact(world(),this,battle,visitor(source.getEntity()),amount,category);
         if(amount<=0)return false;
-        boolean result=super.hurtServer(world,source,amount);
-        life.applied(this);
+        boolean result;
+        receivingHit=true;
+        try{result=super.hurtServer(world,source,amount);}
+        finally{receivingHit=false;life.applied(this);}
         if(result&&source.getEntity() instanceof Player)battle.wounded(this,hero(source.getEntity()),category);
         return result;
     }

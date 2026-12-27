@@ -97,6 +97,7 @@ public final class Encounter {
         if(!living()||!involved(player))return false;
         UUID id=player.id();
         if(!team.containsKey(id)){
+            if(record.has("fading"))return false;
             int index=record.number("count");
             record.set("uuid"+index,id.toString());record.add("count",1);
             team.put(id,new Credit(index));
