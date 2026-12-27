@@ -8,6 +8,7 @@ import org.lwjgl.opengl.GL11;
 
 final class HeldRelic implements IItemRenderer {
     private final Mesh.Bone model;
+    static float partial;
     private final ResourceLocation texture;
     private final boolean shield,longArm;
     HeldRelic(String id){
@@ -61,7 +62,19 @@ final class HeldRelic implements IItemRenderer {
                 scale=(shield?1.55f:1.6f)/16;
             }
             GL11.glScalef(scale,-scale,-scale);
-            Surface.draw(model,guard?7:0,guard?15:10);
+            double charge=0;
+            if(first&&data.length>1&&data[1] instanceof net.minecraft.entity.player.EntityPlayer){
+                net.minecraft.entity.player.EntityPlayer player=(net.minecraft.entity.player.EntityPlayer)data[1];
+                String key=ForgeContent.key(stack);
+                charge=Trails.charged(key,player.getEntityId(),player.worldObj.getTotalWorldTime()+(double)partial);
+                Grip g=Grip.draw(key,charge);
+                if(g!=null){
+                    GL11.glTranslatef(16*g.x,-16*g.y,-16*g.z);
+                    GL11.glRotatef(g.pitch,1,0,0);
+                    GL11.glRotatef(-g.roll,0,0,1);
+                }
+            }
+            Surface.draw(model,guard?7:(int)(8*charge),guard?15:10+(int)Math.round(5*charge));
         }finally{
             GL11.glPopMatrix();
             GL11.glPopAttrib();

@@ -81,6 +81,7 @@ public final class Content {
         public int cooldown,cost;
         Def(String[] a) {
             id=a[0];name=a[1];cat=a[2];group=Integer.parseInt(a[3]);
+            if(group<0||group>5)throw new IllegalArgumentException("Unknown pantheon for "+id);
             durability=Integer.parseInt(a[4]);attack=Integer.parseInt(a[5]);
             seed=cat.equals("seed");
             fixture=cat.equals("fixture");

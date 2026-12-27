@@ -48,7 +48,14 @@ final class Signs implements Meter.Canvas {
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
             List<Point> marks=Hints.blocks;
             Traces.Frame[] frames=Traces.CLIENT.view();
-            Flourish[] effects=Trails.view();
+            var level=Minecraft.getInstance().level;
+            Flourish[] effects=Trails.follow((id,a)->{
+                if(level==null||!(level.getEntity(id) instanceof net.minecraft.world.entity.player.Player p))return false;
+                var point=p.getPosition(ctx.levelState().worldPartialTicks);
+                a.at(point.x(),point.y(),point.z(),point.y()+p.getEyeHeight(),p.getYRot());
+                a.left=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT;
+                return true;
+            });
             if(marks.isEmpty()&&frames.length==0&&effects.length==0)return;
             var camera=ctx.levelState().cameraRenderState.pos;
             double x=camera.x(),y=camera.y(),z=camera.z();
@@ -66,7 +73,7 @@ final class Signs implements Meter.Canvas {
                 Glyphs.Sink out=(a,b,c,color)->buffer.addVertex(pose,(float)(a-x),(float)(b-y),(float)(c-z)).setColor(color);
                 if(!marks.isEmpty())Glyphs.blueprint(out,marks,x,y,z,age);
                 Traces.draw(frames,out,x,y,z,age);
-                Trails.draw(effects,out,age);
+                Trails.draw(effects,out,age,x,y,z);
             });
         });
     }

@@ -50,6 +50,21 @@ public final class PowerChecks {
                 Flourish copy=Flourish.decode(f.encode(131));
                 check(f.key.equals(copy.key)&&copy.owner==131&&f.kind==copy.kind,"wire");
                 Trails.add(copy);
+                for(double n:new double[]{0,.17,.5,.75,.93,1}){
+                    int[] count={0};
+                    Trails.draw(new Flourish[]{copy},(x,y,z,rgba)->{
+                        check(Double.isFinite(x+y+z),"relic effect "+d.id);
+                        count[0]++;
+                    },copy.start+n*copy.duration,0,0,0);
+                    if(copy.kind==Flourish.DECOY){
+                        int[] ring={0};
+                        Trails.draw(new Flourish[]{copy},(x,y,z,rgba)->{
+                            check(y<copy.y+.07,"decoy in camera");ring[0]++;
+                        },copy.start+n*copy.duration,copy.x+.2,copy.y+1.62,copy.z);
+                        check(ring[0]>0&&ring[0]<count[0],"decoy reduced to footprint");
+                    }
+                    check(count[0]%4==0&&count[0]<=768,d.id+" draws "+count[0]);
+                }
             }
             if(d.cooldown>32){
                 use(p);p.tick(4);
@@ -63,7 +78,7 @@ public final class PowerChecks {
         int[] vertices={0};
         for(long time=800;time<852;time++)Trails.draw(effects,(x,y,z,c)->{
             check(Double.isFinite(x+y+z),"finite");vertices[0]++;
-        },time);
+        },time,0,0,0);
         check(vertices[0]>100&&vertices[0]%4==0,"quads");
         Trails.tick(null,1100);check(Trails.view().length==0,"cleared");
         System.out.println("Power catalog "+covered+" active rewards, bounded VFX and server cooldowns");
@@ -94,6 +109,70 @@ public final class PowerChecks {
         p.targets.add(a);p.targets.add(b);use(p);
         check(a.cut&&!b.cut&&t.damage==8,"one cut");
     }
+    static void flights(){
+        Object world=new Object();
+        Trails.tick(world,800);
+        Guest p=setup("gungnir");target(p,3);use(p);p.tick(14);
+        p.world.place(p.pos().plus(0,1,6),"glass",0);
+        p.tick(12);
+        boolean flew=false,pierced=false,stopped=false;
+        for(Flourish f:p.fx){
+            Trails.add(Flourish.decode(f.encode(41)));
+            if(f.kind==Flourish.FLY){
+                check(Math.abs(f.progress(f.start+1,24)*24-2.35)<.00001,"Gungnir speed");
+                flew=Trails.thrown(f.key,41)&&!Trails.thrown(f.key,73);
+            }else if(f.kind==Flourish.BURST)pierced=Trails.thrown(f.key,41);
+            else if(f.kind==Flourish.STOP)stopped=!Trails.thrown(f.key,41)&&f.z<=p.z()+6;
+        }
+        check(flew&&pierced&&stopped,"piercing spear disappears at wall");
+        p=setup("oni_kanabo");use(p);p.tick(6);p.hold("stick");p.tick(1);
+        for(Flourish f:p.fx){
+            Trails.add(Flourish.decode(f.encode(18)));
+            if(f.kind==Flourish.WIND)check(Trails.charged(f.key,18,806)==.5,"half charged");
+        }
+        check(Trails.charged("oni_kanabo",18,807)==0,"switch cancels visible wind");
+        p=setup("mjolnir");target(p,8);use(p);p.tick(6);
+        for(Flourish f:p.fx)Trails.add(Flourish.decode(f.encode(27)));
+        Flourish[] before=Trails.view();
+        Flourish[] live=Trails.follow((id,a)->{
+            a.at(10,70,8,71.62,0);return id==27;
+        });
+        Flourish b=live[live.length-1];
+        check(b.kind==Flourish.BACK&&Math.abs(b.a-9.64)<.001&&Math.abs(b.b-71.19)<.001,
+            "return to moving hand "+b.kind);
+        Flourish[] left=Trails.follow((id,a)->{
+            a.at(10,70,8,71.62,0);a.left=true;return id==27;
+        });
+        check(Math.abs(left[left.length-1].a-10.36)<.001,"left handed catch");
+        check(live!=before&&before[before.length-1].a!=b.a,"mutated snapshot");
+        check(Trails.thrown("mjolnir",27),"hand cleared on return");
+        Trails.tick(world,b.start+b.duration);
+        check(!Trails.thrown("mjolnir",27),"mesh restored on catch");
+        for(String item:new String[]{"gungnir","poseidon_trident","olympian_javelin"}){
+            float top=0;
+            float[] vertices=Mesh.held(item).roots.get(0).vertices;
+            for(int j=1;j<vertices.length;j+=5)top=Math.max(top,-vertices[j]);
+            final float tip=top;
+            for(double angle:new double[]{0,1.31,-2.62}){
+                double dx=Math.sin(angle)*.8,dz=Math.cos(angle)*.8,dy=.6;
+                Flourish f=new Flourish(item,Flourish.FLY,700,7,5,71,8,5+dx*10,71+dy*10,8+dz*10);
+                int[] frames={0};
+                for(int j=1;j<=6;j++){
+                    double depth=Math.min(10,j*Flourish.speed(item));
+                    Trails.models(new Flourish[]{f},(key,x,y,z,yaw,pitch,roll,size)->{
+                        double radius=size*tip/16f,u=Math.toRadians(yaw),v=Math.toRadians(pitch);
+                        double hx=x+radius*Math.sin(v)*Math.sin(u),hy=y+radius*Math.cos(v);
+                        double hz=z+radius*Math.sin(v)*Math.cos(u);
+                        double lead=(hx-5)*dx+(hy-71)*dy+(hz-8)*dz;
+                        check(Math.abs(lead-depth)<.008,"tip depth "+key+" "+lead+" "+depth);
+                        frames[0]++;
+                    },700+j);
+                }
+                check(frames[0]==6,"dropped projectile");
+            }
+        }
+        System.out.println("Moving catches, hand visibility, charge cancellation and spearhead depth OK");
+    }
     static void movement(){
         Guest p=setup("tengu_fan");
         p.world.place(p.pos().offset(0,1),"stone",0);double z=p.z();use(p);
@@ -105,6 +184,20 @@ public final class PowerChecks {
         p=setup("wind_mantle");use(p);check(p.ready("wind_mantle"),"grounded mantle");
         p.midair=true;p.vy=-.8;p.tick(5);use(p);p.tick(1);check(p.vy==-.12,"fall clamp");
         p=setup("horn_ward");Dummy t=target(p,2.1);use(p);check(t.damage==5,"charge one");
+        p=setup("wind_knot_amulet");double x=p.x();z=p.z();p.vx=.32;use(p);
+        check(p.x()>x+2.4&&p.z()==z,"wind knot follows motion before look");
+    }
+    static void wards(){
+        for(String id:new String[]{"yata_shield","kappa_shield","aegis_shield","moon_mirror","oath_blade"}){
+            Trails.tick(new Object(),800);
+            Guest p=setup(id);use(p);
+            Protection.Attack attack=new Protection.Attack(p.x(),p.z()+5);
+            attack.missile=!id.equals("oath_blade");
+            p.tick(3);check(Protection.reduce(p,attack,4)<1,id+" blocked");
+            check(p.fx.size()==2&&p.fx.get(1).kind==Flourish.REBOUND,id+" signal");
+            for(Flourish f:p.fx)Trails.add(Flourish.decode(f.encode(27)));
+            check(Trails.view().length==1&&Trails.view()[0].kind==Flourish.REBOUND,id+" lingering ward");
+        }
     }
     static void passives(){
         Guest p=setup("lion_blade");Dummy t=target(p,2);
@@ -155,6 +248,6 @@ public final class PowerChecks {
         check(p.passive("burial_ward")==.5&&p.passive("noon_ward")==.5&&p.passive("feather_ward")==0,"passive pair");
     }
     public static void main(String[] args){
-        catalog();throwsAndWalls();movement();passives();bowl();workshop();
+        catalog();throwsAndWalls();flights();movement();wards();passives();bowl();workshop();
     }
 }

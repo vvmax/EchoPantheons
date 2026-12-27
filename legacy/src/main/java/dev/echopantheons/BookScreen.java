@@ -52,6 +52,9 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
                 if(!protect)p.movementInput=((GuardInput)p.movementInput).controls;
             }else if(protect)p.movementInput=new GuardInput(p.movementInput);
         }
+        @SubscribeEvent public void frame(TickEvent.RenderTickEvent event){
+            HeldRelic.partial=event.renderTickTime;
+        }
         @SubscribeEvent public void update(TickEvent.ClientTickEvent event){
             if(event.phase!=TickEvent.Phase.END){shield(Minecraft.getMinecraft().thePlayer);return;}
             Minecraft game=Minecraft.getMinecraft();

@@ -1,5 +1,7 @@
 package dev.echopantheons;
 
+import net.minecraft.client.renderer.ActiveRenderInfo;
+
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -66,14 +68,21 @@ public final class Signs implements Meter.Canvas {
     @SubscribeEvent public void frame(RenderWorldLastEvent event){
         Minecraft mc=Minecraft.getMinecraft();
         Traces.Frame[] frames=Traces.CLIENT.view();
-        Flourish[] effects=Trails.view();
+        Flourish[] effects=Trails.follow((id,a)->{
+            Entity e=mc.theWorld==null?null:mc.theWorld.getEntityByID(id);
+            if(!(e instanceof net.minecraft.entity.player.EntityPlayer))return false;
+            double f=event.partialTicks,x=e.lastTickPosX+(e.posX-e.lastTickPosX)*f,
+                y=e.lastTickPosY+(e.posY-e.lastTickPosY)*f-e.yOffset,z=e.lastTickPosZ+(e.posZ-e.lastTickPosZ)*f;
+            a.at(x,y,z,y+(e.isSneaking()?1.49:1.62),e.rotationYaw);
+            return true;
+        });
         if(mc.theWorld==null||mc.renderViewEntity==null||Hints.blocks.isEmpty()&&frames.length==0&&effects.length==0)return;
         Entity view=mc.renderViewEntity;
         double dt=event.partialTicks;
         double x=view.lastTickPosX+(view.posX-view.lastTickPosX)*dt;
         double y=view.lastTickPosY+(view.posY-view.lastTickPosY)*dt;
         double z=view.lastTickPosZ+(view.posZ-view.lastTickPosZ)*dt;
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_DEPTH_BUFFER_BIT|GL11.GL_TEXTURE_BIT);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_DEPTH_BUFFER_BIT|GL11.GL_TEXTURE_BIT|GL11.GL_LIGHTING_BIT);
         try{
             double age=mc.theWorld.getTotalWorldTime()+dt;
             GL11.glColor4f(1,1,1,1);
@@ -92,13 +101,14 @@ public final class Signs implements Meter.Canvas {
             GL11.glDisable(GL11.GL_CULL_FACE);GL11.glDisable(GL11.GL_ALPHA_TEST);
             GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glDepthMask(false);
+            GL11.glShadeModel(GL11.GL_SMOOTH);
             Tessellator t=Tessellator.instance;
             t.startDrawingQuads();
             Glyphs.Sink out=(a,b,c,color)->{
                 t.setColorRGBA_I(color&0xffffff,color>>>24);
                 t.addVertex(a-x,b-y,c-z);
             };
-            Trails.draw(effects,out,age);
+            Trails.draw(effects,out,age,x+ActiveRenderInfo.objectX,y+ActiveRenderInfo.objectY,z+ActiveRenderInfo.objectZ);
             if(!Hints.blocks.isEmpty())Glyphs.blueprint(out,Hints.blocks,x,y,z,age);
             Traces.draw(frames,out,x,y,z,age);
             t.draw();

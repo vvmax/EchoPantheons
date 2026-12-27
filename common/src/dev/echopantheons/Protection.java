@@ -59,9 +59,11 @@ public final class Protection {
                 p.overlay("§bСнаряд отражён");
             }
         }
+        if(stopped>0)rebound(p,s.mirror);
         if(stopped==0&&!threat.magic){
             if(s.parry>now){
                 s.parry=0;s.riposte=now+100;
+                rebound(p,"oath_blade");
                 s.shove=.2;stopped=min(10,.8*amount);exact=true;
                 p.overlay("§eКонтрудар • 5 с");
             }else if(p.guarding()){
@@ -81,6 +83,11 @@ public final class Protection {
         }
         s.negated=amount<=stopped;
         return (float)max(0,amount-stopped);
+    }
+    private static void rebound(Hero p,String key){
+        if(!Content.ITEMS.containsKey(key))return;
+        double x=p.x()+p.lookX()*.84,z=p.z()+p.lookZ()*.84,y=p.eye()-.37;
+        p.show(new Flourish(key,Flourish.REBOUND,p.now(),8,x,y,z,x+p.lookX(),y,z+p.lookZ()));
     }
     public static boolean save(Hero p,boolean bypass){
         if(bypass||p.creative()||p.observer()||!p.data().charm().equals("fate_amulet")

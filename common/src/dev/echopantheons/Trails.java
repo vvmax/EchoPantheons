@@ -11,6 +11,51 @@ final class Trails {
     private static volatile Flourish[] frames=EMPTY;
     private static Object scene;
     static Flourish[] view(){return frames;}
+    static final class Anchor {
+        double x,y,z,eye,dx,dz;
+        boolean left;
+        void at(double x,double y,double z,double eye,float yaw){
+            this.x=x;this.y=y;this.z=z;this.eye=eye;left=false;
+            double a=toRadians(yaw);
+            dx=-sin(a);dz=cos(a);
+        }
+    }
+    interface Owners {boolean read(int id,Anchor a);}
+    /** Freeze owner-relative positions when extracting the frame. Render
+     * submission can then run later without reaching into the client world. */
+    static Flourish[] follow(Owners source){
+        Flourish[] all=frames,result=all;
+        Anchor a=null;
+        for(int i=0;i<all.length;i++){
+            Flourish f=all[i];
+            if(f.kind!=BACK&&f.kind!=WARD&&f.kind!=WIND)continue;
+            if(a==null)a=new Anchor();
+            if(!source.read(f.owner,a))continue;
+            boolean back=f.kind==BACK;
+            double gap=abs(a.x-(back?f.a:f.x))+abs(a.y-(back?f.b:f.y))+abs(a.z-(back?f.c:f.z));
+            if(gap>16)continue;
+            if(result==all)result=all.clone();
+            if(back){
+                // Stop beside the throwing hand. The held model owns the
+                // last frame rather than sweeping through the player's eye.
+                double hand=a.left?-.36:.36;
+                double hx=a.x-a.dz*hand+a.dx*.45,hz=a.z+a.dx*hand+a.dz*.45;
+                if(abs(hx-f.x)+abs(a.eye-f.y)+abs(hz-f.z)<98)
+                    result[i]=f.at(f.x,f.y,f.z,hx,a.eye-.43,hz);
+            }else{
+                double y=f.kind==WIND?a.eye:a.y+.05;
+                result[i]=f.at(a.x,y,a.z,a.x+a.dx,a.eye,a.z+a.dz);
+            }
+        }
+        return result;
+    }
+    static double charged(String key,int owner,double time){
+        for(Flourish f:frames)if(f.owner==owner&&f.key.equals(key)&&f.kind==WIND){
+            double t=max(0,min(1,(time-f.start)/f.duration));
+            return t*t*(3-2*t);
+        }
+        return 0;
+    }
     static boolean thrown(String key,int owner){
         for(Flourish f:frames)if(f.owner==owner&&f.key.equals(key)&&(f.kind==FLY||f.kind==BACK))return true;
         return false;
@@ -20,23 +65,30 @@ final class Trails {
         ArrayList<Flourish> next=new ArrayList<>(old.length+1);
         for(int i=max(0,old.length-63);i<old.length;i++){
             Flourish p=old[i];
-            if(p.owner==f.owner&&p.key.equals(f.key)&&p.kind==FLY&&(f.kind==BACK||f.kind==BURST&&
-                    !f.key.equals("gungnir")))continue;
+            if(p.owner==f.owner&&p.key.equals(f.key)){
+                if(p.kind==FLY&&(f.kind==BACK||f.kind==STOP))continue;
+                if(p.kind==WARD&&f.kind==REBOUND)continue;
+                if(p.kind==WIND&&f.kind!=BURST&&f.kind!=STOP)continue;
+            }
             next.add(p);
         }
-        next.add(f);frames=next.toArray(EMPTY);
+        if(f.kind!=CANCEL)next.add(f);
+        frames=next.toArray(EMPTY);
     }
     static void tick(Object world,long age){
         if(world!=scene){
             scene=world;frames=EMPTY;Meter.reset();return;
         }
         Flourish[] old=frames;
-        for(Flourish f:old)if(f.start+f.duration+1<age||f.start>age+40){
+        for(Flourish f:old)if(!active(f,age)){
             ArrayList<Flourish> next=new ArrayList<>();
-            for(Flourish g:old)if(g.start+g.duration+1>=age&&g.start<=age+40)next.add(g);
+            for(Flourish g:old)if(active(g,age))next.add(g);
             frames=next.toArray(EMPTY);
             break;
         }
+    }
+    private static boolean active(Flourish f,long age){
+        return f.start<=age+40&&age<f.start+f.duration+(f.kind==FLY?2:0);
     }
     interface Items {
         void show(String id,double x,double y,double z,float yaw,float pitch,float roll,float size);
@@ -44,27 +96,42 @@ final class Trails {
     static void models(Flourish[] list,Items items,double age){
         for(Flourish f:list){
             if(f.kind!=FLY&&f.kind!=BACK)continue;
-            double n=min(1,max(0,(age-f.start)/f.duration));
+            if(age<f.start)continue;
             double dx=f.a-f.x,dy=f.b-f.y,dz=f.c-f.z;
+            double length=sqrt(dx*dx+dy*dy+dz*dz);
+            if(length<.04)continue;
+            double n=f.progress(age,length);
             boolean maul=f.key.equals("mjolnir");
             float pitch=(float)(90-toDegrees(atan2(dy,hypot(dx,dz))));
             if(maul)pitch+=n*720;
             float yaw=(float)toDegrees(atan2(dx,dz));
             float roll=maul?0:(float)(n*250);
-            items.show(f.key,f.x+dx*n,f.y+dy*n,f.z+dz*n,yaw,pitch,roll,maul?.91f:.8f);
+            // The server ray measures the leading edge, not the grip. The
+            // spearhead must not pass through cover while the shaft catches up.
+            double tip=f.key.equals("gungnir")?1.14:f.key.equals("poseidon_trident")?.97:maul?.36:.89;
+            double size=min(1,(f.kind==FLY?n:1-n)*length/1.82);
+            if(size<=.01)continue;
+            double q=f.kind==FLY?n-tip*size/length:n;
+            double side=f.kind==FLY?.34*(1-size):0;
+            double a=toRadians(yaw);
+            items.show(f.key,f.x+dx*q-side*cos(a),f.y+dy*q-side,f.z+dz*q+side*sin(a),
+                yaw,pitch,roll,(float)((maul?.91:.8)*size));
         }
     }
     private static final int[] TINT={0x75d9ff,0xa0e37b,0x68efe8,0xffbc57,0xffe6a1,0xda9aff};
-    private static int tint(int rgb,double opacity){return rgb|((int)(min(1,max(0,opacity))*255)<<24);}
-    private static void ray(Glyphs.Sink out,double x,double y,double z,double X,double Y,double Z,double r,int c){
-        double u=X-x,w=Z-z;
-        double scale=r/max(.001,hypot(u,w));
+    static int tint(int rgb,double opacity){return rgb|((int)(min(1,max(0,opacity))*255)<<24);}
+    static void ray(Glyphs.Sink out,double x,double y,double z,double X,double Y,double Z,double r,int c){
+        double u=X-x,v=Y-y,w=Z-z;
+        double h=sqrt(u*u+w*w),scale=r/max(1e-8,h);
         u*=scale;w*=scale;
-        if(abs(u)+abs(w)<.001)w=r;
+        if(h<1e-8)w=r;
         out.put(x-w,y,z+u,c);out.put(x+w,y,z-u,c);out.put(X+w,Y,Z-u,c);out.put(X-w,Y,Z+u,c);
-        out.put(x,y-r,z,c);out.put(x,y+r,z,c);out.put(X,Y+r,Z,c);out.put(X,Y-r,Z,c);
+        // Keep both crossed strips perpendicular to the beam, even when
+        // a player aims straight up or down.
+        double length=max(1e-8,sqrt(h*h+v*v)),a=-u*v/length,b=h*r/length,d=-w*v/length;
+        out.put(x-a,y-b,z-d,c);out.put(x+a,y+b,z+d,c);out.put(X+a,Y+b,Z+d,c);out.put(X-a,Y-b,Z-d,c);
     }
-    private static void ring(Glyphs.Sink out,double x,double y,double z,double r,double start,double span,double width,int c){
+    static void ring(Glyphs.Sink out,double x,double y,double z,double r,double start,double span,double width,int c){
         int count=min(48,max(12,(int)(r*span*2.7)));
         double a=x+r*cos(start),b=z+r*sin(start);
         for(int j=1;j<=count;j++){
@@ -73,24 +140,38 @@ final class Trails {
             a=u;b=v;
         }
     }
-    private static void gleam(Glyphs.Sink out,double x,double y,double z,double r,int c){
+    static void gleam(Glyphs.Sink out,double x,double y,double z,double r,int c){
         for(int k=0;k<4;k++){
             double u=r*cos(k*PI/2),v=r*sin(k*PI/2);
             out.put(x+u,y,z+v,c);out.put(x,y+r*2,z,c);
             out.put(x-v,y,z+u,c);out.put(x,y-r*2,z,c);
         }
     }
-    static void draw(Flourish[] list,Glyphs.Sink out,double age){
+    static int hue(String key){
+        switch(key){
+            case "ra_staff":case "yata_shield":case "abundance_bowl":return 0xffc442;
+            case "perun_axe":case "thunder_drum":return 0x8bc3ff;
+            case "olympian_javelin":return 0xffe376;
+            case "kusanagi":case "poseidon_trident":case "hel_staff":return 0x50c3ff;
+            case "oni_kanabo":case "lion_blade":case "ares_spear":return 0xff7048;
+            case "moon_mirror":case "hades_veil":return 0xb394ff;
+            case "illusion_brooch":case "gorgon_charm":case "sobek_spear":return 0x56f7b2;
+            case "uas_staff":return 0xe9a560;
+            default:return TINT[Content.ITEMS.get(key).group];
+        }
+    }
+    static void draw(Flourish[] list,Glyphs.Sink out,double age,double eyeX,double eyeY,double eyeZ){
         for(Flourish f:list){
             double t=age-f.start,n=t/f.duration;
             if(n<0||n>1)continue;
             double x=f.x,y=f.y,z=f.z,u=f.a-x,v=f.b-y,w=f.c-z,fade=min(1,2.4*(1-n));
             double face=atan2(w,u),len=sqrt(u*u+v*v+w*w);
-            int hue=TINT[Content.ITEMS.get(f.key).group];
+            int hue=hue(f.key);
             int core=tint(0xfff8d3,.98*fade),edge=tint(hue,.78*fade),faint=tint(hue,.24*fade);
             switch(f.kind){
                 case FLY:case BACK:{
                     if(len<.6)break;
+                    n=f.progress(age,len);
                     double tail=max(f.kind==FLY?.63/len:0,n-2.7/len);
                     double head=min(n,f.kind==BACK?1-.6/len:1);
                     if(head<=tail)break;
@@ -107,67 +188,20 @@ final class Trails {
                     }
                     break;
                 }
-                case WIND:case WARD:{
-                    double r=f.kind==WIND?.9-.63*n:.79+.1*sin(t*.4);
-                    for(int i=0;i<5;i++){
-                        double a=t*.2+i*PI*.4,h=y+.16+.16*sin(a*2);
-                        ring(out,x,h,z,r,a,.72,.043,edge);
-                        gleam(out,x+r*cos(a),h,z+r*sin(a),.048,core);
-                    }
+                case WIND:case WARD:case REBOUND:case DECOY:
+                    boolean inside=f.kind==DECOY&&eyeY-y>-.1&&eyeY-y<2.35
+                        &&(x-eyeX)*(x-eyeX)+(z-eyeZ)*(z-eyeZ)<.64;
+                    new Emblem(out,f,t,face,hue).play(inside);
                     break;
-                }
-                case WAVE:case ARC:{
-                    double width=f.key.equals("oni_kanabo")?100:f.key.equals("uas_staff")?70:60;
-                    double arc=f.kind==WAVE?PI*2:toRadians(width);
-                    double r=len*(1-(1-n)*(1-n));
-                    for(int k=0;k<3;k++){
-                        double radius=r*(1-k*.082);
-                        ring(out,x,y-.85+k*.21,z,radius,face-arc*.5,arc,k==0?.09:.042,k==0?edge:faint);
-                    }
+                case WAVE:case ARC:case BEAM:case DASH:case THORN:
+                    new Surge(out,f,t,len,face,core,edge,faint).play();
                     break;
-                }
-                case BEAM:case DASH:{
-                    double ox=x,oy=y,oz=z;
-                    int splits=f.key.equals("olympian_javelin")||f.key.equals("perun_axe")?8:1;
-                    for(int i=1;i<=splits;i++){
-                        double q=i/(double)splits,s=i==splits?0:.19;
-                        double ax=x+u*q+sin(i*71+t*.53)*s,ay=y+v*q+cos(i*13+t*.81)*s,az=z+w*q+sin(i*97-t*.77)*s;
-                        ray(out,ox,oy,oz,ax,ay,az,.11,faint);
-                        ray(out,ox,oy,oz,ax,ay,az,.026,core);
-                        ox=ax;oy=ay;oz=az;
-                    }
-                    for(int j=0;j<7;j++){
-                        double q=(n+j*.14)%1;
-                        gleam(out,x+q*u,y+q*v+.23*sin(j*6+n*9),z+w*q,.056,edge);
-                    }
-                    break;
-                }
-                case BURST:{
+                case STOP:case BURST:{
                     for(int k=0;k<9;k++){
                         double a=k*2.4,h=.7*sin(k*3.2+1);
                         double r=.12+.59*n;
                         gleam(out,x+cos(a)*r,y+n*h,z+sin(a)*r,.042*(1.3-n),k%3==0?core:edge);
                     }
-                    break;
-                }
-                case THORN:{
-                    int count=max(1,(int)(len*1.6));
-                    for(int i=0;i<count;i++){
-                        double q=i/(double)count,r=sin(PI*min(1,max(0,(n-q*.25)/.75)));
-                        double a=x+q*u,b=z+q*w,h=y+(count==1?0:-1.35)+q*v;
-                        ray(out,a,h,b,a+.17*cos(i*4),h+r*1.4,b+.17*sin(i*4),.09,edge);
-                        gleam(out,a,h+r*1.4,b,.062,core);
-                    }
-                    break;
-                }
-                case DECOY:{
-                    double lift=.04*sin(t*.3);
-                    ring(out,x,y+.04,z,.6,t*.2,PI*2,.05,edge);
-                    for(int j=0;j<13;j++){
-                        double r=j<5?.19:j<10?.31:.21;
-                        ring(out,x,y+.16+j*.127+lift,z,r,t*.12+j*.67,PI*1.55,.059,faint);
-                    }
-                    gleam(out,x+.21*u,y+1.55+lift,z+.21*w,.09,core);
                     break;
                 }
                 default:break;

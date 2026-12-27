@@ -133,7 +133,7 @@ final class Powers {
         }else{
             double length=up?1.5:horn||d.id.equals("poseidon_trident")?3:sobek?(p.wet()?3:2):2.5;
             double vx=p.lookX(),vz=p.lookZ(),vy=aim?max(-.6,min(.6,p.lookY())):0;
-            if(d.id.equals("tengu_fan")&&hypot(p.vx(),p.vz())>.025){vx=p.vx();vz=p.vz();}
+            if((d.id.equals("tengu_fan")||d.id.equals("wind_knot_amulet"))&&hypot(p.vx(),p.vz())>.025){vx=p.vx();vz=p.vz();}
             if(up)vy=.78;
             double h=hypot(vx,vz);
             if(h<1e-5){vx=0;vz=1;h=1;}
@@ -295,8 +295,8 @@ final class Powers {
         private double range(Hero p,double max){
             return Sight.reach(p.world(),x,y,z,dx,dy,dz,max);
         }
-        private void launch(Hero p,int range,double blocks){
-            reach=range(p,range);speed=blocks;
+        private void launch(Hero p,int range){
+            reach=range(p,range);speed=Flourish.speed(d.id);
             p.state().pending=this;
             trail(p,FLY,max(1,(int)ceil(reach/speed)),reach);
         }
@@ -305,6 +305,7 @@ final class Powers {
             if(returning)return p.now()>=until;
             if(speed==0){
                 if(p.selected()!=slot||!p.hand().equals(d.id)||!p.ready(d.id)){
+                    trail(p,CANCEL,1,0);
                     p.overlay("§7Подготовка прервана");return true;
                 }
                 if(p.now()<when)return false;
@@ -322,19 +323,21 @@ final class Powers {
             returning=trident||d.id.equals("mjolnir");
             int ticks=returning?max(3,(int)ceil(step/1.82)):5;
             until=p.now()+ticks;
-            if(abs(p.x()-tx)+abs(p.eye()-ty)+abs(p.z()-tz)<90)
-                p.show(new Flourish(d.id,returning?BACK:BURST,p.now(),ticks,tx,ty,tz,
-                    returning?p.x():tx,returning?p.eye():ty+.4,returning?p.z():tz));
+            boolean back=returning&&abs(p.x()-tx)+abs(p.eye()-ty)+abs(p.z()-tz)<90;
+            // A piercing hit can make several bursts. Only this event
+            // retires the flying mesh, also when a new obstacle stopped it.
+            p.show(new Flourish(d.id,back?BACK:STOP,p.now(),ticks,tx,ty,tz,
+                back?p.x():tx,back?p.eye():ty+.4,back?p.z():tz));
             return !returning;
         }
         private void release(Hero p){
             if(!pay(p,d))return;
             p.attack();
             switch(d.id){
-                case "mjolnir":launch(p,18,1.56);break;
-                case "poseidon_trident":launch(p,20,1.85);break;
-                case "olympian_javelin":launch(p,20,2.1);break;
-                case "gungnir":launch(p,24,2.35);break;
+                case "mjolnir":launch(p,18);break;
+                case "poseidon_trident":launch(p,20);break;
+                case "olympian_javelin":launch(p,20);break;
+                case "gungnir":launch(p,24);break;
                 case "hel_staff":fan(p,60,8,3,6,true);break;
                 case "uas_staff":fan(p,70,8,3,5,true);break;
                 case "gorgon_charm":fan(p,60,8,3,0,false);break;

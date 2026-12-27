@@ -459,8 +459,10 @@ def write():
                 dump(dest/'models/item/held'/(k+'_raised.json'),{'textures':{'particle':path},'display':raised})
                 case=item_view['cases'][0]
                 case['model']={'type':'minecraft:condition','property':'minecraft:using_item',
-                               'on_true':dict(case['model'],base=held+'_raised'),'on_false':case['model']}
-            if k in ('mjolnir','poseidon_trident','olympian_javelin','gungnir'):
+                               'on_true':dict(case['model'],base=held+'_raised',
+                                              model=dict(case['model']['model'],raised=True)),
+                               'on_false':case['model']}
+            if k in ('ra_staff','thunder_drum','oni_kanabo','gungnir'):
                 case=item_view['cases'][0]
                 held_model=case['model']
                 item_view['cases']=[
