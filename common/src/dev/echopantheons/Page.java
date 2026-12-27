@@ -22,6 +22,8 @@ public final class Page {
     public final List<Row> rows=new ArrayList<>();
     public final List<Point> marks=new ArrayList<>();
     public int nonce,tab;
+    /** Ordinal of the link to bring back into view when returning to a list. */
+    public int focus=-1;
     public Point origin;
     public String pattern="";
     public String title="",subtitle="";
@@ -34,7 +36,7 @@ public final class Page {
         try{
             ByteArrayOutputStream data=new ByteArrayOutputStream(1024);
             DataOutputStream out=new DataOutputStream(data);
-            out.writeInt(nonce);out.writeByte(tab);
+            out.writeInt(nonce);out.writeByte(tab);out.writeShort(focus);
             out.writeBoolean(back);out.writeBoolean(hide);out.writeBoolean(clear);out.writeBoolean(english);
             out.writeUTF(title);out.writeUTF(subtitle);
             if(rows.size()>330||marks.size()>64)throw new IllegalStateException("Oversized journal");
@@ -56,7 +58,7 @@ public final class Page {
         try{
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(payload));
             Page page=new Page();
-            page.nonce=in.readInt();page.tab=in.readByte();
+            page.nonce=in.readInt();page.tab=in.readByte();page.focus=in.readShort();
             page.back=in.readBoolean();page.hide=in.readBoolean();page.clear=in.readBoolean();page.english=in.readBoolean();
             page.title=in.readUTF();page.subtitle=in.readUTF();
             int rows=in.readUnsignedShort();

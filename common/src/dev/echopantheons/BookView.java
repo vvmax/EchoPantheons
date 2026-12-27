@@ -26,16 +26,11 @@ public final class BookView {
     public boolean leaveSettings(){if(prefs==null)return false;prefs=null;return true;}
     public void adjust(int dx){if(prefs!=null)prefs.change(dx);}
     private final List<Line> lines=new ArrayList<>();
-    private final List<Integer> turns=new ArrayList<>();
-    private int leaf(){
-        int hit=Collections.binarySearch(turns,scroll);
-        return hit>=0?hit:Math.max(0,-hit-2);
-    }
+    private boolean initial=true;
+    private int leaf(){return scroll/HEIGHT;}
     public void turn(int by){
-        if(!laidOut||turns.isEmpty())return;
-        int n=leaf();
-        if(by<0&&turns.get(n)<scroll)by=0;
-        scroll=turns.get(Math.max(0,Math.min(n+by,turns.size()-1)));
+        if(!laidOut||prefs!=null)return;
+        scroll=Math.min(max,Math.max(0,scroll+by*HEIGHT));
     }
     private int scroll,max,selected=CLOSE;
     private int mx,my,offsetX,offsetY,knobY,knobHeight;
@@ -58,12 +53,16 @@ public final class BookView {
     public int range(){return max;}
     public void scroll(int pixels){
         if(prefs!=null){prefs.move(Integer.signum(pixels));return;}
-        scroll=Math.min(max,Math.max(0,scroll+pixels));}
+        turn(Integer.signum(pixels));
+    }
     public void first(){scroll=0;}
     public void last(){scroll=max;}
     public void drag(int y){
         int range=HEIGHT-knobHeight;
-        if(range>0)scroll=Math.max(0,Math.min(max,(y-offsetY-TOP-knobHeight/2)*max/range));
+        if(range>0){
+            int at=Math.min(range,Math.max(0,y-offsetY-TOP-knobHeight/2));
+            scroll=HEIGHT*((at*(max/HEIGHT)+range/2)/range);
+        }
     }
     public boolean slider(){return selected==SLIDER;}
     public int click(int x,int y){
@@ -122,7 +121,8 @@ public final class BookView {
         return out;
     }
     private void measure(Canvas g){
-        lines.clear();int y=0;
+        lines.clear();
+        List<Line> entries=new ArrayList<>(page.rows.size());
         for(Row r:page.rows){
             int w=WIDTH-4;
             if(r.kind==PORTRAIT||r.kind==PICTURE)w-=72;
@@ -138,15 +138,39 @@ public final class BookView {
                 case PLAN:h=132;break;
                 case RECIPE:h=65;break;
             }
-            lines.add(new Line(r,words,y,h));y+=h;
+            if(h<=HEIGHT)entries.add(new Line(r,words,0,h));
+            else{
+                // Long paragraphs such as lists of coordinates break at complete lines.
+                for(int first=0;first<words.size();){
+                    int count=Math.min(12,words.size()-first);
+                    if(words.size()-first==count+1)count--;
+                    List<String> part=words.subList(first,first+count);
+                    int height=11*count+7;
+                    if(r.kind==PORTRAIT||r.kind==PICTURE)height=Math.max(68,height);
+                    entries.add(new Line(r,part,0,height));first+=count;
+                }
+            }
         }
-        max=Math.max(0,y-HEIGHT);scroll(0);
-        turns.clear();turns.add(0);
-        int start=0;
-        for(Line line:lines)while(line.top+line.height>start+HEIGHT&&start<max){
-            start=Math.min(max,line.top>start?line.top:start+HEIGHT-18);
-            turns.add(start);
+        int y=0,focus=-1;
+        for(int i=0;i<entries.size();i++){
+            Line line=entries.get(i);
+            int keep=line.height;
+            int last=i;
+            if(line.row.kind==HEAD&&i+1<entries.size()){
+                last++;keep+=entries.get(last).height;
+            }
+            if(last+1<entries.size()&&entries.get(last+1).row.kind==RECIPE)
+                keep+=entries.get(last+1).height;
+            if(keep>HEIGHT)keep=line.height;
+            int used=y%HEIGHT;
+            if(used+keep>HEIGHT)y+=HEIGHT-used;
+            if(focus<0&&page.focus>=0&&line.row.button==page.focus)focus=y/HEIGHT;
+            lines.add(new Line(line.row,line.words,y,line.height));y+=line.height;
         }
+        max=Math.max(0,(y-1)/HEIGHT)*HEIGHT;
+        if(initial&&focus>=0)scroll=focus*HEIGHT;
+        initial=false;
+        scroll=Math.min(scroll,max);
         laidOut=true;
     }
     private boolean over(int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
@@ -290,7 +314,7 @@ public final class BookView {
             box(g,i==1?71:75,y-1,3,3,color);
         }
         String options=localEnglish?"Settings":"Настройки";
-        if(!page.back)text(g,fit(g,options,51),16,198,color);
+        if(!page.back)text(g,fit(g,options,55),14,198,color);
         if(page.back&&gear)tooltip=options;
         String title=fit(g,page.title,171),sub=fit(g,page.subtitle,174);
         text(g,title,X,10,INK);
@@ -317,16 +341,22 @@ public final class BookView {
                 box(g,x,193,22,14,focus?RUST:0x4481431f);
                 text(g,i==0?"<":">",x+8,196,focus?PAPER:active?INK:0x88745943);
             }
-            String counter=(leaf()+1)+" / "+turns.size();
+            String counter=(leaf()+1)+" / "+(1+max/HEIGHT);
             text(g,counter,198-g.width(counter)/2,196,FADE);
         }else{
             String footer=page.english?"Echo Pantheons":"Эхо пантеонов";
             text(g,footer,199-g.width(footer)/2,196,FADE);
         }
         if(!tooltip.isEmpty()){
-            String t=fit(g,tooltip,Math.min(w-16,246));
-            int x=Math.max(4-offsetX,Math.min(w-9-offsetX-g.width(t),mx+6)),y=my-14;
-            box(g,x-3,y-2,g.width(t)+7,13,0xff192133);text(g,t,x,y,PAPER);
+            List<String> notes=wrap(g,tooltip,Math.min(w-16,246));
+            int width=1;
+            for(String s:notes)width=Math.max(width,g.width(s));
+            int x=Math.max(4-offsetX,Math.min(w-9-offsetX-width,mx+6));
+            int height=notes.size()*11+2;
+            int y=my-height-1;
+            if(y+offsetY<3)y=my+11;
+            box(g,x-3,y-2,width+7,height,0xff192133);
+            for(String s:notes){text(g,s,x,y,PAPER);y+=11;}
         }
     }
 }

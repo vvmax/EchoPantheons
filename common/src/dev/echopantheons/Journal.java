@@ -19,7 +19,12 @@ public final class Journal {
         "aegis_shield","greek_helmet","wind_mantle","loki_seal","gorgon_eye","star_shard"};
 
     private final List<String> buttons=new ArrayList<>();
-    private final Deque<String> history=new ArrayDeque<>();
+    private static final class Visit {
+        final String path,link;
+        Visit(String path,String link){this.path=path;this.link=link;}
+    }
+    private final Deque<Visit> history=new ArrayDeque<>();
+    private String restoreLink;
     private final int dimension;
     private final Point anchor;
     private Site inspected;
@@ -93,7 +98,7 @@ public final class Journal {
             expires=p.now()+12000;
             page=new Page();
             page.nonce=ThreadLocalRandom.current().nextInt();
-            buttons.clear();feedback="";
+            buttons.clear();feedback="";restoreLink=null;
             if(action!=null){
                 if(action.startsWith("!"))perform(action.substring(1));
                 else go(action);
@@ -103,14 +108,16 @@ public final class Journal {
                 page.english=lang==Language.EN;
                 if(!feedback.isEmpty())page.text(feedback);
                 render();
-            }else p.data().session=null;
+                if(restoreLink!=null)page.focus=buttons.indexOf(restoreLink);
+            }
+            if(page.hide)p.data().session=null;
             p.display(page);
         }finally{player=null;}
     }
     private void go(String to){
         if(!path.equals(to)){
             if(history.size()>=24)history.removeFirst();
-            history.addLast(path);path=to;
+            history.addLast(new Visit(path,to));path=to;
         }
     }
     private void close(String result){
@@ -162,7 +169,10 @@ public final class Journal {
         String val=parts.length<2?"":parts[1];
         Site s=localSite();
         switch(parts[0]){
-            case "back":path=history.removeLast();return;
+            case "back":{
+                Visit step=history.removeLast();
+                path=step.path;restoreLink=step.link;return;
+            }
             case "goal":
                 if(Content.RITES.containsKey(val)){
                     d.set("goal",val);
@@ -411,14 +421,14 @@ public final class Journal {
         link(LINK,"blank_shield",lang.tr("Бой и награды группы","Combat and group rewards"),"combat");
     }
     private void intro(){
-        title(0,lang.tr("Первые следы","First Signs"),lang.tr("Соберите снаряжение и выберите путь","Pick your gear and your route"));
+        title(0,lang.tr("Первые следы","First Signs"),lang.tr("Снаряжение и путь","Gear and exploration"));
         page.add(PORTRAIT,"draugr_jarl",lang.tr("Железная броня, еда и оружие пригодятся уже в первом логове.","Bring iron armour, food and a weapon to your first lair."),-1);
         link(BUTTON,"@draugr_jarl",lang.tr("Тренировка • ярл","Practice • Jarl"),"rite:draugr_jarl");
-        page.head(lang.tr("В мире","Explore"));
-        page.text(lang.tr("Откройте «Находки» и выберите пантеон. Если видите только X и Z, это район поиска. Ищите каменную плиту у входа.",
-            "Open Sites and pick a pantheon. If you see only X and Z, scout that area. Look for an inscription at the entrance."));
-        page.text(lang.tr("ПКМ по плите откроет запись. Если плита сломана, осмотрите алтарь. Открытый рецепт можно скопировать другу за лист бумаги.",
-            "Use the inscription to learn the rite. If it is gone, inspect the altar. Copy a learned rite for a friend using one sheet of paper."));
+        page.head(lang.tr("Поиск святилища","Find a shrine"));
+        page.text(lang.tr("Выберите пантеон в «Находках». X и Z указывают район поиска.",
+            "Choose a pantheon in Sites. X and Z show the area to search."));
+        page.text(lang.tr("Прочтите плиту у входа правой кнопкой мыши. Если она сломана, осмотрите алтарь. Копия для друга стоит один лист бумаги.",
+            "Use the entrance inscription to learn the rite. If it is gone, inspect the altar. Make a copy for a friend with one sheet of paper."));
         link(LINK,"waystone",lang.tr("Найти руины","Locate ruins"),"map");
         page.head(lang.tr("Рядом с домом","Build at home"));
         page.text(lang.tr("В любом биоме выберите ритуал и нажмите «Сборы с нуля». Затем откройте схему. Север сверху. Пол находится на один блок ниже основания алтаря.",
@@ -608,15 +618,17 @@ public final class Journal {
         Blueprint b=Blueprint.get(id);Rite r=b.rite;
         int choice=parts.length==2?Integer.parseInt(parts[1]):0;
         Supplies list=new Supplies(b,choice);
-        title(3,lang.tr("Сборы • ","Supplies • ")+lang.mob(r.kind),lang.tr("Ручная постройка и первый вызов","New build and first summon"));
+        title(3,lang.tr("Сборы • ","Supplies • ")+lang.mob(r.kind),lang.tr("Постройка и первый вызов","Build and first summon"));
         if(r.prices.size()>1){
             page.text(lang.tr("Дар • ","Offering • ")+lang.describe(list.offering));
             for(int i=0;i<r.prices.size();i++)if(i!=choice)
                 link(BUTTON,"ritual_basket",lang.tr("Пересчитать с даром • ","Recalculate with • ")+lang.describe(r.prices.get(i)),"supplies:"+id+":"+i);
         }
         page.head(lang.tr("1. Соберите сырьё","1. Gather materials"));
-        page.text(lang.tr("Расчёт с нуля. Слева в дроби запас в сумке, справа полная цена. Готовые изделия цену не меняют.",
-            "Starting from scratch. Fractions show inventory / total. Finished items do not change the estimate."));
+        page.text(player.creative()
+            ?lang.tr("Указано полное количество для сборки с нуля.","Quantities are for a complete build from scratch.")
+            :lang.tr("В сумке / нужно с нуля. Знак ! отмечает нехватку. Готовые изделия в расчёт не входят.",
+                "In bag / needed from scratch. ! marks a shortage. Finished items are excluded."));
         price(list.materials);
         if(list.anvils>0)page.text(lang.tr("Наковальня • ","Anvil • ")+list.anvils);
         if(list.solids>0)page.text(lang.tr("Дополнительные прочные блоки • ","Extra solid blocks • ")+list.solids);
@@ -626,7 +638,7 @@ public final class Journal {
             "Floor and terrain are excluded. Check the site against the plan."));
         page.head(lang.tr("2. Сделайте по порядку","2. Craft in order"));
         list.crafts.forEach((recipe,runs)->{
-            item(recipe.output,lang.item(recipe.output)+" ×"+(recipe.count*runs)+lang.tr(" • крафтов "," • crafts ")+runs);
+            item(recipe.output,lang.item(recipe.output)+" ×"+(recipe.count*runs)+(runs>1?lang.tr(" • партий "," • batches ")+runs:""));
             page.add(RECIPE,Integer.toString(Content.RECIPES.indexOf(recipe)),"",-1);
         });
         if(!list.spare.isEmpty())page.text(lang.tr("Останется • ","Left over • ")+lang.describe(list.spare));

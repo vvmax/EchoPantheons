@@ -8,22 +8,27 @@ public final class JournalChecks {
     static int pages,largest;
     static final class Layout implements BookView.Canvas {
         private boolean clipped;
-        private int limit;
+        private int limit,top,bottom;
+        private void inside(int y,int height){
+            if(clipped)check(y>=top&&y+height<=bottom,"row crosses a page boundary "+y+" + "+height+" outside "+top+".."+bottom);
+        }
         final Set<String> resources=new HashSet<>();
         public int width(String text){return text.length()*6;}
-        public void box(int x,int y,int w,int h,int color){check(w>0&&h>0,"invalid rectangle");}
+        public void box(int x,int y,int w,int h,int color){check(w>0&&h>0,"invalid rectangle");inside(y,h);}
         public void text(String t,int x,int y,int color){
+            inside(y,9);
             if(clipped)check(x+width(t)<=limit,"overflow "+t+" "+(x+width(t)-limit));
         }
         public void texture(String name,int x,int y,int w,int h){
+            inside(y,h);
             if(name.startsWith("item/")||name.startsWith("bestiary/")||name.equals("chronicle")){
                 String path="/assets/echopantheons/textures/"+(name.startsWith("item/")?"":"gui/")+name+".png";
                 if(resources.add(name))check(getClass().getResource(path)!=null,"missing "+path);
             }else throw new AssertionError(name);
         }
-        public void item(String id,int x,int y){check(Content.ITEMS.containsKey(id)||Content.VANILLA.containsKey(id),"icon "+id);}
+        public void item(String id,int x,int y){inside(y,16);check(Content.ITEMS.containsKey(id)||Content.VANILLA.containsKey(id),"icon "+id);}
         public void clip(int x,int y,int w,int h){
-            check(!clipped,"nested clip");clipped=true;limit=x+w;
+            check(!clipped,"nested clip");clipped=true;limit=x+w;top=y;bottom=y+h;
         }
         public void unclip(){check(clipped,"clip lost");clipped=false;}
     }
@@ -40,7 +45,8 @@ public final class JournalChecks {
             do{
                 view.draw(layout,w,h,x+140,y+80);
                 if(view.scroll()==view.range())break;
-                view.scroll(109);
+                int old=view.scroll();view.scroll(109);
+                check(view.scroll()>old,"stuck turning a page");
             }while(true);
             check(!layout.clipped,"scissor leak");view.first();check(view.scroll()==0,"scrolling");
         }
@@ -151,8 +157,42 @@ public final class JournalChecks {
         check(!Honors.shows(73)&&Honors.shows(81),"stop tracking");
         Honors.clear();check(!Honors.shows(81),"disconnect");
     }
+    static void shopping(){
+        Guest p=new SandboxWorld().guest();
+        p.give("stone_bricks",5,"");
+        for(Language language:new Language[]{Language.RU,Language.EN})for(boolean creative:new boolean[]{false,true}){
+            p.language=language;p.creative=creative;
+            Journal.open(p,"supplies:thor",null);
+            render(p.page);
+            boolean count=false,hint=false;
+            for(Row r:p.page.rows){
+                if(r.text.contains(creative?"x16":"5/16"))count=true;
+                if(r.text.contains(language==Language.EN?"In bag /":"В сумке /"))hint=true;
+            }
+            check(count&&hint!=creative,"supply hints and quantities");
+        }
+    }
+    static void backToItem(){
+        SandboxWorld w=new SandboxWorld();
+        Guest p=w.guest();
+        Journal.open(p,"group:4",null);
+        Row last=null;
+        for(Row r:p.page.rows)if(r.button>=0)last=r;
+        check(last!=null&&last.button>12,"short item list");
+        w.now++;Journal.click(p,p.page.nonce,last.button);
+        w.now++;Journal.click(p,p.page.nonce,BACK);
+        check(p.page.focus==last.button,"lost the selected link");
+        BookView view=new BookView(p.page);
+        view.draw(layout,320,240,1,1);
+        check(view.scroll()>0,"returned to start");
+        boolean reachable=false;
+        for(int y=46;y<196;y++)if(view.click(122,y)==last.button)reachable=true;
+        check(reachable,"click the row after returning");
+        view.first();view.invalidate();view.draw(layout,320,240,1,1);
+        check(view.scroll()==0,"resize undid user input");
+    }
     public static void main(String[] args){
-        pages();buttons();gallery();
+        pages();buttons();gallery();backToItem();shopping();
         System.out.println("Journal PASS "+pages+" pages × 4 viewports. Largest payload "+largest+" bytes.");
     }
 }
