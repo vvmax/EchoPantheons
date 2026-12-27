@@ -437,6 +437,8 @@ public final class Ritual {
         int mode=w.mode(q);
         Cell cell=s==null?null:s.scheme().relative(s.pos,q);
         String role=cell!=null&&cell.block.equals(id)?cell.role:"";
+        if(s!=null&&s.active()&&(role.equals("cup")&&s.id().equals("sekhmet")||
+            role.equals("fire")&&(s.id().equals("ra")||s.id().equals("hades"))))return Channel.use(p,s,cell,q,mode);
         if(id.equals("reflector")){
             Encounter raid=null;
             if(s!=null&&s.active()){

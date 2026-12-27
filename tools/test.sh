@@ -8,6 +8,7 @@ java -cp "$dest:common/resources" dev.echopantheons.CombatChecks
 java -cp "$dest:common/resources" dev.echopantheons.NorthChecks
 java -cp "$dest:common/resources" dev.echopantheons.SlavicChecks
 java -cp "$dest:common/resources" dev.echopantheons.JapanChecks
+java -cp "$dest:common/resources" dev.echopantheons.EgyptChecks
 java -cp "$dest:common/resources" dev.echopantheons.ContentChecks
 java -cp "$dest:common/resources" dev.echopantheons.RitualChecks
 java -cp "$dest:common/resources" dev.echopantheons.EncounterChecks

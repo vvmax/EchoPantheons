@@ -82,7 +82,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             out.putInt("EchoRoom",life.room);out.putString("EchoTicket",life.ticket);
         }
         out.putInt("EchoStep",battle.sequence());out.putInt("EchoSeals",battle.seals);
-        out.putInt("EchoLife",lifetime);out.putBoolean("EchoClone",illusion);
+        out.putInt("EchoStill",still);out.putInt("EchoLife",lifetime);out.putBoolean("EchoClone",illusion);
     }
     @Override protected void readAdditionalSaveData(ValueInput in){
         super.readAdditionalSaveData(in);
@@ -92,6 +92,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             life.lodge(Point.parse(home),in.getIntOr("EchoRoom",-1),in.getStringOr("EchoTicket",""));
         battle.load(in.getStringOr("EchoAttack",""),in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
         lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);if(life.helper()&&kind.id.equals("forest_lesser")&&in.getBooleanOr("EchoHerd",false))life.herd=true;
+        still=Math.min(240,in.getIntOr("EchoStill",0));
         battle.illusion(illusion);state(battle.state());
     }
     int still;
@@ -247,6 +248,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         return true;
     }
     public void sync(Cue cue){
+        if(cue!=null&&cue.move.shape.equals("lunge"))getEntityData().set(AIM,getYRot());
         getEntityData().set(PATTERN,cue==null?"":cue.encode());
     }
     public Realm realm(){return world();}

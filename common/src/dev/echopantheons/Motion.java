@@ -12,6 +12,12 @@ final class Motion {
         double u=0,v=0;
         y=baseY;
         switch(cue.move.shape){
+            case "lunge":{
+                double r=distance(cue,time);
+                u=r*cos(cue.turn);v=r*sin(cue.turn);
+                y=cue.y+min(1,(time+1)*.5)*max(0,cue.floor-cue.y);
+                break;
+            }
             case "dash":{
                 int run=Sequence.run(cue.move);
                 if(cue.kind.id.equals("loki")&&cue.phase>1&&time>=run-1){

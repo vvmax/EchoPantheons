@@ -5,6 +5,7 @@ import static java.lang.Math.*;
 /** Short-lived state belongs to this login. The persistent profile owns the
  * expiration times for cooldowns, control immunity and earned rewards. */
 public final class Condition {
+    final Channel channel=new Channel();
     Meter lastMeter;
     long nextMeter;
     final long[] times=new long[15];
@@ -64,12 +65,13 @@ public final class Condition {
         double resist=(p.armor(3)==4?.35:0)+.5*p.passive("scarab_ward")+.4*p.passive("burial_wrap");
         veil=max(veil,p.now()+duration(ticks,resist));
     }
-    public boolean root(Hero p,int ticks){
+    public boolean root(Hero p,int ticks){return root(p,ticks,"Корни • два удара освобождают");}
+    public boolean root(Hero p,int ticks,String tip){
         if(!p.ready("control")||stone>p.now()||root>p.now())return false;
         double resist=(p.armor(1)>=2?.25:0)+.5*p.passive("forest_ward");
         int length=duration(min(24,ticks),resist);
         root=p.now()+length;knots=2;p.delay("control",length+120);
-        p.overlay("§6Корни • два удара освобождают");
+        p.overlay("§6"+tip);
         return true;
     }
     public boolean cut(Hero p){

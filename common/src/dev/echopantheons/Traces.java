@@ -232,6 +232,20 @@ public final class Traces {
                 vertex(a,y+h-r,b,main);vertex(a-z,y+h,b+x,light);
             }
         }
+        @Override void screen(double u,double v,double radius){
+            for(int i=0;i<9;i++){
+                double a=Zones.TAU*i/9,b=a+Zones.TAU/9;
+                double ax=cos(a),az=sin(a),bx=cos(b),bz=sin(b);
+                for(int j=0;j<4;j++){
+                    double bottom=j*.45,top=bottom+.41;
+                    double r=radius*(1-j*.128);
+                    int fill=col(j%2==0?0xf69932:0xffdc77,121);
+                    int light=col(0xffedb5,j==3?105:158);
+                    vertex(u+ax*r,y+bottom,v+az*r,fill);vertex(u+bx*r,y+bottom,v+bz*r,fill);
+                    vertex(u+bx*(r-.11),y+top,v+bz*(r-.11),light);vertex(u+ax*(r-.11),y+top,v+az*(r-.11),light);
+                }
+            }
+        }
         /** Raised silver edge and a tapered indigo fuller. Unfired blades
          * stay close to the floor, clear of the reflections' hands. */
         @Override void crescent(double u,double v,double angle,int tone){

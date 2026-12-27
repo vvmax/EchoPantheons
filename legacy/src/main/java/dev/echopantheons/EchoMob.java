@@ -83,7 +83,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             n.setInteger("EchoRoom",life.room);n.setString("EchoTicket",life.ticket);
         }
         n.setString("EchoId",kind.id);n.setInteger("EchoStep",battle.sequence());
-        n.setInteger("EchoSeals",battle.seals);n.setInteger("EchoLife",lifetime);n.setBoolean("EchoClone",illusion);
+        n.setInteger("EchoSeals",battle.seals);n.setInteger("EchoStill",still);n.setInteger("EchoLife",lifetime);n.setBoolean("EchoClone",illusion);
     }
     @Override public void readEntityFromNBT(NBTTagCompound n){
         Roster.Kind type=Roster.ALL.get(n.getString("EchoId"));
@@ -95,6 +95,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             life.lodge(Point.parse(n.getString("EchoHome")),n.getInteger("EchoRoom"),n.getString("EchoTicket"));
         battle.load(n.getString("EchoAttack"),n.getInteger("EchoStep"),n.getInteger("EchoSeals"));
         lifetime=n.getInteger("EchoLife");illusion=n.getBoolean("EchoClone");if(life.helper()&&kind.id.equals("forest_lesser")&&n.getBoolean("EchoHerd"))life.herd=true;
+        still=Math.min(240,n.getInteger("EchoStill"));
         battle.illusion(illusion);state(battle.state());if(lifetime>0)experienceValue=0;
     }
     int still;
@@ -258,6 +259,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         return true;
     }
     public void sync(Cue cue){
+        if(cue!=null&&cue.move.shape.equals("lunge"))dataWatcher.updateObject(23,rotationYaw);
         dataWatcher.updateObject(25,cue==null?"":cue.encode());
     }
     public Realm realm(){return world();}

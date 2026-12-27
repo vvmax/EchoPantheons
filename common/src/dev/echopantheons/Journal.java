@@ -837,7 +837,7 @@ public final class Journal {
             return true;
         }
         String action=Ritual.touch(p,pos);
-        if(action!=null){p.notice("§6"+Content.name(id)+" §7• §f"+action);return true;}
+        if(action!=null){if(!action.isEmpty())p.notice("§6"+Content.name(id)+" §7• §f"+action);return true;}
         return false;
     }
     public static boolean allowBreak(Pilgrim p,Point pos){

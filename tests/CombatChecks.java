@@ -83,16 +83,16 @@ public final class CombatChecks implements Battle.Fighter {
                 double health=k.rank.equals("final")?(i<5?.98:i<7?.6:i<9?.36:.1):.2;
                 CombatChecks f=new CombatChecks(k.id,i,health);
                 Move move=k.moves[i];moves++;
-                int ticks=f.b.cue().length();
-                for(int t=0;t<move.wind+ticks;t++){
-                    check(f.b.active()==(t>=move.wind),k.id+" timing "+move.name);
-                    if(t==move.wind||t==move.wind+ticks/2)
-                        Traces.drawCue(f.b.cue(),t-move.wind,(a,h,c,color)->check(Double.isFinite(a+h+c),"active trace"));
+                int ticks=f.b.cue().length(),wind=f.b.cue().wind;
+                for(int t=0;t<wind+ticks;t++){
+                    check(f.b.active()==(t>=wind),k.id+" timing "+move.name);
+                    if(t==wind||t==wind+ticks/2)
+                        Traces.drawCue(f.b.cue(),t-wind,(a,h,c,color)->check(Double.isFinite(a+h+c),"active trace"));
                     Mesh.Pose pose=new Mesh.Pose(k,t,.1f,i+1,t);
                     for(Mesh.Bone bone:mesh.bones)check(Float.isFinite(bone.yaw(pose)+bone.pitch(pose)+bone.roll(pose)),k.id);
                     f.affect(2,0,0,-1);
                     int n=f.hits;f.affect(2,0,0,-1);
-                    check(n==f.hits&&(t>=move.wind||n==0),k.id+" early or duplicate strike");
+                    check(n==f.hits&&(t>=wind||n==0),k.id+" early or duplicate strike");
                     f.b.tick(f,true,9,3);
                 }
                 check(!f.b.busy(),k.id+" duration");

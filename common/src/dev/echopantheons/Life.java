@@ -91,6 +91,8 @@ public final class Life {
         oldHP=body.getHealth();
         if(player!=null&&player.eligible())attacker=player.id();
         float nativeHit=(float)(amount*(body.getMaxHealth()/vitality));
+        if(battle.egypt!=null&&body instanceof Battle.Fighter)
+            nativeHit=battle.egypt.wound((Battle.Fighter)body,player,nativeHit);
         return battle.incoming(oldHP,body.getMaxHealth(),nativeHit);
     }
     /** Called both at return from hurt and before native death drops. Counts each strike once. */

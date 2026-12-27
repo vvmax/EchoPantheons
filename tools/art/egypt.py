@@ -48,8 +48,46 @@ def crook(m,W,p,sz=1):
               1.99,2.33,'ocean' if j%2==0 else 'gilt')
     g.gem(-8,12.41,0,2.92,'gilt','ice')
 
+def judgement(m):
+    # The beam pivots on the central eye. Both suspension points inherit its
+    # position but counter-rotate the ropes to stay vertical.
+    x=39
+    b=m.box
+    C=m.bone('balance',(x,0,1.31),'root',(0,-9,0))
+    b(C,(x,2,1.31),(17,4,11),'ink',top=.72,style='basalt')
+    b(C,(x,4.41,1.31),(12.47,1.69,8.31),'bronze',style='rim')
+    b(C,(x,18,1.31),(3.38,29,3.54),'ocean',bottom=1.37,style='rivet')
+    for y in (6,9,24,28):b(C,(x,y,1.31),(4.36,1.37,4.24),'gilt')
+    ankh(m,C,(x,37.51,1.31),1.09)
+    D=m.bone('balance_arm',(x,30.36,1.31),C)
+    b(D,(x,30.36,1.31),(33.71,2.38,2.43),'gilt',style='rim')
+    b(D,(x,30.36,2.47),(30.62,.76,.64),'ink',style='rivet')
+    b(D,(x,30.36,4.14),(5.97,5.97,2.64),'bronze',(0,0,45))
+    b(D,(x,30.36,5.61),(4.07,4.07,1.14),'ice',(0,0,45),style='shine')
+    for s,side in sides():
+        p=x+s*14.64;v=1.31
+        B=m.bone(side+'_scale',(p,30.36,v),D)
+        b(D,(p,30.36,v),(3.03,4.39,3.04),'gilt',style='rim')
+        b(B,(p,13.07,v),(10.71,2.72,10.76),'bronze',bottom=.53)
+        b(B,(p,14.61,v),(11.38,.86,11.38),'gilt',style='rim')
+        b(B,(p,14.79,v),(9.08,.87,9.08),'ocean')
+        for q,_ in sides():
+            for j in (-1,1):
+                m.beam(B,(p,29.42,v),(p+q*5.31,15.14,v+j*4.77),.43,.44,'flax')
+                b(B,(p+q*5.31,15.14,v+j*4.77),(1.24,1.27,1.17),'gilt')
+        if s>0:
+            b(B,(p,18.19,v),(5.33,5.41,5.12),'wine',top=.82,bottom=.61,style='polish')
+            b(B,(p,20.83,v),(2.47,1.18,2.67),'gilt',style='rim')
+            ankh(m,B,(p,18.46,v+2.56),.35)
+        else:
+            m.beam(B,(p-2,15.01,v),(p+1.12,26.06,v),.58,.65,'gilt')
+            for j in range(5):
+                b(B,(p-1.11+j*.48,18.38+j*1.52,v),(3.94-.36*j,2.81,1.6),'snow',
+                    (0,0,27-j*9),top=.52,style='plume',v=j%2)
+
 def anubis():
     m=Body('anubis',54,1.71);b=m.box
+    judgement(m)
     C=m.bone('chest',(0,20,0),'root',(3,13,-1))
     H=m.bone('head',(0,34,.48),C,(-5,-19,1))
     b('root',(0,17.33,0),(11.82,6.91,8.37),'snow')

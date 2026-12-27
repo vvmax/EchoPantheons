@@ -23,7 +23,7 @@ public final class Cue {
     int special;
     static final int PHASE=100,KNIFE=101,MELEE=102;
     static final int MAGIC=1,SKY=2,PIERCING=4,GAZE=8,LEAP=16,VEILED=32,FIELD=64;
-    static final int ECHO=128;
+    static final int ECHO=128,ENRAGED=256;
     /** Convert an arena offset to the local u,v basis without re-aiming. */
     double east(double x,double z){return centerU+x*dx+z*dz;}
     double south(double x,double z){return centerV+z*dx-x*dz;}

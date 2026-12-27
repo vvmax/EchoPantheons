@@ -45,6 +45,7 @@ public final class Battle {
     }
     static final Move KNIFE=new Move("12 10 bolt 4 14 .56 cut Нож");
     public final Kind kind;
+    final Egypt egypt;
     private final Set<UUID> hit=new HashSet<>();
     private final Map<UUID,Integer> touched=new HashMap<>();
     private final Map<UUID,Integer> contact=new HashMap<>();
@@ -69,7 +70,7 @@ public final class Battle {
         if(immune>0&&kind.id.equals("karakasa_obake"))mode|=FOLDED;
         if(stun>0&&kind.id.equals("kappa_elder"))mode|=BOW;
         if(charged()>=0)mode|=SPIRIT;
-        return mode;
+        return egypt==null?mode:mode|egypt.mode();
     }
     void charge(int slot){if(kind.id.equals("hitodama")&&slot>=0&&slot<2)cursor=slot+1;}
     int charged(){return cursor>0&&kind.id.equals("hitodama")&&immune==0?cursor-1:-1;}
@@ -102,7 +103,7 @@ public final class Battle {
             if(f.raid()!=null)f.raid().objective(striker.id());
         }
     }
-    private void daze(Fighter f,int ticks,boolean petrified,String label){
+    void daze(Fighter f,int ticks,boolean petrified,String label){
         if(busy())finish(f);
         stun=ticks;stone=petrified?ticks:0;rest=pause=follow=0;
         f.state(state());f.caption(label);
@@ -128,6 +129,7 @@ public final class Battle {
         }
     }
     public boolean pause(Fighter f){
+        if(egypt!=null)egypt.tick(this,f);
         if(immune>0&&--immune==0)f.state(state());
         if(stun==0&&immune==0&&!busy()&&kind.id.equals("kappa_elder")&&f.realm()!=null)bow(f);
         if(stun>0){
@@ -161,6 +163,13 @@ public final class Battle {
     void weaken(int ticks){vulnerable=max(vulnerable,ticks);}
     void change(){dirty=true;}
     void follow(int slot){follow=slot;}
+    void recover(int ticks){rest=max(rest,ticks);}
+    void chain(int slot){follow=slot;rest=pause=0;}
+    boolean enter(UUID player,int tile){
+        if(tile<0){station.remove(player);return false;}
+        Integer old=station.put(player,tile);
+        return old==null||old!=tile;
+    }
     boolean consume(int bit){
         if((used&bit)!=0)return false;
         used|=bit;return true;
@@ -168,7 +177,7 @@ public final class Battle {
     public String label(){
         if(cast==null)return "";
         if(transitioning())return "Фаза "+phase;
-        return (cast.magic()?"✧ ":"")+move.name;
+        return (cast.magic()?"✧ ":"")+move.name+(cast.has(Cue.ENRAGED)?" • ярость +20%":"");
     }
     public int sequence(){return sequence;}
     public int clock(){return clock;}
@@ -188,7 +197,7 @@ public final class Battle {
         double u=px-x,v=pz-z;
         return u*dx+v*dz>=hypot(u,v)*cos(toRadians(move==null?60:move.width));
     }
-    public Battle(Kind kind){this.kind=kind;}
+    public Battle(Kind kind){this.kind=kind;egypt=kind.group==3?new Egypt(kind.id):null;}
     public int seals;
     private boolean anchored;
     private double anchorX,anchorY,anchorZ;
@@ -268,9 +277,10 @@ public final class Battle {
     private boolean possible(Move m,double distance){
         if((summons(m)||m.shape.equals("drums"))&&calls>0)return false;
         if(m.shape.equals("reflect")&&ride>0)return false;
+        if(m.shape.equals("night")&&calls>0)return false;
         if(kind.id.equals("loki")&&m.shape.equals("swap")&&disguise<=m.wind)return false;
         switch(m.shape){
-            case "gaze":case "combo":case "cone":case "line":case "bolt":case "pierce":
+            case "lunge":case "jaws":case "paw":case "gaze":case "combo":case "cone":case "line":case "bolt":case "pierce":
             case "dash":case "guard":case "parry":case "fan":case "axe":case "snake":case "discs":
                 return distance<=m.reach+.4;
             case "leap":return distance<=(kind.elite?14:7);
@@ -279,6 +289,12 @@ public final class Battle {
     }
     private int choose(double distance){
         int n=kind.moves.length,offset=0;
+        if(kind.id.equals("solar_scarab")&&phase==2)return last==1?2:distance<=12.4?1:0;
+        if(kind.id.equals("ra")){
+            if(phase==3&&last!=4&&calls==0)return 4;
+            if(phase==2)return last%3+1;
+            return last==1?2:1;
+        }
         if(kind.id.equals("amaterasu")&&phase>=3){
             if(last==4)return (sequence/3)%2+1;
             if(last==1||last==2)return ride==0?3:0;
@@ -336,6 +352,12 @@ public final class Battle {
         if(action==follow&&kind.id.equals("leshy")&&action==1&&(used&1)!=0){c.wind=20;c.flags|=Cue.ECHO;}
         marked=null;
         if(kind.group==1)marked=Slavic.prepare(f,c,tx,tz);
+        if(egypt!=null){
+            station.clear();
+            marked=egypt.prepare(f,c,tx,tz);
+            if(action==follow&&kind.id.equals("embalmed_guardian"))c.wind=20;
+            f.state(state());
+        }
         if(kind.group==2){
             Japan.prepare(f,c);
             if(action==follow&&(kind.id.equals("fujin")||kind.id.equals("amaterasu"))&&action==1)c.wind=20;
@@ -347,6 +369,7 @@ public final class Battle {
             last=action;sequence=sequence==Integer.MAX_VALUE?3:sequence+1;
             if(summons(move))calls=400;
             if(move.shape.equals("drums"))calls=200;
+            if(move.shape.equals("night"))calls=240;
             if(move.shape.equals("reflect"))ride=400;
             if(action==4&&kind.id.equals("odin"))ride=240;
         }
@@ -372,6 +395,7 @@ public final class Battle {
                     follow=action+1;pause=0;
                 }
             }
+            if(egypt!=null)egypt.finish(this,f,cast);
             if(kind.group==2){
                 Japan.close(f,cast);
                 if(kind.id.equals("fujin")&&action==2&&phase>1||
@@ -440,6 +464,7 @@ public final class Battle {
             if(phase>1&&clock==43)f.caption("Разворот • 8 → 5");
         }
         if(kind.group==1)Slavic.tick(this,f,cast,clock,marked);
+        if(egypt!=null)egypt.action(this,f,cast,clock,marked);
         if(kind.group==2){
             Japan.tick(this,f,cast,clock);
             if(clock>=0&&Japan.returned(f,cast)){
@@ -504,6 +529,7 @@ public final class Battle {
         if(kind.group==1&&Slavic.current(f,cast,clock,player,px,py,pz))return;
         if(kind.group==2&&Japan.current(f,cast,clock,player,px,py,pz))return;
         if(!active()||hit.contains(uuid))return;
+        if(egypt!=null&&Egypt.current(this,f,cast,clock,player,px,py,pz,grounded))return;
         double a=px-x,b=pz-z;
         String s=move.shape;
         int result=test.sample(cast,clock,px,pz);
@@ -533,7 +559,7 @@ public final class Battle {
             exposure.put(uuid,steps);if(steps<100)return;
             }
         }
-        if(s.equals("rails")||s.equals("beams")||s.equals("orbit")&&kind.id.equals("amaterasu")){
+        if(s.equals("rails")||s.equals("rays")||s.equals("beams")||s.equals("orbit")&&kind.id.equals("amaterasu")){
             int parts=touched.getOrDefault(uuid,0),bit=1<<test.part;
             if((parts&bit)!=0||clock-contact.getOrDefault(uuid,-12)<12)return;
             touched.put(uuid,parts|bit);contact.put(uuid,clock);
@@ -550,6 +576,7 @@ public final class Battle {
             double side=cast.across(px,pz)<0?-3:3;
             a=cast.wx(range,side)-px;b=cast.wz(range,side)-pz;length=-max(.3,hypot(a,b));
         }
+        if(egypt!=null&&Egypt.special(f,cast,player))return;
         int bonus=kind.id.equals("thor")&&phase>1&&(s.equals("ring")||s.equals("mark"))?3:0;
         if(kind.id.equals("odin")&&s.equals("pierce")&&clock==16)bonus=-3;
         if(s.equals("axe")&&clock==20)bonus=-5;
@@ -567,9 +594,10 @@ public final class Battle {
         try{
             ByteArrayOutputStream data=new ByteArrayOutputStream(256);
             DataOutputStream out=new DataOutputStream(data);
-            out.writeByte(4);out.writeByte(kind.number);
+            out.writeByte(5);out.writeByte(kind.number);
             for(int n:new int[]{phase,sequence,last,age,rest,pause,melee,calls,ride,seals,vulnerable,stun,sun,immune,stone,cursor,follow,disguise})
                 out.writeInt(n);
+            if(egypt!=null)egypt.write(out);
             out.writeInt(used);out.writeBoolean(marked!=null);if(marked!=null)uuid(out,marked);
             out.writeBoolean(anchored);
             if(anchored){out.writeDouble(anchorX);out.writeDouble(anchorY);out.writeDouble(anchorZ);}
@@ -599,7 +627,8 @@ public final class Battle {
         if(encoded==null||encoded.isEmpty()||encoded.length()>64000)return;
         try{
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(encoded)));
-            if(in.readUnsignedByte()!=4||in.readUnsignedByte()!=kind.number)return;
+            int version=in.readUnsignedByte();
+            if((version!=4&&version!=5)||in.readUnsignedByte()!=kind.number)return;
             phase=in.readInt();sequence=in.readInt();last=in.readInt();age=in.readInt();
             rest=in.readInt();pause=in.readInt();melee=in.readInt();calls=in.readInt();ride=in.readInt();
             seals=in.readInt()&31;vulnerable=in.readInt();
@@ -607,6 +636,7 @@ public final class Battle {
             cursor=in.readInt();follow=in.readInt();disguise=in.readInt();
             if(cursor<0||follow<0||follow>kind.moves.length||stun>1200||stone>1200)throw new IOException();
             if(phase<1||phase>4||sequence<0||rest<0||rest>1200||pause<0||pause>1200)throw new IOException();
+            if(egypt!=null&&version>=5)egypt.read(in);
             used=in.readInt();marked=in.readBoolean()?uuid(in):null;
             anchored=in.readBoolean();
             if(anchored){anchorX=in.readDouble();anchorY=in.readDouble();anchorZ=in.readDouble();}

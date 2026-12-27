@@ -115,6 +115,18 @@ public final class Blueprint {
             if(id.equals("tsukuyomi")||id.equals("amaterasu"))posts(new int[][]{{-6,-6},{6,-6},{-6,6},{6,6}},3,"pillar");
             if(id.equals("stribog"))posts(new int[][]{{-5,-5},{5,-5},{-5,5},{5,5}},2,"shelter");
             if(id.equals("dazhbog"))for(int i=0;i<4;i++)roof(i<2?-6:6,i%2==0?-6:6,i);
+            if(id.equals("set"))posts(new int[][]{{-9,-9},{9,-9},{-9,9},{9,9}},4,"obelisk");
+            if(id.equals("sekhmet"))for(int i=0;i<3;i++)roof(REFUGE[i][0],i==2?7:-6,i);
+            if(id.equals("ra"))for(int i=0;i<4;i++)roof(i<2?-8:8,i%2==0?-7:8,i);
+            if(id.equals("anubis"))for(int i=0;i<3;i++)
+                add((i-1)*3,-1,i==1?6:5,"solid",-1,"judgement",i);
+            if(id.equals("sobek")){
+                for(int i=0;i<4;i++){
+                    int[] d=CARDINAL[i];
+                    for(int t=5;t<=10;t++)for(int k=-1;k<=1;k++)
+                        add(t*d[0]+k*d[1],-1,t*d[1]+k*d[0],"water",-1,"channel",i);
+                }
+            }
             if(r.has("dark"))four(5,"ritual_lamp",0,"dark");
             if(r.has("cups"))four(5,"water_bowl",-1,"cup");
             if(r.has("rods"))four(7,marker,-1,"rod");
@@ -125,7 +137,7 @@ public final class Blueprint {
                 add(4,0,0,"water_bowl",-1,"scale",1);
             }
             if(r.has("lamps")||r.has("flames")){
-                for(int i=0;i<3;i++)add(BRAZIERS[i][0],0,BRAZIERS[i][1],"ritual_lamp",r.has("flames")?1:-1,"fire",i);
+                for(int i=0;i<3;i++)add(BRAZIERS[i][0],0,BRAZIERS[i][1],"ritual_lamp",1,"fire",i);
                 if(r.has("flames"))add(2,0,-2,"water_bowl",-1,"obol",0);
             }
             if(r.has("steps")){
@@ -149,6 +161,7 @@ public final class Blueprint {
         }
         if(r.has("pillars")||r.has("forge"))posts(POSTS,3,"pillar");
         if(r.has("shade"))for(i=0;i<3;i++)roof(REFUGE[i][0],i==2?5:-6,i);
+        if(r.kind.id.equals("solar_scarab"))posts(new int[][]{{-4,-3},{4,-3},{0,5}},2,"shelter");
         if(r.has("riddle"))posts(new int[][]{{-5,0},{5,0}},1,"ledge");
         if(r.has("pool")){
             int depth=r.has("basket")?2:1;

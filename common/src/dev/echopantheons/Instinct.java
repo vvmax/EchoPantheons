@@ -40,13 +40,16 @@ public final class Instinct {
         switch(k.id){
             case "thor":return hp<=.5?1.21:1.05;
             case "vodyanoy":return wet?1.4:1;
+            case "sobek":return wet?1.25:1;
+            case "nile_crocodile":return wet?1.5:1;
+            case "kappa_elder":return wet?1.4:1;
             default:return 1.05;
         }
     }
     public int sight(Kind k){
         switch(k.id){
             case "draugr_archer":case "spartoi_archer":return 20;
-            case "runic_wolf":case "harpy":case "upyr":return 18;
+            case "runic_wolf":case "karasu_tengu":case "mummy_spearman":case "harpy":case "upyr":return 18;
             case "forest_lesser":case "scarab_cluster":case "karakasa_obake":return 12;
             case "frost_wight":case "hitodama":return 14;
             default:return k.elite?28:16;

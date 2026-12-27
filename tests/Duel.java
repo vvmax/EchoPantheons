@@ -12,7 +12,8 @@ class Duel implements Battle.Fighter {
     Encounter fight;
     double x,y,z,health=1,maxY;
     boolean clear=true,day,path=true,alive=true;
-    int hits,last,mode,limit;
+    int hits,last,mode,limit,wait;
+    public void waitHere(int ticks){wait=ticks;}
     double pushedX,pushedZ;
     final List<Duel> summons=new ArrayList<>();
     final List<String> captions=new ArrayList<>();

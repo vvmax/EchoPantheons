@@ -19,6 +19,7 @@ final class Pattern {
         if(c.kind.group==0&&North.emit(c,time,out))return;
         if(c.kind.group==1&&Slavic.emit(c,time,out))return;
         if(c.kind.group==2&&Japan.emit(c,time,out))return;
+        if(c.kind.group==3&&Egypt.emit(c,time,out))return;
         switch(move.shape){
             case "shift":
                 out.ring(0,0,r*max(.02,min(1,-time/c.wind)),.12,GUIDE);

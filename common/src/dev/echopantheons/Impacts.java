@@ -12,7 +12,7 @@ final class Impacts {
         Condition active=victim.state();
         active.shove=1;active.braced=active.negated=false;
         float value=(float)(power*w.rules().damage(cast.kind,w.difficulty()));
-        if(from.raid()!=null&&from.raid().furious(w.now()))value*=1.2f;
+        if(cast.has(Cue.ENRAGED)||from.raid()!=null&&from.raid().furious(w.now()))value*=1.2f;
         if(value>0&&(!victim.damageBy(from,value,cast.magic())||active.negated||!victim.alive()))return;
         if(!victim.ready("rescued"))return;
         long now=victim.now();
@@ -29,8 +29,9 @@ final class Impacts {
             case "venom":victim.medicine("poison",50,0);break;
             case "blind":
                 if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
-            case "veil":active.sand(victim,80);break;
-            case "bind":case "root":active.root(victim,cast.kind.id.equals("tyr")?16:cast.move.shape.equals("roots")?20:24);break;
+            case "veil":active.sand(victim,cast.kind.id.equals("sphinx_guardian")?60:80);break;
+            case "grip":active.root(victim,20,"Челюсти • два удара освобождают");break;
+            case "bind":case "root":active.root(victim,cast.kind.id.equals("tyr")?16:cast.move.shape.equals("roots")||cast.kind.id.equals("embalmed_guardian")?20:24);break;
             case "frost":active.frost(victim,cast.kind.id.equals("frost_wight")||cast.kind.id.equals("yuki_onna")?40:60);break;
             case "fire":
                 if(active.heat<=now){active.lastHeat=now;active.cover=0;}

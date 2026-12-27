@@ -128,3 +128,47 @@ ATTACKS.update({
     'karakasa_obake': ['20 30 leap 3 1.5 0 cut Прыжок зонта'],
     'yuki_onna': ['28 42 cone 4 7 35 frost Снежное дыхание'],
 })
+
+ATTACKS.update({
+    'anubis': [
+        '30 36 rays 6 12 .5 magic Погребальные полосы',
+        '36 40 call 0 2 0 tomb_sentinel Стражи весов',
+        '50 60 scales 4 3 0 magic Взвешивание'],
+    'sobek': [
+        '30 40 lunge 9 12 1.25 cut Бросок из воды',
+        '24 40 jaws 8 3.5 48 grip Челюсти',
+        '36 36 river 5 10 1.5 cut Течение Нила'],
+    'sekhmet': [
+        '24 32 leap 8 2.5 0 cut Львиный прыжок',
+        '32 36 scorch 6 10 1 fire Палящий след',
+        '20 40 combo 3 5 30 cut Копьё ярости'],
+    'set': [
+        '26 36 blade 7 16 .75 cut Лезвие песка',
+        '34 40 ridge 7 12 1 push Гряда',
+        '40 40 haze 0 6 0 veil Песчаная буря'],
+    'ra': [
+        '30 36 rays 8 18 .5 magic Солнечные копья',
+        '36 40 uraeus 9 16 1 magic Урей',
+        '48 50 noon 9 15 0 magic Вершина дня',
+        '40 40 night 0 2 0 sand_wraith Ночной путь'],
+    'embalmed_guardian': [
+        '22 32 combo 3 3.5 48 cut Хопеш',
+        '28 36 line 4 10 .5 bind Бинты',
+        '34 40 mark 5 2.5 0 magic Знак саркофага'],
+    'solar_scarab': [
+        '26 36 dash 6 12 1 cut Рывок',
+        '30 36 boulder 7 14 1 push Солнечный шар',
+        '34 40 emerge 5 2.5 0 cut Выход из песка'],
+    'sphinx_guardian': [
+        '26 36 paw 7 5 55 cut Лапа',
+        '32 40 leap 7 2.5 0 cut Прыжок',
+        '32 60 cone 4 10 35 veil Выдох'],
+    'tomb_sentinel': [
+        '18 22 cone 4 3.1 48 cut Хопеш',
+        '16 22 guard 0 6 55 block Щит гробницы'],
+    'mummy_spearman': ['20 28 line 4 4 .55 cut Выпад'],
+    'scarab_cluster': ['16 24 cone 2 2.4 47 cut Рой'],
+    'nile_crocodile': ['24 36 dash 5 7 .9 cut Бросок'],
+    'temple_ibis': [],
+    'sand_wraith': ['26 40 bolt 3 10 .48 magic Песок'],
+})

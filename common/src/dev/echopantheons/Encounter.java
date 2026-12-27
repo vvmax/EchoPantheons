@@ -70,6 +70,7 @@ public final class Encounter {
         return true;
     }
     public String warning(long now){
+        if(kind.id.equals("sekhmet"))return " • ярость "+record.number("fury")+" / 100";
         if(!altar.has("oath"))return "";
         return " • "+Blueprint.OATHS[altar.number("oath")-1]+
             (furious(now)?" • ⚔ +20% "+((record.time("oath.end")-now+19)/20)+" с":"");

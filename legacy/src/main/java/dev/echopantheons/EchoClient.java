@@ -84,7 +84,7 @@ public final class EchoClient extends EchoForge.Proxy {
         void draw(Mesh.Bone b,Mesh.Pose pose,Mesh mesh){
             if(!b.visible(pose))return;
             GL11.glPushMatrix();
-            GL11.glTranslatef(b.x,b.height(pose),b.z);
+            GL11.glTranslatef(b.x,b.height(pose),b.depth(pose));
             float scale=b.size(pose);
             if(scale!=1)GL11.glScalef(scale,scale,scale);
             GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);

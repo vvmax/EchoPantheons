@@ -28,6 +28,8 @@ final class Sequence {
     static int run(Move move){return (int)ceil(move.reach/.85);}
     static boolean trigger(Cue c,int tick){
         switch(c.move.shape){
+            case "paw":return tick==0||tick==18;
+            case "ridge":return tick%14==0;
             case "rhythm":return tick%16==0;
             case "echo":return c.kind.id.equals("tsukuyomi")&&tick%20==0;
             case "drums":return tick==50||tick==114;
@@ -46,12 +48,28 @@ final class Sequence {
     }
     static int interval(String id,Move move){
         switch(id){
-            case "susanoo":case "valkyrie_trial":case "hades":return 16;
+            case "sphinx_guardian":return 18;
+            case "susanoo":case "valkyrie_trial":case "embalmed_guardian":case "hades":return 16;
             default:return 14;
         }
     }
     static int length(String id,Move move,int phase){
         String s=move.shape;
+        if(id.equals("anubis")&&s.equals("scales"))return phase==2?120:100;
+        if(s.equals("lunge"))return run(move);
+        if(s.equals("river"))return 81;
+        if(id.equals("set")){
+            if(s.equals("ridge"))return 29;
+            if(s.equals("blade"))return phase>1?74:20;
+            if(s.equals("haze"))return 80;
+        }
+        if(id.equals("ra")){
+            if(s.equals("uraeus"))return 24;
+            if(s.equals("night"))return 60;
+        }
+        if(s.equals("boulder"))return run(move);
+        if(s.equals("paw"))return phase>1?19:1;
+        if(id.equals("embalmed_guardian")&&s.equals("combo"))return 17;
         if(id.equals("fujin")){
             if(s.equals("inhale"))return 41;
             if(s.equals("springs"))return 11;
