@@ -27,6 +27,7 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
     private int scaleFactor;
 
     static void setup(){
+        ClientPrefs.LOCAL.open(Minecraft.getMinecraft().mcDataDir);
         Signs.setup();
         ClientRegistry.registerKeyBinding(journal);
         ClientRegistry.registerKeyBinding(charm);
@@ -83,10 +84,19 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         KeyBinding use=mc.gameSettings.keyBindUseItem;
         KeyBinding.setKeyBindState(use.getKeyCode(),false);
         while(use.isPressed()){ /* consume queued repeats */ }
+        book.language(!mc.gameSettings.language.startsWith("ru"));
         book.invalidate();
         scaleFactor=new ScaledResolution(mc,mc.displayWidth,mc.displayHeight).getScaleFactor();
     }
     @Override protected void keyTyped(char letter,int code){
+        if(book.settings()){
+            switch(code){
+                case Keyboard.KEY_ESCAPE:case Keyboard.KEY_BACK:book.leaveSettings();return;
+                case Keyboard.KEY_LEFT:book.adjust(-1);return;
+                case Keyboard.KEY_RETURN:case Keyboard.KEY_SPACE:case Keyboard.KEY_RIGHT:book.adjust(1);return;
+                default:break;
+            }
+        }
         if(code==journal.getKeyCode()||code==Keyboard.KEY_ESCAPE){mc.displayGuiScreen(null);return;}
         switch(code){
             case Keyboard.KEY_BACK:send(book.nonce(),Page.BACK);break;
@@ -105,7 +115,7 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         if(wheel!=0)book.scroll(wheel<0?25:-25);
     }
     @Override protected void mouseClicked(int x,int y,int button){
-        if(button==1){send(book.nonce(),Page.BACK);return;}
+        if(button==1){if(!book.leaveSettings())send(book.nonce(),Page.BACK);return;}
         if(button!=0)return;
         int choice=book.click(x,y);scrollDrag=book.slider();
         if(choice==Page.CLOSE)mc.displayGuiScreen(null);

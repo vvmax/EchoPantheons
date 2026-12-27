@@ -18,7 +18,16 @@ public final class AudioChecks {
         Pattern p=Pattern.compile("\"([a-z0-9._]+)\":\\{\"category\":\"[a-z]+\",\"subtitle\":\"subtitles\\.echopantheons\\.\\1\",\"sounds\":\\[\\{\"name\":\"echopantheons:([a-z0-9_]+)\"");
         Matcher matcher=p.matcher(raw);
         while(matcher.find())check(events.put(matcher.group(1),matcher.group(2))==null,matcher.group(1));
-        check(events.size()==raw.split("\"sounds\"").length-1&&events.size()>700,"missing events");
+        check(events.size()+Score.TITLES.length==raw.split("\"sounds\"").length-1&&events.size()>700,"missing events");
+        for(String key:Score.TITLES){
+            check(raw.contains("\"music."+key+"\":{\"category\":\"music\",\"sounds\":[{\"name\":\"echopantheons:music/"+key+"\",\"stream\":true}]"),key+" needs streaming");
+            Path path=Paths.get(ASSETS+"sounds/music/"+key+".ogg");
+            byte[] binary=Files.readAllBytes(path);
+            ByteBuffer file=ByteBuffer.wrap(binary).order(ByteOrder.LITTLE_ENDIAN);
+            int i=27+(binary[26]&255);
+            check(file.getInt(0)==0x5367674f&&binary.length>250000&&file.get(i+11)==2&&file.getInt(i+12)==32000,
+                  "expected 32 kHz stereo "+key);
+        }
         for(String sub:new String[]{"en","ru"}){
             String path="resources/assets/echopantheons/lang/"+sub+"_"+(sub.equals("en")?"us":"ru");
             String modern=read("modern/"+path+".json");

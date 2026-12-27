@@ -224,4 +224,8 @@ def compose(roster,objects):
         event(key,clip,ru,en,category='block' if key.startswith('rite.') else 'player')
     used={entry['sounds'][0]['name'].split(':')[1] for entry in events.values()}
     assert used==sources,('unassigned sounds',sources-used)
+    for name in ('bough','sickle','tide','prow','marble','eclipse'):
+        assert (root/'sounds/music'/(name+'.ogg')).is_file()
+        events['music.'+name]={'category':'music','sounds':[
+            {'name':'echopantheons:music/'+name,'stream':True}]}
     return events,translated,captions

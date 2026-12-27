@@ -20,6 +20,12 @@ public final class BookView {
     private static final int TOP=37,BOTTOM=187,X=106,WIDTH=183,HEIGHT=BOTTOM-TOP;
     private static final String[] EN={"Overview","Pantheons","Bestiary","Rituals","Recipes","Sites","Charm","Rewards"};
     private final Page page;
+    private PreferencePage prefs;
+    private boolean localEnglish;
+    public void language(boolean en){localEnglish=en;}
+    public boolean settings(){return prefs!=null;}
+    public boolean leaveSettings(){if(prefs==null)return false;prefs=null;return true;}
+    public void adjust(int dx){if(prefs!=null)prefs.change(dx);}
     private final List<Line> lines=new ArrayList<>();
     private final List<Integer> turns=new ArrayList<>();
     private int leaf(){
@@ -46,12 +52,14 @@ public final class BookView {
             this.row=row;this.words=words;this.top=top;this.height=height;
         }
     }
-    public BookView(Page data){page=data;}
+    public BookView(Page data){page=data;localEnglish=data.english;}
     public int nonce(){return page.nonce;}
     public void invalidate(){laidOut=false;}
     public int scroll(){return scroll;}
     public int range(){return max;}
-    public void scroll(int pixels){scroll=Math.min(max,Math.max(0,scroll+pixels));}
+    public void scroll(int pixels){
+        if(prefs!=null){prefs.move(Integer.signum(pixels));return;}
+        scroll=Math.min(max,Math.max(0,scroll+pixels));}
     public void first(){scroll=0;}
     public void last(){scroll=max;}
     public void drag(int y){
@@ -63,8 +71,17 @@ public final class BookView {
         mx=x-offsetX;my=y-offsetY;selected=PASS;
         if(!laidOut)return PASS;
         if(over(282,10,14,14))selected=CLOSE;
-        if(page.back&&over(12,194,71,16))selected=BACK;
+        if(over(12,192,74,19)){
+            if(leaveSettings())return PASS;
+            if(!page.back||mx>=64){prefs=new PreferencePage(ClientPrefs.LOCAL);return PASS;}
+            selected=BACK;
+        }
         for(int i=0;i<TABS.length;i++)if(over(12,42+i*18,75,17))selected=TAB+i;
+        if(prefs!=null){
+            if(selected==CLOSE||selected>=0){prefs=null;return selected;}
+            prefs.click(mx,my);
+            return PASS;
+        }
         if(over(X,TOP,WIDTH,HEIGHT)){
             int a=my-TOP+scroll;
             for(Line line:lines)if(line.row.button>=0&&a>=line.top&&a<line.top+line.height-1){
@@ -81,7 +98,7 @@ public final class BookView {
         if(selected==SLIDER)drag(my+offsetY);
         return selected==CLOSE||selected==BACK||selected>=0?selected:PASS;
     }
-    private static String fit(Canvas g,String label,int w){
+    static String fit(Canvas g,String label,int w){
         if(g.width(label)<=w)return label;
         int n=label.length();
         while(n>0&&g.width(label.substring(0,n)+"..")>w)n--;
@@ -254,18 +271,32 @@ public final class BookView {
             String name=page.english?EN[i]:TABS[i];
             text(g,fit(g,name,55),32,y+5,i==page.tab?GOLD:0xfffcebc8);
         }
+        boolean close=over(282,10,14,14);
+        if(close)selected=CLOSE;
+        box(g,282,10,14,14,close?RUST:0x44844c2f);text(g,"x",286,13,close?PAPER:INK);
+        boolean back=(page.back||settings())&&over(12,192,settings()?74:52,19);
+        if(back)selected=BACK;
+        if(page.back||settings())text(g,(settings()?localEnglish:page.english)?"< Back":"< Назад",16,198,back?PAPER:GOLD);
+        if(settings()){
+            prefs.draw(g,offsetX,offsetY,mx,my,localEnglish);
+            return;
+        }
+        boolean gear=over(page.back?64:12,192,page.back?22:74,19);
+        box(g,page.back?64:12,192,page.back?21:73,19,gear?0xff455a79:0xff2a3a56);
+        int color=gear?PAPER:GOLD;
+        for(int i=0;i<3;i++){
+            int y=197+4*i;
+            box(g,69,y,11,1,color);
+            box(g,i==1?71:75,y-1,3,3,color);
+        }
+        String options=localEnglish?"Settings":"Настройки";
+        if(!page.back)text(g,fit(g,options,51),16,198,color);
+        if(page.back&&gear)tooltip=options;
         String title=fit(g,page.title,171),sub=fit(g,page.subtitle,174);
         text(g,title,X,10,INK);
         text(g,sub,X,21,FADE);
         if(over(X,9,175,11)&&!title.equals(page.title))tooltip=page.title;
         if(over(X,20,175,11)&&!sub.equals(page.subtitle))tooltip=page.subtitle;
-        boolean close=over(282,10,14,14);
-        if(close)selected=CLOSE;
-        box(g,282,10,14,14,close?RUST:0x44844c2f);text(g,"x",286,13,close?PAPER:INK);
-        boolean back=page.back&&over(12,194,71,16);
-        if(back)selected=BACK;
-        String prev=page.english?"< Back":"< Назад";
-        text(g,page.back?prev:"J / V",20,198,back?PAPER:page.back?GOLD:0xffa4acbf);
         g.clip(offsetX+X,offsetY+TOP,WIDTH,HEIGHT);
         for(Line line:lines){
             int y=TOP+line.top-scroll;

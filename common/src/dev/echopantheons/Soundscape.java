@@ -84,6 +84,7 @@ final class Soundscape {
         recent=(recent+1)%last.length;
         return false;
     }
+    boolean alert(){return frame-lastAlert<9;}
     void flush(Object scene,double x,double y,double z,Player player){
         if(scene!=world||scene==null){
             reset(scene);this.x=x;this.y=y;this.z=z;return;

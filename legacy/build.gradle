@@ -36,3 +36,13 @@ processResources {
                                      .replace('/textures/block/', '/textures/blocks/')
     }
 }
+
+tasks.register('checkStreams', JavaExec) {
+    group = 'verification'
+    description = 'Decode the seam of each battle theme with the bundled 1.7 audio library'
+    dependsOn tasks.named('smokeClasses')
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.echopantheons.StreamCheck'
+    maxHeapSize = '384m'
+}
+tasks.named('check') { dependsOn tasks.named('checkStreams') }

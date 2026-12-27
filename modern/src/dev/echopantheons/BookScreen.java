@@ -22,8 +22,12 @@ final class BookScreen extends Screen implements BookView.Canvas {
     private GuiGraphicsExtractor gui;
     private boolean scrollDrag;
 
-    BookScreen(Page page){super(Component.literal(page.title));book=new BookView(page);}
+    BookScreen(Page page){
+        super(Component.literal(page.title));
+        book=new BookView(page);book.language(!Minecraft.getInstance().options.languageCode.startsWith("ru"));
+    }
     static void setup(){
+        ClientPrefs.LOCAL.open(Minecraft.getInstance().gameDirectory);
         Signs.setup();
         var category=KeyMapping.Category.register(EchoFabric.id("controls"));
         journal=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.echopantheons.journal",InputConstants.KEY_J,category));
@@ -54,6 +58,13 @@ final class BookScreen extends Screen implements BookView.Canvas {
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean keyPressed(KeyEvent key){
+        if(book.settings()){
+            switch(key.key()){
+                case InputConstants.KEY_ESCAPE,InputConstants.KEY_BACKSPACE -> {return book.leaveSettings();}
+                case InputConstants.KEY_LEFT -> {book.adjust(-1);return true;}
+                case InputConstants.KEY_RIGHT,InputConstants.KEY_RETURN,InputConstants.KEY_SPACE -> {book.adjust(1);return true;}
+            }
+        }
         if(journal.matches(key)||key.key()==InputConstants.KEY_ESCAPE){onClose();return true;}
         switch(key.key()){
             case InputConstants.KEY_BACKSPACE -> send(book.nonce(),Page.BACK);
@@ -71,7 +82,7 @@ final class BookScreen extends Screen implements BookView.Canvas {
         book.scroll((int)(-dy*25));return true;
     }
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
-        if(e.isRightMouse()){send(book.nonce(),Page.BACK);return true;}
+        if(e.isRightMouse()){if(!book.leaveSettings())send(book.nonce(),Page.BACK);return true;}
         if(!e.isLeftMouse())return false;
         int button=book.click((int)e.x(),(int)e.y());scrollDrag=book.slider();
         if(button==Page.CLOSE)onClose();

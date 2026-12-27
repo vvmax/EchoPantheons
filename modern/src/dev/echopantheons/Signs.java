@@ -18,12 +18,13 @@ import net.minecraft.world.level.Level;
 
 final class Signs implements BossGauge.Canvas {
     private static final Map<String,HeldRelic> held=new HashMap<>();
+    private static final Theme THEME=new Theme();
     private final Map<String,ItemStack> icons=new HashMap<>();
     private final Map<String,Identifier> textures=new HashMap<>();
     private GuiGraphicsExtractor hud;
     private void draw(GuiGraphicsExtractor graphics){
         Minecraft mc=Minecraft.getInstance();
-        if(mc.level==null||mc.player==null||mc.gui.screen()!=null)return;
+        if(mc.level==null||mc.player==null||mc.gui.screen()!=null||mc.getDebugOverlay().showDebugScreen())return;
         hud=graphics;
         try{
             int h=hud.guiHeight();
@@ -54,6 +55,9 @@ final class Signs implements BossGauge.Canvas {
         Minecraft.getInstance().getSoundManager().play(source);
     }
     static void tick(Minecraft client){
+        ClientPrefs.LOCAL.refresh(client.options.graphicsPreset().get()==net.minecraft.client.GraphicsPreset.FAST||
+            client.options.particles().get()==net.minecraft.server.level.ParticleStatus.MINIMAL,
+            client.options.hideLightningFlash().get());
         var level=client.level;
         var listener=client.getCameraEntity();
         if(level!=null&&listener!=null&&client.player!=null){
@@ -65,6 +69,7 @@ final class Signs implements BossGauge.Canvas {
         if(level!=null&&listener!=null)
             Soundscape.CLIENT.flush(level,listener.getX(),listener.getEyeY(),listener.getZ(),Signs::play);
         else Soundscape.CLIENT.flush(null,0,0,0,Signs::play);
+        THEME.tick(client);
         Trails.tick(level,level==null?0:level.getGameTime());
         Traces.CLIENT.tick(level,level==null?0:level.getGameTime(),id->level.getEntity(id) instanceof EchoMob);
         if(level==null||level.dimension()!=Level.OVERWORLD){Hints.reset();return;}

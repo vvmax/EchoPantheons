@@ -22,6 +22,7 @@ import org.lwjgl.opengl.GL11;
 public final class Signs implements BossGauge.Canvas {
     private final Minecraft mc=Minecraft.getMinecraft();
     private final RenderItem renderer=new RenderItem();
+    private static final Theme THEME=new Theme();
     private final Map<String,ItemStack> icons=new HashMap<>();
     private final Map<String,ResourceLocation> textures=new HashMap<>();
     private final Map<String,Mesh.Bone> held=new HashMap<>();
@@ -67,12 +68,16 @@ public final class Signs implements BossGauge.Canvas {
             event.red=.77f;event.green=.57f;event.blue=.36f;
         }
     }
-    static void setup(){MinecraftForge.EVENT_BUS.register(new Signs());}
+    static void setup(){
+        MinecraftForge.EVENT_BUS.register(THEME);
+        MinecraftForge.EVENT_BUS.register(new Signs());
+    }
     private static void play(Soundscape.Note n,float volume,double x,double y,double z){
         Minecraft.getMinecraft().getSoundHandler().playSound(new net.minecraft.client.audio.PositionedSoundRecord(
             new ResourceLocation(Roster.DOMAIN,n.key),volume,n.pitch,(float)x,(float)y,(float)z));
     }
     static void tick(Minecraft client){
+        ClientPrefs.LOCAL.refresh(!client.gameSettings.fancyGraphics||client.gameSettings.particleSetting>=2,false);
         Entity listener=client.renderViewEntity;
         if(client.theWorld!=null&&listener!=null&&client.thePlayer!=null){
             Entity pick=client.objectMouseOver==null?null:client.objectMouseOver.entityHit;
@@ -86,6 +91,7 @@ public final class Signs implements BossGauge.Canvas {
         if(client.theWorld!=null&&listener!=null)
             Soundscape.CLIENT.flush(client.theWorld,listener.posX,listener.posY+listener.getEyeHeight(),listener.posZ,Signs::play);
         else Soundscape.CLIENT.flush(null,0,0,0,Signs::play);
+        THEME.tick(client);
         Trails.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime());
         Traces.CLIENT.tick(client.theWorld,client.theWorld==null?0:client.theWorld.getTotalWorldTime(),
             id->client.theWorld.getEntityByID(id) instanceof EchoMob);
