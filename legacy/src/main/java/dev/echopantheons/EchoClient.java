@@ -52,6 +52,7 @@ public final class EchoClient extends EchoForge.Proxy {
             }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
         }
         void draw(Mesh.Bone b,Mesh.Pose pose,Mesh mesh){
+            if(!b.visible(pose))return;
             GL11.glPushMatrix();
             GL11.glTranslatef(b.x,b.y,b.z);
             GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);

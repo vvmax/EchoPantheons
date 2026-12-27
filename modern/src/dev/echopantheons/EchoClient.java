@@ -58,6 +58,7 @@ public final class EchoClient implements ClientModInitializer {
             stack.popPose();
         }
         void draw(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
+            if(!b.visible(s.pose))return;
             stack.pushPose();
             stack.translate(b.x,b.y,b.z);
             stack.rotate(Axis.ZP.rotationDegrees(b.roll(s.pose)));

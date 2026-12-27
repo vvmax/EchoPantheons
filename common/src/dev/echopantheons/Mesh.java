@@ -55,7 +55,17 @@ public final class Mesh {
                 normals[3*i]=a/len;normals[3*i+1]=b/len;normals[3*i+2]=c/len;
             }
         }
+        public boolean visible(Pose p){
+            if(name.startsWith("orochi_"))return p!=null&&p.shape.equals("eight");
+            return true;
+        }
         public float pitch(Pose p){
+            if(name.startsWith("orochi_")){
+                int index=name.charAt(7)-'0';
+                float attack=p.strike-index*14;
+                return pitch+5*(float)sin(index+p.age*.23)-12*max(0,1-abs(attack+6)/7)
+                    +36*max(0,1-abs(attack)/5);
+            }
             if(name.endsWith("_arm")){
                 if(p.quadruped)return pitch-sign*p.walk*28-p.spring*32;
                 return pitch-sign*p.walk*22-p.lift*(sign<0?115:55)-p.recoil*49
@@ -87,20 +97,22 @@ public final class Mesh {
     public static final class Pose {
         public final float walk,age,breath,lift,recoil,twist,guard,casting,spring,flight,spin;
         final boolean gown,quadruped;
+        final String id,shape;
+        final float strike;
         public Pose(Roster.Kind kind,float age,float speed,int action,float elapsed){
-            this.age=age;
+            this.age=age;id=kind.id;
             walk=(float)sin(age*.57)*min(1,max(0,speed-.004f)*4.3f);
             breath=(float)sin(age*.104);
             gown=kind.id.equals("hel");
             quadruped=kind.id.equals("runic_wolf")||kind.id.equals("nile_crocodile")||kind.id.equals("sphinx_guardian");
             Roster.Move move=action==101?Battle.KNIFE:action==102?Battle.MACE:action>0&&action<=kind.moves.length?kind.moves[action-1]:null;
-            String shape=move==null?"":move.shape;
+            shape=move==null?"":move.shape;
             boolean combo=shape.equals("combo")||shape.equals("beats");
             boolean block=shape.equals("parry")||shape.equals("guard");
             boolean cast=shape.equals("call")||shape.equals("storm")||shape.equals("scales")
                     ||shape.equals("sun")||shape.equals("orbit")||shape.equals("vortex")||shape.equals("mark");
             float t=move==null?0:min(1,max(0,elapsed/move.wind));
-            float strike=elapsed-(move==null?0:move.wind);
+            strike=elapsed-(move==null?0:move.wind);
             float charge=t*t*(3-2*t);
             float beat=combo&&strike>0?strike%14:strike;
             float swing=combo&&strike>=0?max(0,(beat-5)/9):charge;

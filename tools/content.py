@@ -16,6 +16,7 @@ MARKERS = ['runestone']+[k+'_marker' for k in SCHOOLS[1:]]
 HELD = {'mjolnir':'maul','ritual_hammer':'maul','hel_staff':'staff','oath_blade':'sword','gungnir':'polearm'}
 HELD.update(stonehide_shield='shield',veles_staff='staff',perun_axe='maul')
 HELD.update(ritual_axe='maul',ritual_horn='maul')
+HELD.update(thunder_drum='maul',moon_mirror='maul',kusanagi='sword',yata_shield='shield',oni_kanabo='maul',tengu_fan='maul',kappa_shield='shield')
 objects = {}
 recipes = []
 rituals = {}

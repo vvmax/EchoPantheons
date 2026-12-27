@@ -48,6 +48,7 @@ public final class FrameStudy {
         for(double[] t:triangles)raster(t,x,y,scale);
     }
     void gather(Mesh.Bone b,Transform parent,Mesh mesh){
+        if(!b.visible(pose))return;
         if(pose!=null&&pose.flight>0&&b==mesh.projectile)return;
         Transform world=parent.apply(new Transform(b.x,b.y,b.z,pose==null?b.pitch:b.pitch(pose),
             pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose)));

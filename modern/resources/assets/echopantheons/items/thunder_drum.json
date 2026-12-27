@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:model","model":"echopantheons:item/thunder_drum"}}
+{"model":{"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["firstperson_righthand","firstperson_lefthand","thirdperson_righthand","thirdperson_lefthand"],"model":{"type":"minecraft:special","base":"echopantheons:item/held/thunder_drum","model":{"type":"echopantheons:armory","item":"thunder_drum"}}}],"fallback":{"type":"minecraft:model","model":"echopantheons:item/thunder_drum"}}}

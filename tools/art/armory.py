@@ -241,6 +241,117 @@ def ritual_horn(m,b,origin,scale=1):
 
 PLAYER_SCALE.update(ritual_axe=.9,ritual_horn=.84)
 
+
+
+def drum_body(m,b,loc,r):
+    from .details import rim
+    g=Grip(m,b,loc,r/5)
+    def tomoe(im,side):
+        from PIL import ImageDraw
+        draw=ImageDraw.Draw(im);w,h=im.size
+        for i in range(3):
+            a=2*pi*i/3
+            def p(u,v):return (round((.5+u*cos(a)+v*sin(a))*(w-1)),round((.5+u*sin(a)-v*cos(a))*(h-1)))
+            x,y=p(.0,.247)
+            r=max(1,int(.111*w))
+            draw.ellipse((x-r,y-r,x+r,y+r),fill=color('ink',0))
+            draw.line([p(.03,.326),p(.21,.32),p(.31,.24),p(.4,.094)],fill=color('ink',0),width=max(1,round(w*.071)))
+    for s,side in sides():
+        g.box(0,0,s*2.88,6.52,6.56,1.56,'bone',painted=tomoe if s>0 else {'back':tomoe},v=1,detail=2.1)
+        g.box(0,0,s*2.77,8.48,4.77,1.65,'bone',v=1)
+        g.box(0,0,s*2.77,4.77,8.48,1.65,'bone',v=1)
+        rim(m,b,g.p(0,0,s*2.93),4.57*g.scale,1.19*g.scale,2.1*g.scale,'gilt',count=10,alt='bronze')
+    for i in range(10):
+        a=i*pi/5
+        g.box(4.21*sin(a),4.21*cos(a),0,3.06,1.52,4.91,'wine',(0,0,-36*i),style='leather',v=i%2)
+
+def thunder_drum(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-6.19,7.6,'bark','gilt',1.72)
+    drum_body(m,b,g.p(0,8.48,0),6.89*scale)
+    for s,_ in sides():
+        g.bar((s*5,7,0),(s*9,4,0),.66,.68,'scarlet')
+        g.box(s*9,4,0,2.38,2.48,2.38,'gilt',(0,0,45))
+
+def moon_mirror(m,b,origin,scale=1):
+    from .details import rim,star
+    g=Grip(m,b,origin,scale)
+    g.haft(-4.3,6.51,'indigo','pearl',1.61)
+    g.box(0,10.43,0,8.74,9.24,2.51,'indigo',top=(.81,.86),bottom=(.83,.87))
+    g.box(0,10.43,1.47,6.99,6.99,.91,'steel',(0,0,45),style='polish',v=1)
+    rim(m,b,g.p(0,10.43,0),4.62*scale,1.27*scale,3.11*scale,'pearl',count=10)
+    rim(m,b,g.p(0,10.43,0),6.1*scale,1.51*scale,1.81*scale,'bronze',count=9,start=80,end=320)
+    star(m,b,g.p(-3.87,15,0),2.92*scale,'pearl','spirit')
+    g.gem(0,5.06,1.23,2.53,'pearl','ghost')
+    g.box(-.38,-6,0,1.2,5.96,1.19,'violet',(0,0,-12),style='sash')
+
+def kusanagi(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-6.29,4.14,'ocean','bronze',1.42)
+    for i in range(5):g.box(0,-4.59+i*1.76,.11,1.58,.89,1.78,'jade',(0,0,28))
+    # A long, straight double-edged blade, with jade calyx and bronze guard.
+    g.box(0,4.3,0,9.27,1.56,2.48,'bronze',style='rim')
+    g.box(0,4.62,0,6.16,2.73,2.67,'gilt',top=(.47,.72))
+    g.box(0,16.91,0,3.98,22.07,1.23,'steel',top=(.67,.76))
+    g.box(0,29.52,0,2.76,3.53,.91,'snow',top=.07,v=1)
+    for s,side in sides():
+        g.bar((s*1.89,6,0),(s*1.19,28,0),.62,1.38,'snow',top=.61,v=2)
+        g.bar((s*1.14,4.54,.87),(s*4.32,8.46,.86),2.03,1.63,'verdigris',top=.23)
+        g.bar((s*4.04,4.45,0),(s*5.64,2.42,0),1.37,1.59,'gilt',top=.28)
+    g.box(0,16.4,.74,1.17,20.23,.57,'ice',top=.18)
+    g.gem(0,6,1.69,3.31,'gilt','jade')
+    g.box(1.37,-7.42,0,1.22,5.03,1.11,'ocean',(0,0,34),style='sash')
+
+def yata_shield(m,b,origin,scale=1):
+    from .details import rim
+    g=Grip(m,b,origin,scale)
+    g.box(0,0,1.41,12.76,12.76,2.18,'wine',(0,0,45))
+    g.box(0,0,1.53,12.76,12.76,2.26,'scarlet')
+    rim(m,b,g.p(0,0,2),8.43*scale,1.84*scale,2.81*scale,'gilt',count=16)
+    for i in range(8):
+        a=i*pi/4
+        g.box(7.14*sin(a),7.14*cos(a),3.02,2.83,6.48,1.83,'gilt',(0,0,-i*45),top=.1,bottom=.79)
+        g.box(7.11*sin(a),7.11*cos(a),4.01,1.26,3.12,.71,'sun',(0,0,-i*45),top=.33)
+    rim(m,b,g.p(0,0,3.22),5.41*scale,1.34*scale,2.46*scale,'bronze',count=12)
+    g.box(0,0,3.53,8.14,8.14,1.81,'pearl',(0,0,45),v=1)
+    g.box(0,0,3.74,7.72,7.72,1.81,'pearl',style='polish',v=2)
+    g.gem(0,0,4.81,4.53,'gilt','ember')
+
+def oni_kanabo(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-9.27,9.81,'umber','bronze',2.33)
+    g.box(0,17.1,0,7.53,20,7.52,'pitch',bottom=(.52,.52),style='rivet')
+    g.box(0,27,0,8.22,2.37,8.19,'steel',top=.8,style='rim')
+    for j in range(4):
+        h=10.4+j*4.46;r=2.31+j*.41
+        g.box(0,h,0,2*r+.47,1.49,2*r+.48,'iron' if j%2 else 'bronze',style='rivet')
+        for s,side in sides():
+            g.bar((s*r,h,0),(s*(r+2.67),h,0),2.48,2.52,'steel',top=.19)
+            g.bar((0,h,s*r),(0,h,s*(r+2.67)),2.48,2.52,'steel',top=.19)
+    g.box(1.31,5.78,1.38,1.87,7.98,1.94,'scarlet',(0,0,18),style='sash')
+
+def tengu_fan(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-5.43,5.72,'bark','gilt',1.28)
+    for i in range(-4,5):
+        a=pi*.102*i;d=16.48-abs(i)*.79
+        p=(sin(a),4.12+cos(a),.19*i)
+        q=(sin(a)*d,4+cos(a)*d,.19*i)
+        g.bar(p,q,4.13,1.13,'scarlet' if i%2 else 'wine',top=.13,style='plume')
+        g.bar((p[0],p[1],p[2]+.57),(q[0]*.91,q[1]*.91,q[2]+.53),.57,.48,'linen',top=.23)
+    g.gem(0,5,1.29,3.38,'bronze','sun')
+    g.box(-1.73,-5.27,0,1.34,6.13,1.25,'wine',(0,0,-26),style='sash')
+
+def kappa_shield(m,b,origin,scale=1):
+    buckler(m,b,origin,scale*8.46,'pine','moss','ice',school='shell')
+    g=Grip(m,b,origin,scale)
+    for s,side in sides():
+        g.bar((s*2.32,3.32,3.61),(s*5.43,.47,3.89),1.46,1.57,'jade',top=.57)
+        g.bar((s*4.78,-1.47,3.71),(s*.61,-5.64,3.38),1.44,.98,'verdigris',top=.54)
+    g.gem(0,0,4.41,6.14,'verdigris','ice')
+
+PLAYER_SCALE.update(thunder_drum=.86,moon_mirror=.97,kusanagi=.68,yata_shield=.85,oni_kanabo=.68,tengu_fan=.83,kappa_shield=.99)
+
 if __name__=='__main__':
     from content import HELD
     for name in HELD:print(name,held(name).export())

@@ -177,3 +177,13 @@ def face(m,b,center,size,skin,hair,eyes,*,style='watch',scar=False,lip=None):
             line(w//2-1,min(h-2,y+3),w//2+1,min(h-2,y+3),lip,2)
             if style=='wary':line(w//2+1,y+3,w//2+2,y+2,lip,2)
     m.box(b,center,size,skin,style='skin',painted=draw)
+
+def disk(m,b,loc,r,depth,mat,*,steps=12,style=None,v=0):
+    """Fill a regular ring with trapezoids meeting edge-to-edge, without coplanar overdraw."""
+    x,y,z=loc
+    for j in range(steps//2):
+        a,beta=2*pi*j/steps,2*pi*(j+1)/steps
+        top=max(.002,sin(a));bottom=max(.002,sin(beta))
+        m.box(b,(x,y+r*.5*(cos(beta)+cos(a)),z),(r*2,r*(cos(a)-cos(beta)),depth),mat,
+              top=(top,1),bottom=(bottom,1),style=style,v=v,
+              skip=('top ' if j>0 else '')+('base' if j+1<steps//2 else ''))
