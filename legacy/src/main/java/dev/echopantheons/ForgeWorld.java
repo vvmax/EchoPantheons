@@ -266,6 +266,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             return count;
         }
         @Override public float hp(){return player.getHealth();}
+        @Override public float maxHp(){return player.getMaxHealth();}
         @Override public void hp(float n){player.setHealth(n);}
         @Override public void heal(float n){player.heal(n);}
         @Override public void hunger(int n){player.getFoodStats().addStats(n,.35f);}

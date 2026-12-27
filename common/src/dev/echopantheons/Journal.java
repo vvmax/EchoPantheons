@@ -370,6 +370,9 @@ public final class Journal {
             if(k.elite&&d.defeated(k.id))won++;
         }
         title(0,d.has("heavens")?lang.tr("Летопись победителя","Victor's Chronicle"):lang.tr("Первые следы","First Signs"),lang.tr("Глав ","Chiefs ")+seals+lang.tr("/5  •  Ритуалов ","/5  •  Rites ")+known+"/41");
+        Encounter fight=Encounter.forPlayer(player);
+        if(fight!=null&&fight.accepts(player.id()))
+            link(BUTTON,"@"+fight.kind.id,lang.mob(fight.kind)+lang.tr(" • мой вклад"," • my contribution"),"combat");
         if(Recovery.count(d)>0)link(BUTTON,"return_cache",lang.tr("Вернуть вещи • ","Recover items • ")+Recovery.count(d),"recovery:0");
         if(d.has("track"))link(LINK,"waystone",direction(),"map");
         if(d.has("heavens")){
@@ -466,6 +469,8 @@ public final class Journal {
     }
     private void combat(){
         title(0,lang.tr("В бою","In battle"),lang.tr("1 HP • половина сердца","1 HP • half a heart"));
+        Encounter fight=Encounter.forPlayer(player);
+        if(fight!=null)contribution(fight);
         page.add(PORTRAIT,"tyr",lang.tr("Выйдите за границу удара до конца отсчёта. Пунктир движется вместе с целью.","Leave the marked area before the countdown ends. Dashes track the target."),-1);
         page.text(lang.tr("Смотрите на значок атаки и оружие. После удара есть пауза. Магию обычная броня не остановит. Лучше уйти в сторону.",
             "Watch the attack icon and weapon. Strike during recovery. Sidestep magic, which bypasses ordinary armour."));
@@ -483,9 +488,18 @@ public final class Journal {
             "Gather for 5s after summoning or join later. More fighters increase enemy health. For personal rewards meet one condition."));
         page.text(lang.tr("• Нанесите 1% базового здоровья.\n• Выполните боевую задачу.\n• Убейте двух призванных помощников.\n• Вылечите союзников на 8 HP.\n• Поглотите щитом 10 HP.",
             "• Deal 1% of base HP.\n• Complete a combat objective.\n• Kill two summoned helpers.\n• Heal allies for 8 HP.\n• Block 10 HP with a shield."));
+        page.text(lang.tr("Для перевязки возьмите полосу льна, присядьте и нажмите ПКМ по раненому союзнику в трёх блоках от вас. Засчитывается только восстановленное здоровье.",
+            "Sneak and use a linen strip on a wounded ally within three blocks. Only health actually restored counts."));
+        item(Aid.ITEM);
         page.text(lang.tr("К победе будьте в пределах 64 блоков от центра. Если погибли в этом круге за последние 120 с, вклад тоже зачтётся. При полной сумке проверьте «Награды».",
             "Stay within 64 blocks of the centre at victory. Dying there within the last 120s also counts. Check Rewards if your inventory was full."));
         link(BUTTON,"heart_of_legends",lang.tr("Открыть награды","View rewards"),"claims");
+    }
+
+    private void contribution(Encounter fight){
+        if(!fight.accepts(player.id()))return;
+        page.head(lang.mob(fight.kind)+lang.tr(" • мой вклад"," • my contribution"));
+        page.status(fight.qualified(player.id()),fight.progress(player.id(),lang));
     }
 
     private void schools(String mode){
@@ -1062,7 +1076,7 @@ public final class Journal {
         if(s.active()){
             page.head(lang.tr("Идёт испытание","Trial in progress"));
             Encounter fight=Encounter.resume(player.world(),s.get("active"));
-            if(fight!=null)page.text(fight.summary(lang));
+            if(fight!=null){page.text(fight.summary(lang));contribution(fight);}
             if(r.has("oath")&&!Ritual.sworn(player,s))link(BUTTON,"oath_link",
                 lang.tr("Принять • ","Accept • ")+lang.oath(s.number("oath")-1),"!swear:"+(s.number("oath")-1));
             link(lang.tr("Тактика","Tactics"),"creature:"+s.id());

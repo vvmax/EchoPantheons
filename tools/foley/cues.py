@@ -154,6 +154,7 @@ combat.flare fire|Огонь разгорается|Flames flare
 combat.raven caw|Ворон кричит|Raven calls
 combat.beak talon|Когти рассекают воздух|Talons slash
 combat.night eclipse|Свет меркнет|The light dims
+combat.bandage thread|Союзник перевязан|Ally bandaged
 """
 
 def compose(roster,objects):

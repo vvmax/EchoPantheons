@@ -9,7 +9,7 @@ enum Chime {
     BLOCK("combat.block"),BREAK("combat.break"),KNOT("combat.knot"),DEFLECT("combat.deflect"),
     ROOT("combat.root"),ICE("combat.snap"),DRUM("combat.drum"),MALLET("combat.hammer"),GLASS("combat.glass"),FLARE("combat.flare"),
     HIGH("combat.drum"),LOW("combat.drum"),
-    AXE("relic.perun_axe"),FATE("relic.fate_amulet"),FORGE("relic.forge_ward");
+    AXE("relic.perun_axe"),FATE("relic.fate_amulet"),FORGE("relic.forge_ward"),AID("combat.bandage");
     private static final Chime[] INDEX=values();
     static final byte PACKET=3;
     final String key;

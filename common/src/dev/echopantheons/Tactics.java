@@ -12,9 +12,9 @@ final class Tactics {
         List<Pilgrim> players=new ArrayList<>();
         Realm w=f.realm();
         if(w==null)return players;
-        Encounter raid=f.raid();
+        Encounter raid=f.party();
         for(Pilgrim p:w.players()){
-            if(!p.eligible()||raid!=null&&!raid.accepts(p.id()))continue;
+            if(!p.eligible()||raid!=null&&(!raid.accepts(p.id())||!raid.involved(p)))continue;
             double u=c.along(p.x(),p.z()),v=c.across(p.x(),p.z());
             if(u*u+v*v>radius*radius||abs(p.y()-c.floor)>4)continue;
             if(!c.has(Cue.PIERCING)&&!Sight.clear(w,c.x,c.y+c.kind.height*.6,c.z,p.x(),p.y()+1,p.z(),false))continue;

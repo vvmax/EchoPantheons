@@ -77,8 +77,8 @@ public final class Protection {
         }
         if(stopped>0){
             s.braced=true;
-            Encounter raid=threat.mob==null?null:threat.mob.raid();
-            if(raid!=null&&raid.accepts(p.id()))raid.block(p.id(),stopped);
+            Encounter raid=threat.mob==null?null:threat.mob.party();
+            if(raid!=null&&raid.accepts(p.id())&&raid.involved(p))raid.block(p.id(),stopped);
             if(exact&&p.armor(4)>=4&&p.ready("hoplite")){s.tailwind=now+40;p.delay("hoplite",240);}
             if(threat.mob!=null)threat.mob.blockedBy(p,exact);
         }

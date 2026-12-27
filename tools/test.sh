@@ -15,6 +15,7 @@ java -cp "$dest:common/resources" dev.echopantheons.GreekChecks
 java -cp "$dest:common/resources" dev.echopantheons.ContentChecks
 java -cp "$dest:common/resources" dev.echopantheons.RitualChecks
 java -cp "$dest:common/resources" dev.echopantheons.EncounterChecks
+java -cp "$dest:common/resources" dev.echopantheons.PartyChecks
 java -cp "$dest:common/resources" dev.echopantheons.InterworldChecks
 java -cp "$dest:common/resources" dev.echopantheons.RecoveryChecks
 java -cp "$dest:common/resources" dev.echopantheons.FinaleChecks

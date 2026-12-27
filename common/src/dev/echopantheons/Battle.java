@@ -41,6 +41,7 @@ public final class Battle {
         default Hero hero(Object target){return null;}
         default double floor(){return y();}
         default Encounter raid(){return null;}
+        default Encounter party(){return raid();}
         default double aim(){return y()+1;}
         default boolean visible(Object player,Cue cue){return visible(player);}
         default boolean exposed(Object player,Cue cue){return sky(player);}
@@ -164,7 +165,8 @@ public final class Battle {
     }
     public boolean defend(Fighter f,Object actor,Hero p){
         if(p==null||!p.eligible()||!guarding()||!front(p.x(),p.z()))return false;
-        if(f.raid()!=null&&!f.raid().accepts(p.id()))return false;
+        Encounter group=f.party();
+        if(group!=null&&(!group.accepts(p.id())||!group.involved(p)))return false;
         double a=p.x()-x,b=p.z()-z,d=max(.01,hypot(a,b));
         if(parry()&&d<=5&&f.visible(actor,cast))f.strike(actor,move,a/d,b/d,move.damage);
         return true;

@@ -19,6 +19,7 @@ public abstract class Hero extends Pilgrim {
     public abstract void lower();
     public abstract int armor(int school);
     public abstract float hp();
+    public float maxHp(){return 20;}
     public abstract void hp(float n);
     public abstract void heal(float n);
     public abstract void hunger(int n);

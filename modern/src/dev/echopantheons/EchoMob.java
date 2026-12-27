@@ -150,7 +150,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         else halt();
         return true;
     }
-    private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&life.accepts(p.getUUID())&&distanceToSqr(p)<1024;}
+    private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&life.target(p.getUUID(),p.getX(),p.getY(),p.getZ())&&distanceToSqr(p)<1024;}
     @Override protected void customServerAiStep(ServerLevel world){
         super.customServerAiStep(world);
         if(lifetime>0&&--lifetime==0){discard();return;}
@@ -411,6 +411,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     public double floor(){return Life.floor(world(),this);}
     public double aim(){return foe==null?y()+kind.height*.6:foe.getY()+.97;}
     public Encounter raid(){return life.fight;}
+    @Override public Encounter party(){return life.party();}
     public void healSelf(float hp){heal(hp);}
     public void mend(Object player,float hp){((Player)player).heal(hp);}
     public void crack(Point p,int stage){

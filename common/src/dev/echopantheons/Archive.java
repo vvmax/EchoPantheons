@@ -184,6 +184,8 @@ public final class Archive {
 
     public static final class Site extends Row {
         public final Point pos;
+        // A live view of this site's receipt. No world, player or mob references.
+        Encounter encounter;
         Site(Point p,Runnable r){super(r);pos=p;}
         public String id(){return get("type");}
         public Content.Rite rite(){return Content.RITES.get(id());}
@@ -193,6 +195,7 @@ public final class Archive {
         public boolean found(){return has("natural");}
         public boolean named(){return rite()!=null;}
         public void finish(long now,boolean won){
+            encounter=null;
             set("active","");set("expires",0);set("arena",0);
             set("ready",now+(won?rite().cooldown():1200));
             if(won)add("clears",1);

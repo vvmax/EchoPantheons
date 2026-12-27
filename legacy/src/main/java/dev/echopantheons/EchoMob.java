@@ -123,7 +123,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         return true;
     }
     private boolean valid(EntityPlayer p){
-        return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&life.accepts(p.getUniqueID())&&getDistanceSqToEntity(p)<1024;
+        return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&life.target(p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ)&&getDistanceSqToEntity(p)<1024;
     }
     @Override public void moveEntityWithHeading(float strafe,float forward){
         if(!kind.flying&&(worldObj.isRemote?(mode()&Swim.WATER)==0:!instinct.wet())){
@@ -443,6 +443,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
     public double floor(){return Life.floor(world(),this);}
     public double aim(){return foe==null?y()+kind.height*.6:foe.boundingBox.minY+.97;}
     public Encounter raid(){return life.fight;}
+    @Override public Encounter party(){return life.party();}
     public void healSelf(float hp){heal(hp);}
     public void mend(Object player,float hp){((EntityPlayer)player).heal(hp);}
     public void crack(Point p,int stage){

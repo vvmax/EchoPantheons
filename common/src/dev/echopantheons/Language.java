@@ -26,6 +26,8 @@ enum Language {
         return row==null?id:row[1];
     }
     String tip(Def d){
+        if(Aid.ITEM.equals(d.id))return tr("В бою перевяжите союзника в трёх блоках. Восстановит до 4 HP. Перерыв для обоих 12 с.",
+            "Bandage an ally within 3 blocks during a trial to heal up to 4 HP. Both rest for 12s.");
         if(this==RU)return d.tip;
         String[] row=labels.get(d.id);
         return row!=null&&row.length>2?row[2]:"";
@@ -66,6 +68,7 @@ enum Language {
         }
     }
     String use(Def d){
+        if(Aid.ITEM.equals(d.id))return tr("Присесть + ПКМ по союзнику","Sneak + use on an ally");
         if(d.shield()&&Powers.active(d))return tr("Присесть + ПКМ","Sneak + use");
         if(d.charm())return Powers.active(d)?tr("Оберег • Летопись, затем V","Charm • Chronicle, then V"):
                                                tr("Оберег • Летопись","Charm • Chronicle");

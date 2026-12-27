@@ -28,14 +28,21 @@ public final class Encounter {
         row.set("solo",Math.round(kind.hp*world.rules().health(kind,world.difficulty())*1000));
         row.set("dim",world.dimension());
         if(world.dimension()==0)world.archive().watch.add(altar);
-        return new Encounter(world,altar,token.toString(),row);
+        altar.encounter=new Encounter(world,altar,token.toString(),row);
+        return altar.encounter;
     }
     public static Encounter resume(Realm world,String token){
         if(token==null||token.isEmpty())return null;
         Row row=world.archive().existing(key(token));
         if(row==null||!row.has("site")||world.dimension()!=row.number("dim"))return null;
         Site altar=world.archive().site(Point.parse(row.get("site")));
-        return altar==null||!altar.named()||!token.equals(altar.get("active"))?null:new Encounter(world,altar,token,row);
+        if(altar==null||!altar.named()||!token.equals(altar.get("active")))return null;
+        // The entity, party menu, companion AI and item callbacks need the
+        // same roster, not several snapshots reconstructed at different times.
+        Encounter active=altar.encounter;
+        if(active!=null&&active.record==row&&active.token.equals(token))return active.living()?active:null;
+        altar.encounter=new Encounter(world,altar,token,row);
+        return altar.encounter;
     }
     private Encounter(Realm w,Site s,String id,Row row){
         archive=w.archive();token=id;altar=s;record=row;
@@ -52,7 +59,7 @@ public final class Encounter {
         if(!record.has("actor"))record.set("actor",uid);
         return record.get("actor").equals(uid);
     }
-    public boolean living(){return !ended&&token.equals(altar.get("active"))&&archive.site(altar.pos)==altar;}
+    public boolean living(){return !ended&&altar.encounter==this&&token.equals(altar.get("active"))&&archive.site(altar.pos)==altar;}
     public boolean preparing(){return warmup>0;}
     public int group(){return Math.max(1,Math.min(8,record.number("count")));}
     public double health(){return solo*(1+(group()-1)*(kind.rank.equals("mini")?.35:.5));}
@@ -62,11 +69,15 @@ public final class Encounter {
     }
     public int radius(){return radius(altar);}
     public boolean involved(Pilgrim p){
-        return p.world().dimension()==record.number("dim")&&p.eligible()
+        return p.world().archive()==archive&&p.world().dimension()==record.number("dim")&&p.eligible()
             &&(p.world().dimension()!=1||Passages.belongs(p,token))&&p.distance(center)<=radius()*radius()
             &&Ritual.sworn(p,altar);
     }
     public boolean accepts(UUID player){return team.containsKey(player);}
+    boolean target(UUID player,double x,double y,double z){
+        int r=radius();
+        return accepts(player)&&center.distanceSq(x,y,z)<=r*r&&living();
+    }
     public boolean furious(long now){return record.time("oath.end")>now;}
     public static boolean breach(Pilgrim p,int oath){
         if(!p.eligible()||!p.data().has("encounter"))return false;
@@ -128,14 +139,36 @@ public final class Encounter {
     }
     public void helper(UUID who){Credit c=team.get(who);if(c!=null)c.add("adds",1);}
     public void objective(UUID who){Credit c=team.get(who);if(c!=null)c.add("object",1);}
-    public void block(UUID who,double n){Credit c=team.get(who);if(c!=null)c.add("shield",Math.round(n*1000));}
+    public void block(UUID who,double n){Credit c=team.get(who);if(c!=null&&Double.isFinite(n))c.add("shield",Math.round(n*1000));}
     public void heal(UUID who,UUID recipient,double actual){
         Credit c=team.get(who);
-        if(c!=null&&!who.equals(recipient)&&team.containsKey(recipient))c.add("heal",Math.round(actual*1000));
+        if(c!=null&&Double.isFinite(actual)&&!who.equals(recipient)&&team.containsKey(recipient))c.add("heal",Math.round(actual*1000));
+    }
+    boolean qualified(UUID who){
+        Credit c=team.get(who);
+        return c!=null&&c.earned();
+    }
+    private static String hp(long thousandths,Language lang){
+        long whole=thousandths/1000;
+        int cents=(int)(thousandths/10%100);
+        if(cents==0)return Long.toString(whole);
+        return whole+lang.tr(",",".")+cents/10+(cents%10==0?"":Integer.toString(cents%10));
+    }
+    String progress(UUID who,Language lang){
+        Credit c=team.get(who);
+        if(c==null)return lang.tr("Войдите на арену.","Enter the arena.");
+        if(c.earned())return lang.tr("Вклад засчитан. Оставайтесь рядом до победы.","Contribution met. Stay nearby until victory.");
+        return lang.tr("Урон ","Damage ")+hp(c.value("hit"),lang)+"/"+hp(kind.hp*10L,lang)+
+            lang.tr(" HP\nЗадачи "," HP\nObjectives ")+c.value("object")+"/1"+
+            lang.tr(" • Помощники "," • Minions ")+c.value("adds")+"/2"+
+            lang.tr("\nЛечение ","\nHealing ")+hp(c.value("heal"),lang)+"/8 HP"+
+            lang.tr(" • Щит "," • Shield ")+hp(c.value("shield"),lang)+"/10 HP";
     }
     public void death(Pilgrim player){
         Credit c=team.get(player.id());
-        if(c!=null&&player.distance(center)<=4096)c.set("grace",player.now()+DEATH_GRACE);
+        if(c!=null&&!player.creative()&&!player.observer()&&player.world().archive()==archive&&
+           player.world().dimension()==record.number("dim")&&player.distance(center)<=4096)
+            c.set("grace",player.now()+DEATH_GRACE);
     }
     public static Encounter forPlayer(Pilgrim p){
         return resume(p.world(),p.data().get("encounter"));
@@ -192,7 +225,8 @@ public final class Encounter {
                 continue;
             }
             boolean nearby=p!=null&&p.eligible()&&p.distance(center)<=4096;
-            if(!credit.earned()||!nearby&&credit.value("grace")<w.now())continue;
+            long grace=credit.value("grace");
+            if(!credit.earned()||!nearby&&(grace==0||grace<w.now()))continue;
             if(p!=null&&(p.creative()||p.observer()))continue;
             profile.win(kind.id);
             if(kind.group<5&&kind.chief){

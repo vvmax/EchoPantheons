@@ -57,16 +57,14 @@ final class Retinue {
     private Encounter leader;
     private final String id;
     private final boolean leech;
-    private int slot=-1,roster;
+    private int slot=-1;
     private Point goal;
     private long next;
     Retinue(String id,boolean leech){this.id=id;this.leech=leech;}
-    boolean accepts(java.util.UUID player){return leader!=null&&leader.accepts(player);}
     boolean ready(Realm w,String master){
-        if(leader==null||!leader.living()||roster!=leader.record.number("count")){
+        if(leader==null||!leader.living()){
             leader=Encounter.resume(w,master);
             if(leader==null||!leader.kind.id.equals("nameless"))return false;
-            roster=leader.record.number("count");
         }
         return !leader.record.has("dismissed")&&!leader.record.has("fading");
     }

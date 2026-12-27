@@ -80,6 +80,15 @@ public final class ForgeCombat {
             }
         }
     }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public void assist(net.minecraftforge.event.entity.player.EntityInteractEvent e){
+        EntityPlayer player=e.entityPlayer;
+        if(!player.isSneaking()||!(e.target instanceof EntityPlayer)||
+           !Aid.ITEM.equals(ForgeContent.key(player.getHeldItem())))return;
+        if(player instanceof EntityPlayerMP&&e.target instanceof EntityPlayerMP)
+            Aid.apply(new ForgeWorld.Visitor((EntityPlayerMP)player),new ForgeWorld.Visitor((EntityPlayerMP)e.target));
+        e.setCanceled(true);
+    }
     @SubscribeEvent(priority=EventPriority.LOWEST) public void incoming(LivingHurtEvent e){
         if(e.ammount<=0||e.source.canHarmInCreative())return;
         if(e.source.getEntity() instanceof EntityPlayerMP&&e.source.getEntity()==e.source.getSourceOfDamage()

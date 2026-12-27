@@ -62,6 +62,14 @@ final class BookPackets {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
             if(entity instanceof ServerPlayer p)Encounter.onDeath(new FabricWorld.Visitor(p));
         });
+        UseEntityCallback.EVENT.register((player,world,hand,target,hit)->{
+            if(hand!=InteractionHand.MAIN_HAND||player.isSpectator()||!player.isShiftKeyDown()
+                ||!(target instanceof net.minecraft.world.entity.player.Player)
+                ||!Aid.ITEM.equals(FabricContent.key(player.getMainHandItem())))return InteractionResult.PASS;
+            if(player instanceof ServerPlayer healer&&target instanceof ServerPlayer ally)
+                Aid.apply(new FabricWorld.Visitor(healer),new FabricWorld.Visitor(ally));
+            return InteractionResult.SUCCESS;
+        });
         UseItemCallback.EVENT.register((player,world,hand)->{
             if(world.dimension()==FabricWorld.RIFT&&player.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.BucketItem)
                 return InteractionResult.FAIL;

@@ -39,6 +39,7 @@ public final class Life {
     private Retinue retinue;
     private int age;
     private Archive archive;
+    private Encounter leader;
 
     public static double floor(Realm w,Body b){
         int ix=(int)Math.floor(b.x()),iy=(int)Math.floor(b.y()+.12),iz=(int)Math.floor(b.z());
@@ -54,9 +55,19 @@ public final class Life {
     public boolean linked(){return !token.isEmpty();}
     public boolean helper(){return !master.isEmpty()||!parent.isEmpty();}
     public String owner(){return linked()?token:master;}
+    Encounter party(){return linked()?fight:leader;}
     public boolean accepts(UUID id){
-        if(retinue!=null)return retinue.accepts(id);
-        return !linked()||fight!=null&&fight.accepts(id);
+        Encounter group=party();
+        return group==null?!linked()&&master.isEmpty():group.living()&&group.accepts(id);
+    }
+    boolean target(UUID id,double x,double y,double z){
+        Encounter group=party();
+        return group==null?!linked()&&master.isEmpty():group.target(id,x,y,z);
+    }
+    private boolean assigned(Realm w){
+        if(master.isEmpty())return true;
+        if(leader==null||!leader.living())leader=Encounter.resume(w,master);
+        return leader!=null&&!leader.record.has("fading")&&!leader.record.has("dismissed");
     }
     boolean attend(Realm w,Battle.Fighter actor,boolean casting){
         return retinue!=null&&retinue.attend(w,actor,casting);
@@ -92,7 +103,7 @@ public final class Life {
     }
     public State tick(Realm world,Roster.Kind kind,Body body){
         species=kind;
-        if(disabled||!connect(world,kind,body))return State.CLOSED;
+        if(disabled||!connect(world,kind,body)||!assigned(world)){detach();return State.CLOSED;}
         if(!master.isEmpty()&&kind.rank.equals("servant")){
             if(retinue==null)retinue=new Retinue(body.uid(),Retinue.LEECH.equals(kind.id));
             if(!retinue.ready(world,master)){detach();return State.CLOSED;}
@@ -102,7 +113,6 @@ public final class Life {
             if(!world.rules().enabled(kind.id)||world.difficulty()==0&&(kind.temper.equals("hostile")||kind.elite||helper())){
                 cancel(world);return State.CLOSED;
             }
-            if(!master.isEmpty()&&world.archive().existing("fight."+master)==null)return State.CLOSED;
         }
         State state=fight==null?State.READY:fight.step(world,body.x(),body.y(),body.z());
         if(state==State.RETURN)body.recall(fight.center);
@@ -115,7 +125,8 @@ public final class Life {
     public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount,int category){
         species=battle.kind;
         attacker=null;
-        if(disabled||!connect(world,battle.kind,body))return 0;
+        if(disabled||!connect(world,battle.kind,body)||!assigned(world))return 0;
+        if(leader!=null&&player!=null&&(!leader.accepts(player.id())||!leader.involved(player)))return 0;
         if(fight!=null&&(fight.record.has("fading")||fight.preparing()||player==null||!fight.join(player)))return 0;
         if(player!=null&&player.eligible())player.data().meet(battle.kind.id);
         update(world,battle.kind,body);
