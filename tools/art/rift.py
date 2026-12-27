@@ -79,6 +79,73 @@ def coronet(m,parent,index,p,scale=1):
     g.gem(1.34,-5.41,.94,2.06,mat,glow)
     return B
 
+def omens(m):
+    """Short-lived shapes held by the king. Five casts are legible even
+    with the particles turned off. All sockets are part of the actor."""
+    def prop(name,p,parent):
+        return Grip(m,m.bone('omen_'+name,p,parent),p)
+
+    # Splintered ice lance with a counterweight and asymmetric side prongs.
+    g=prop('lance',(-16.41,18.79,1.31),'right_grasp')
+    g.box(0,1.09,0,2.14,41.43,2.09,'storm',style='shine')
+    g.box(0,10.43,0,2.51,13.07,2.46,'steel',bottom=.87,style='rim')
+    g.box(0,-16.77,0,2.41,5.04,2.57,'iron',bottom=.57)
+    g.gem(0,-20,0,4.23,'steel','ice')
+    g.box(0,27.04,0,6.04,23.11,4.11,'ice',top=.08,bottom=.34,style='polish')
+    g.box(0,25.61,1.11,2.11,19.81,2.33,'storm',top=.13)
+    for s,side in sides():
+        g.bar((0,13.61,0),(6.44*s,21.14,0),2.37,2.49,'pearl',top=.77)
+        g.bar((6.01*s,19.11,0),(4.34*s,27.61+2*s,0),3.01,2.61,'storm',top=.04)
+    g.gem(0,14.61,1.54,4.41,'steel','spirit')
+
+    # The sun's two eclipsing rings cradle a burning diamond.
+    g=prop('disk',(0,43.04,21),'chest')
+    g.box(0,0,0,9.61,9.61,6.31,'ember',(0,0,45),style='shine')
+    g.box(0,0,3.46,7.13,7.13,2.87,'sun',(0,0,45))
+    g.box(0,0,4.81,4.13,4.13,1.21,'snow',(0,0,45))
+    for j in range(2):
+        rim(m,g.b,g.origin,8.17,1.73,2.74,'gilt',8,180*j+21,180*j+159)
+    for j in range(8):
+        a=j*45;u,v=sin(radians(a)),cos(radians(a))
+        g.box(10.03*u,10.03*v,0,2.21,6.41 if j%2==0 else 4.31,2.61,
+              'sun' if j%2==0 else 'ember',(0,0,-a),top=.03)
+
+    for s,side in sides():
+        p=(16.41*s,18.79,1.31)
+        g=prop('briar_'+side,p,side+'_grasp')
+        g.box(0,.71,0,4.61,14.39,4.63,'bark',bottom=.61,style='wood')
+        for k in (-1,1):
+            g.bar((0,4.66,0),(s*k*6.41,11,0),3.71,3.66,'bark',top=.77,style='wood')
+            g.bar((s*k*6.11,9.91,0),(s*k*4.77,19.31-k*2,.77),2.76,3.31,'leaf',top=.1)
+            g.box(6.41*k,12.41,2.14,3.71,7.04,2.13,'leaf',(0,0,-k*51),bottom=.57,top=.04)
+            g.bar((0,-4,0),(k*4.31,-8.86,2.61),3.76,3.31,'jade',top=.14)
+        g.gem(0,9.61,1.04,5.71,'moss','jade')
+
+        # Matching broken faces. The line in the glass continues in
+        # the opposite hand when the shards close.
+        g=prop('mirror_'+side,p,side+'_grasp')
+        g.box(0,2.61,0,12.81,15.07,2.57,'pearl',top=.67,bottom=.91,style='polish')
+        g.box(0,2.71,1.26,10.67,13.93,1.03,'ice',top=.76,bottom=.9,style='polish')
+        g.box(s*2.71,11.31,0,4.03,7.01,2.66,'ice',(0,0,-s*27),top=.03)
+        g.box(-s*2.74,-6.61,.14,4.73,9.71,2.66,'pearl',(0,0,-s*21),bottom=.06)
+        g.bar((s*4.34,8.21,2.04),(-s*2.04,3.01,2.04),1.14,1.07,'violet')
+        g.bar((-s*2.74,2.71,2.04),(s*1.41,-4.41,2.04),1.13,1.09,'blush')
+        g.box(s*6.31,2,0,2.11,17.41,3.91,'wine',(0,0,s*7),style='rim',top=.67)
+        g.gem(s*6.51,-3.31,2.11,3.37,'gilt','blush')
+
+        # A fan of shadow quills sweeps back against the wheel, then
+        # folds in towards the armour when the eagle crosses the arena.
+        g=prop('quill_'+side,(s*17.64,45.46,-1.34),side+'_arm')
+        for j in range(5):
+            a=s*(18+j*16)
+            d=21.31-j*2.37
+            x,y=sin(radians(a)),cos(radians(a))
+            g.box(x*(d*.5+3),y*(d*.5+3),-j*1.11,5.04,d,2.61,'indigo' if j%2 else 'ink',
+                  (0,0,-a),top=.05,style='sash')
+            g.box(x*(d*.47+3),y*(d*.47+3),-j*1.11+1.31,1.27,d*.91,.93,'gilt',
+                  (0,0,-a),top=.03)
+        g.gem(0,1,1.41,5.41,'bronze','sun')
+
 def nameless():
     m=Body('nameless',84,1.52);b=m.box
     C=m.bone('chest',(0,24,0),'root',(8,4,0))
@@ -153,14 +220,15 @@ def nameless():
               (x,12.76+abs(j),4.41,.11,.13)],'steel',style='rim')
         b(F,(s*12.94,19.36,1.46),(2.44,5.77,2.84),'pearl',(-34,0,-s*22),bottom=.26)
     # A vertical orbit; a child joint keeps the sigil upright as it moves.
-    T=m.bone('frame',(0,46.71,-1.43),'root',(-22,0,-5))
-    O=m.bone('wheel',(0,46.71,-1.43),T)
+    T=m.bone('frame',(0,46.71,-9.41),'root',(-11,0,-5))
+    O=m.bone('wheel',(0,46.71,-9.41),T)
     for j in range(5):
-        a=radians(j*72);p=(35.71*sin(a),46.71+35.71*cos(a),-1.43)
+        a=radians(j*72);p=(35.71*sin(a),46.71+35.71*cos(a),-9.41)
         coronet(m,O,j,p,.98)
-        rim(m,O,(0,46.71,-1.43),35.71,.83,1.04,'steel',6,j*72+21,j*72+53)
-        b(O,(35.71*sin(a+.63),46.71+35.71*cos(a+.63),-1.43),(2.64,2.64,2.37),'spirit',
+        rim(m,O,(0,46.71,-9.41),35.71,.83,1.04,'steel',6,j*72+21,j*72+53)
+        b(O,(35.71*sin(a+.63),46.71+35.71*cos(a+.63),-9.41),(2.64,2.64,2.37),'spirit',
           (0,0,45-j*72))
+    omens(m)
     return m
 
 def echo_sentry():
@@ -207,6 +275,16 @@ def echo_sentry():
 
 def rune_leech():
     m=Body('rune_leech',19,1.46);b=m.box
+    # The same faceted fragment forms on the back, then leaves from the jaws.
+    for joint in ('spit','loosed'):
+        K=m.bone(joint,(0,10,0),'root')
+        g=Grip(m,K,(0,10,0))
+        g.box(0,0,0,3.69,3.69,3.84,'violet',(19,0,45))
+        g.box(0,0,1.57,2.41,2.41,1.89,'spirit',(0,0,45))
+        for s in (-1,1):
+            g.bar((s*1.41,0,1.69),(s*3.67,-s*1.93,-3.11),1.81,1.91,'steel',top=.09)
+            g.bar((0,s*1.41,.63),(-s*1.67,s*2.83,-5.43),1.74,2.01,'spirit',top=.09)
+            g.box(0,-s*2.11,-3.33,1.14,1.27,1.87,'blush',(6,0,45))
     H=m.bone('head',(0,7.41,6.67),'root',(4,0,0))
     b(H,(0,7.81,8.41),(11.77,8.31,8.11),'pitch',top=.73,style='scale')
     b(H,(0,6.31,11.13),(6.81,5.44,4.44),'ink',bottom=.71)

@@ -154,10 +154,13 @@ final class Convergence {
             }
         }
     }
+    static double sundial(Cue c,double t){
+        return c.turn+(c.variant%2==0?1:-1)*PI/5*(2*Pattern.progress(t,ROTATE)-1);
+    }
     private static void sunlight(Zones out,Cue c,double t){
         if(t<0&&!out.client)return;
         double x=c.centerU,z=c.centerV,span=PI/5;
-        double rot=c.turn+(c.variant%2==0?1:-1)*span*(2*Pattern.progress(t,ROTATE)-1);
+        double rot=sundial(c,t);
         // Only the moving stripe is hot. Two positive shapes mark shade
         // on opposite sides of its course, independent of world sky light.
         if(t<0)out.arc(x,z,0,18,c.turn,span,PATH);

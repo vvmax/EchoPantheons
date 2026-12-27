@@ -33,6 +33,7 @@ final class Corona {
         Point c=origin((x>0?1:0)+(z>0?2:0));
         boolean arena=abs(x-c.x)<24&&abs(z-c.z)<24&&abs(y-c.y)<14;
         Motion a=new Motion();
+        if(p.cue!=null&&Convergence.school(p.cue))invoke(mesh,p,yaw,x,y,z,out,a);
         for(Mesh.Bone b:mesh.bones){
             if(b.name.equals("core")&&(p.mode&Finale.OPEN)!=0){
                 anchor(a,b,p,mesh.scale,yaw);
@@ -62,6 +63,47 @@ final class Corona {
                 }
             }
             if(link&&arena)strand(out,a,px,py,pz,p.age+slot*7,p.rift.fade,tint);
+        }
+    }
+    private static void invoke(Mesh m,Mesh.Pose p,float yaw,double x,double y,double z,Glyphs.Sink out,Motion a){
+        Cue c=p.cue;
+        double t=p.strike,at=c.floor-y;
+        int school=p.rift.crest;
+        if(school==0){
+            if(c.action==Convergence.ROOT_SPEAR)t-=Convergence.SECOND;
+            if(t<0||t>=4)return;
+            Ribbons.pin(a,m,p,yaw,"omen_lance",0,38.5,0,84);
+            boolean pair=c.action==Convergence.ROOT_SPEAR;
+            double u=pair?c.centerU:0,v=pair?c.centerV:0,turn=pair?c.turn:0;
+            double fx=u+24*cos(turn),fz=v+24*sin(turn);
+            double b=c.wx(fx,fz)-x,d=c.wz(fx,fz)-z;
+            Ribbons.strand(out,a.x,a.y,a.z,b,at+.94,d,.087,0x765aefff);
+            Ribbons.strand(out,a.x,a.y,a.z,b,at+.94,d,.025,0xfeeffdff);
+        }else if(school==1){
+            if(t< -19||t>=1)return;
+            for(int i=0;i<2&&i<c.marks;i++){
+                if(c.gone(i))continue;
+                Mesh.Bone branch=m.nodes.get(i==0?"omen_briar_left":"omen_briar_right");
+                anchor(a,branch,p,m.scale,yaw);
+                double b=c.wx(c.u[i],c.v[i])-x,d=c.wz(c.u[i],c.v[i])-z;
+                for(int j=0;j<6;j++){
+                    double q=(j+(t+19)*.36%1)/6;
+                    gem(out,a.x+(b-a.x)*q,a.y+(at+.93-a.y)*q+.41*sin(PI*q),a.z+(d-a.z)*q,
+                        .054+.027*q,j+t*.1,TONES[1],212);
+                }
+            }
+        }else if(school==3&&c.action!=Convergence.SAND_SHADOW){
+            if(c.action==Convergence.GLASS_SUN)t-=Convergence.NOON;
+            if(t< -6)return;
+            double rot=Convergence.sundial(c,t);
+            double u=c.centerU+cos(rot)*16,v=c.centerV+sin(rot)*16;
+            anchor(a,m.nodes.get("omen_disk"),p,m.scale,yaw);
+            double b=c.wx(u,v)-x,d=c.wz(u,v)-z;
+            Ribbons.strand(out,a.x,a.y,a.z,b,at+5.55,d,.029,t<0?0x92fedf79:0xe9ffdc78);
+            for(int i=0;i<7;i++){
+                double q=(i+(t+6)*.28%1)/7;
+                gem(out,a.x+(b-a.x)*q,a.y+(at+5.55-a.y)*q,a.z+(d-a.z)*q,.057,t*.1,TONES[3],221);
+            }
         }
     }
     private static void heart(Glyphs.Sink out,Motion center,double age,double fade){

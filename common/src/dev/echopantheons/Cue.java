@@ -61,7 +61,7 @@ public final class Cue {
     boolean archery(){return move.shape.equals("bolt")&&kind.id.endsWith("_archer");}
     boolean projectile(){
         return archery()||action==KNIFE||action==1&&(kind.id.equals("mountain_troll")
-            ||kind.id.equals("kikimora")||kind.id.equals("nav_shadow"));
+            ||kind.id.equals("kikimora")||kind.id.equals("nav_shadow")||kind.id.equals("rune_leech"));
     }
     static double origin(Kind k){
         switch(k.id){

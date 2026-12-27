@@ -202,6 +202,87 @@ public final class FinaleChecks {
     static void touch(Duel f,Cue c,double a,double b){
         f.b.affect(f,f.p,f.p.id(),c.wx(a,b),c.floor,c.wz(a,b),1,0,true);
     }
+    static void wheel(){
+        Roster.Kind k=Roster.ALL.get("nameless");
+        Mesh m=new Mesh(k);
+        Motion top=new Motion();
+        for(int i=1;i<=8;i++){
+            Cue c=new Duel(k.id).start(i,i>5?3:1);
+            // The ring now passes behind the body. The active emblem must
+            // always finish above the visor, regardless of the wheel angle.
+            for(int age=0;age<335;age+=3){
+                Mesh.Pose p=new Mesh.Pose(k,age,0,i,10,c);
+                int active=Convergence.sign(i,10-c.wind);
+                Corona.anchor(top,m.nodes.get("coronet_"+active),p,m.scale,180);
+                check(top.y>4.87&&Math.abs(top.x)<.4,"emblem behind core "+i+" "+age);
+            }
+            if(i>=6){
+                int beat=i==6?0:i==7?-22:Convergence.LINK;
+                Mesh.Pose before=new Mesh.Pose(k,65,0,i,c.wind+beat-.001f,c);
+                Mesh.Pose after=new Mesh.Pose(k,65,0,i,c.wind+beat,c);
+                continuous(m,before,after);
+            }
+            Performance player=new Performance();
+            player.tick(k,0,0,c);
+            Mesh.Pose last=new Mesh.Pose(k,67,0,i,c.wind+c.duration-.001f,c);
+            int end=c.wind+c.duration;
+            player.tick(k,0,end,null);
+            Mesh.Pose off=player.apply(new Mesh.Pose(k,67,0,0,0),0,end,0,0,0,0);
+            continuous(m,last,off);
+            Mesh.Pose back=player.apply(new Mesh.Pose(k,85,0,0,0),0,end+9,.999f,0,0,0);
+            continuous(m,back,new Mesh.Pose(k,85,0,0,0));
+        }
+    }
+    static void continuous(Mesh m,Mesh.Pose first,Mesh.Pose next){
+        for(int i=0;i<5;i++){
+            double[] v=ChoreographyChecks.center(m,"coronet_"+i,first);
+            double[] w=ChoreographyChecks.center(m,"coronet_"+i,next);
+            check(ChoreographyChecks.gap(v,w)*m.scale<.003,"emblem jumped "+i);
+        }
+    }
+    static void invocations(){
+        Mesh m=new Mesh(Roster.ALL.get("nameless"));
+        String[] omen={"lance","briar_left","mirror_left","disk","quill_left"};
+        for(int i=1;i<=8;i++){
+            Duel f=new Duel("nameless");
+            Cue c=f.start(i,i<=5?1:3);
+            // Paired attacks switch to their next school on a fixed tick.
+            int[] frames=i==6?new int[]{-7,24}:i==8?new int[]{0,104}:new int[]{0};
+            for(int t:frames){
+                Mesh.Pose p=new Mesh.Pose(c.kind,50,0,i,c.wind+t,c);
+                int type=Convergence.sign(i,t);
+                Mesh.Bone held=m.nodes.get("omen_"+omen[type]);
+                check(held.visible(p)&&held.size(p)>.93,"missing visible omen "+i+" t"+t);
+                if(type==1){
+                    c.breakAt(0);
+                    check(!held.visible(p)&&m.nodes.get("omen_briar_right").visible(p),"severed root in hand");
+                }
+            }
+            for(int t=-c.wind;t<c.duration;t++){
+                Mesh.Pose p=new Mesh.Pose(c.kind,29,0,i,c.wind+t,c).with(Finale.CROWNED|Finale.OPEN);
+                int[] vertices={0};
+                Corona.draw(m,p,90,c.x,c.y,c.z,(x,y,z,tint)->{
+                    check(Double.isFinite(x+y+z)&&Math.abs(y)<13,"light geometry");
+                    vertices[0]++;
+                });
+                check(vertices[0]%4==0&&vertices[0]<4000,"light budget");
+            }
+        }
+        Duel f=new Duel(Retinue.LEECH);
+        f.at(7,0);Cue c=f.start(1,1);
+        m=new Mesh(c.kind);
+        Mesh.Bone a=m.nodes.get("spit"),b=m.nodes.get("loosed");
+        Mesh.Pose left=new Mesh.Pose(c.kind,27,0,1,c.wind-.001f,c);
+        Mesh.Pose right=new Mesh.Pose(c.kind,27,0,1,c.wind,c);
+        check(a.visible(left)&&!b.visible(left)&&!a.visible(right)&&b.visible(right),"leech ownership");
+        check(a.vertices.length==b.vertices.length,"two different shapes");
+        for(int i=0;i<a.vertices.length;i+=5){
+            double[] v=ChoreographyChecks.point(a,left,a.vertices[i],a.vertices[i+1],a.vertices[i+2]);
+            double[] w=ChoreographyChecks.point(b,right,b.vertices[i],b.vertices[i+1],b.vertices[i+2]);
+            check(ChoreographyChecks.gap(v,w)*m.scale<.004,"leech release");
+        }
+        check(Math.abs(b.height(right)*m.scale+c.origin())<.004,"spit height");
+    }
     static void lights(){
         Roster.Kind k=Roster.ALL.get("nameless");Mesh m=new Mesh(k);
         Point o=origin(0);
@@ -290,7 +371,7 @@ public final class FinaleChecks {
         check(shot.hits==0,"low cover blocks leech");
     }
     public static void main(String[] args){
-        signs();sequence();geometry();lights();servants();
+        signs();sequence();geometry();lights();wheel();invocations();servants();
         System.out.println("Finale PASS 4 phases, 8 moves, contact limits, 5 tethers, sentries, parasite ownership, held interaction, HP floor, dissolution and XP");
     }
 }

@@ -57,6 +57,7 @@ final class Performance {
         if(active>0)return p;
         if(action!=0&&kind.id.equals(p.id)){
             float time=MotionBook.local(p.id,action,duration,(int)clock-release+dt);
+            if(p.rift!=null)p.rift.settle(action,duration,time);
             MotionBook.Take clip=MotionBook.take(p.id,action);
             if(clip!=null&&time>=0&&time<=clip.time[clip.time.length-1]){
                 p.frame=clip.at(time);

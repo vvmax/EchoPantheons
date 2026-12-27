@@ -7,19 +7,22 @@ import static java.lang.Math.*;
 final class RiftPose {
     final boolean king,sentry;
     final int crest;
-    final float rise,upX,upY,thrust,chant;
+    final float rise,sinWheel,cosWheel,thrust,chant;
+    private int previous=-1;
+    private float descent;
     float opening,fade;
     RiftPose(Mesh.Pose p,int action,float elapsed){
         king=p.id.equals("nameless");sentry=p.id.equals("echo_sentry");
         int current=king?Convergence.sign(action,p.strike):-1;
         crest=current;
         float age=elapsed;
-        if(action==Convergence.ROOT_SPEAR&&p.strike>=0)age=p.strike;
-        if(action==Convergence.SAND_SHADOW&&p.strike>=-22)age=p.strike+22;
-        if(action==Convergence.GLASS_SUN&&p.strike>=Convergence.LINK)age=p.strike-Convergence.LINK;
-        rise=crest<0?0:ease(age/9);
-        upX=crest<0?0:-rise*4.8f*(float)sin(toRadians(p.orbit));
-        upY=crest<0?0:-rise*4.8f*(float)cos(toRadians(p.orbit));
+        if(king&&action==Convergence.ROOT_SPEAR&&p.strike>=0){age=p.strike;previous=1;}
+        if(king&&action==Convergence.SAND_SHADOW&&p.strike>=-22){age=p.strike+22;previous=3;}
+        if(king&&action==Convergence.GLASS_SUN&&p.strike>=Convergence.LINK){age=p.strike-Convergence.LINK;previous=2;}
+        rise=crest<0?0:ease(age/10);
+        descent=1-rise;
+        sinWheel=king?(float)sin(toRadians(p.orbit)):0;
+        cosWheel=king?(float)cos(toRadians(p.orbit)):1;
         float strike=p.strike;
         if(action==Convergence.ROOT_SPEAR&&strike>12)strike-=Convergence.SECOND;
         if(action==Convergence.GLASS_SUN&&strike>Convergence.LINK)strike-=Convergence.NOON;
@@ -76,24 +79,44 @@ final class RiftPose {
         }
         return start;
     }
-    boolean lit(String name){return crest>=0&&name.startsWith("coronet_")&&name.charAt(8)-'0'==crest;}
+    void settle(int action,int duration,float time){
+        if(!king||time<duration||time>=duration+10||fade>0)return;
+        previous=Convergence.sign(action,duration);
+        descent=1-ease((time-duration)/10);
+    }
+    private float weight(String name){
+        int i=name.charAt(8)-'0';
+        return i==crest?rise:i==previous?descent:0;
+    }
+    /** The wheel rotates beneath an invariant socket above the visor.
+     * Outbound and returning emblems use opposite arcs in the frame. */
+    private float bend(String name,float u){
+        return u*(1-u)*(name.charAt(8)-'0'==previous?-41:41);
+    }
+    private float idle(float u){return (1-u)*(1+.78f*fade);}
+    float lateral(Mesh.Bone b){
+        float u=weight(b.name);
+        return b.x*idle(u)-u*21.6f*sinWheel+bend(b.name,u)*cosWheel;
+    }
+    float depth(Mesh.Bone b){return b.z-6.7f*weight(b.name);}
     float height(Mesh.Bone bone,Mesh.Pose p){
         String name=bone.name;
         if(king){
-            if(lit(name))return bone.y*(1+rise*.14f)+upY;
+            if(name.startsWith("coronet_")){
+                float u=weight(name);
+                return bone.y*idle(u)-u*21.6f*cosWheel-bend(name,u)*sinWheel;
+            }
             if(name.equals("root"))return bone.y-.24f-p.breath*.27f-fade*17;
             if(name.equals("core"))return bone.y+opening*2.35f+p.breath*.4f;
-            if(name.startsWith("coronet_"))return bone.y*(1+.78f*fade);
         }
         if(sentry&&name.equals("root"))return bone.y-1.6f-.73f*p.breath+.75f*p.lift;
         return bone.y;
     }
     float size(String name,Mesh.Pose p){
         if(!king)return 1;
-        if(lit(name))return 1+rise*(.42f+.04f*p.breath);
+        if(name.startsWith("coronet_"))return 1+weight(name)*(.42f+.04f*p.breath)-.7f*fade;
         if(name.equals("core"))return 1+opening*(.61f+.07f*p.breath)+fade*1.6f;
         if(name.equals("root"))return 1-.95f*ease((fade-.34f)/.66f);
-        if(name.startsWith("coronet_"))return 1-.7f*fade;
         return 1;
     }
 }
