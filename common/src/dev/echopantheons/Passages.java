@@ -316,6 +316,7 @@ final class Passages {
             created=w.summon(s,c.offset(0,-3),token,p);
             if(created==null)return p.tr("Появление заблокировано. Подношение возвращено.","Spawn blocked. Your offering has been returned.");
             Encounter fight=Encounter.open(w,s,c,token);
+            fight.bind(created.uid());
             for(Pilgrim ally:w.players())if(belongs(ally,row.get("key")))fight.join(ally);
             committed=true;return p.tr("Пять венцов • Безымянный","Five crowns • Nameless");
         }finally{

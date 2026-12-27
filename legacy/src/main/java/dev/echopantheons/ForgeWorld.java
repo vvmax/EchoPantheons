@@ -200,6 +200,14 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         return level.getCollidingBoundingBoxes(mob,mob.boundingBox).isEmpty()
             &&level.checkNoEntityCollision(mob.boundingBox)&&level.spawnEntityInWorld(mob)&&!mob.isDead;
     }
+    @Override public boolean actorExists(Point c,int r,String token,String uid){
+        AxisAlignedBB box=AxisAlignedBB.getBoundingBox(c.x-r,c.y-r,c.z-r,c.x+r+1,c.y+r+1,c.z+r+1);
+        for(Object entity:level.getEntitiesWithinAABB(EchoMob.class,box)){
+            EchoMob mob=(EchoMob)entity;
+            if(!mob.isDead&&token.equals(mob.life.token)&&(uid.isEmpty()||uid.equals(mob.uid())))return true;
+        }
+        return false;
+    }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
         if(altar.rite().finale()&&dimension()==0)return archive().gates.open(this,altar,encounter,owner);
         if(altar.rite().finale()!=(dimension()==1))return null;
@@ -208,7 +216,10 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         mob.setLocationAndAngles(spawn.x+.5,spawn.y+.04,spawn.z+.5,0,0);
         if(!level.getCollidingBoundingBoxes(mob,mob.boundingBox).isEmpty()
             ||!level.checkNoEntityCollision(mob.boundingBox)||!level.spawnEntityInWorld(mob)||mob.isDead)return null;
-        return mob::setDead;
+        return new Arrival(){
+            public void cancel(){mob.setDead();}
+            public String uid(){return mob.uid();}
+        };
     }
     static class Visitor extends Hero {
         private static final UUID CONDITION=UUID.fromString("6b38b13b-fb97-4555-b6d8-b11b174ebc76");

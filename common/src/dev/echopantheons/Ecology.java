@@ -129,6 +129,7 @@ public final class Ecology {
     public void tick(Land w){
         if(w.dimension()!=0)return;
         long now=w.now();
+        w.archive().watch.tick(w,now);
         if(now%20==0){
             List<Pilgrim> players=w.players();
             if(players.isEmpty()){queue.clear();queued.clear();loaded.clear();return;}

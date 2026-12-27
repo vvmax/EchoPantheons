@@ -27,6 +27,7 @@ public final class Encounter {
         Roster.Kind kind=altar.rite().kind;
         row.set("solo",Math.round(kind.hp*world.rules().health(kind,world.difficulty())*1000));
         row.set("dim",world.dimension());
+        if(world.dimension()==0)world.archive().watch.add(altar);
         return new Encounter(world,altar,token.toString(),row);
     }
     public static Encounter resume(Realm world,String token){
@@ -45,12 +46,21 @@ public final class Encounter {
             team.put(uuid,new Credit(i));
         }
     }
+    /** Existing worlds without a bound actor acquire it on the first living tick. */
+    boolean bind(String uid){
+        if(!living()||uid==null||uid.isEmpty())return false;
+        if(!record.has("actor"))record.set("actor",uid);
+        return record.get("actor").equals(uid);
+    }
     public boolean living(){return !ended&&token.equals(altar.get("active"))&&archive.site(altar.pos)==altar;}
     public boolean preparing(){return warmup>0;}
     public int group(){return Math.max(1,Math.min(8,record.number("count")));}
     public double health(){return solo*(1+(group()-1)*(kind.rank.equals("mini")?.35:.5));}
     public double ratio(float nativeMaximum){return nativeMaximum/health();}
-    public int radius(){return kind.id.equals("loki")?16:kind.id.equals("thor")?28:altar.rite().finale()?30:altar.rite().size/2+8;}
+    static int radius(Site site){
+        return site.id().equals("loki")?16:site.id().equals("thor")?28:site.rite().finale()?30:site.rite().size/2+8;
+    }
+    public int radius(){return radius(altar);}
     public boolean involved(Pilgrim p){
         return p.world().dimension()==record.number("dim")&&p.eligible()
             &&(p.world().dimension()!=1||Passages.belongs(p,token))&&p.distance(center)<=radius()*radius()

@@ -464,7 +464,7 @@ public final class Ritual {
             if(!finalCheck.valid()||!checks.spawn.equals(finalCheck.spawn)||!checks.cost.equals(finalCheck.cost)
                     ||!p.pay(checks.cost))return changed;
             paid=true;
-            if(!s.rite().finale())Encounter.open(w,s,s.pos,key);
+            if(!s.rite().finale())Encounter.open(w,s,s.pos,key).bind(created.uid());
             if(!tool.isEmpty())p.damage(p.selected(),1);
             s.flag("started",true);
             s.set("startedAt",w.now());s.set("sponsor",p.id().toString());

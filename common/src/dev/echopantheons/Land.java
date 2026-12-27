@@ -15,6 +15,8 @@ public interface Land extends Realm {
     boolean stock(Point chest,Map<String,Integer> items);
     default int light(Point p){return 15;}
     default boolean wildlife(){return true;}
+    /** A conservative default for worlds without a loaded-entity query. */
+    default boolean actorExists(Point center,int radius,String token,String uid){return true;}
     default boolean resident(Point site,int room,String ticket,String id,Point position){return false;}
     default int bottom(){return 0;}
     default int ceiling(){return 255;}

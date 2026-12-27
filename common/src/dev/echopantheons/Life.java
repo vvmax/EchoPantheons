@@ -38,7 +38,7 @@ public final class Life {
     private Roster.Kind species;
     private Retinue retinue;
     private int age;
-    private Realm realm;
+    private Archive archive;
 
     public static double floor(Realm w,Body b){
         int ix=(int)Math.floor(b.x()),iy=(int)Math.floor(b.y()+.12),iz=(int)Math.floor(b.z());
@@ -69,11 +69,17 @@ public final class Life {
         return l==null||!prizes(kind)?0:l.xp;
     }
 
-    private boolean connect(Realm world,Roster.Kind kind){
+    private boolean connect(Realm world,Roster.Kind kind,Body body){
         if(!linked())return true;
-        if(fight==null||realm==null||realm.archive()!=world.archive())fight=Encounter.resume(world,token);
-        realm=world;
-        return fight!=null&&fight.kind==kind&&fight.living();
+        if(fight==null||archive!=world.archive()||!fight.living()){
+            Encounter saved=Encounter.resume(world,token);
+            archive=world.archive();
+            if(saved==null||saved.kind!=kind||!saved.bind(body.uid())){
+                fight=null;return false;
+            }
+            fight=saved;
+        }
+        return fight.kind==kind;
     }
     private void update(Realm world,Roster.Kind kind,Body b){
         double hp=fight!=null?fight.health():kind.hp*world.rules().health(kind,world.difficulty());
@@ -86,7 +92,7 @@ public final class Life {
     }
     public State tick(Realm world,Roster.Kind kind,Body body){
         species=kind;
-        if(disabled||!connect(world,kind))return State.CLOSED;
+        if(disabled||!connect(world,kind,body))return State.CLOSED;
         if(!master.isEmpty()&&kind.rank.equals("servant")){
             if(retinue==null)retinue=new Retinue(body.uid(),Retinue.LEECH.equals(kind.id));
             if(!retinue.ready(world,master)){detach();return State.CLOSED;}
@@ -109,7 +115,7 @@ public final class Life {
     public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount,int category){
         species=battle.kind;
         attacker=null;
-        if(disabled||!connect(world,battle.kind))return 0;
+        if(disabled||!connect(world,battle.kind,body))return 0;
         if(fight!=null&&(fight.record.has("fading")||fight.preparing()||player==null||!fight.join(player)))return 0;
         if(player!=null&&player.eligible())player.data().meet(battle.kind.id);
         update(world,battle.kind,body);
@@ -131,10 +137,16 @@ public final class Life {
         if(who!=null&&fight!=null&&fight.living()&&body.getHealth()<oldHP)
             fight.damage(who,(oldHP-Math.max(0,body.getHealth()))*vitality/body.getMaxHealth());
     }
+    public void cancel(Realm world,Body body){
+        if(fight==null&&linked()){
+            Encounter restored=Encounter.resume(world,token);
+            if(restored!=null&&restored.bind(body.uid()))fight=restored;
+        }
+        cancel(world);
+    }
     public void cancel(Realm world){
         disabled=true;
         detach();Ecology.release(world,this);
-        if(fight==null&&linked())fight=Encounter.resume(world,token);
         if(fight!=null)fight.finish(world,false);
     }
     public void finish(Realm world,Body body,Pilgrim killer){

@@ -9,6 +9,7 @@ import java.util.*;
 public final class Archive {
     public final Construction builds=new Construction();
     final Passages gates=new Passages();
+    final EncounterWatch watch=new EncounterWatch();
     public final Ecology ecology=new Ecology();
     final Regions.Survey survey=new Regions.Survey();
     private final Runnable dirty;
@@ -60,7 +61,7 @@ public final class Archive {
         return entries;
     }
     public void read(Map<String,String> values){
-        people.clear();sites.clear();regions.clear();global.clear();gates.reset();
+        people.clear();sites.clear();regions.clear();global.clear();gates.reset();watch.clear();
         values.forEach((k,v)->{
             String[] parts=k.split("/",3);
             if(parts.length!=3)return;
@@ -73,6 +74,7 @@ public final class Archive {
             }
             row.values.put(parts[2],v);
         });
+        for(Site s:sites.values())if(s.named()&&s.active())watch.add(s);
     }
 
     /** NBT strings have a size limit. Split opaque native item data into ASCII fragments. */

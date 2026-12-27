@@ -227,7 +227,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     @Override public boolean hurtServer(ServerLevel world,DamageSource source,float amount){
         if(source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
             ||source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)){
-            life.cancel(world());discard();return true;
+            life.cancel(world(),this);discard();return true;
         }
         if(illusion){discard();return true;}
         if(source.getEntity() instanceof Player p){

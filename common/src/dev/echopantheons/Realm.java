@@ -24,7 +24,10 @@ public interface Realm extends Garden.Soil {
     /** Only tested after the block was identified as water. */
     default boolean source(int x,int y,int z){return mode(x,y,z)==0;}
     /** A created, reversible encounter. A null result means the world refused the spawn. */
-    interface Arrival {void cancel();}
+    interface Arrival {
+        void cancel();
+        default String uid(){return "";}
+    }
     Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner);
     default String at(Point p){return block(p.x,p.y,p.z);}
     default int mode(Point p){return mode(p.x,p.y,p.z);}

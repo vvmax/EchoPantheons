@@ -22,6 +22,8 @@ public final class EncounterChecks implements Life.Body {
         check(s.active(),id);
         life.token=s.get("active");
     }
+    private final String entityId=UUID.randomUUID().toString();
+    public String uid(){return entityId;}
     public double x(){return CENTER.x+.5;}
     public double y(){return CENTER.y+1;}
     public double z(){return CENTER.z+.5;}
@@ -81,6 +83,21 @@ public final class EncounterChecks implements Life.Body {
         step();
         check(f!=life.fight&&!f.living()&&s.active(),"stale fight");
         Life other=new Life();other.token=life.token;
+        Life.Body impostor=new Life.Body(){
+            public float getHealth(){return 1;}
+            public float getMaxHealth(){return 1;}
+            public void setHealth(float h){throw new AssertionError("clone changed HP");}
+            public void baseHealth(double h){throw new AssertionError("clone attached");}
+            public double x(){return CENTER.x+.5;}
+            public double y(){return CENTER.y;}
+            public double z(){return CENTER.z+.5;}
+            public void recall(Point origin){throw new AssertionError("copy recalled");}
+        };
+        check(other.tick(world,kind,impostor)==State.CLOSED&&other.fight==null,"clone joined a match");
+        check(other.impact(world,impostor,battle,p,40)==0,"clone was vulnerable");
+        other.cancel(world,impostor);
+        check(life.fight.living()&&s.active(),"clone cancelled live match");
+        other=new Life();other.token=life.token;
         hit(p,144);check(Math.abs(hp-600)<.001,"conversion");
         hit(p,1000);check(hp==0&&!s.active(),"victory");
         life.finish(world,this,p);
@@ -109,6 +126,67 @@ public final class EncounterChecks implements Life.Body {
         world.players.clear();
         for(int i=0;i<1220;i++)step();
         check(!s.active()&&!p.data().defeated(kind.id),"abandonment");
+    }
+    private static void watch(){
+        class Scene extends BuildingChecks.TestLand {
+            int searches;
+            boolean found;
+            int missing=Integer.MIN_VALUE;
+            String who="";
+            public boolean ready(int x,int z){return (x>>4)!=missing;}
+            public boolean actorExists(Point center,int radius,String token,String uid){
+                check(radius<=30&&radius>0,"invalid spatial query");
+                check(token.equals(archive.site(CENTER).get("active")),"wrong encounter");
+                check(uid.equals(who),"wrong actor");
+                searches++;return found;
+            }
+            void advance(int count){
+                for(int i=0;i<count;i++)archive.watch.tick(this,++now);
+            }
+        }
+        Scene w=new Scene();
+        Guest p=w.guest();
+        Site site=RitualChecks.prepare(w,p,"odin");
+        Ritual.begin(p,site);
+        String token=site.get("active");
+        Encounter encounter=Encounter.resume(w,token);
+        w.who=UUID.randomUUID().toString();
+        check(encounter.bind(w.who)&&encounter.join(p),"actor identity");
+        encounter.damage(p.id(),500);
+        w.archive.read(w.archive.snapshot());
+        site=w.archive.site(CENTER);
+        w.missing=-1;
+        w.advance(50000);
+        check(w.searches==0&&site.active(),"world loaded a sleeping battle");
+        w.found=true;w.missing=Integer.MIN_VALUE;w.advance(400);
+        check(w.searches>=2&&w.searches<=5&&site.active(),"removed stationary actor or expensive scans");
+        w.found=false;
+        int n=w.searches;
+        for(int i=0;i<120&&w.searches==n;i++)w.advance(1);
+        w.advance(45);
+        check(w.searches==n+1&&site.active(),"no confirmation delay");
+        encounter=Encounter.resume(w,token);
+        encounter.step(w,CENTER.x,CENTER.y,CENTER.z);
+        w.advance(170);
+        check(w.searches==n+1&&site.active(),"ignored new heartbeat");
+        w.advance(60);check(site.active(),"second grace too short");
+        w.missing=-1;w.advance(250);
+        check(site.active()&&w.searches==n+2,"closed while sleeping");
+        w.missing=Integer.MIN_VALUE;
+        w.advance(60);check(site.active(),"grace lost on load");
+        w.advance(80);
+        check(!site.active()&&site.time("ready")>w.now&&site.attuned(),"altar did not recover");
+        check(!p.data().has("encounter")&&!p.data().defeated("odin")&&p.count("odin_seal")==0,"false win");
+        check(w.archive.existing("fight."+token)==null,"orphan receipt");
+        int searches=w.searches;
+        w.advance(2000);check(w.searches==searches,"finished match still scanned");
+        site.set("active",UUID.randomUUID().toString());
+        w.archive.read(w.archive.snapshot());w.who="";w.advance(160);
+        check(!w.archive.site(CENTER).active(),"missing record blocked altar");
+        site=w.archive.site(CENTER);site.set("type","nameless");site.set("arena",2);
+        site.set("active",UUID.randomUUID().toString());
+        w.archive.read(w.archive.snapshot());w.advance(160);
+        check(!w.archive.site(CENTER).active(),"dangling final portal");
     }
     static void delivery(){
         SandboxWorld w=new SandboxWorld();
@@ -146,7 +224,7 @@ public final class EncounterChecks implements Life.Body {
         check(Collections.frequency(Arrays.asList(p.tags),tag)==1,"one parcel");
     }
     public static void main(String[] args){
-        delivery();
+        delivery();watch();
         new EncounterChecks("thor").group();
         new EncounterChecks("draugr_jarl").failures();
         new EncounterChecks("zeus").abandonment();

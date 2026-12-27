@@ -249,7 +249,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
     @Override public boolean attackEntityFrom(DamageSource source,float amount){
         if(worldObj.isRemote)return false;
         if(source==DamageSource.outOfWorld||source==DamageSource.generic&&amount==Float.MAX_VALUE){
-            life.cancel(world());setDead();return true;
+            life.cancel(world(),this);setDead();return true;
         }
         if(illusion){setDead();return true;}
         if(source.getEntity() instanceof EntityPlayer){

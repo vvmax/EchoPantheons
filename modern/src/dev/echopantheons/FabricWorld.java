@@ -141,6 +141,13 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         mob.snapTo(spawn.x+.5,spawn.y+.04,spawn.z+.5);
         return level.noCollision(mob)&&level.isUnobstructed(mob)&&level.addFreshEntity(mob)&&!mob.isRemoved();
     }
+    @Override public boolean actorExists(Point c,int r,String token,String uid){
+        var box=new net.minecraft.world.phys.AABB(c.x-r,c.y-r,c.z-r,c.x+r+1,c.y+r+1,c.z+r+1);
+        for(EchoMob mob:level.getEntitiesOfClass(EchoMob.class,box)){
+            if(!mob.isRemoved()&&token.equals(mob.life.token)&&(uid.isEmpty()||uid.equals(mob.uid())))return true;
+        }
+        return false;
+    }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
         if(altar.rite().finale()&&dimension()==0)return archive().gates.open(this,altar,encounter,owner);
         if(altar.rite().finale()!=(dimension()==1))return null;
@@ -149,7 +156,10 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         mob.life.token=encounter.toString();
         mob.snapTo(spawn.x+.5,spawn.y+.04,spawn.z+.5);
         if(!level.noCollision(mob)||!level.isUnobstructed(mob)||!level.addFreshEntity(mob)||mob.isRemoved())return null;
-        return mob::discard;
+        return new Arrival(){
+            public void cancel(){mob.discard();}
+            public String uid(){return mob.uid();}
+        };
     }
     private static final EquipmentSlot[] SUIT={EquipmentSlot.FEET,EquipmentSlot.LEGS,EquipmentSlot.CHEST,EquipmentSlot.HEAD};
     static class Visitor extends Hero {
