@@ -1,35 +1,36 @@
 """Heraldic inlays, drawn as two-pixel strokes so they survive a 16 px slot."""
 from .sprites import Sprite,group
-from .armory import sides
 from content import MOBS
 from math import sin,cos,pi
 
+# The outer die identifies the pantheon. Within a die the mark belongs to
+# the god. The two enamels come from their own costume and weapon.
 INTAGLIO={
-    'thor':       '...x.../##xxx##/#xxxxx#/+#xxx#+/...#.../...x.../...#.../..+++..',
-    'loki':       'x.....x/xx...xx/x+xxx+x/xxxxxxx/.#xxx#./..x+x../...#...',
-    'hel':        '..xxx../.xx+#x./xxx+.xx/x.x+#.x/xxx+.xx/.xx+#x./..x.x..',
-    'tyr':        '...x.../..x+x../..x+x../..x+x../#..x..#/xxxxxxx/...#.../..+x+..',
-    'odin':       '..x.#../.x+#x../.xxxxxx/.xx..#./xxxx.../x#xx#../x..x#..',
-    'veles':      'x.....x/x..+..x/.x.x.x./..xxx../.x.x.x./..xxx../...x...',
-    'mokosh':     '...x.../..x.x../.x.#.x./x.#x#.x/.x.#.x./..x.x../...x.../.x.x.x.',
-    'stribog':    '...xxx./..x..+x/.....xx/xxxxxx./......#/xx.xxx./..x..x.',
-    'dazhbog':    'x..x..x/.x###x./.#xxx#./x#x+x#x/.#xxx#./.x###x./x..x..x',
-    'perun':      '....xx./.xxx+x./xx#xxxx/x#x.x.#/x..x.../..x..../.x.....',
-    'fujin':      '.x...x./..#x#../..xxx../.x+x+x./xx.x.xx/xxxxxxx/.#xxx#.',
-    'raijin':     '...xxx./..xxx../.xxx.../xxx+xx./...xx../..xx.../.x.....',
-    'tsukuyomi':  '..xx.../.xx..+./xx...x./xx..#x#/xx...x./.xxx..x/..xxxx.',
-    'susanoo':    '....xx./...x.+x/..xx..x/.xx..#./.x..#../xx..xx./.xxx..x',
-    'amaterasu':  'x..x..x/.x.x.x./..xxx../xxx+xxx/..xxx../.x.x.x./x..x..x',
-    'anubis':     '..xxx../.x...x./.x...x./..xxx../...x.../xxxxxxx/...x.../...x...',
-    'sobek':      '.....##/...xx.x/xxxxxxx/.#.#.#./......./.x.x.x./.xxxxx.',
-    'sekhmet':    '..x.x../x.x.x.x/x..#..x/..xxx../.xx+xx./.xxxxx./..x.x..',
-    'set':        '...x..x/...x..x/.xxxxxx/xx..#x./x..xx../....x../....xx.',
-    'ra':         '..#x#../x.xxx.x/xx#x#xx/xxx#xxx/.xxxxx./..#x#../...x...',
-    'ares':       '..xxx../.x+x+x./xxxxxxx/x..x..x/x#.x.#x/xx...xx/.x...x.',
-    'athena':     'x.....x/.xxxxx./xx.#.xx/x.x+x.x/xxx.xxx/.xx.xx./..xxx..',
-    'poseidon':   '...x.../x..x..x/x..x..x/x..x..x/.xxxxx./...x.../...x...',
-    'hades':      '...x.../x..x..x/xx.x.xx/.xxxx#./.#...#./.xxxxx./...x...',
-    'zeus':       '..x..xx/.x..xx./x..xx../..xxx../.xx...x/xx...x./x...x..'
+    'thor':       ('storm',   'gilt',    '..wx.../.xwwx../.xxbwx./..axwwx/.ab.xx./bb...../a......'),
+    'loki':       ('jade',    'jade',    'x.....x/xx...xx/.xwwwx./x.xwx.x/wx.x.xw/..wxw../...x...'),
+    'hel':        ('ice',     'spirit',  '..wba../.wxwba./x..x..b/x..x..a/.xx.aa./..xwb../..x.b..'),
+    'tyr':        ('steel',   'gilt',    '...w.../..www../..xwx../...w.../ab.w.ba/.aabaa./...x...'),
+    'odin':       ('ice',     'gilt',    '...xww./..x.axb/.xxx.../.xwwx../xxxx.../x..b.../..aaa..'),
+    'veles':      ('leaf',    'bronze',  'b.....b/a.....a/.awwxa./.w...w./.xbxbx./..xwx../..bbb..'),
+    'mokosh':     ('linen',   'scarlet', '...x.../..xbx../.x.a.x./x.bab.x/.x.a.x./.xbbxx./..a.a..'),
+    'stribog':    ('jade',    'ice',     '....ww./...x..w/......x/wwxxxx./......./bbaaab./.....a.'),
+    'dazhbog':    ('sun',     'ember',   'a..a..a/..xxx../.xwwwx./axwbwxa/.xwwwx./..xxx../a..a..a'),
+    'perun':      ('ice',     'sun',     '....a../..bbxx./xxb.xwx/xaa.xwx/.a...x./b....../a......'),
+    'fujin':      ('leaf',    'linen',   '.a...a./..abb../..xxx../.ww.xw./xx.x.x./xwxxx.x/.xxxx..'),
+    'raijin':     ('sun',     'ember',   '...bwx./..wwx../.wwx.../xxwwax./...xx../..xa.../.a.....'),
+    'tsukuyomi':  ('pearl',   'gilt',    '..xx.../.ww..b./.w..aba/xw...b./xww...x/.wwxxx./..xxx..'),
+    'susanoo':    ('steel',   'ice',     '......w/.....ww/....ww./.a.ww../..ax.../.xa.a../a......'),
+    'amaterasu':  ('sun',     'gilt',    'a..a..a/.a.x.a./..wxw../xxxbxxx/..wxw../.a.x.a./a..a..a'),
+    'anubis':     ('sun',     'jade',    '..bxb../.x...x./.x...x./..xxx../...x.../wwwawww/...x...'),
+    'sobek':      ('jade',    'sun',     '....xxx/...x.bx/wwxxxxx/.a.a.a./......./.x.x.x./.xxxxx.'),
+    'sekhmet':    ('linen',   'ember',   '..b.b../b.x.x.b/x.....x/..xxx../.xxaxx./.wwxww./..x.x..'),
+    'set':        ('coral',   'ember',   'x.....x/xx...xx/.wx.xx./..xax../..x.aa./..xa.x./...xx..'),
+    'ra':         ('sun',     'ember',   '..bbb../x.bab.x/xxbbbxx/xxxxxxx/.wxxxw./..xwx../...x...'),
+    'ares':       ('gilt',    'scarlet', '.....bw/....bww/x..abb./.xab.../.bx..x./.b.x.x./a...xx.'),
+    'athena':     ('steel',   'sun',     'x.....x/.wwwww./x.aaa.x/xax.xax/.w.a.w./..wxw../..xxx..'),
+    'poseidon':   ('ice',     'jade',    '...w.../x..x..x/x..x..x/x..x..x/.wxwxw./...x.../...a...'),
+    'hades':      ('spirit',  'violet',  '..xwx../.wwxwx./.xxxxxx/x....../x..bb../xw.x.../xx.xx..'),
+    'zeus':       ('sun',     'ice',     '....wwx/..awwx./..wwx../.xxxxx./...xx../.xx.a../xx.....'),
 }
 CHIEFS=('odin','perun','amaterasu','ra','zeus')
 STYLE=(
@@ -98,10 +99,23 @@ def seal(key):
     k=key[:-5];s=Sprite()
     g=int(MOBS[k][2]);chief=k in CHIEFS
     frame(s,g,chief)
-    e,t,shine=STYLE[g]
-    design=INTAGLIO[k]
-    size=len(design.split('/'))
-    assert all(len(row)==7 for row in design.split('/')),k
-    s.tile(design,9,17-size,{i:'ink0' for i in '#x+'},2)
-    s.tile(design,9,16-size,{'#':shine+'3','x':shine+'5','+':'snow6'},2)
+    enamel,accent,pattern=INTAGLIO[k]
+    inks={'x':(enamel,4), 'w':(enamel,5), 'a':(accent,4), 'b':(accent,5)}
+    rows=pattern.split('/')
+    assert len(rows)==7 and all(len(row)==7 for row in rows),k
+    # Keep every stroke two texels across. The shifted impression and
+    # bevel add relief at full size without breaking thin strokes at half.
+    s.tile(pattern,9,10,{i:'ink0' for i in inks},2)
+    for j,row in enumerate(rows):
+        for i,v in enumerate(row):
+            if v=='.':continue
+            t,level=inks[v]
+            x,y=9+2*i,9+2*j
+            s.box(t+str(level),x,y,x+1,y+1)
+            if j==0 or rows[j-1][i]!=v:
+                s.line(t+str(level+1),x,y,x+1,y)
+            if i==0 or row[i-1]!=v:
+                s.xy(t+str(level+1),x,y)
+            if level==5 and (j==6 or rows[j+1][i]!=v) and (i==6 or row[i+1]!=v):
+                s.xy(t+'4',x+1,y+1)
     return s.finish()

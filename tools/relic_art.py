@@ -1,5 +1,6 @@
 """Rebuild inventory, equipment UVs, optional pixel-art contact sheets."""
 from art.sprites import DRAWINGS,write
+from art.seals import INTAGLIO
 from content import ASSET,objects,HELD,BLOCKS,ROOT,SCHOOLS
 from PIL import Image,ImageDraw
 import sys
@@ -12,7 +13,15 @@ def validate(items):
     phases=[(1,0,0)]+[(2,x,y) for y in range(2) for x in range(2)]
     seen={phase:{} for phase in phases}
     shapes={phase:{} for phase in phases}
+    dies={}
     for key in items:
+        if objects[key][1]=='seal':
+            glyph=INTAGLIO[key[:-5]][2].replace('/','')
+            family=dies.setdefault(objects[key][2],{})
+            for other,mark in family.items():
+                difference=sum((a=='.')!=(b=='.') for a,b in zip(glyph,mark))
+                assert difference>=15,(key,other,difference)
+            family[key]=glyph
         im=DRAWINGS[key](key)
         assert im.size==(32,32) and im.mode=='RGBA',key
         pixels=im.load()
