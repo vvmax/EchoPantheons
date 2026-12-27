@@ -1,0 +1,125 @@
+package dev.echopantheons;
+
+import java.util.*;
+
+/**
+ * Owned by the overworld's SavedData, shared by dimensions. Only access on the
+ * server thread. Durable character state is keyed by UUID, never player name.
+ */
+public final class Archive {
+    private final Runnable dirty;
+    private final Map<UUID,Profile> people=new HashMap<>();
+    private final Map<Point,Site> sites=new HashMap<>();
+    private final Map<String,Row> global=new HashMap<>();
+
+    public Archive(Runnable dirty){this.dirty=dirty;}
+    public Profile profile(UUID id){return people.computeIfAbsent(id,k->new Profile(dirty));}
+    public Site site(Point p){return sites.get(p);}
+    public Site register(Point p){return sites.computeIfAbsent(p,k->new Site(k,dirty));}
+    public void forget(Point p){if(sites.remove(p)!=null)dirty.run();}
+    public Collection<Site> sites(){return sites.values();}
+    public Row global(String id){return global.computeIfAbsent(id,k->new Row(dirty));}
+    public void remove(String id){if(global.remove(id)!=null)dirty.run();}
+    public Map<String,String> snapshot(){
+        Map<String,String> entries=new HashMap<>();
+        people.forEach((id,p)->p.write(entries,"p/"+id+"/"));
+        sites.forEach((pos,s)->s.write(entries,"s/"+pos+"/"));
+        global.forEach((id,g)->g.write(entries,"g/"+id+"/"));
+        return entries;
+    }
+    public void read(Map<String,String> values){
+        people.clear();sites.clear();global.clear();
+        values.forEach((k,v)->{
+            String[] parts=k.split("/",3);
+            if(parts.length!=3)return;
+            Row row;
+            switch(parts[0]){
+                case "p":row=profile(UUID.fromString(parts[1]));break;
+                case "s":row=register(Point.parse(parts[1]));break;
+                case "g":row=global(parts[1]);break;
+                default:return;
+            }
+            row.values.put(parts[2],v);
+        });
+    }
+
+    /** NBT strings have a size limit. Split opaque native item data into ASCII fragments. */
+    public static class Row {
+        private final Runnable dirty;
+        private final Map<String,String> values=new HashMap<>();
+        Row(Runnable dirty){this.dirty=dirty;}
+        public String get(String key){return values.getOrDefault(key,"");}
+        public boolean has(String key){return values.containsKey(key);}
+        public void set(String key,String value){
+            if(value==null||value.isEmpty()){if(values.remove(key)!=null)dirty.run();}
+            else if(!value.equals(values.put(key,value)))dirty.run();
+        }
+        public void set(String key,long value){set(key,value==0?"":Long.toString(value));}
+        public void flag(String key,boolean value){set(key,value?1:0);}
+        public long time(String key){String v=get(key);return v.isEmpty()?0:Long.parseLong(v);}
+        public int number(String key){return (int)time(key);}
+        public void add(String key,long n){set(key,Math.addExact(time(key),n));}
+        public void write(Map<String,String> out,String prefix){values.forEach((k,v)->out.put(prefix+k,v));}
+        public void blob(String key,String text){
+            int parts=number(key+"#"),n=0;
+            for(int i=0;i<text.length();i+=16000)set(key+"#"+n++,text.substring(i,Math.min(text.length(),i+16000)));
+            for(int i=n;i<parts;i++)set(key+"#"+i,"");
+            set(key+"#",n);
+        }
+        public String blob(String key){
+            StringBuilder result=new StringBuilder();
+            int parts=number(key+"#");
+            for(int i=0;i<parts;i++)result.append(get(key+"#"+i));
+            return result.toString();
+        }
+    }
+
+    public static final class Profile extends Row {
+        Profile(Runnable r){super(r);}
+        public boolean known(String id){return has("lore."+id);}
+        public boolean seen(String id){return has("seen."+id);}
+        public boolean defeated(String id){return has("victory."+id);}
+        public void discover(String id){flag("lore."+id,true);}
+        public void meet(String id){flag("seen."+id,true);}
+        public void win(String id){meet(id);discover(id);add("victory."+id,1);}
+        public int pending(String key){return number("due."+key);}
+        public void owe(String key,int amount){
+            if(amount<=0||!Content.ITEMS.containsKey(key)&&!Content.VANILLA.containsKey(key))
+                throw new IllegalArgumentException(key);
+            add("due."+key,amount);
+        }
+        public void award(Pilgrim p,String key,int count){
+            owe(key,count);
+            if(p!=null)claim(p,key);
+        }
+        public int claim(Pilgrim p,String key){
+            int due=pending(key);
+            if(due<=0)return 0;
+            int n=Math.min(64,due);
+            int delivered=p.give(key,n,"");
+            if(delivered<0||delivered>n)throw new IllegalStateException("Inventory rejected transfer");
+            set("due."+key,due-delivered);
+            return delivered;
+        }
+        public String charm(){return get("amulet");}
+        public boolean busy(long now){return time("combat")>now;}
+        public long delay(String key,long now){return Math.max(0,time("cd."+key)-now);}
+        public void cooldown(String key,long now,int delay){set("cd."+key,now+delay);}
+        public void fight(long now){set("combat",now+100);}
+    }
+
+    public static final class Site extends Row {
+        public final Point pos;
+        Site(Point p,Runnable r){super(r);pos=p;}
+        public String id(){return get("type");}
+        public Content.Rite rite(){return Content.RITES.get(id());}
+        public boolean active(){return has("active");}
+        public boolean attuned(){return has("seals");}
+        public void finish(long now,boolean won){
+            set("active","");set("expires",0);set("arena",0);
+            set("ready",now+(won?rite().cooldown():1200));
+            if(won)add("clears",1);
+            set("sequence",0);set("riddle",0);set("steps",0);set("oath","");
+        }
+    }
+}

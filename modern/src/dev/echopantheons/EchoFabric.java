@@ -13,7 +13,10 @@ public final class EchoFabric implements ModInitializer {
     static final Map<String,EntityType<EchoMob>> TYPES=new LinkedHashMap<>();
     static Identifier id(String path){return Identifier.fromNamespaceAndPath(Roster.DOMAIN,path);}
     @Override public void onInitialize(){
+        FabricWorld.settings=Rules.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir());
         FabricContent.register();
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->
+            new FabricWorld.Visitor(handler.player).login());
         for(Roster.Kind kind:Roster.ALL.values()){
             ResourceKey<EntityType<?>> key=ResourceKey.create(Registries.ENTITY_TYPE,id(kind.id));
             EntityType<EchoMob> type=EntityType.Builder.<EchoMob>of((t,l)->new EchoMob(t,l,kind),MobCategory.CREATURE)

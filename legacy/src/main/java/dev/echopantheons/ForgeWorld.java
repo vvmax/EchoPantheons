@@ -1,0 +1,134 @@
+package dev.echopantheons;
+
+import java.io.*;
+import java.util.*;
+import net.minecraft.block.Block;
+import net.minecraft.entity.player.*;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.*;
+import net.minecraft.util.*;
+import net.minecraft.world.*;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.util.ForgeDirection;
+
+public final class ForgeWorld extends ForgeContent.Field implements Realm {
+    private static final String NAME="echopantheons_ledger";
+    static Rules settings=Rules.DEFAULT;
+    public static final class Ledger extends WorldSavedData {
+        final Archive archive=new Archive(this::markDirty);
+        public Ledger(String name){super(name);}
+        @Override public void readFromNBT(NBTTagCompound nbt){
+            Map<String,String> rows=new HashMap<>();
+            for(Object key:nbt.func_150296_c())rows.put((String)key,nbt.getString((String)key));
+            archive.read(rows);
+        }
+        @Override public void writeToNBT(NBTTagCompound nbt){archive.snapshot().forEach(nbt::setString);}
+    }
+    ForgeWorld(World w){super(w);}
+    @Override public Archive archive(){
+        World root=DimensionManager.getWorld(0);
+        Ledger ledger=(Ledger)root.mapStorage.loadData(Ledger.class,NAME);
+        if(ledger==null){
+            ledger=new Ledger(NAME);
+            root.mapStorage.setData(NAME,ledger);
+            ledger.markDirty();
+        }
+        return ledger.archive;
+    }
+    @Override public Rules rules(){return settings;}
+    @Override public long now(){return DimensionManager.getWorld(0).getTotalWorldTime();}
+    @Override public long clock(){return level.getWorldTime();}
+    @Override public int difficulty(){return level.difficultySetting.getDifficultyId();}
+    @Override public int dimension(){return level.provider.dimensionId==0?0:level.provider.dimensionId==settings.dimension?1:-1;}
+    @Override public boolean raining(){return level.isRaining();}
+    @Override public boolean thunder(){return level.isThundering();}
+    @Override public boolean sky(Point p){return loaded(p)&&level.canBlockSeeTheSky(p.x,p.y,p.z);}
+    @Override public boolean solid(Point p){
+        if(!level.blockExists(p.x,p.y,p.z))return false;
+        Block b=level.getBlock(p.x,p.y,p.z);
+        return b.isSideSolid(level,p.x,p.y,p.z,ForgeDirection.UP)&&!b.getMaterial().isLiquid();
+    }
+    @Override public List<Pilgrim> players(){
+        ArrayList<Pilgrim> list=new ArrayList<>(level.playerEntities.size());
+        for(Object o:level.playerEntities)if(o instanceof EntityPlayerMP)list.add(new Visitor((EntityPlayerMP)o));
+        return list;
+    }
+    static class Visitor extends Pilgrim {
+        final EntityPlayerMP player;
+        final ForgeWorld realm;
+        Visitor(EntityPlayerMP p){player=p;realm=new ForgeWorld(p.worldObj);}
+        @Override public ForgeWorld world(){return realm;}
+        @Override public UUID id(){return player.getUniqueID();}
+        @Override public boolean creative(){return player.capabilities.isCreativeMode;}
+        @Override public boolean observer(){return false;}
+        @Override public boolean alive(){return player.isEntityAlive();}
+        @Override public double x(){return player.posX;}
+        @Override public double y(){return player.posY;}
+        @Override public double z(){return player.posZ;}
+        @Override public void notice(String text){player.addChatMessage(new ChatComponentText(text));}
+        @Override public boolean allowed(Point p){
+            return player.worldObj.canMineBlock(player,p.x,p.y,p.z)
+                &&player.canPlayerEdit(p.x,p.y,p.z,1,player.getCurrentEquippedItem());
+        }
+        private ItemStack item(int slot){return player.inventory.getStackInSlot(slot);}
+        @Override public int selected(){return player.inventory.currentItem;}
+        @Override public String key(int slot){return ForgeContent.key(item(slot));}
+        @Override public String tag(int slot){return ForgeContent.tag(item(slot));}
+        @Override public void tag(int slot,String value){
+            ForgeContent.tag(item(slot),value);player.inventory.markDirty();
+        }
+        @Override public boolean precious(int slot){
+            ItemStack s=item(slot);
+            return s!=null&&(s.isItemEnchanted()||s.hasDisplayName()||!ForgeContent.tag(s).isEmpty());
+        }
+        @Override public int amount(int slot){return item(slot)==null?0:item(slot).stackSize;}
+        @Override public int wear(int slot){return item(slot)==null?0:item(slot).getItemDamage();}
+        @Override public void damage(int slot,int amount){
+            ItemStack s=item(slot);
+            if(creative()||s==null||amount<=0)return;
+            s.damageItem(amount,player);
+            if(s.stackSize<=0)player.inventory.setInventorySlotContents(slot,null);
+            player.inventory.markDirty();
+        }
+        @Override protected void take(int slot,int count){player.inventory.decrStackSize(slot,count);player.inventory.markDirty();}
+        @Override public int give(String id,int n,String tag){
+            ItemStack s=ForgeContent.stack(id,1);
+            if(!tag.isEmpty())ForgeContent.tag(s,tag);
+            int left=n;
+            for(int pass=0;pass<2&&left>0;pass++)for(int i=0;i<36&&left>0;i++){
+                ItemStack other=item(i);
+                if(pass==1&&other==null){
+                    ItemStack put=s.copy();put.stackSize=Math.min(left,s.getMaxStackSize());left-=put.stackSize;
+                    player.inventory.setInventorySlotContents(i,put);
+                }else if(pass==0&&other!=null&&other.isItemEqual(s)&&ItemStack.areItemStackTagsEqual(other,s)){
+                    int moved=Math.min(left,Math.max(0,other.getMaxStackSize()-other.stackSize));
+                    other.stackSize+=moved;left-=moved;
+                }
+            }
+            if(left!=n)player.inventory.markDirty();
+            return n-left;
+        }
+        static String pack(ItemStack s){
+            try{
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                CompressedStreamTools.writeCompressed(s.writeToNBT(new NBTTagCompound()),out);
+                return Base64.getEncoder().encodeToString(out.toByteArray());
+            }catch(IOException ex){throw new IllegalStateException(ex);}
+        }
+        static ItemStack unpack(String data){
+            try{
+                ByteArrayInputStream in=new ByteArrayInputStream(Base64.getDecoder().decode(data));
+                return ItemStack.loadItemStackFromNBT(CompressedStreamTools.readCompressed(in));
+            }catch(IOException ex){throw new IllegalStateException(ex);}
+        }
+        @Override protected String encode(int slot){return pack(item(slot));}
+        @Override protected boolean restore(String data,int damage,String tag,boolean drop){
+            ItemStack s=unpack(data);
+            if(s==null)return false;
+            s.setItemDamage(damage);
+            if(!tag.equals(ForgeContent.tag(s)))ForgeContent.tag(s,tag);
+            if(drop)return player.dropPlayerItemWithRandomChoice(s,true)!=null;
+            return player.inventory.getFirstEmptyStack()>=0&&player.inventory.addItemStackToInventory(s);
+        }
+    }
+}

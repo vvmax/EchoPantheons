@@ -15,14 +15,22 @@ public class EchoForge {
     public static Proxy proxy;
     public static class Proxy {public void renderers(){}}
 
-    @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){ForgeContent.register();}
+    @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){
+        ForgeWorld.settings=Rules.load(event.getModConfigurationDirectory().toPath());
+        ForgeContent.register();
+    }
 
     @Mod.EventHandler public void init(FMLInitializationEvent event){
         ForgeContent.recipes();
         EntityRegistry.registerModEntity(EchoMob.class,"spirit",1,this,128,2,true);
         MinecraftForge.EVENT_BUS.register(this);
+        FMLCommonHandler.instance().bus().register(this);
         proxy.renderers();
         System.out.println("EchoPantheons registered "+Roster.ALL.size()+" creatures");
+    }
+    @cpw.mods.fml.common.eventhandler.SubscribeEvent public void login(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event){
+        if(event.player instanceof net.minecraft.entity.player.EntityPlayerMP)
+            new ForgeWorld.Visitor((net.minecraft.entity.player.EntityPlayerMP)event.player).login();
     }
     @Mod.EventHandler public void server(FMLServerStartingEvent event){event.registerServerCommand(new Spawn());}
 
