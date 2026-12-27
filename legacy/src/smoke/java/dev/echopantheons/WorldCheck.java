@@ -73,6 +73,10 @@ public final class WorldCheck {
         WorldServer w=server.worldServerForDimension(0);
         if(!"echo-smoke".equals(w.getWorldInfo().getWorldName()))throw new AssertionError("Wrong level");
         try{
+            Transit root=new ForgeWorld(w);
+            Transit rift=root.other(1,true);
+            if(rift==null||rift.dimension()!=1||rift.archive()!=root.archive()||rift.other(0,false).dimension()!=0)
+                throw new AssertionError("Interworld must use the overworld ledger");
             relocation(w);
             guard(w);
             int n=0;

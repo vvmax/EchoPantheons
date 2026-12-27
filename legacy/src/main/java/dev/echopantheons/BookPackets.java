@@ -60,7 +60,10 @@ public final class BookPackets {
     static void show(EntityPlayerMP p,Flourish f){
         NET.sendToAllAround(new Glimpse(f.encode(p.getEntityId())),new NetworkRegistry.TargetPoint(p.dimension,f.x,f.y,f.z,48));
     }
-    static void send(EntityPlayerMP p,Page page){NET.sendTo(new Leaf(page),p);}
+    static boolean connected(EntityPlayerMP p){
+        return p!=null&&p.playerNetServerHandler!=null&&!(p instanceof net.minecraftforge.common.util.FakePlayer);
+    }
+    static void send(EntityPlayerMP p,Page page){if(connected(p))NET.sendTo(new Leaf(page),p);}
     static void register(){
         NET.registerMessage(Glimpse.class,Glimpse.class,3,Side.CLIENT);
         NET.registerMessage(Click.class,Click.class,0,Side.SERVER);

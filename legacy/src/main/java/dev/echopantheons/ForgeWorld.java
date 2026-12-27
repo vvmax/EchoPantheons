@@ -14,7 +14,7 @@ import net.minecraft.world.*;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public final class ForgeWorld extends ForgeContent.Field implements Land {
+public final class ForgeWorld extends ForgeContent.Field implements Transit {
     private static final String NAME="echopantheons_ledger";
     static Rules settings=Rules.DEFAULT;
     public static final class Ledger extends WorldSavedData {
@@ -28,6 +28,48 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
         @Override public void writeToNBT(NBTTagCompound nbt){archive.snapshot().forEach(nbt::setString);}
     }
     ForgeWorld(World w){super(w);}
+    @Override public Transit other(int dimension,boolean start){
+        if(dimension==dimension())return this;
+        if(dimension!=0&&(dimension!=1||!settings.interworld))return null;
+        int target=dimension==0?0:settings.dimension;
+        World world=DimensionManager.getWorld(target);
+        if(start&&world==null){
+            DimensionManager.initDimension(target);
+            world=DimensionManager.getWorld(target);
+        }
+        if(world==null||dimension==1&&!(world.provider instanceof RiftSpace))return null;
+        return new ForgeWorld(world);
+    }
+    @Override public boolean border(Point p){
+        return p.y>=1&&p.y<254&&p.x>-29999980&&p.x<29999980&&p.z>-29999980&&p.z<29999980;
+    }
+    @Override public Point spawnPoint(){
+        ChunkCoordinates c=level.getSpawnPoint();return new Point(c.posX,c.posY,c.posZ);
+    }
+    @Override public boolean request(Point point,int radius){
+        if(level.provider instanceof RiftSpace)return ((RiftSpace)level.provider).pin(point,radius);
+        int cx=point.x>>4,cz=point.z>>4;
+        net.minecraft.world.gen.ChunkProviderServer chunks=((WorldServer)level).theChunkProviderServer;
+        for(int x=cx-radius;x<=cx+radius;x++)for(int z=cz-radius;z<=cz+radius;z++){
+            if(!chunks.chunkExists(x,z)){
+                // An existing home or waystone can be read by Forge's ChunkIOExecutor.
+                chunks.loadChunk(x,z,()->{});return true;
+            }
+        }
+        return true;
+    }
+    @Override public void release(Point point,int radius){
+        if(!(level.provider instanceof RiftSpace))return;
+        ((RiftSpace)level.provider).unpin(point);
+        int cx=point.x>>4,cz=point.z>>4;
+        WorldServer w=(WorldServer)level;
+        for(int x=cx-radius;x<=cx+radius;x++)for(int z=cz-radius;z<=cz+radius;z++)
+            if(w.theChunkProviderServer.chunkExists(x,z)&&!w.getPlayerManager().func_152621_a(x,z))
+                w.theChunkProviderServer.unloadChunksIfNotNearSpawn(x,z);
+    }
+    @Override public boolean cross(Pilgrim passenger,Point to,float yaw){
+        return border(to)&&ready(to.x,to.z)&&RiftSpace.cross(((Visitor)passenger).player,(WorldServer)level,to,yaw);
+    }
     @Override public long seed(){return level.getSeed();}
     @Override public int surface(int x,int z){
         if(!ready(x,z))return UNLOADED;
@@ -100,7 +142,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
     @Override public long now(){return DimensionManager.getWorld(0).getTotalWorldTime();}
     @Override public long clock(){return level.getWorldTime();}
     @Override public int difficulty(){return level.difficultySetting.getDifficultyId();}
-    @Override public int dimension(){return level.provider.dimensionId==0?0:level.provider.dimensionId==settings.dimension?1:-1;}
+    @Override public int dimension(){return level.provider.dimensionId==0?0:level.provider instanceof RiftSpace?1:-1;}
     @Override public boolean raining(){return level.isRaining();}
     @Override public boolean thunder(){return level.isThundering();}
     @Override public boolean sky(Point p){return loaded(p)&&level.canBlockSeeTheSky(p.x,p.y,p.z);}
@@ -223,7 +265,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
         @Override List<Target> targets(double x,double y,double z,double r,boolean shots){
             return ForgeTargets.around(player,x,y,z,r,shots);
         }
-        @Override void meter(byte[] message){BookPackets.NET.sendTo(new BookPackets.Glimpse(message),player);}
+        @Override void meter(byte[] message){if(BookPackets.connected(player))BookPackets.NET.sendTo(new BookPackets.Glimpse(message),player);}
         @Override void show(Flourish fx){BookPackets.show(player,fx);}
         @Override void mend(int slot,int amount){
             ItemStack stack=item(slot);

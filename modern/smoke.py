@@ -37,14 +37,17 @@ def phase(world, create):
         try:
             until('Done (')
             send('forceload add 0 0 95 95')
+            send('execute in echopantheons:interworld run forceload add 8 8')
             time.sleep(3)
             if create:
+                send('execute in echopantheons:interworld run setblock 8 69 8 echopantheons:rift_floor')
                 for i, key in enumerate(ids):
                     send('summon echopantheons:%s %d 90 %d {Tags:["ep_test"],PersistenceRequired:1b,NoGravity:1b}' %
                          (key, 4+10*(i % 9), 4+10*(i // 9)))
             time.sleep(2)
             for key in ids:
                 send('execute if entity @e[type=echopantheons:%s,tag=ep_test] run say loaded_ep_%s!' % (key, key))
+            send('execute in echopantheons:interworld if block 8 69 8 echopantheons:rift_floor run say loaded_ep_dimension!')
             send('say end_ep_check')
             until('end_ep_check')
             send('save-all flush')
@@ -55,6 +58,8 @@ def phase(world, create):
             if errors:
                 raise RuntimeError("\n".join(errors[:12]))
             missing = [key for key in ids if 'loaded_ep_' + key + '!' not in data]
+            if 'loaded_ep_dimension!' not in data:
+                raise RuntimeError('Interworld failed to persist')
             if missing or process.returncode or 'Encountered an unexpected exception' in data:
                 raise RuntimeError(str(missing) + '\n' + data[-2200:])
             print('Spawn' if create else 'Reload', len(ids), flush=True)

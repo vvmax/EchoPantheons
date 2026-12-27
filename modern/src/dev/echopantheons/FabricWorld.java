@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.*;
 
-final class FabricWorld extends FabricContent.Field implements Land {
+final class FabricWorld extends FabricContent.Field implements Transit {
     static Rules settings=Rules.DEFAULT;
     static final ResourceKey<Level> RIFT=ResourceKey.create(Registries.DIMENSION,EchoFabric.id("interworld"));
 
@@ -35,6 +35,29 @@ final class FabricWorld extends FabricContent.Field implements Land {
     FabricWorld(ServerLevel l){super(l);}
     static BlockPos pos(Point p){return new BlockPos(p.x,p.y,p.z);}
     static Point point(BlockPos p){return new Point(p.getX(),p.getY(),p.getZ());}
+    @Override public Transit other(int dimension,boolean start){
+        if(dimension==dimension())return this;
+        if(dimension!=0&&(dimension!=1||!settings.interworld))return null;
+        ServerLevel destination=dimension==0?level.getServer().overworld():level.getServer().getLevel(RIFT);
+        return destination==null?null:new FabricWorld(destination);
+    }
+    @Override public boolean border(Point p){
+        return p.y>=bottom()&&p.y+2<=ceiling()&&level.getWorldBorder().isWithinBounds(pos(p));
+    }
+    @Override public Point spawnPoint(){return point(level.getServer().getRespawnData().pos());}
+    @Override public boolean request(Point point,int radius){
+        level.getChunkSource().addTicketWithRadius(TicketType.PORTAL,
+            net.minecraft.world.level.ChunkPos.containing(pos(point)),radius+1);
+        return true;
+    }
+    @Override public boolean cross(Pilgrim passenger,Point to,float yaw){
+        if(!border(to)||!ready(to.x,to.z))return false;
+        ServerPlayer p=((Visitor)passenger).player;
+        p.stopRiding();
+        if(!p.teleportTo(level,to.x+.5,to.y+.06,to.z+.5,Set.of(),yaw,0,true))return false;
+        p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.fallDistance=0;
+        return p.level()==level;
+    }
     @Override public long seed(){return level.getSeed();}
     @Override public int bottom(){return level.getMinY();}
     @Override public int ceiling(){return level.getMaxY();}

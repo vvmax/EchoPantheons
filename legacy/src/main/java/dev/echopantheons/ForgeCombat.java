@@ -31,7 +31,7 @@ public final class ForgeCombat {
         MinecraftForge.EVENT_BUS.register(receiver);
         FMLCommonHandler.instance().bus().register(receiver);
     }
-    static void tip(EntityPlayerMP p,String text){BookPackets.NET.sendTo(new Tip(text),p);}
+    static void tip(EntityPlayerMP p,String text){if(BookPackets.connected(p))BookPackets.NET.sendTo(new Tip(text),p);}
     @SubscribeEvent public void frame(TickEvent.PlayerTickEvent e){
         if(e.phase!=TickEvent.Phase.END||!(e.player instanceof EntityPlayerMP)||!e.player.isEntityAlive())return;
         ForgeWorld.Visitor self=new ForgeWorld.Visitor((EntityPlayerMP)e.player);
