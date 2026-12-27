@@ -108,6 +108,69 @@ public final class EgyptChecks {
         f=new Duel("sand_wraith");f.at(5,0);f.world.place(CENTER.offset(5,1),"ritual_lamp",1);
         f.start(1,1);f.finish();check(f.hits==0,"ordinary lamp");
     }
+    static void projectiles(){
+        for(int i=0;i<4;i++){
+            Duel f=new Duel("solar_scarab");f.at(10,0);
+            if(i!=0)f.world.place(CENTER.plus(6,i==2?1:0,i==3?-1:0),"stone",0);
+            Cue c=f.start(2,1);
+            f.skip(c.wind-1);check(f.hits==0,"early solar orb");
+            f.finish();check(f.hits==(i==0?1:0),"blocked orb "+i);
+            check(c.limit<7==(i>0),"shortened path");
+            Mesh m=new Mesh(f.b.kind);
+            Zones.Test field=new Zones.Test();
+            Mesh.Bone ball=m.nodes.get("sun_ball");
+            for(float t=-30;t<=c.duration;t+=.25){
+                Mesh.Pose p=new Mesh.Pose(f.b.kind,20,0,2,c.wind+t,c);
+                if(t<=-23||t>=c.duration){check(!ball.visible(p),"stale sphere");continue;}
+                double[] point=ChoreographyChecks.center(m,"sun_ball",p);
+                double u=-point[2]*m.scale,r=ball.size(p)*.94;
+                check(abs((24-point[1])*m.scale-r)<.001,"ball floating");
+                if(t>=0){
+                    check(abs(toRadians(ball.pitch(p))*.94-u+1.98)<.001,"ball sliding");
+                    check(field.sample(c,t,c.wx(u,0),c.wz(u,0))==Zones.HAZARD,"damage behind ball");
+                }
+            }
+        }
+        Duel f=new Duel("ra");Cue c=f.start(2,1);
+        Mesh m=new Mesh(f.b.kind);
+        Zones.Test field=new Zones.Test();
+        for(float t=-1;t<=24;t+=.125){
+            Mesh.Pose p=new Mesh.Pose(f.b.kind,20,0,2,c.wind+t,c);
+            if(t<0||t>=24){check(p.serpent==null,"cobra visibility");continue;}
+            double[] v=ChoreographyChecks.center(m,"wyrm_0",p);
+            double u=-v[2]*m.scale,w=-v[0]*m.scale;
+            check(abs(w-Egypt.cobra(u))<.001&&abs(u-Egypt.path(t))<.001,"wrong curve");
+            check(field.sample(c,t,c.wx(u,w),c.wz(u,w))==Zones.HAZARD,"cobra off path");
+        }
+    }
+    static void acting(){
+        Roster.Kind k=Roster.ALL.get("mummy_spearman");
+        Mesh m=new Mesh(k);
+        double grip=0;
+        for(float t=-14;t<15;t+=.125){
+            Mesh.Pose p=new Mesh.Pose(k,20,0,1,20+t);
+            double[] shaft=ChoreographyChecks.point(m.nodes.get("weapon"),p,0,-8.17*31/43,0);
+            grip=max(grip,m.scale*ChoreographyChecks.gap(shaft,ChoreographyChecks.center(m,"forward_hand",p)));
+        }
+        check(grip<.015,"missed spear "+grip);
+        for(String id:new String[]{"nile_crocodile","sobek"}){
+            Cue c=new Duel(id).start(1,1);
+            k=c.kind;m=new Mesh(k);
+            Mesh.Bone head=m.nodes.get("head"),jaw=m.nodes.get("jaw");
+            double max=0,min=3;
+            for(float t=0;t<c.duration;t+=.125){
+                Mesh.Pose p=new Mesh.Pose(k,20,0,1,c.wind+t,c);
+                double reach=0;
+                for(Mesh.Bone b:new Mesh.Bone[]{head,jaw})for(int i=0;i<b.vertices.length;i+=5){
+                    double[] v=ChoreographyChecks.point(b,p,b.vertices[i],b.vertices[i+1],b.vertices[i+2]);
+                    reach=max(reach,-v[2]*m.scale);
+                }
+                min=min(min,reach);max=max(max,reach);
+            }
+            System.out.printf(Locale.ROOT,"%s snout reach [%.2f,%.2f] m%n",id,min,max);
+            check(abs(max-Motion.jaws(c))<.04&&abs(min-Motion.jaws(c))<.04,"snout off line");
+        }
+    }
     static void weaknesses(){
         Duel f=new Duel("solar_scarab");f.start(1,2);f.finish();f.at(8,0);
         check(f.b.egypt.wound(f,f.p,8)==10,"open back");
@@ -119,7 +182,7 @@ public final class EgyptChecks {
         check(f.hits==2&&f.b.cue().wind==20&&f.b.cue().action==2,"bandage");
     }
     public static void main(String[] args){
-        scales();waters();offerings();dunes();daylight();weaknesses();
+        scales();waters();offerings();dunes();daylight();projectiles();acting();weaknesses();
         System.out.println("Egypt PASS shared balance, channels, limited cups, sand, lamps, plates and landings");
     }
 }

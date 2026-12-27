@@ -51,6 +51,9 @@ final class Egypt {
         // asking a player to leave and re-enter the same tile in succession.
         return (c.variant%3+(c.variant%2==0?1:2)*n)%3;
     }
+    static double cobra(double u){return 1.92*sin(u*.67);}
+    static double tangent(double u){return 1.92*.67*cos(u*.67);}
+    static double path(double t){return min(16,16*(t+1)/24);}
     static int total(Cue c){return c.phase==1?3:4;}
     static String sequence(Cue c){
         StringBuilder text=new StringBuilder("Весы   ");
@@ -128,10 +131,7 @@ final class Egypt {
                 c.point(c.centerU+6*cos(a),c.centerV+6*sin(a));break;
             case "night":lamps(f,c);break;
             case "boulder":
-                if(f.realm()!=null){
-                    c.limit=(float)Sight.reach(f.realm(),c.x,c.floor+.64,c.z,c.dx,0,c.dz,c.move.reach);
-                    c.duration=max(1,(int)ceil(c.limit/.85));
-                }
+                SunBall.prepare(f.realm(),c);
                 break;
             default:break;
         }
@@ -424,15 +424,12 @@ final class Egypt {
             case "uraeus":
                 if(out.client)for(int i=0;i<32;i++){
                     double a=.5*i,b=a+.5;
-                    out.strip(a,sin(a*.67)*1.92,b,sin(b*.67)*1.92,1,PATH);
+                    out.strip(a,cobra(a),b,cobra(b),1,PATH);
                 }
                 if(time>=0){
-                    double a=16*(t+1)/24,v=sin(a*.67)*1.92;
+                    double a=path(t),v=cobra(a);
                     out.box(a-.97,v-1,a+.97,v+1,HAZARD);
-                    if(out.client)for(int i=0;i<9;i++){
-                        double x=a-i*.38;
-                        if(x>0)out.orb(x,sin(x*.67)*1.92,.35+.13*cos(i*.8),.37-i*.032,i%2==0?SHIELD:OBJECT);
-                    }
+                    if(out.client)out.ring(a,v,.69,.07,OBJECT);
                 }else out.arrow(0,0,1.2,.7,HAZARD);
                 break;
             case "night":
@@ -444,9 +441,9 @@ final class Egypt {
                 break;
             case "boulder":{
                 if(time<0)out.beam(0,0,c.limit,0,w,PATH);
-                double x=min(c.limit,Motion.distance(c,t));
-                out.box(max(0,x-1),-w,min(c.limit,x+1),w,HAZARD);
-                out.orb(x,0,.94,.94,SHIELD);
+                double x=SunBall.distance(c.limit,t);
+                if(c.limit>.94)out.box(t<1?0:x-1,-w,min(c.limit,x+1),w,HAZARD);
+                if(out.client)out.ring(x,0,.91,.08,SHIELD);
                 break;
             }
             case "emerge":

@@ -68,6 +68,7 @@ public final class Mesh {
         }
         private boolean keyed(Pose p){return p!=null&&p.frame!=null&&p.frame.animates(index);}
         public boolean visible(Pose p){
+            if(name.equals("sun_ball"))return p!=null&&p.ball!=null&&p.ball.size>.01f;
             if(wyrm>=0)return p!=null&&p.serpent!=null&&p.serpent.size[wyrm]>.01f;
             if(name.equals("thorn"))return p!=null&&p.dart&&p.strike>=-10&&p.strike<0;
             if(scout>=0)return p!=null&&p.ravens!=null&&p.ravens[scout].spread>.005f;
@@ -108,6 +109,7 @@ public final class Mesh {
         }
         public float depth(Pose p){
             if(keyed(p))return z+p.frame.read(index,5);
+            if(p!=null&&p.ball!=null&&name.equals("sun_ball"))return p.ball.depth;
             if(wyrm>=0&&p!=null&&p.serpent!=null)return p.serpent.z[wyrm];
             if(scout>=0&&p!=null&&p.ravens!=null)return p.ravens[scout].z;
             if(name.equals("loosed")&&p!=null)return -p.projected;
@@ -121,6 +123,7 @@ public final class Mesh {
             return z;
         }
         public float size(Pose p){
+            if(p.ball!=null&&name.equals("sun_ball"))return p.ball.size;
             if(wyrm>=0&&p.serpent!=null)return p.serpent.size[wyrm];
             if(name.equals("thorn"))return min(1,max(.01f,(p.strike+10)/4));
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].spread;
@@ -136,9 +139,12 @@ public final class Mesh {
             }
             if(name.equals("eagle"))return 1+.17f*p.swoop;
             if(name.equals("balance"))return max(.01f,min(1,(p.strike+50)/12));
-            if(name.equals("sun")&&p.shape.equals("noon"))return 1+max(0,min(1,(p.strike+48)/48))*.85f;
+            if(name.equals("sun")){
+                if(p.shape.equals("noon"))return 1+max(0,min(1,(p.strike+48)/48))*.85f;
+                if(p.id.equals("sekhmet")&&(p.mode&Egypt.ENRAGED)!=0)
+                    return 1.17f+.139f*(float)sin(p.age*.548);
+            }
             if(name.length()==6&&name.startsWith("drum_")&&p.drum==name.charAt(5)-'0')return 1.18f;
-            if(name.equals("bag")&&p.shape.equals("inhale"))return 1+min(.19f,max(0,(p.strike+30)/350));
             if(name.startsWith("surge_"))return min(1.3f,.23f+max(0,(p.bite(name)+19)*.089f));
             if(name.startsWith("orochi_")){
                 int index=name.charAt(7)-'0';
@@ -149,9 +155,15 @@ public final class Mesh {
         }
         public float height(Pose p){
             if(keyed(p))return y+p.frame.read(index,4);
+            if(p!=null&&p.ball!=null&&name.equals("sun_ball"))return p.ball.height;
             if(wyrm>=0&&p!=null&&p.serpent!=null)return p.serpent.y[wyrm];
             if(scout>=0&&p!=null&&p.ravens!=null)return p.ravens[scout].y;
             if(name.equals("munin")&&p!=null)return y+.78f*(float)sin(p.age*.57);
+            if(p!=null&&name.contains("_coxa_")){
+                int leg=name.charAt(name.length()-1)-'0';
+                float step=stride(p,leg);
+                return y-1.94f*max(0,(1-leg)*step)-.52f*step*step;
+            }
             if(name.equals("kite")&&p!=null&&p.bird)return y-3.92f;
             if(name.equals("loosed")&&p!=null)return -p.elevation;
             if(p==null)return y;
@@ -170,7 +182,11 @@ public final class Mesh {
             if(name.equals("hound"))return y+p.bob;
             return y;
         }
+        private float stride(Pose p,int leg){
+            return min(1,abs(p.walk)+p.pace)*(float)sin(p.age*.75+leg*2+sign*PI*.5);
+        }
         public float pitch(Pose p){
+            if(p.ball!=null&&name.equals("sun_ball"))return p.ball.turn;
             if(scout>=0&&p.ravens!=null)return p.ravens[scout].pitch;
             if(name.equals("loosed"))return p.stone?53+p.strike*27:p.dart?-90+(p.id.equals("loki")?40*p.strike:p.aim*min(1,p.strike*.5f)):p.aim;
             if(name.equals("sight_line"))return p.aim*max(0,min(1,min((p.strike+19)/13,(14-p.strike)/10)));
@@ -202,23 +218,10 @@ public final class Mesh {
                 if(name.endsWith("_arm"))return pitch-p.draw*24;
             }
             if(name.equals("balance_arm"))return pitch;
-            if(name.equals("jaw")&&(p.shape.equals("jaws")||p.id.equals("nile_crocodile")))
-                return pitch+36*p.lift-4*p.recoil;
-            if(p.shape.equals("scales")){
-                if(name.endsWith("_arm"))return pitch-(sign>0?24:7)*p.casting;
-                if(name.endsWith("_elbow"))return pitch-(sign>0?10:4)*p.casting;
-                if(name.equals("weapon"))return pitch+12*p.casting;
-            }
-            if(p.shape.equals("jaws")){
-                if(name.endsWith("_arm"))return pitch+8*p.lift+17*p.recoil;
-                if(name.equals("chest"))return pitch-6*p.lift+24*p.recoil;
-                if(name.equals("head"))return pitch-16*p.lift-9*p.recoil;
-            }
-            if(name.equals("jaw")&&p.id.equals("sekhmet"))return pitch-19*p.recoil-((p.mode&Egypt.ENRAGED)!=0?14:0);
-            if(name.equals("head")&&p.shape.equals("lunge"))return pitch+12*p.lift-7*p.recoil;
+            if(name.equals("jaw")&&p.id.equals("sekhmet")&&(p.mode&Egypt.ENRAGED)!=0)return pitch+14;
             if(name.contains("_coxa_")||name.contains("_tibia_")){
                 int index=name.charAt(name.length()-1)-'0';
-                float beat=min(1,abs(p.walk)+p.pace)*(float)sin(p.age*.75+index*2+sign*PI*.5);
+                float beat=stride(p,index);
                 return pitch+beat*(name.contains("_coxa_")?16:-19);
             }
             if(name.endsWith("_elytron"))return pitch+((p.mode&Egypt.OPEN)!=0?27:p.recoil*9);
@@ -350,7 +353,6 @@ public final class Mesh {
             if(name.equals("sun"))return roll+p.breath*5;
             if(name.endsWith("_plate")&&p.id.equals("sphinx_guardian"))
                 return roll-sign*((p.mode&Egypt.OPEN)!=0?37:0);
-            if(p.shape.equals("scales")&&name.endsWith("_arm"))return roll-sign*(sign>0?29:3)*p.casting;
             if(name.equals("thunder_sign"))return roll+p.breath*12;
             if(name.equals("magatama"))return roll+p.breath*2+p.twist*.21f;
             if(p.id.equals("fujin")&&name.endsWith("_arm"))return roll;
@@ -378,6 +380,7 @@ public final class Mesh {
         final float saddle;
         final RavenPose[] ravens;
         final Serpent serpent;
+        final SunBall ball;
         final float projected,elevation,aim;
         MotionBook.Frame frame;
         float hit,fallen,still;
@@ -392,7 +395,7 @@ public final class Mesh {
             if(cue==null)return false;
             if(cue.projectile()||cue.kind.id.equals("odin")&&cue.action==2)return true;
             switch(cue.move.shape){
-                case "sweep":case "snake":case "hammer":case "fault":case "eagle":case "eight":case "echo":return true;
+                case "sweep":case "snake":case "uraeus":case "boulder":case "hammer":case "fault":case "eagle":case "eight":case "echo":return true;
                 default:return false;
             }
         }
@@ -463,7 +466,9 @@ public final class Mesh {
                 new RavenPose[]{new RavenPose(cue,strike,age,0),new RavenPose(cue,strike,age,1)}:null;
             arrow=shape.equals("bolt")&&id.endsWith("_archer");
             dart=action==Cue.KNIFE;
-            serpent=shape.equals("snake")?Serpent.cast(strike,phase,kind.height):null;
+            serpent=shape.equals("snake")?Serpent.cast(strike,phase,kind.height):
+                shape.equals("uraeus")?Serpent.solar(strike,kind.height):null;
+            ball=shape.equals("boulder")&&id.equals("solar_scarab")?SunBall.cast(cue,kind,strike):null;
             boolean projectile=arrow||dart||stone||shape.equals("bolt")&&(id.equals("kikimora")||id.equals("nav_shadow"));
             float distance=projectile&&strike>=0?(float)(cue==null?min(move.reach,(strike+1)*.85+(stone?.95:0)):
                 strike>=cue.duration?0:min(cue.limit,Motion.distance(cue,strike))):0;

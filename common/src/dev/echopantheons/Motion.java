@@ -7,9 +7,9 @@ import static java.lang.Math.*;
 final class Motion {
     double x,y,z;
     // At the end of a rush the tip of the muzzle reaches the last block.
-    // The animation extends roughly 1.6 m beyond the creature's origin.
+    // Measured along the axis of travel from the moving model's origin.
     static double jaws(Cue c){
-        return c.kind.id.equals("sobek")?1.86:c.kind.id.equals("nile_crocodile")?1.65:0;
+        return c.kind.id.equals("sobek")?1.75:c.kind.id.equals("nile_crocodile")?1.65:0;
     }
     static double distance(Cue c,double time){
         double r=c.move.reach;

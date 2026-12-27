@@ -443,6 +443,7 @@ def ra():
     sundisk(m,m.bone('sun',(0,49,-2),H),(0,49,-2),8.77,True)
     lift(m,8.76)
     barge(m)
+    uraeus(m)
     return m
 
 def wrapping(m,B,p,start,end,r,count,*,thick=1,mat='bone'):
@@ -552,6 +553,7 @@ def mummy_spearman():
         wrapping(m,A,(6.14*s,0,0),21,28.27,3.73,3,thick=1.14)
         wrapping(m,E,(6.14*s,0,0),13.11,18,3.62,2,thick=1.17)
         hand=fist(m,E,p,3.78,'peat',s=s,open=s>0)
+        if s>0:m.bone('forward_hand',hand,E)
         if s<0:
             W=m.grip(E,hand,(24,-9,16))
             g=Grip(m,W,hand);g.haft(-16.57,18.72,'bark','bronze',1.33)
@@ -610,6 +612,7 @@ def sphinx_guardian():
 
 def solar_scarab():
     m=Body('solar_scarab',26,1.42);b=m.box
+    sun_ball(m)
     C=m.bone('chest',(0,11,0),'root',(7,0,0))
     H=m.bone('head',(0,11,8),C,(-8,-3,1))
     b(C,(0,12,-3.41),(22.36,11.08,23.41),'ink',bottom=(.71,.69),top=.82,style='scale')
@@ -746,3 +749,72 @@ def sand_wraith():
                    (s*(16.47+j*3.71),19+j*3,-8,2.43,1.77),(s*21,23+j*4,-11,.38,.41)],'bone',style='sash')
     ankh(m,C,(0,26.36,5.47),.71)
     return m
+
+def uraeus(m):
+    """The cobra issuing from the sun wears Ra's striped lappets."""
+    h=m.bone('wyrm_0',(0,15,0))
+    b=m.box
+    b(h,(0,15,0),(8.64,6.14,9.81),'gilt',top=.72,style='scale')
+    b(h,(0,14.4,4.36),(6.81,3.69,5.82),'bronze',(11,0,0),top=.84)
+    b(h,(0,11.38,4.22),(6.23,1.51,6.15),'gilt',(21,0,0),bottom=.57)
+    b(h,(0,12,4.56),(5.38,1.04,5.11),'wine',(17,0,0),top=.74)
+    b(h,(0,7.63,-1.92),(4.87,8.13,4.66),'ocean',(-17,0,0),style='scale')
+    b(h,(0,15.92,4.83),(2.21,2.24,2.11),'jade',(11,0,45),style='shine')
+    b(h,(0,18,0),(4.56,1.87,5.77),'ocean',top=.61)
+    b(h,(0,19.86,0),(4.6,4.6,1.48),'sun',(0,0,45),top=.78)
+    for k in range(3):
+        b(h,(0,6.17+2.01*k,.27-.54*k),(3.86,1.03,1.37),'gilt',(-14,0,0))
+    for s,_ in sides():
+        b(h,(s*3.4,15.47,3.41),(2.23,1.67,2.66),'ink',(3,0,s*21))
+        b(h,(s*3.58,15.47,4.12),(1.49,1.04,1.93),'sun',(3,0,s*21))
+        b(h,(s*2.18,12.12,6.22),(1.14,2.96,1.24),'snow',(6,0,0),bottom=.07)
+        b(h,(s*4.74,11.44,-2.61),(6.89,11.68,3.96),'ocean',(-14,s*17,-s*28),top=.83,bottom=.59,style='scale')
+        b(h,(s*5.61,14.61,-2.74),(6.43,6.32,3.73),'gilt',(-14,s*17,-s*28),top=.71,style='rim')
+        for k in range(3):
+            b(h,(s*(3.92+1.12*k),8.06+2.17*k,-.64-.24*k),(4.69,.99,1.44),'bronze',(-14,s*18,-s*21))
+        b(h,(s*6.23,14.83,-.97),(3.01,2.99,1.51),'wine',(0,s*16,45))
+        b(h,(s*6.23,14.86,-.38),(1.68,1.66,1.87),'sun',(0,s*16,45))
+    for j in range(1,10):
+        part=m.bone('wyrm_'+str(j),(0,15,0))
+        w=8.64-j*.42
+        b(part,(0,15,0),(w,w*.89,11.68),'ocean',top=.72,bottom=.87,style='scale')
+        b(part,(0,15+w*.36,2.14),(w*.81,1.71,4.72),'gilt',(9,0,0),top=.54)
+        for s,_ in sides():
+            b(part,(s*w*.42,15,2.19),(w*.21,w*.61,3.41),'bronze',(17,0,s*4),top=.78)
+
+def sun_ball(m):
+    """Hammered plates bounded by five raised gold rings. The meridians,
+    lozenges and alternating lapis insets show how fast it turns."""
+    from .pigments import seed
+    import numpy as np
+    orb=m.bone('sun_ball',(0,0,0))
+    seg=16
+    R=18.41
+    latitudes=(-79,-59,-49,-31,-25,-7,7,25,31,49,59,79)
+    def xyz(a,t,r):
+        angle=radians(a)
+        return (r*sin(angle),r*cos(angle)*cos(t),r*cos(angle)*sin(t))
+    def tile(points,shade,style,tone):
+        size=max(1,round(m.density*np.linalg.norm(np.subtract(points[0],points[3]))))
+        h=max(1,round(m.density*np.linalg.norm(np.subtract(points[0],points[1]))))
+        m.faces.append((size,h,shade,'front',seed((len(m.faces)%11,shade,m.id)),style,tone,None))
+        m.bones[orb][3].append((np.array(points),len(m.faces)-1))
+    for j in range(seg):
+        t,u=2*pi*j/seg,2*pi*(j+1)/seg
+        for i,(l,r) in enumerate(zip(latitudes,latitudes[1:])):
+            ring=i%2==1
+            base=R if not ring else R+.51
+            mat=('gilt' if i in (1,9) else 'bronze') if ring else ('verdigris' if i in (0,10,4,6) else 'ocean')
+            tile([xyz(l,t,base),xyz(l,u,base),xyz(r,u,base),xyz(r,t,base)],mat,
+                 'rim' if ring else 'scale',j%3-1)
+            if ring:
+                for a,p,q in ((l,base,R),(r,R,base)):
+                    tile([xyz(a,t,p),xyz(a,u,p),xyz(a,u,q),xyz(a,t,q)],'bronze','rim',0)
+            if i in (2,4,5,6,8) and j%2==(1 if i in (4,6) else 0):
+                k=(l+r)/2
+                tile([xyz(k-5,(t+u)*.5,base+.46),xyz(k,u-.057,base+.48),
+                      xyz(k+5,(t+u)*.5,base+.46),xyz(k,t+.057,base+.48)],
+                      'sun' if i in (5,8,2) else 'gilt','shine',0)
+    for s,_ in sides():
+        m.box(orb,(s*17.67,0,0),(2.11,7.28,7.28),'bronze',(45,0,0),style='rim')
+        m.box(orb,(s*18.72,0,0),(1.29,4.43,4.43),'sun',(45,0,0),style='shine')

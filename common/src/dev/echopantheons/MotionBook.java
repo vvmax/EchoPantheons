@@ -111,7 +111,8 @@ final class MotionBook {
         }
         if(action==2&&c.kind.id.equals("tsukuyomi")&&c.phase>1)return 61;
         if(action==3&&c.kind.id.equals("susanoo")&&c.phase>1)return 61;
-        if(action==1&&c.kind.id.equals("odin")&&c.phase>1)return 61;
+        if(c.phase>1&&(action==3&&c.kind.id.equals("anubis")||
+                action==1&&(c.kind.id.equals("odin")||c.kind.id.equals("set")||c.kind.id.equals("sphinx_guardian"))))return 61;
         if(action==2&&c.kind.id.equals("veles")&&c.phase>1)return 61;
         if(action==2&&c.kind.id.equals("stribog")&&(c.variant&1)!=0)return 61;
         return action;

@@ -12,6 +12,11 @@ final class Ribbons {
         switch(p.id){
             case "mokosh":return p.strike<0||p.shape.equals("spindle")&&!p.cue.gone(0);
             case "perun":return p.shape.equals("rod")||p.shape.equals("axe")||p.shape.equals("oak");
+            case "anubis":return p.shape.equals("scales")&&p.strike>=-36
+                    ||p.shape.equals("rays")&&p.strike>=-12;
+            case "ra":return p.shape.equals("rays")&&p.strike>=-12
+                    ||p.shape.equals("night")&&p.cue.special>=0&&p.cue.special<p.cue.marks&&!p.cue.gone(p.cue.special);
+            case "embalmed_guardian":return p.shape.equals("line")&&p.strike>=-9;
             case "amaterasu":return p.shape.equals("reflect")&&!p.cue.gone(6)
                     &&p.cue.special>=0&&p.cue.special<p.cue.marks;
             case "kappa_elder":return p.shape.equals("line")&&p.strike>=-7;
@@ -28,7 +33,41 @@ final class Ribbons {
         Cue c=p.cue;
         Motion a=new Motion(),b=new Motion();
         double tick=p.strike;
-        if(p.id.equals("mokosh")){
+        if(p.id.equals("embalmed_guardian")){
+            // Linen unspools in three distinct strips from the mummy's hand.
+            pin(a,m,p,yaw,"loose_wrap_1",0,0,0,47);
+            double distance=min(1,(tick+9)/9);
+            for(int i=-1;i<=1;i++){
+                double dx=a.x,dy=a.y,dz=a.z;
+                for(int j=1;j<=20;j++){
+                    double f=j*.05,wave=sin(j*.73-tick)*sin(PI*f);
+                    double u=max(.9,c.move.reach*distance*distance),v=.19*i+.12*wave;
+                    double vx=dx+(c.wx(u,v)-x-dx)/(21-j),vz=dz+(c.wz(u,v)-z-dz)/(21-j);
+                    double vy=a.y+(c.floor-y+.67-a.y)*f+.18*wave+.11*sin(j*.91+i*4)*i;
+                    double width=.071-.044*f;
+                    int tint=(j+i*2)%7==0?0xffffaf39:i==0?0xffffeed2:0xffe6c795;
+                    strand(out,dx,dy,dz,vx,vy,vz,width,tint);
+                    dx=vx;dy=vy;dz=vz;
+                }
+            }
+        }else if(p.shape.equals("rays")){
+            if(p.id.equals("ra"))pin(a,m,p,yaw,"sun_orb",0,4.43,2.1,61);
+            else pin(a,m,p,yaw,"ankh",0,4.64,0,54);
+            for(int i=-1;i<=1;i++){
+                b.x=c.wx(.18,i*4)-x;b.z=c.wz(.18,i*4)-z;b.y=c.floor-y+1.24;
+                silk(out,a,b,tick,.082,0xdafb8c33,0xfffff699);
+            }
+        }else if(p.id.equals("anubis")){
+            pin(a,m,p,yaw,"ankh",0,4.64,0,54);
+            pin(b,m,p,yaw,"balance_arm",0,0,4.3,54);
+            silk(out,a,b,tick,.19,0xcc53aebb,0xfffcfdb2);
+        }else if(p.id.equals("ra")){
+            pin(a,m,p,yaw,"sun_orb",0,4.43,2.11,61);
+            b.x=c.wx(c.u[c.special],c.v[c.special])-x;
+            b.z=c.wz(c.u[c.special],c.v[c.special])-z;
+            b.y=c.floor-y+1.24;
+            silk(out,a,b,-tick,.26,0xcc3f27a9,0xcac894ff);
+        }else if(p.id.equals("mokosh")){
             pin(a,m,p,yaw,"weapon",0,4.4,0,53);
             pin(b,m,p,yaw,"bobbin",0,2,0,53);
             silk(out,a,b,tick,.063,0xffff5c34,0xffffda8b);

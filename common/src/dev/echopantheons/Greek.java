@@ -490,7 +490,13 @@ final class Greek {
                     }
                 }
                 break;
-            case "boulder":return Egypt.emit(c,time,out);
+            case "boulder":{
+                if(time<0)out.beam(0,0,c.limit,0,w,PATH);
+                double d=min(c.limit,Motion.distance(c,t));
+                out.box(max(0,d-1),-w,min(c.limit,d+1),w,HAZARD);
+                out.orb(d,0,.94,.94,SHIELD);
+                break;
+            }
             default:return false;
         }
         return true;
