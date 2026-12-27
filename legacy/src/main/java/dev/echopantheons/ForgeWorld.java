@@ -225,6 +225,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         @Override public double y(){return player.posY;}
         @Override public double z(){return player.posZ;}
         @Override public void display(Page page){BookPackets.send(player,page);}
+        @Override void honor(boolean active){BookPackets.honor(player,active);}
         @Override public void notice(String text){player.addChatMessage(new ChatComponentText(text));}
         @Override public double eye(){return player.posY+player.getEyeHeight();}
         @Override public double lookX(){return player.getLookVec().xCoord;}

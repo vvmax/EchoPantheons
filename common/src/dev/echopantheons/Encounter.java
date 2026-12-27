@@ -186,7 +186,8 @@ public final class Encounter {
                 for(String chief:Content.CHIEFS)all&=profile.defeated(chief);
                 if(all)profile.discover("nameless");
             }
-            if(kind.id.equals("nameless"))profile.flag("heavens",true);
+            boolean firstCrown=kind.id.equals("nameless")&&!profile.has("heavens");
+            if(firstCrown)profile.flag("heavens",true);
             Map<String,Integer> rewards=altar.rite().rewards;
             rewards.forEach(profile::owe);
             if(nearby){
@@ -197,6 +198,7 @@ public final class Encounter {
                 }
                 p.notice("§6Победа • "+kind.name+" §f"+Content.describe(rewards)
                     +(pending?"§7. Остаток доступен в Летописи.":"."));
+                if(firstCrown)p.notice("§e"+Honors.NAME+" §f• J → Награды → Галерея побед");
             }
             winners++;
         }

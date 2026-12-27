@@ -120,8 +120,38 @@ public final class JournalChecks {
         p.position=CENTER.offset(0,2);Journal.block(p,CENTER);p.denied=true;
         click(p,"Снять алтарь");check(w.at(CENTER).equals("runic_altar"),"protection bypass");
     }
+    static void gallery(){
+        SandboxWorld w=new SandboxWorld();
+        Guest p=w.guest(),observer=w.guest();
+        Journal.open(p,"claims",null);
+        click(p,"Галерея побед");render(p.page);
+        Honors.toggle(p);check(!Honors.worn(p.data()),"cannot wear an unearned award");
+        p.data().win("nameless");p.data().flag("heavens",true);
+        p.data().win("thor");p.data().win("thor");
+        Journal.open(p,"home",null);
+        render(p.page);click(p,"Галерея побед");render(p.page);
+        check(p.page.subtitle.contains("2/41"),"count each rite once");
+        Page entry=p.page;int btn=find(entry,"Надеть венец");
+        click(p,"Надеть венец");render(p.page);
+        w.now++;Journal.click(p,entry.nonce,btn);
+        check(Honors.worn(p.data())&&!Honors.worn(observer.data()),"personal cosmetic and replay");
+        w.archive.read(w.archive.snapshot());
+        check(Honors.worn(p.data()),"saved choice");
+        for(int i=0;i<6;i++){
+            Journal.open(p,"gallery:"+i,null);render(p.page);
+            if(i==0)find(p.page,"Тор  ×2");
+        }
+        Journal.open(p,"gallery",null);click(p,"Скрыть венец");
+        check(!Honors.worn(p.data())&&p.data().has("heavens"),"hide without losing unlock");
+        check(Mesh.diadem().roots.get(0).children.get(0).vertices.length>100,"worn model");
+        Meter.receive(Honors.encode(73,true));Meter.receive(Honors.encode(81,true));
+        check(Honors.shows(73)&&Honors.shows(81)&&!Honors.shows(0),"visible owners");
+        Meter.receive(Honors.encode(73,false));
+        check(!Honors.shows(73)&&Honors.shows(81),"stop tracking");
+        Honors.clear();check(!Honors.shows(81),"disconnect");
+    }
     public static void main(String[] args){
-        pages();buttons();
+        pages();buttons();gallery();
         System.out.println("Journal PASS "+pages+" pages × 4 viewports. Largest payload "+largest+" bytes.");
     }
 }

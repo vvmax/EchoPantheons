@@ -36,6 +36,7 @@ public final class Meter {
         if(rest<=now)rest=0;
         if(charge==0&&guard==0)weapon="";
         Meter prev=c.lastMeter;
+        if(prev==null&&Honors.worn(p.data()))p.honor(true);
         int wear=p.data().number("wear"),gaze=(int)ceil(c.gaze);
         boolean spent=p.data().get("mark").equals("spent");
         long[] end=c.times;
@@ -80,6 +81,7 @@ public final class Meter {
     static void receive(byte[] data){
         if(data.length==0)return;
         if(data[0]==1)current=decode(data);
+        else if(data[0]==Honors.PACKET)Honors.receive(data);
         else Trails.add(Flourish.decode(data));
     }
     static void reset(){current=NONE;}

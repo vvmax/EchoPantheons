@@ -54,8 +54,9 @@ def main(keys):
     directory.mkdir(exist_ok=True,parents=True)
     write(keys)
     if not keys:
-        from art.armor import generate
-        generate()
+        from art import armor,diadem
+        armor.generate()
+        diadem.generate()
     print(f'{len(keys or DRAWINGS)} sprites, {len(HELD)} held models')
 
 if __name__=='__main__':main(sys.argv[1:])

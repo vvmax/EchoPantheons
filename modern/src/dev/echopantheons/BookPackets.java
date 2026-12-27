@@ -29,6 +29,16 @@ final class BookPackets {
             (buf,v)->buf.writeByteArray(v.data),buf->new Glimpse(buf.readByteArray(192)));
         public Type<Glimpse> type(){return ID;}
     }
+    static void honor(ServerPlayer p,boolean active){
+        var update=new Glimpse(Honors.encode(p.getId(),active));
+        ServerPlayNetworking.send(p,update);
+        for(ServerPlayer other:PlayerLookup.tracking(p))if(other!=p)ServerPlayNetworking.send(other,update);
+    }
+    private static void track(net.minecraft.world.entity.Entity entity,ServerPlayer viewer,boolean start){
+        if(entity instanceof ServerPlayer p&&p!=viewer&&Honors.worn(new FabricWorld.Visitor(p).data())){
+            ServerPlayNetworking.send(viewer,new Glimpse(Honors.encode(p.getId(),start)));
+        }
+    }
     static void show(ServerPlayer p,Flourish f){
         var message=new Glimpse(f.encode(p.getId()));
         for(ServerPlayer other:p.level().players())
@@ -41,6 +51,8 @@ final class BookPackets {
         PayloadTypeRegistry.serverboundPlay().register(Click.ID,Click.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Glimpse.ID,Glimpse.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Leaf.ID,Leaf.CODEC);
+        EntityTrackingEvents.START_TRACKING.register((entity,viewer)->track(entity,viewer,true));
+        EntityTrackingEvents.STOP_TRACKING.register((entity,viewer)->track(entity,viewer,false));
         ServerPlayNetworking.registerGlobalReceiver(Click.ID,(msg,ctx)->{
             FabricWorld.Visitor p=new FabricWorld.Visitor(ctx.player());
             Journal.click(p,msg.nonce,msg.index);

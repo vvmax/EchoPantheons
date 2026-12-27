@@ -56,7 +56,7 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
             if(event.phase!=TickEvent.Phase.END){shield(Minecraft.getMinecraft().thePlayer);return;}
             Minecraft game=Minecraft.getMinecraft();
             Signs.tick(game);
-            if(game.thePlayer==null){Hints.reset();return;}
+            if(game.thePlayer==null){Hints.reset();Honors.clear();return;}
             if(game.currentScreen!=null)return;
             if(journal.isPressed())send(0,Page.OPEN);
             if(charm.isPressed())send(0,Page.CHARM);

@@ -38,7 +38,9 @@ final class BookScreen extends Screen implements BookView.Canvas {
             if(!leaf.hide)ctx.client().gui.setScreen(new BookScreen(leaf));
             else if(ctx.client().gui.screen() instanceof BookScreen)ctx.client().gui.setScreen(null);
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->Hints.reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->{
+            Hints.reset();Honors.clear();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             Signs.tick(client);
             if(client.player==null||client.gui.screen()!=null)return;

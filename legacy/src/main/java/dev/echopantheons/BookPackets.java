@@ -57,6 +57,25 @@ public final class BookPackets {
         }
         public IMessage onMessage(Glimpse msg,MessageContext ctx){EchoForge.proxy.effect(msg.data);return null;}
     }
+    static void honor(EntityPlayerMP p,boolean active){
+        if(!connected(p))return;
+        Glimpse update=new Glimpse(Honors.encode(p.getEntityId(),active));
+        NET.sendTo(update,p);
+        for(EntityPlayer other:p.getServerForPlayer().getEntityTracker().getTrackingPlayers(p))
+            if(other!=p&&other instanceof EntityPlayerMP&&connected((EntityPlayerMP)other))NET.sendTo(update,(EntityPlayerMP)other);
+    }
+    private static void track(EntityPlayer observer,net.minecraft.entity.Entity entity,boolean start){
+        if(!(entity instanceof EntityPlayerMP)||!(observer instanceof EntityPlayerMP)||observer==entity)return;
+        EntityPlayerMP p=(EntityPlayerMP)entity,viewer=(EntityPlayerMP)observer;
+        if(connected(viewer)&&Honors.worn(new ForgeWorld.Visitor(p).data()))
+            NET.sendTo(new Glimpse(Honors.encode(p.getEntityId(),start)),viewer);
+    }
+    @SubscribeEvent public void watching(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking e){
+        track(e.entityPlayer,e.target,true);
+    }
+    @SubscribeEvent public void hidden(net.minecraftforge.event.entity.player.PlayerEvent.StopTracking e){
+        track(e.entityPlayer,e.target,false);
+    }
     static void show(EntityPlayerMP p,Flourish f){
         NET.sendToAllAround(new Glimpse(f.encode(p.getEntityId())),new NetworkRegistry.TargetPoint(p.dimension,f.x,f.y,f.z,48));
     }

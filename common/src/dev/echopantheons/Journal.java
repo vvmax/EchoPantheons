@@ -158,6 +158,7 @@ public final class Journal {
         Site s=localSite();
         switch(parts[0]){
             case "back":path=history.removeLast();return;
+            case "diadem":feedback=Honors.toggle(player);return;
             case "forgetRoad":
                 Waystones.forget(d,Integer.parseInt(val));feedback="Метка удалена из вашей Летописи.";return;
             case "saveRoad":
@@ -303,6 +304,7 @@ public final class Journal {
             case "roads":roads(val.equals("edit"));break;
             case "charm":charm();break;
             case "claims":claims();break;
+            case "gallery":gallery(val);break;
             case "recovery":recovery(Integer.parseInt(val));break;
             case "altar":altar();break;
             case "workshop":workshop(val);break;
@@ -321,11 +323,15 @@ public final class Journal {
             if(k.elite&&d.known(k.id))known++;
             if(d.defeated(k.id))won++;
         }
-        title(0,"Первые следы","Глав "+seals+"/5  •  Ритуалов "+known+"/41");
+        title(0,d.has("heavens")?"Летопись победителя":"Первые следы","Глав "+seals+"/5  •  Ритуалов "+known+"/41");
         if(Recovery.count(d)>0)link(BUTTON,"return_cache","Вернуть вещи • "+Recovery.count(d),"recovery:0");
         if(d.has("track"))link(LINK,"waystone",direction(),"map");
-        page.add(PORTRAIT,"thor","Начните с любого пантеона. На Севере найдите наковальню грома или постройте её сами.",-1);
-        link(BUTTON,"runic_altar","Первый призыв • Тор","rite:thor");
+        if(d.has("heavens")){
+            link(BUTTON,"@heavens","Галерея побед","gallery");
+            link(LINK,"star_shard","Путевые знаки","roads");
+            link(LINK,"blank_crown","Объединить свойства","item:blank_crown");
+        }else page.add(PORTRAIT,"thor","Начните с любого пантеона. На Севере найдите наковальню грома или постройте её сами.",-1);
+        if(!d.has("heavens"))link(BUTTON,"runic_altar","Первый призыв • Тор","rite:thor");
         link(LINK,"dedication_tablet","Построить своё святилище","item:dedication_tablet");
         link(LINK,"trial_banner","Испытания мини-боссов","school:challenges");
         link(LINK,"waystone","Найти место в мире","map");
@@ -678,9 +684,40 @@ public final class Journal {
         }
         link("Все награды","claims");
     }
-    private void claims(){
-        title(7,"Невостребованное","Личные награды и возвраты");
+    private void gallery(String group){
         Profile d=player.data();
+        if(group.isEmpty()){
+            int won=0;
+            for(String id:Content.RITES.keySet())if(d.defeated(id))won++;
+            title(7,"Галерея побед","Испытания • "+won+"/"+Content.RITES.size());
+            boolean open=d.has("heavens");
+            page.add(PORTRAIT,"heavens",Honors.NAME+(open?
+                ". Украшение над шлемом. Не занимает слот и не меняет силу.":". Впервые победите Безымянного и получите право на награду."),-1);
+            if(open)link(BUTTON,"@heavens",Honors.worn(d)?"Скрыть венец":"Надеть венец","!diadem");
+            else link(LINK,"convergence_lens","Путь к Безымянному","rite:nameless");
+            page.head("Личные победы");
+            for(int i=0;i<6;i++){
+                int n=0,total=0;
+                for(Kind k:Roster.ALL.values())if(k.elite&&k.group==i){
+                    total++;
+                    if(d.defeated(k.id))n++;
+                }
+                link(LINK,i==5?"convergence_lens":Content.SCHOOL[i]+"_sign",Content.REGION[i]+"  •  "+n+"/"+total,"gallery:"+i);
+            }
+            return;
+        }
+        int index=Integer.parseInt(group);
+        title(7,Content.REGION[index],"Число побед • нажмите для записи");
+        for(Kind k:Roster.ALL.values())if(k.elite&&k.group==index){
+            int wins=d.number("victory."+k.id);
+            link(wins>0?BUTTON:LINK,"@"+k.id,k.name+(wins>0?"  ×"+wins:""),"creature:"+k.id);
+        }
+        link("Галерея побед","gallery");
+    }
+    private void claims(){
+        title(7,"Награды","Получение и возврат");
+        Profile d=player.data();
+        link(d.has("heavens")?BUTTON:LINK,"@heavens","Галерея побед","gallery");
         int entries=0;
         if(Recovery.count(d)>0){
             entries++;

@@ -163,6 +163,7 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         @Override public double y(){return player.getY();}
         @Override public double z(){return player.getZ();}
         @Override public void display(Page page){BookPackets.send(player,page);}
+        @Override void honor(boolean active){BookPackets.honor(player,active);}
         @Override public void notice(String text){player.sendSystemMessage(Component.literal(text));}
         @Override public double eye(){return player.getEyeY();}
         @Override public double lookX(){return player.getLookAngle().x;}
