@@ -158,7 +158,10 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(state!=Encounter.State.READY){getNavigation().stop();return;}
         if((tickCount+getId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
-        if(instinct.patrol(world(),this,battle.busy(),tickCount)){foe=null;battle.idle();return;}
+        if(instinct.patrol(world(),this,battle.busy(),tickCount)){
+            if(!instinct.territorial())foe=null;
+            battle.idle();return;
+        }
         if(battle.pause(this)){halt();return;}
         if(still>0){still--;halt();return;}
         if(illusion&&kind.id.equals("leshy")){halt();return;}
@@ -184,14 +187,19 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         else if(kind.aquatic)instinct.swim(world(),this,battle,tickCount,live,stationed,
             live?foe.getX():0,live?foe.getY():0,live?foe.getZ():0);
         if(!battle.busy()&&!live){battle.idle();return;}
-        boolean sees=live&&(visible(foe)||mutual());
+        boolean sees=live&&!battle.busy()&&(visible(foe)||mutual());
         if(!kind.flying&&!instinct.wet()&&live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
             getLookControl().setLookAt(foe,30,30);
-            if(!instinct.ranged(this,foe.getX(),foe.getZ(),tickCount)&&tickCount%10==0&&distanceToSqr(foe)>6)
-                getNavigation().moveTo(foe,instinct.speed(kind,healthRatio()));
+            Footwork.Step step=instinct.feet.approach(world(),this,foe.getX(),foe.getY(),foe.getZ(),sees,tickCount);
+            if(step==Footwork.Step.RETREAT){battle.idle();return;}
+            if(step==Footwork.Step.APPROACH)
+                instinct.feet.route(getNavigation().moveTo(foe,instinct.speed(kind,healthRatio())),tickCount);
         }
         battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?foe.getX():x(),live?foe.getZ():z());
-        if((kind.flying||instinct.wet())&&battle.busy())glide(0,0,0);
+        if(battle.busy()){
+            instinct.feet.reset();
+            if(kind.flying||instinct.wet())glide(0,0,0);
+        }
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet()||battle.restingGuard())getNavigation().stop();
         if(battle.checking())for(Player p:world.players())if(valid(p)){
@@ -222,6 +230,11 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         finally{receivingHit=false;life.applied(this);}
         if(result&&source.getEntity() instanceof Player)battle.wounded(this,hero(source.getEntity()),category);
         return result;
+    }
+    @Override protected void checkFallDamage(boolean ground,net.minecraft.world.level.block.state.BlockState surface,net.minecraft.core.BlockPos at){
+        if(ground&&kind!=null&&kind.id.equals("polevik")&&surface.is(net.minecraft.world.level.block.Blocks.FARMLAND))
+            surface=net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        super.checkFallDamage(ground,surface,at);
     }
     @Override public boolean canBreatheUnderwater(){
         return kind!=null&&kind.aquatic||super.canBreatheUnderwater();

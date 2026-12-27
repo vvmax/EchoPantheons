@@ -288,7 +288,7 @@ public final class Battle {
         switch(m.shape){
             case "slam":case "fist":case "tactic":case "lunge":case "jaws":case "paw":case "gaze":case "combo":case "cone":case "line":case "bolt":case "pierce":
             case "dash":case "guard":case "parry":case "fan":case "axe":case "snake":case "discs":
-                return distance<=m.reach+(kind.aquatic||kind.flying&&m.shape.equals("dash")?0:.4);
+                return distance<=m.reach;
             case "leap":return distance<=(kind.elite?14:7);
             default:return true;
         }
@@ -516,6 +516,14 @@ public final class Battle {
     private void execute(Fighter f){
         String s=move.shape;
         if(clock==0){
+            if(s.equals("bolt")&&kind.id.endsWith("_archer")){
+                // A friendly fighter can step into the lane during the draw.
+                // Recheck at release and never extend a published danger zone.
+                float end=(float)max(0,f.alliedCover(cast));
+                if(end<cast.limit){
+                    cast.limit=end;cast.duration=max(1,(int)ceil(end/.85));dirty=true;
+                }
+            }
             f.signal(-1,0);
             if(summons(move)){
                 int count=s.equals("mirror")?(phase>1?4:3):(int)move.reach;

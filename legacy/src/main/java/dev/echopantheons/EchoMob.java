@@ -174,7 +174,10 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
         if((ticksExisted+getEntityId())%20==0)scan(0);
         if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
-        if(instinct.patrol(world(),this,battle.busy(),ticksExisted)){foe=null;battle.idle();return;}
+        if(instinct.patrol(world(),this,battle.busy(),ticksExisted)){
+            if(!instinct.territorial())foe=null;
+            battle.idle();return;
+        }
         if(battle.pause(this)){halt();return;}
         if(still>0){still--;halt();return;}
         if(illusion&&kind.id.equals("leshy")){halt();return;}
@@ -201,13 +204,19 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         else if(kind.aquatic)instinct.swim(world(),this,battle,ticksExisted,live,stationed,
             live?foe.posX:0,live?foe.posY:0,live?foe.posZ:0);
         if(!battle.busy()&&!live){battle.idle();return;}
+        boolean sees=live&&!battle.busy()&&(visible(foe)||mutual());
         if(!kind.flying&&!instinct.wet()&&live&&!stationed&&!battle.busy()&&!battle.sealed()&&(!kind.elite||!battle.quiet())&&!battle.restingGuard()){
             getLookHelper().setLookPositionWithEntity(foe,30,30);
-            if(!instinct.ranged(this,foe.posX,foe.posZ,ticksExisted)&&ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)
-                getNavigator().tryMoveToEntityLiving(foe,instinct.speed(kind,healthRatio()));
+            Footwork.Step step=instinct.feet.approach(world(),this,foe.posX,foe.posY,foe.posZ,sees,ticksExisted);
+            if(step==Footwork.Step.RETREAT){battle.idle();return;}
+            if(step==Footwork.Step.APPROACH)
+                instinct.feet.route(getNavigator().tryMoveToEntityLiving(foe,instinct.speed(kind,healthRatio())),ticksExisted);
         }
-        battle.tick(this,live&&(visible(foe)||mutual())&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
-        if((kind.flying||instinct.wet())&&battle.busy())glide(0,0,0);
+        battle.tick(this,sees&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?foe.posX:x(),live?foe.posZ:z());
+        if(battle.busy()){
+            instinct.feet.reset();
+            if(kind.flying||instinct.wet())glide(0,0,0);
+        }
         battle.publish(this);
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet()||battle.restingGuard())getNavigator().clearPathEntity();
         if(battle.checking())for(Object obj:worldObj.playerEntities){
@@ -240,6 +249,15 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         finally{receivingHit=false;life.applied(this);}
         if(result&&source.getEntity() instanceof EntityPlayer)battle.wounded(this,hero(source.getEntity()),category);
         return result;
+    }
+    @Override protected void updateFallState(double step,boolean ground){
+        if(ground&&fallDistance>0&&kind!=null&&kind.id.equals("polevik")){
+            int x=MathHelper.floor_double(posX),y=MathHelper.floor_double(posY-.2-yOffset),z=MathHelper.floor_double(posZ);
+            if(worldObj.blockExists(x,y,z)&&worldObj.getBlock(x,y,z)==net.minecraft.init.Blocks.farmland){
+                fall(fallDistance);fallDistance=0;
+            }
+        }
+        super.updateFallState(step,ground);
     }
     @Override public boolean canBreatheUnderwater(){
         return kind!=null&&kind.aquatic||super.canBreatheUnderwater();

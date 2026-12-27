@@ -1,0 +1,99 @@
+package dev.echopantheons;
+
+import static dev.echopantheons.Footwork.Step.*;
+import static dev.echopantheons.SandboxWorld.*;
+
+public final class FootworkChecks {
+    static final class Runner implements Instinct.Local {
+        final Life body=new Life();
+        final Instinct instinct=new Instinct();
+        final Roster.Kind kind;
+        final Footwork ai=instinct.feet;
+        final SandboxWorld world=new SandboxWorld();
+        int commands,stops;
+        double toX,toY,toZ;
+        Runner(String id){kind=Roster.ALL.get(id);}
+        public void motionChanged(){throw new AssertionError();}
+        public void glide(double u,double v,double w){throw new AssertionError();}
+        public void halt(){stops++;}
+        public boolean space(double x,double y,double z){return true;}
+        public void call(String sound){}
+        public void walk(double a,double h,double b,double speed){toX=a;toY=h;toZ=b;commands++;}
+        public void face(double a,double b){}
+        public double x(){return 8.5;}
+        public double y(){return 70;}
+        public double z(){return 8.5;}
+        public int identity(){return 102;}
+        public Life life(){return body;}
+        public Roster.Kind species(){return kind;}
+        public boolean near(Pilgrim p){return true;}
+        public void present(Pilgrim p){}
+        public void lead(Point dest){}
+        Footwork.Step step(int tick,double dx,boolean sees){
+            return ai.approach(world,this,x()+dx,y(),z(),sees,tick);
+        }
+    }
+    static void routes(){
+        Runner a=new Runner("draugr_warrior");
+        int paths=0;
+        for(int t=0;t<400;t++)if(a.step(t,8,false)==APPROACH){a.ai.route(false,t);paths++;}
+        check(paths==8,"unreachable budget "+paths);
+        a.ai.reset();
+        paths=0;
+        for(int t=0;t<240;t++)if(a.step(t,t%2==0?6:9,true)==APPROACH){a.ai.route(true,t);paths++;}
+        check(paths>=22&&paths<=24,"moving target path budget "+paths);
+        check(a.step(250,1.5,true)==HOLD,"step into range");
+        check(a.step(251,2.4,true)==APPROACH,"close the last gap");
+    }
+    static void distance(){
+        for(String id:new String[]{"draugr_archer","spartoi_archer","kikimora","yuki_onna","nav_shadow","sand_wraith"}){
+            Runner a=new Runner(id);
+            check(a.step(0,5,true)==HOLD,"ranged hold");
+            check(a.step(1,5,false)==APPROACH,"seek sight");
+            check(a.step(2,2,true)==RETREAT&&a.commands==1&&a.toX<6,"back away from player");
+            for(int t=3;t<16;t++)check(a.step(t,2,true)==RETREAT&&a.commands==1,id+" hold off drawing");
+            check(a.step(24,2,true)==HOLD,"shoot if cornered");
+            int distance=id.equals("kikimora")?5:4;
+            int x=CENTER.x-distance;
+            for(int z=2;z<15;z++)for(int i=1;i<8;i++){
+                for(int y=65;y<=69;y++)a.world.set(i,y,z,"air",0);
+            }
+            a.world.set(x,69,8,"farmland",0);
+            check(a.step(120,2,true)==HOLD&&a.commands==1,"avoid crops and void");
+        }
+        Runner spirit=new Runner("forest_lesser");
+        spirit.world.set(6,70,7,"oak_log",0);
+        spirit.instinct.recoil(spirit,12,8.5);
+        check(spirit.instinct.patrol(spirit.world,spirit,false,1)&&spirit.instinct.territorial(),"retreat after hit");
+        check(spirit.toX==5.5&&spirit.toZ==6.5,"stump "+spirit.toX+" "+spirit.toZ);
+        for(int i=2;i<=24;i++)spirit.instinct.patrol(spirit.world,spirit,false,i);
+        check(!spirit.instinct.patrol(spirit.world,spirit,false,25)&&spirit.instinct.territorial(),"retaliate");
+    }
+    static void cover(){
+        for(String id:new String[]{"draugr_archer","spartoi_archer"}){
+            Duel d=new Duel(id){
+                public double alliedCover(Cue c){return world.now>=820?2:14;}
+            };
+            d.at(8,0);
+            Cue c=d.start(1,1);
+            check(c.limit>=8,"initial firing lane");
+            d.finish();
+            check(c.limit==2&&d.hits==0,"ally stepped into lane "+id);
+        }
+    }
+    static void drain(){
+        Duel f=new Duel("upyr");
+        f.health=.25;Cue c=f.start(1,1);f.health=.25;
+        check(c.duration+c.wind+c.move.recovery>=60,"leap cycle");
+        Impacts.strike(f,f.p,c,1,0,4);
+        double after=f.health;
+        check(after>.25,"successful bite");
+        Guest second=f.world.guest();
+        Impacts.strike(f,second,Cue.decode(c.kind,c.encode()),1,0,4);
+        check(second.life<20&&f.health==after,"at most one heal across two targets and save");
+    }
+    public static void main(String[] args){
+        routes();distance();cover();drain();
+        System.out.println("Footwork PASS route budgets, backsteps, line of sight, allied cover and group bites");
+    }
+}

@@ -17,6 +17,7 @@ public final class Instinct {
         void call(String sound);
     }
     private Point guide,nest,perch;
+    final Footwork feet=new Footwork();
     private Flight flight;
     private Swim swim;
     int motion(){return flight!=null?flight.mode():swim!=null?swim.mode():0;}
@@ -52,7 +53,7 @@ public final class Instinct {
         return true;
     }
     public void trade(Local m,Pilgrim p){
-        m.halt();m.face(p.x()-m.x(),p.z()-m.z());rest=600;
+        m.halt();feet.reset();m.face(p.x()-m.x(),p.z()-m.z());rest=600;
     }
     public void lead(Point dest){
         guide=dest;perch=null;travel=340;rest=0;
@@ -100,7 +101,7 @@ public final class Instinct {
         return false;
     }
     public void recoil(Local m,double x,double z){
-        aggro=240;rest=0;travel=0;guide=null;
+        aggro=240;rest=0;travel=0;guide=null;feet.reset();
         Kind k=m.species();
         if(k.temper.equals("passive")||k.id.equals("satyr")||k.id.equals("forest_lesser")){
             awayX=x;awayZ=z;huddle=k.temper.equals("passive")?72:24;
@@ -132,14 +133,14 @@ public final class Instinct {
                 }
             }
         }
-        if(busy)return false;
+        if(busy){feet.reset();return false;}
         if(k.id.equals("upyr")&&w.day()>0&&w.day()<12000&&w.sky(at(m))){
             if(tick%20==0)seekShade(w,m);
             return true;
         }
         if(huddle>0){
             if(k.flying)flight.flee(m,awayX,awayZ);
-            else if(huddle%8==0)flee(m,awayX,awayZ);
+            else if(huddle%24==0)Footwork.flee(w,m,awayX,awayZ,4);
             huddle--;
             return true;
         }
@@ -190,20 +191,5 @@ public final class Instinct {
             return;
         }
         if(w.loaded(nest))m.walk(nest.x+.5,nest.y,nest.z+.5,1);
-    }
-    void flee(Local m,double x,double z){
-        double dx=m.x()-x,dz=m.z()-z;
-        double scale=5/max(.25,hypot(dx,dz));
-        if(m.species().flying)flight.flee(m,x,z);
-        else m.walk(m.x()+dx*scale,m.y(),m.z()+dz*scale,1.2);
-    }
-    public boolean ranged(Local m,double x,double z,int tick){
-        String id=m.species().id;
-        if(!id.equals("draugr_archer")&&!id.equals("spartoi_archer")&&!id.equals("kikimora")&&!id.equals("nav_shadow")
-            &&!id.equals("yuki_onna")&&!id.equals("sand_wraith")&&!id.equals("hitodama"))return false;
-        double d=hypot(x-m.x(),z-m.z());
-        if(d<4.2){if(tick%10==0)flee(m,x,z);return true;}
-        if(d<min(12,m.species().moves[0].reach*.8)){m.halt();return true;}
-        return false;
     }
 }

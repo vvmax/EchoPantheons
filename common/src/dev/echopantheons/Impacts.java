@@ -27,7 +27,11 @@ final class Impacts {
             case "lift":victim.push(dx*.12*scale,.45*scale,dz*.12*scale);break;
             case "side":case "push":victim.push(dx*.61*scale,.19*scale,dz*.61*scale);break;
             case "pull":victim.push(-dx*.55*scale,.08*scale,-dz*.55*scale);break;
-            case "drain":from.healSelf(min(1,value));break;
+            case "drain":
+                // A bite can catch several players. The upyr feeds once
+                // per successful leap, even across a mid-cast save.
+                if(!cast.gone(0)){cast.breakAt(0);from.healSelf(min(1,value));}
+                break;
             case "mud":active.slow=now+40;break;
             case "venom":victim.medicine("poison",cast.kind.id.equals("medusa")?60:50,0);break;
             case "blind":
