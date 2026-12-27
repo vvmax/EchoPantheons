@@ -352,6 +352,82 @@ def kappa_shield(m,b,origin,scale=1):
 
 PLAYER_SCALE.update(thunder_drum=.86,moon_mirror=.97,kusanagi=.68,yata_shield=.85,oni_kanabo=.68,tengu_fan=.83,kappa_shield=.99)
 
+
+
+def sobek_spear(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-21.61,18.99,'verdigris','gilt',1.72)
+    g.box(0,-22.11,0,2.14,3.98,2.11,'bronze',bottom=.13)
+    g.box(0,22.17,0,5.62,9.37,2.36,'iron',bottom=(.51,.79),top=(.47,.66),style='scale')
+    g.box(0,27.82,0,4.14,7.63,1.77,'steel',top=.09)
+    g.box(0,23.26,1.08,1.9,13.33,1.11,'gilt',top=.14,bottom=.39)
+    for s,side in sides():
+        for i in range(3):
+            g.bar((s*(2.21-.25*i),20.03+i*2.65,0),(s*(4.17-.34*i),16.33+i*3.13,0),
+                  1.94,1.71,'bone',top=.1,v=1)
+    g.gem(0,19.92,1.52,3.11,'gilt','jade')
+
+def lion_blade(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-5.41,6.14,'wine','gilt',1.64)
+    g.box(0,4.01,0,7.18,2.52,2.24,'gilt',bottom=.61)
+    g.box(0,9.72,0,2.1,10.43,1.54,'bronze',top=.74)
+    # A forward hook with a gold spine along the concave edge.
+    for i,(p,q,r,t) in enumerate([((0,11,0),(-5,15,0),2.4,4.41),((-4.43,14.48,0),(-5.74,21,0),4.41,5.37),
+            ((-5.73,20.43,0),(-3.17,26,0),5.37,3.11),((-3.78,25.61,0),(1.43,29.3,0),3.49,.12)]):
+        g.bar(p,q,r,1.67,'gilt',top=(t/r,.94))
+        g.bar((p[0]-.81,p[1],.71),(q[0]-.78,q[1],.71),r*.63,.65,'steel',top=(t/r,.72),v=1)
+    g.gem(0,5,1.49,3.71,'bronze','ember')
+    for s,_ in sides():
+        g.bar((s*2.41,4.32,0),(s*4.74,7.37,0),1.71,1.77,'bone',top=.1)
+    g.box(.98,-6.12,0,1.37,5.67,1.43,'scarlet',(0,0,22),style='sash')
+
+def uas_staff(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-18.69,18,'ink','bronze',1.62)
+    for s,side in sides():
+        g.bar((s*.48,-18,0),(s*2.12,-23.59,0),1.49,1.68,'gilt',top=.47)
+    g.box(0,17.74,0,3.32,4.61,3.47,'wine',bottom=.53)
+    g.box(-.34,21,0,7.86,5.74,4.26,'gilt',(0,0,12),bottom=.79,style='rivet')
+    g.bar((-2.57,21.21,0),(-7,18.54,0),3.06,2.82,'bronze',top=.64)
+    g.bar((-6.54,18.93,0),(-7.93,16.76,0),2.02,1.84,'gilt',top=.28)
+    for j in range(2):
+        g.box(.66+j*2.41,25.16+j*.81,0,1.74,7.49,2.08,'gilt',(0,0,-13-j*11),bottom=.66)
+        g.box(.65+j*2.8,27.36+j,0,1.93,2.04,2.11,'wine',(0,0,-13-j*11))
+    g.gem(-1.11,21.96,2.13,2.21,'ink','ember',34)
+
+def ra_staff(m,b,origin,scale=1):
+    from .details import disk,rim
+    g=Grip(m,b,origin,scale)
+    g.haft(-23,16,'gilt','ocean',1.66)
+    for y in range(6,15,3):g.box(0,y,0,1.86,1.51,1.81,'ocean')
+    g.box(0,16.61,0,4.21,5.43,3.46,'bronze',bottom=.36)
+    disk(m,b,g.p(0,23,0),5.61*scale,2.51*scale,'ember',style='flat',v=1)
+    rim(m,b,g.p(0,23,0),5.67*scale,1.37*scale,3.19*scale,'gilt')
+    g.gem(0,23,1.41,5.41,'gilt','sun')
+    for s,side in sides():
+        g.bar((s*.56,17.19,0),(s*7.31,23.43,0),1.56,2.32,'gilt',top=.46)
+        for j in range(3):
+            g.bar((s*(3+j),18.44+j,0),(s*(5.17+2*j),14+j*1.83,0),1.61,1.97,
+                  'ocean' if j%2==0 else 'ice',top=.26)
+    g.box(0,-22.68,0,2.84,3.01,2.76,'gilt',bottom=.41)
+
+def guardian_shield(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.box(0,0,1,13.16,18.61,3.39,'bronze',bottom=(.72,.91),style='rim')
+    g.box(0,.63,2.62,11.38,15.72,1.33,'ocean',bottom=(.71,.89),style='panel')
+    g.box(0,4.22,3.36,8.73,5.51,2.73,'gilt',top=.78)
+    g.box(0,1.17,4.12,5.34,6.11,2.11,'sand',bottom=.68,painted=stamp(
+        '........./........./___...___/.!*...*!./....o..../...ooo.../........./..#___#..','bronze','jade'))
+    g.box(0,-2.36,4.42,1.94,4.43,1.71,'bronze',bottom=.57)
+    for s,side in sides():
+        for j in range(5):g.box(s*(3.52-j*.19),2.57-j*1.76,3.61,2.81,1.76,1.93,'gilt' if j%2 else 'ocean')
+        g.bar((s*4.77,8.19,2),(s*2.53,10.54,2),1.82,3.79,'gilt')
+    g.gem(0,5,4.91,2.61,'bronze','jade')
+    g.gem(0,-6.53,3.11,2.13,'gilt','ice')
+
+PLAYER_SCALE.update(sobek_spear=.59,lion_blade=.69,uas_staff=.61,ra_staff=.59,guardian_shield=.89)
+
 if __name__=='__main__':
     from content import HELD
     for name in HELD:print(name,held(name).export())

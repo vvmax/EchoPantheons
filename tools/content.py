@@ -17,6 +17,7 @@ HELD = {'mjolnir':'maul','ritual_hammer':'maul','hel_staff':'staff','oath_blade'
 HELD.update(stonehide_shield='shield',veles_staff='staff',perun_axe='maul')
 HELD.update(ritual_axe='maul',ritual_horn='maul')
 HELD.update(thunder_drum='maul',moon_mirror='maul',kusanagi='sword',yata_shield='shield',oni_kanabo='maul',tengu_fan='maul',kappa_shield='shield')
+HELD.update(sobek_spear='polearm',lion_blade='sword',uas_staff='staff',ra_staff='staff',guardian_shield='shield')
 objects = {}
 recipes = []
 rituals = {}

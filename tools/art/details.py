@@ -187,3 +187,13 @@ def disk(m,b,loc,r,depth,mat,*,steps=12,style=None,v=0):
         m.box(b,(x,y+r*.5*(cos(beta)+cos(a)),z),(r*2,r*(cos(a)-cos(beta)),depth),mat,
               top=(top,1),bottom=(bottom,1),style=style,v=v,
               skip=('top ' if j>0 else '')+('base' if j+1<steps//2 else ''))
+
+def lift(m,dy,name='rider'):
+    """Group a fully articulated rider, including resting feet, above a separate mount."""
+    import numpy as np
+    y=np.array([0.,dy,0.])
+    children={k:(name if p=='root' else p,c+y,a,f) for k,(p,c,a,f) in m.bones.items() if k!='root'}
+    _,origin,angles,parts=m.bones['root']
+    m.bones={'root':('',origin,angles,[]),name:('root',y,angles,parts),**children}
+    if 'root' in m.solids:m.solids[name]=m.solids.pop('root')
+    return name
