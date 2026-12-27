@@ -74,6 +74,7 @@ public final class BookPackets {
     }
     @SubscribeEvent public void tick(TickEvent.ServerTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;
+        Passages.end(new ForgeWorld(net.minecraftforge.common.DimensionManager.getWorld(0)));
         ForgeContent.Portable.placements.clear();
         if(PENDING.isEmpty())return;
         PENDING.forEach((p,msg)->{
@@ -96,7 +97,14 @@ public final class BookPackets {
             self.logout();
         }
     }
+    @SubscribeEvent public void building(BlockEvent.PlaceEvent e){
+        if(e.world.provider instanceof RiftSpace)e.setCanceled(true);
+    }
+    @SubscribeEvent public void bucket(net.minecraftforge.event.entity.player.FillBucketEvent e){
+        if(e.world.provider instanceof RiftSpace)e.setCanceled(true);
+    }
     @SubscribeEvent(priority=EventPriority.LOWEST) public void breaking(BlockEvent.BreakEvent e){
+        if(e.world.provider instanceof RiftSpace){e.setCanceled(true);return;}
         if(e.world.isRemote||!(e.getPlayer() instanceof EntityPlayerMP)||!(e.block instanceof ForgeContent.ShrineBlock))return;
         if(!Journal.allowBreak(new ForgeWorld.Visitor((EntityPlayerMP)e.getPlayer()),new Point(e.x,e.y,e.z)))e.setCanceled(true);
     }
@@ -104,6 +112,16 @@ public final class BookPackets {
         if(e.action!=PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK||e.world.isRemote||!(e.entityPlayer instanceof EntityPlayerMP)
                 ||e.useBlock==Event.Result.DENY)return;
         net.minecraft.block.Block block=e.world.getBlock(e.x,e.y,e.z);
+        if(e.world.provider instanceof RiftSpace){
+            if(Journal.block(new ForgeWorld.Visitor((EntityPlayerMP)e.entityPlayer),new Point(e.x,e.y,e.z))){
+                e.useBlock=Event.Result.DENY;e.useItem=Event.Result.DENY;
+            }else if(e.entityPlayer.getHeldItem()!=null){
+                net.minecraft.item.Item item=e.entityPlayer.getHeldItem().getItem();
+                if(item instanceof net.minecraft.item.ItemBlock||item instanceof net.minecraft.item.ItemBucket||
+                   item==net.minecraft.init.Items.flint_and_steel||item==net.minecraft.init.Items.fire_charge)e.setCanceled(true);
+            }
+            return;
+        }
         if(block!=Blocks.anvil&&!(block instanceof ForgeContent.ShrineBlock))return;
         if(Journal.block(new ForgeWorld.Visitor((EntityPlayerMP)e.entityPlayer),new Point(e.x,e.y,e.z))){
             e.useBlock=Event.Result.DENY;e.useItem=Event.Result.DENY;

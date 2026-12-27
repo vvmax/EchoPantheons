@@ -37,7 +37,7 @@ final class FabricWorld extends FabricContent.Field implements Transit {
     static Point point(BlockPos p){return new Point(p.getX(),p.getY(),p.getZ());}
     @Override public Transit other(int dimension,boolean start){
         if(dimension==dimension())return this;
-        if(dimension!=0&&(dimension!=1||!settings.interworld))return null;
+        if(dimension!=0&&(dimension!=1||start&&!settings.interworld))return null;
         ServerLevel destination=dimension==0?level.getServer().overworld():level.getServer().getLevel(RIFT);
         return destination==null?null:new FabricWorld(destination);
     }
@@ -139,7 +139,8 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         return level.noCollision(mob)&&level.isUnobstructed(mob)&&level.addFreshEntity(mob)&&!mob.isRemoved();
     }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
-        if(altar.rite().finale())return null;
+        if(altar.rite().finale()&&dimension()==0)return archive().gates.open(this,altar,encounter,owner);
+        if(altar.rite().finale()!=(dimension()==1))return null;
         EchoMob mob=EchoFabric.TYPES.get(altar.id()).create(level,net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         if(mob==null)return null;
         mob.life.token=encounter.toString();

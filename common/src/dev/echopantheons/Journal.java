@@ -781,6 +781,7 @@ public final class Journal {
         return false;
     }
     public static boolean block(Pilgrim p,Point pos){
+        if(p.world().dimension()==1)return Passages.interact(p,pos,p.world().at(pos));
         if(!p.reach(pos))return false;
         Realm w=p.world();String id=w.at(pos);
         if(w.dimension()!=0)return false;
@@ -795,6 +796,9 @@ public final class Journal {
         }
         if(Ritual.controller(id)){
             Site s=Ritual.visit(p,pos);
+            if(s!=null&&s.rite().finale()&&s.active()){
+                p.notice(Passages.enter(p,s));return true;
+            }
             if(s==null){
                 String choose="choose";
                 if(p.hand().equals("dedication_tablet")&&p.tag().startsWith("dedicate.")){

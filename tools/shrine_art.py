@@ -3,6 +3,7 @@ from PIL import Image,ImageDraw
 from math import sin,cos,pi
 import random,zlib
 from content import objects, SCHOOLS, MODERN, ASSET, BLOCKS, dump, table
+from art.observatory import GROUND, WALL, tiles
 from art.masonry import PALETTE,shade,glyph,bronze,wood,silver,vellum,ink
 
 dest=ASSET/'textures/block';dest.mkdir(parents=True,exist_ok=True)
@@ -80,6 +81,8 @@ for i,(base,trim,gem,light) in enumerate(PALETTE):
     texture('banner'+str(i),base,'cloth',i)
     texture('inlay'+str(i),gem,'metal',i)
 
+tiles(dest)
+
 rows=[]
 def build(k,variant):
     parts=[]
@@ -107,7 +110,7 @@ def build(k,variant):
         box(mat,16-edge,y,a,16.5-edge,y+h,b)
     name,cat,g,_,_=objects[k]
     if cat=='altar':
-        if k!='runic_altar':g=variant
+        if k!='runic_altar':g=min(5,variant)
         stone=['slate','oak','black_iron','sandstone','marble','shadow'][g]
         base(stone)
         step(stone,3,5,6)
@@ -130,6 +133,15 @@ def build(k,variant):
         else:
             step(stone,0,11,2);ring('gold',1,13,1,14,1);step('rune'+str(g),3,13,1)
             for x,z in [(0,0),(0,12),(12,0),(12,12)]:box('inlay'+str(g),x,13,z,x+4,16,z+4)
+        if k=='pantheon_altar' and variant==6:
+            # The open portal is the original block with a different state.
+            # No temporary blocks are placed in somebody's base.
+            for x in (0,13):
+                box('blackstone',x,15,5,x+3,28,11)
+                box('electrum',x,22,4,x+3,24,12)
+                box('moonstone',x,28,6,x+3,31,10)
+            box('azimuth',3,15,7,13,28,9)
+            box('electrum',2,27,6,14,29,10)
     elif k=='runestone':
         step('slate',2,0,3);step('black_iron',3,3,1);step('slate',4,4,10)
         step('iron',4,13,1);step('slate',5,14,2)
@@ -179,29 +191,68 @@ def build(k,variant):
             box('inlay0',8-w/2,5,0.5+j,8+w/2,5.6,1.5+j)
         for _ in range(variant):
             parts=[(m,16-z2,y,x,16-z,y2,x2) for m,x,y,z,x2,y2,z2 in parts]
-    elif k in ('seal_pedestal','waystone','rift_pylon'):
+    elif k=='rift_pylon':
+        level=variant%8
+        school=level-1 if 1<=level<=5 else 5
+        etched='obelisk'+str(school) if school<5 else 'shadow'
+        light='inlay'+str(school) if school<5 else 'blackstone'
+        if variant<8:
+            step('blackstone',0,0,2);step('electrum',1,2,1);step('shadow',2,3,2)
+            step('deepstone',4,5,10);step('electrum',3,14,2)
+            plate(etched,5,8,9,4)
+            for x in (2,12):
+                for z in (2,12):box('electrum',x,3,z,x+2,9,z+2)
+        else:
+            step('blackstone',3,0,2)
+            step('electrum',6,2,1)
+            step(light,6,4,10);step(etched,4,5,8)
+            for x in (1,13):
+                box('electrum',x,0,5,x+2,7,11);box('electrum',x+.5,7,7,x+1.5,11,9)
+            step('moonstone' if school<5 else 'coals',7,14,2)
+    elif k in ('seal_pedestal','waystone'):
         base('marble' if k=='seal_pedestal' else 'shadow')
         step('slate' if k=='seal_pedestal' else 'shadow',4,5,8)
         step('gold',3,13,1);ring('black_iron',2,14,2,12,2)
         step('rune'+str(variant-1) if variant else 'coals',3,14,1.5)
         plate('inlay'+str(variant-1) if variant else 'black_iron',6,3,6,4)
-        if k=='rift_pylon':
-            step('glass',6,16,4);step('rune'+str(variant-1) if variant else 'stars',4,20,8)
-            step('gold',5,28,1)
     elif k=='inscription':
         step('slate',2,0,3)
         box('gold',2,3,6,14,16,10)
         box('text',3,4,5.5,13,15,10.5)
     elif k=='return_cache':
-        box('shadow',1,0,1,15,13,15);ring('gold',1,9,1,14,1)
-        box('gold',6,6,0,10,11,1);step('rune5',4,13,1)
-    elif k in ('rift_gate','rift_heart'):
-        base('shadow');step('stars',4,5,9);step('glass',3,14,2)
-        if k=='rift_gate':
-            for x in (0,13):box('gold',x,0,6,x+3,28,10)
-            box('stars',3,16,7,13,29,9);box('shadow',0,28,5,16,31,11)
-    elif k in ('olive_log','olive_leaves','rift_floor','rift_wall'):
-        step(dict(olive_log='olive',olive_leaves='leaves',rift_floor='shadow',rift_wall='stars')[k],0,0,16)
+        box('deepstone',1,1,2,15,12,14)
+        box('blackstone',0,0,1,16,2,15);box('electrum',0,8,1,16,10,15)
+        box('nightstone',.5,10,1.5,15.5,12,14.5)
+        box('deepstone',1,12,3,15,14,13)
+        for x in (2,12):
+            box('electrum',x,1,1,x+2,12,15);box('electrum',x,12,2,x+2,14,14)
+        box('gold',6,6,0,10,11,1.5);box('moonstone',7,8,0,9,10,16)
+    elif k=='rift_heart':
+        step('blackstone',0,0,2);step('electrum',1,2,1);step('deepstone',2,3,2)
+        step('gold',5,5,1);step('moonstone',6,6,1)
+        for x in (1,13):
+            for z in (1,13):
+                box('electrum',x,4,z,x+2,8,z+2)
+                box('opal',x+.5,8,z+.5,x+1.5,10,z+1.5)
+        step('moonstone',6,9,7);step('azimuth',5,10,5)
+    elif k=='rift_gate':
+        if variant==0:
+            box('blackstone',0,0,2,16,2,14)
+            box('electrum',0,2,3,16,3,13)
+            box('threshold_low',1,3,6,15,16,10)
+        else:
+            box('threshold_high',1,0,6,15,13,10)
+            box('electrum',1,12,4,15,13,12)
+            box('azimuth',6,10,3,10,16,13)
+        for x in (0,13):
+            box('blackstone',x,0,4,x+3,16,12)
+            box('electrum',x+.5,0,3,x+2.5,16,13)
+            y=11 if variant else 3
+            box('moonstone',x,y,3,x+3,y+1,13)
+    elif k=='rift_floor':step(GROUND[variant],0,0,16)
+    elif k=='rift_wall':step(WALL[variant],0,0,16)
+    elif k in ('olive_log','olive_leaves'):
+        step(dict(olive_log='olive',olive_leaves='leaves')[k],0,0,16)
     elif cat=='seed':
         if k=='olive_sapling':
             step('olive',7,0,7+2*variant);step('leaves',4,6+variant,4+variant);step('leaves',6,10+variant,2+variant)
@@ -222,6 +273,11 @@ def write():
     for k,(_,cat,_,_,_) in objects.items():
         if cat not in BLOCKS:continue
         n=6 if k in ('pantheon_altar','challenge_focus','runestone') else 7 if k in ('seal_pedestal','waystone','rift_pylon') else 4 if cat=='seed' or k=='reflector' else 3 if k=='water_bowl' else 2 if k in ('ritual_lamp','ritual_drum') else 1
+        if k=='pantheon_altar':n=7
+        if k=='rift_gate':n=2
+        if k=='rift_pylon':n=16
+        if k=='rift_floor':n=len(GROUND)
+        if k=='rift_wall':n=len(WALL)
         for variant in range(n):
             parts=build(k,variant)
             for part in parts:rows.append((k,variant,*part))
@@ -229,7 +285,10 @@ def write():
             faces['particle']=faces[parts[0][0]]
             elements=[]
             for m,x,y,z,x2,y2,z2 in parts:
-                elements.append({'from':[x,y,z],'to':[x2,y2,z2],'faces':{f:{'texture':'#'+m,'uv':[0,0,16,16]} for f in ('up','down','east','west','north','south')}})
+                surfaces={f:{'texture':'#'+m,'uv':[0,0,16,16]} for f in ('up','down','east','west','north','south')}
+                if k in ('rift_floor','rift_wall'):
+                    for f,values in surfaces.items():values['cullface']=f
+                elements.append({'from':[x,y,z],'to':[x2,y2,z2],'faces':surfaces})
             dump(models/'models/block'/(k+'_'+str(variant)+'.json'),{'textures':faces,'elements':elements})
         dump(models/'blockstates'/(k+'.json'),{'variants':{'mode='+str(i):{'model':'echopantheons:block/'+k+'_'+str(i%n)} for i in range(16)}})
         if cat!='seed':

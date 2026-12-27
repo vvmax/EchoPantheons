@@ -24,16 +24,19 @@ public final class Furnishing {
         List<List<Furnishing>> modes=MODELS.get(id);
         return modes.get((state&15)%modes.size());
     }
+    public static boolean tile(String id){return id.equals("rift_wall")||id.equals("rift_floor");}
     public static int light(String id,int meta){
+        if(id.equals("pantheon_altar")&&meta==6)return 14;
         if(id.equals("ritual_lamp"))return meta==1?14:0;
         if(id.equals("rift_gate")||id.equals("rift_heart")||id.equals("rift_pylon"))return 12;
-        if(id.equals("rift_wall")||id.equals("rift_floor"))return 7;
+        if(id.equals("rift_wall"))return meta>=4?12:6;
+        if(id.equals("rift_floor"))return meta>=7?12:meta==6?8:4;
         if(id.equals("seal_pedestal")&&meta>0)return 9;
         return 0;
     }
     public static double half(String id){
         switch(id){
-            case "rift_floor":case "rift_wall":case "olive_log":case "olive_leaves":return .5;
+            case "rift_gate":case "rift_floor":case "rift_wall":case "olive_log":case "olive_leaves":return .5;
             case "runic_altar":case "challenge_focus":case "pantheon_altar":return .44;
             case "trial_banner":case "war_banner":case "wind_banner":return .18;
             default:return .34375;
@@ -43,7 +46,7 @@ public final class Furnishing {
         switch(id){
             case "rice_seed":case "flax_seed":case "cucumber_seed":return Math.min(.95,.25+.225*mode);
             case "water_bowl":case "greek_marker":case "ritual_basket":return .75;
-            case "rift_pylon":case "rift_gate":case "trial_banner":case "wind_banner":case "war_banner":return 1.8;
+            case "trial_banner":case "wind_banner":case "war_banner":return 1.8;
             default:return 1;
         }
     }

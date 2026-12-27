@@ -43,7 +43,7 @@ final class ShrineRenderer implements ISimpleBlockRenderingHandler {
         ForgeContent.ShrineBlock block=(ForgeContent.ShrineBlock)b;
         boolean breaking=render.hasOverrideBlockTexture();
         boolean all=render.renderAllFaces;
-        render.renderAllFaces=true;
+        render.renderAllFaces=!Furnishing.tile(block.def.id);
         try{
             for(Furnishing box:Furnishing.parts(block.def.id,level.getBlockMetadata(x,y,z))){
                 if(!breaking)render.setOverrideBlockTexture(block.icons.get(box.texture));

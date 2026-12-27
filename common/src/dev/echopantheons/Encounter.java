@@ -52,7 +52,8 @@ public final class Encounter {
     public double ratio(float nativeMaximum){return nativeMaximum/health();}
     public int radius(){return kind.id.equals("loki")?16:kind.id.equals("thor")?28:altar.rite().finale()?30:altar.rite().size/2+8;}
     public boolean involved(Pilgrim p){
-        return p.world().dimension()==record.number("dim")&&p.eligible()&&p.distance(center)<=radius()*radius()
+        return p.world().dimension()==record.number("dim")&&p.eligible()
+            &&(p.world().dimension()!=1||Passages.belongs(p,token))&&p.distance(center)<=radius()*radius()
             &&Ritual.sworn(p,altar);
     }
     public boolean accepts(UUID player){return team.containsKey(player);}
@@ -158,6 +159,7 @@ public final class Encounter {
         ended=true;
         boolean won=victory&&w.difficulty()>0&&w.rules().enabled(kind.id);
         // Consume entitlement before any inventory callbacks, including callbacks from other mods.
+        if(altar.rite().finale())Passages.ended(w,altar);
         altar.finish(w.now(),won);
         if(w.dimension()==0)Ritual.reset(w,altar,true);
         Map<UUID,Pilgrim> present=new HashMap<>();

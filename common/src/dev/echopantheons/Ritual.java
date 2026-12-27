@@ -28,6 +28,7 @@ public final class Ritual {
             s=w.archive().register(pos);s.set("type","thor");
         }
         if(!usable(p,s))return null;
+        if(s.rite().finale()&&!s.active()&&w.mode(pos)==6)w.place(pos,id,5);
         Profile d=p.data();
         d.set("last."+s.id(),pos.toString());
         if(s.found())d.flag("visited."+s.pos,true);
@@ -212,6 +213,7 @@ public final class Ritual {
         Realm w=p.world(); Rite r=s.rite();Blueprint bp=s.scheme();Point o=s.pos;
         check.cost=price(p,s);
         if(s.active()){check.add(LOCKED);return check;}
+        if(r.finale()&&Passages.free(w)<0)check.add("Четыре арены уже заняты. Подношение не требуется до освобождения места.");
         if(w.difficulty()==0)check.add("На мирной сложности призыв отключён.");
         if(!w.rules().enabled(s.id()))check.add("Встреча отключена на сервере.");
         if(w.now()<s.time("ready"))check.add("До следующей встречи "+waitTime(s.time("ready")-w.now()));
@@ -366,7 +368,7 @@ public final class Ritual {
             s.set("sequence",0);s.set("arranged",0);s.set("confirm","");
             reset(w,s,false);
             p.data().meet(s.id());
-            return s.rite().finale()?"Проход в Междумирье открыт.":"Испытание начато • "+s.rite().kind.name;
+            return s.rite().finale()?"Врата откроются через 5 с. Нажмите на алтарь ещё раз.":"Испытание начато • "+s.rite().kind.name;
         }finally{
             if(!paid){
                 if(key.toString().equals(s.get("active")))s.set("active","");

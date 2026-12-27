@@ -51,6 +51,8 @@ final class BookPackets {
             if(entity instanceof ServerPlayer p)Encounter.onDeath(new FabricWorld.Visitor(p));
         });
         UseItemCallback.EVENT.register((player,world,hand)->{
+            if(world.dimension()==FabricWorld.RIFT&&player.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.BucketItem)
+                return InteractionResult.FAIL;
             if(hand!=InteractionHand.MAIN_HAND||player.isSpectator())return InteractionResult.PASS;
             String id=FabricContent.key(player.getMainHandItem());
             if(!id.equals("pantheon_codex")&&!id.equals("dedication_tablet")&&!id.equals("copied_page"))return InteractionResult.PASS;
@@ -58,6 +60,19 @@ final class BookPackets {
             return InteractionResult.SUCCESS;
         });
         UseBlockCallback.EVENT.register((player,world,hand,hit)->{
+            if(world.dimension()==FabricWorld.RIFT&&!player.isSpectator()){
+                if(hand==InteractionHand.MAIN_HAND){
+                    if(player instanceof ServerPlayer p){
+                        if(Journal.block(new FabricWorld.Visitor(p),FabricWorld.point(hit.getBlockPos())))return InteractionResult.SUCCESS;
+                    }else if(world.getBlockState(hit.getBlockPos()).getBlock() instanceof FabricContent.ShrineBlock b&&!Furnishing.tile(b.def.id))
+                        return InteractionResult.SUCCESS;
+                }
+                var item=player.getItemInHand(hand).getItem();
+                if(item instanceof net.minecraft.world.item.BlockItem||item instanceof net.minecraft.world.item.BucketItem||
+                    item==net.minecraft.world.item.Items.FLINT_AND_STEEL||item==net.minecraft.world.item.Items.FIRE_CHARGE)
+                    return InteractionResult.FAIL;
+                return InteractionResult.PASS;
+            }
             if(hand!=InteractionHand.MAIN_HAND||player.isSpectator())return InteractionResult.PASS;
             var state=world.getBlockState(hit.getBlockPos());
             boolean fixture=state.getBlock() instanceof FabricContent.ShrineBlock;
@@ -73,6 +88,7 @@ final class BookPackets {
             return InteractionResult.PASS;
         });
         PlayerBlockBreakEvents.BEFORE.register((level,player,pos,state,blockEntity)->{
+            if(level.dimension()==FabricWorld.RIFT)return false;
             if(!(player instanceof ServerPlayer p)||!(state.getBlock() instanceof FabricContent.ShrineBlock))return true;
             return Journal.allowBreak(new FabricWorld.Visitor(p),FabricWorld.point(pos));
         });

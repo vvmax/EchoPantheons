@@ -32,6 +32,7 @@ public final class FabricCombat {
         ServerLivingEntityEvents.ALLOW_DEATH.register((target,source,n)->
             !(target instanceof ServerPlayer p)||!Protection.save(new FabricWorld.Visitor(p),bypass(source)));
         ServerTickEvents.END_SERVER_TICK.register(server->{
+            Passages.end(new FabricWorld(server.overworld()));
             for(ServerPlayer p:server.getPlayerList().getPlayers())if(p.isAlive()&&!p.isSpectator()){
                 var self=new FabricWorld.Visitor(p);
                 self.state().input(self,p.isSwinging());

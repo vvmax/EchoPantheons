@@ -178,7 +178,8 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             &&level.checkNoEntityCollision(mob.boundingBox)&&level.spawnEntityInWorld(mob)&&!mob.isDead;
     }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
-        if(altar.rite().finale())return null;
+        if(altar.rite().finale()&&dimension()==0)return archive().gates.open(this,altar,encounter,owner);
+        if(altar.rite().finale()!=(dimension()==1))return null;
         EchoMob mob=new EchoMob(level,altar.rite().kind);
         mob.life.token=encounter.toString();
         mob.setLocationAndAngles(spawn.x+.5,spawn.y+.04,spawn.z+.5,0,0);

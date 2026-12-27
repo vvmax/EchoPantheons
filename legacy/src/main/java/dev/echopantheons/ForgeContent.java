@@ -284,7 +284,7 @@ public final class ForgeContent {
             setResistance(d.fixture||d.cat.equals("altar")?3600000:6);
             if(!d.fixture)setCreativeTab(TREASURY);
             if(d.seed)setTickRandomly(true);
-            setLightOpacity(0);
+            setLightOpacity(Furnishing.tile(d.id)?255:0);
             bounds(0);
         }
         @Override public void onBlockAdded(World w,int x,int y,int z){
@@ -301,8 +301,8 @@ public final class ForgeContent {
             return Furnishing.light(def.id,w.getBlockMetadata(x,y,z));
         }
         @Override public int getMobilityFlag(){return 2;}
-        @Override public boolean renderAsNormalBlock(){return false;}
-        @Override public boolean isOpaqueCube(){return false;}
+        @Override public boolean renderAsNormalBlock(){return isOpaqueCube();}
+        @Override public boolean isOpaqueCube(){return def!=null&&Furnishing.tile(def.id);}
         @Override public int getRenderType(){return renderId;}
         @Override @SideOnly(Side.CLIENT) public String getItemIconName(){return def.seed?Roster.DOMAIN+":"+def.id:null;}
         @Override @SideOnly(Side.CLIENT) public void registerBlockIcons(IIconRegister reg){

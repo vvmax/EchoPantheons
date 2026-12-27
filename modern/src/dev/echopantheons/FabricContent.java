@@ -42,9 +42,10 @@ final class FabricContent {
             Item item;
             if(d.block){
                 BlockBehaviour.Properties properties=BlockBehaviour.Properties.of()
-                    .setId(ResourceKey.create(Registries.BLOCK,id)).noOcclusion()
+                    .setId(ResourceKey.create(Registries.BLOCK,id))
                     .strength(d.fixture?-1:d.seed?.15f:2,d.fixture||d.cat.equals("altar")?3600000:6)
                     .pushReaction(PushReaction.IMMOVEABLE).lightLevel(state->Furnishing.light(d.id,state.getValue(MODE)));
+                if(!Furnishing.tile(d.id))properties.noOcclusion();
                 if(d.seed)properties.noCollision().randomTicks();
                 ShrineBlock block=Registry.register(BuiltInRegistries.BLOCK,id,new ShrineBlock(d,properties));
                 BLOCKS.put(d.id,block);

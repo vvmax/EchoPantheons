@@ -8,6 +8,7 @@ import java.util.*;
  */
 public final class Archive {
     public final Construction builds=new Construction();
+    final Passages gates=new Passages();
     public final Ecology ecology=new Ecology();
     final Regions.Survey survey=new Regions.Survey();
     private final Runnable dirty;
@@ -59,7 +60,7 @@ public final class Archive {
         return entries;
     }
     public void read(Map<String,String> values){
-        people.clear();sites.clear();regions.clear();global.clear();
+        people.clear();sites.clear();regions.clear();global.clear();gates.reset();
         values.forEach((k,v)->{
             String[] parts=k.split("/",3);
             if(parts.length!=3)return;
