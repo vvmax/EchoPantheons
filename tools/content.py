@@ -13,7 +13,7 @@ MOBS = {r[0]:r for r in roster()}
 SCHOOLS = 'norse slavic japanese egyptian greek'.split()
 SCHOOL_NAMES = 'Асгарда Полесья Ямато Нила Олимпа'.split()
 MARKERS = ['runestone']+[k+'_marker' for k in SCHOOLS[1:]]
-HELD = {'mjolnir':'maul','ritual_hammer':'maul'}
+HELD = {'mjolnir':'maul','ritual_hammer':'maul','hel_staff':'staff','oath_blade':'sword','gungnir':'polearm'}
 objects = {}
 recipes = []
 rituals = {}
@@ -423,6 +423,12 @@ def write():
                     'translation':[-1.3,-1.7,-5],'scale':[.67]*3}
                 display['thirdperson_'+side+'hand']={'rotation':[54,-27*direction,-28*direction],
                     'translation':[0,1.5,-1],'scale':[1.0]*3}
+                if HELD[k] in ('staff','polearm','sword'):
+                    disp=display['firstperson_'+side+'hand']
+                    disp['rotation']=[-30,-61*direction,-14*direction]
+                    disp['translation']=[-1.6,-4,-3]
+                    disp['scale']=[.64]*3
+                    display['thirdperson_'+side+'hand']['rotation']=[42,-32*direction,-19*direction]
             dump(dest/'models/item/held'/(k+'.json'),{'textures':{'particle':path},'display':display})
         dump(dest/'items'/(k+'.json'),{'model':item_view})
     print(len(objects),'objects',len(recipes),'recipes',len(powers),'rewards')

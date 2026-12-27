@@ -70,6 +70,13 @@ class Body:
         R,t=self.bind(parent) if parent else (np.eye(3),np.zeros(3))
         return R@rot(xyz),R@(origin-rot(xyz)@origin)+t
 
+    def grip(self,parent,anchor,angle=(0,0,0),name='weapon'):
+        # Keep a staff vertical, or a blade directed at the target, at rest.
+        R=self.bind(parent)[0].T@rot(angle)
+        angles=np.degrees([atan2(R[2,1],R[2,2]),atan2(-R[2,0],hypot(R[2,1],R[2,2])),
+                           atan2(R[1,0],R[0,0])])
+        return self.bone(name,anchor,parent,angles)
+
     def sole(self,bone,ankle,center,size,mat,yaw=0,**opts):
         # Resting sole is level even if the shin is already bent/rolled in bind pose.
         R,t=self.bind(bone)

@@ -61,9 +61,116 @@ def held(key):
         rivet(m,'root',(0,8.5,2.88),1.8,'copper','gilt',0)
         m.box('root',(0,-5,0),(2.09,1.67,2.06),'copper')
         m.box('root',(-1.06,-6.14,0),(1.1,3.98,1.1),'wine',(0,0,-29))
+    elif key in ('hel_staff','oath_blade','gungnir'):
+        f,scale={'hel_staff':(hel_staff,.62),'oath_blade':(oath_blade,.76),'gungnir':(gungnir,.62)}[key]
+        f(m,'root',(0,0,0),scale)
     else:raise KeyError(key)
     return m
+
+class Grip:
+    def __init__(self,m,b,origin,scale=1):
+        self.m,self.b=m,b
+        self.origin,self.scale=origin,scale
+    def p(self,x,y,z):return tuple(q+t*self.scale for q,t in zip(self.origin,(x,y,z)))
+    def box(self,x,y,z,w,h,d,mat,angles=(0,0,0),**opts):
+        self.m.box(self.b,self.p(x,y,z),(w*self.scale,h*self.scale,d*self.scale),mat,angles,**opts)
+    def bar(self,p,q,w,d,mat,**opts):
+        self.m.beam(self.b,self.p(*p),self.p(*q),w*self.scale,d*self.scale,mat,**opts)
+    def gem(self,x,y,z,w,metal='gilt',glow='storm',rot=45):
+        rivet(self.m,self.b,self.p(x,y,z),w*self.scale,metal,glow,rot)
+    def haft(self,bottom,top,shaft,trim,thick=1.36):
+        self.box(0,(top+bottom)/2,0,thick,top-bottom,thick,shaft,style='wood' if shaft=='bark' else None)
+        for h in (bottom+.75,-3,3,top-.75):
+            self.box(0,h,0,thick*1.41,1.32,thick*1.41,trim)
+        for h in range(-2,3):self.box(0,h,0,thick*1.15,.88,thick*1.15,'hide',(0,0,13),v=abs(h)%2)
+
+def hel_staff(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-21,16,'pitch','steel')
+    g.box(0,-21.6,0,1.66,2.1,1.66,'ice',bottom=.3)
+    g.box(0,16.3,0,4.78,1.91,3,'ice',bottom=(.51,.64))
+    for s,side in sides():
+        g.bar((s*.8,16,0),(s*4,20,0),1.81,1.95,'steel')
+        g.bar((s*4,19.5,0),(s*2.7,25,0),1.82,1.95,'frost',top=.72)
+        g.box(s*2.56,26,0,1.37,4 if s==1 else 2,1.55,'ice',(0,0,-s*4),top=.15)
+        g.box(s*4.4,19.8,0,1.37,3.8,1.52,'bone',(0,0,-s*23),bottom=.19)
+    g.box(0,21,0,3.46,4.48,3.11,'storm',(0,0,0),top=.32,bottom=.71)
+    g.box(.3,23.41,0,1.11,3.22,1.21,'ice',(0,0,-16),top=.14)
+    g.gem(0,16,1.29,1.96,'steel','storm')
+
+def oath_blade(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-6.3,5,'pitch','bronze',1.53)
+    g.box(0,-6.67,0,2.41,2.41,1.9,'gilt',(0,0,45))
+    g.box(0,15.2,0,3.87,20.62,1.05,'steel',top=(.8,.89))
+    g.box(0,27.28,0,3.09,3.81,.93,'steel',top=(.05,.51))
+    g.box(0,14.4,0,1.16,18.16,1.22,'iron',top=(.47,.84))
+    for s,_ in sides():
+        g.bar((0,4.48,0),(s*5.2,4.48,0),1.5,1.87,'gilt')
+        g.bar((s*4.71,4.46,0),(s*6,2.66,0),1.62,1.96,'bronze',top=.78)
+        g.box(s*1,7.65,0,1.51,6,1.37,'gilt',(0,0,-s*16),top=(.18,.71))
+    g.gem(0,5.06,.81,3.17,'bronze','ember')
+
+def gungnir(m,b,origin,scale=1):
+    g=Grip(m,b,origin,scale)
+    g.haft(-17.1,20.2,'bark','gilt',1.23)
+    g.box(0,-18.14,0,1.57,3.5,1.62,'steel',bottom=.28)
+    g.box(0,18,0,2.48,2.87,2.42,'pitch')
+    g.box(0,23,0,4.53,6.45,1.36,'steel',bottom=(.46,.86))
+    g.box(0,31.48,0,4.64,10.64,1.42,'steel',top=(.04,.18))
+    g.box(0,26,0,1.64,14.78,1.68,'gilt',top=(.16,.65))
+    for s,_ in sides():
+        g.bar((s*.62,19,0),(s*4.56,25.9,0),1.43,1.59,'bronze',top=.27)
+        g.bar((s*.6,17,0),(s*2.4,12,0),1.06,1.29,'ink',top=.21)
+    g.gem(0,24.5,.9,3.22,'gilt','ghost')
 
 if __name__=='__main__':
     from content import HELD
     for name in HELD:print(name,held(name).export())
+
+def buckler(m,b,origin,radius,base,edge,stone,*,chip=False,school='cross'):
+    g=Grip(m,b,origin,radius/8)
+    for i,height in enumerate((7,11,13,15,15,15,13,11,7)):
+        if chip and i>=6:height-=(i-5)*2
+        y=-1 if chip and i>5 else 0
+        g.box((i-4)*1.69,y,1.3,1.68,height,1.83,base,v=-(i%2),style='wood' if school=='cross' else 'panel')
+    from .details import rim
+    rim(m,b,g.p(0,0,1.83),7.69*g.scale,1.56*g.scale,2.38*g.scale,edge,count=14,
+        start=68 if chip else 0,end=354 if chip else 360)
+    if school=='cross':
+        g.box(0,0,2.35,1.34,14.4,.74,edge)
+        g.box(0,0,2.32,14.28,1.36,.74,edge)
+    elif school=='sun':
+        for i in range(8):
+            a=pi*.25*i
+            g.box(4.41*sin(a),4.41*cos(a),2.57,1.65,4.14,.91,edge,(0,0,-45*i),top=.18)
+    elif school=='shell':
+        for i in range(6):
+            a=pi/3*i;g.box(4.63*sin(a),4.63*cos(a),2.38,4.65,4.54,1.9,base,(12,0,-60*i),top=.76,v=1)
+    g.gem(0,0,3.01,5.75,edge,stone,45)
+    for s,side in sides():
+        g.box(s*5.87,0,2.86,1.16,1.21,.85,edge,v=1)
+
+def bearded_axe(m,b,origin,scale=1,*,metal='steel',haft='bark',trim='bronze',rune='ice',large=False):
+    g=Grip(m,b,origin,scale)
+    g.haft(-6.3,14,haft,trim,1.64)
+    g.box(0,11.87,0,3.83,5.33,3.07,'iron',style='rivet')
+    g.box(-3.34,11.49,0,4.63,4.58,2.29,metal,(0,0,1),bottom=(.87,.65))
+    g.box(-6.38,11.39,0,3.46,7.65,1.53,metal,(0,0,4),bottom=(1.03,.79))
+    g.box(-7.74,11.38,.05,1.53,8.06,1.25,metal,(0,0,0),v=1)
+    g.bar((-7.56,8,0),(-5.4,4.37,0),2.51,1.36,metal,top=.27)
+    g.bar((-7.56,14.76,0),(-6.01,17.42,0),2.38,1.36,metal,top=.18)
+    g.gem(0,11.56,1.43,2.67,trim,rune)
+    if large:
+        g.box(-4.74,11.62,1.01,2.11,4.03,.51,rune,(0,0,14),top=.28,bottom=.33)
+        g.bar((1.37,11.83,0),(6,13.43,0),2.79,1.96,trim,top=.18)
+    else:g.box(2.4,11.31,0,1.65,3.36,2.29,trim)
+def bow(m,b,origin,scale=1,wood='bark',metal='bronze',string='bone'):
+    g=Grip(m,b,origin,scale)
+    g.box(0,0,0,1.62,6,1.51,'hide')
+    for s,side in sides():
+        g.bar((0,2*s,0),(1.6,7*s,0),1.81,1.79,wood)
+        g.bar((1.52,6.6*s,0),(5.63,12.58*s,0),1.69,1.65,wood,top=.54)
+        g.bar((5.51,12.3*s,0),(4.13,15.11*s,0),1.09,1.14,metal,top=.36)
+        g.box(1.59,6.85*s,.1,2.21,1.21,2.14,metal,(0,0,29*s))
+    g.bar((5.6,-12.56,0),(5.6,12.56,0),.32,.32,string)

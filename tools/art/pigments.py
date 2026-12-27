@@ -78,20 +78,29 @@ def paint(width,height,material,face,salt,style,variant,design=None):
     d=ImageDraw.Draw(ink)
     def line(x,y,u,v,i): d.line((x,y,u,v),fill=pigment(i))
     def bar(x,y,u,v,i): d.rectangle((x,y,u,v),fill=pigment(i))
-    if style in ('hair','pelt','wood','plume'):
+    if style=='pelt':
+        # Staggered tufts, in a darker saddle falling into a pale belly.
+        for x in range(0,w,2):
+            end=h//3+rng.randrange(max(1,h//6))
+            bar(x,0,x+1,end,2)
+            line(x,end,x,end+1,2)
+            under=3*h//4+rng.choice((0,0,1,-1))
+            if under<h:bar(x,under,x+1,h-1,4)
+        for i in range(w*h//15+1):
+            x,y=rng.randrange(w),rng.randrange(h)
+            v=(2 if y<h//3 else 3 if y<3*h//4 else 4)+rng.choice((1,1,-1))
+            line(x,y,x+1,y,v);line(x+1,y+1,x+1,y+2,v)
+        if h>=4:line(0,0,w-1,0,4)
+    elif style in ('hair','wood','plume'):
         for x in range(w):
             i=rng.choice((2,3,3,4))
             cut=rng.randrange(1,h+1)
             line(x,0,x,h-1,i)
-            if cut<h:line(x,cut,x,h-1,i-1 if style!='pelt' else i+1)
+            if cut<h:line(x,cut,x,h-1,i-1)
             if x%3==0:line(x,0,x,min(h//4,cut),i+1)
         if style=='plume' and w>4:
             for x in range(w//2):line(x,h-1-x%2,w//2,h-x*2-2,2)
             line(w//2,0,w//2,h,4)
-        if style=='pelt':
-            for x in range(0,w,2):
-                start=rng.randint(0,max(h//2,1))
-                line(x,start,x,min(start+rng.randint(1,3),h-1),5)
         if h>=4:line(0,h-1,w-1,h-1,2)
     elif style in ('steel','panel','rim','polish','rivet','polished','armor'):
         # Broad horizontal reflections, broken rim light and a cool lower edge.
