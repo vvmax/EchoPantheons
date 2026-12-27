@@ -6,6 +6,10 @@ import dev.echopantheons.Archive.Profile;
 /** Server view of a player's main inventory. Armor and offhand never pay a ritual. */
 public abstract class Pilgrim {
     public abstract Realm world();
+    Language lang(){return Language.RU;}
+    final String tr(String ru,String en){return lang().tr(ru,en);}
+    void welcome(){notice(tr("§6Эхо пантеонов §7· §fОткройте Летопись клавишей J. Вкладка «Первые следы» поможет начать.",
+                            "§6Echo Pantheons §7· §fPress J to open your Chronicle and read First Signs."));}
     public abstract UUID id();
     public abstract boolean creative();
     public abstract boolean crouching();
@@ -88,32 +92,32 @@ public abstract class Pilgrim {
         if(!p.has("introduced")){
             p.flag("introduced",true);
             p.award(this,"pantheon_codex",1);
-            notice("§6Эхо пантеонов §7· §fОткройте Летопись клавишей J. Вкладка «Первые следы» поможет начать.");
+            welcome();
         }
     }
 
     /** Charm keeps the native stack including enchantments, custom name and data components. */
     public final String equip(){
         Profile p=data();
-        if(!p.charm().isEmpty())return "Сначала снимите оберег.";
-        if(p.busy(now()))return "После боя подождите 5 секунд.";
+        if(!p.charm().isEmpty())return tr("Сначала снимите оберег.","Remove your current charm first.");
+        if(p.busy(now()))return tr("После боя подождите 5 секунд.","Wait 5 seconds after combat.");
         Content.Def d=Content.ITEMS.get(hand());
-        if(d==null||!d.charm()||amount(selected())!=1)return "Возьмите один оберег в основную руку.";
+        if(d==null||!d.charm()||amount(selected())!=1)return tr("Возьмите один оберег в основную руку.","Hold one charm in your main hand.");
         String object=encode(selected());
-        if(object.isEmpty())return "Не удалось сохранить предмет.";
+        if(object.isEmpty())return tr("Не удалось сохранить предмет.","Could not store this item.");
         p.blob("slot",object);
         p.set("amulet",d.id);p.set("wear",wear(selected()));p.set("mark",tag());
         take(selected(),1);
-        return "Надет оберег «"+d.name+"».";
+        return tr("Надет оберег «","Equipped «")+lang().item(d.id)+"».";
     }
     public final String remove(boolean death){
         Profile p=data();
-        if(p.charm().isEmpty())return "Оберег не надет.";
-        if(!death&&p.busy(now()))return "После боя подождите 5 секунд.";
+        if(p.charm().isEmpty())return tr("Оберег не надет.","No charm equipped.");
+        if(!death&&p.busy(now()))return tr("После боя подождите 5 секунд.","Wait 5 seconds after combat.");
         if(!restore(p.blob("slot"),p.number("wear"),p.get("mark"),death))
-            return "Освободите одно место в инвентаре.";
+            return tr("Освободите одно место в инвентаре.","Free up an inventory slot.");
         clearCharm();
-        return "Оберег снят.";
+        return tr("Оберег снят.","Charm removed.");
     }
     public final void clearCharm(){
         Profile p=data();
@@ -126,7 +130,7 @@ public abstract class Pilgrim {
         if(d==null)return;
         p.add("wear",cost);
         if(p.number("wear")>=d.durability){
-            clearCharm();notice("§c"+d.name+" · оберег разрушен");
+            clearCharm();notice("§c"+lang().item(d.id)+tr(" · оберег разрушен"," • charm broken"));
         }
     }
 }

@@ -226,6 +226,14 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         @Override public double z(){return player.posZ;}
         @Override public void display(Page page){BookPackets.send(player,page);}
         @Override void honor(boolean active){BookPackets.honor(player,active);}
+        // Forge 1.7.10 stores C15PacketClientSettings on the player but has no public accessor.
+        private static final java.lang.reflect.Field LOCALE=cpw.mods.fml.relauncher.ReflectionHelper.findField(
+            EntityPlayerMP.class,"translator","field_71148_cg");
+        @Override Language lang(){
+            try{return Language.locale((String)LOCALE.get(player));}
+            catch(IllegalAccessException denied){return Language.EN;}
+        }
+        @Override void welcome(){player.addChatMessage(new ChatComponentTranslation("echopantheons.welcome"));}
         @Override public void notice(String text){player.addChatMessage(new ChatComponentText(text));}
         @Override public double eye(){return player.posY+player.getEyeHeight();}
         @Override public double lookX(){return player.getLookVec().xCoord;}
@@ -388,7 +396,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
                 if(id==null)return false;
                 if(id.startsWith(Roster.DOMAIN+":"))id=ForgeContent.key(s);
                 else if(s.getHasSubtypes()&&s.getItemDamage()!=0)id+="#"+s.getItemDamage();
-                String name=!s.hasDisplayName()&&Content.ITEMS.containsKey(id)?Content.name(id):s.getDisplayName();
+                String name=!s.hasDisplayName()&&Content.ITEMS.containsKey(id)?"":s.getDisplayName();
                 return Recovery.deposit(this,id,name,s.stackSize,data);
             }catch(RuntimeException ex){
                 System.err.println("EchoPantheons could not save a death drop. Leaving it to the game. "+ex);

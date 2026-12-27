@@ -338,6 +338,7 @@ public final class FinaleChecks {
         a.life.finish(f.world,a,f.p);a.life.finish(f.world,a,f.p);
         check(!Finale.locked(f.fight,0,f.world.now)&&Finale.locked(f.fight,2,f.world.now),"local release on death");
         check(f.fight.record.number("m0.adds")==1,"one add credit");
+        check(f.p.data().number("victory."+Retinue.LEECH)==1&&!a.life.prizes(a.b.kind),"bestiary credit without drops");
         b.life.cancel(f.world);check(!Finale.locked(f.fight,2,f.world.now),"discard");
         f.fight.record.set("signs",1);
         Servant next=new Servant(f,Retinue.LEECH,0);

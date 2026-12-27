@@ -67,7 +67,7 @@ public final class Condition {
         double resist=(p.armor(3)==4?.35:0)+.5*p.passive("scarab_ward")+.4*p.passive("burial_wrap");
         veil=max(veil,p.now()+duration(ticks,resist));
     }
-    public boolean root(Hero p,int ticks){return root(p,ticks,"Корни • два удара освобождают");}
+    public boolean root(Hero p,int ticks){return root(p,ticks,p.tr("Корни • два удара освобождают","Roots • strike twice to break free"));}
     public boolean root(Hero p,int ticks,String tip){
         if(!p.ready("control")||stone>p.now()||root>p.now())return false;
         double resist=(p.armor(1)>=2?.25:0)+.5*p.passive("forest_ward");
@@ -81,7 +81,7 @@ public final class Condition {
         if(knots<1||root<=p.now())return false;
         if(escape+4>p.now()&&escape!=-1)return true;
         escape=p.now();
-        p.overlay(--knots==0?"§aКорни разрезаны":"§6Корни • ещё удар");
+        p.overlay(--knots==0?p.tr("§aКорни разрезаны","§aRoots severed"):p.tr("§6Корни • ещё удар","§6Roots • strike once more"));
         if(knots==0){root=p.now();p.delay("control",120);Chime.KNOT.send(p);}
         return true;
     }
@@ -94,10 +94,10 @@ public final class Condition {
         if(p.armor(4)>=2)buildup*=.85;
         if(p.guarding()&&p.hand().equals("aegis_shield")||reflect>now&&mirror.equals("aegis_shield"))buildup*=.5;
         gaze=min(100,gaze+buildup);
-        if(now%4==0)p.overlay("§7Камень • "+(int)gaze+" / 100");
+        if(now%4==0)p.overlay(p.tr("§7Камень • ","§7Stone • ")+(int)gaze+" / 100");
         if(gaze<100)return false;
         stone=now+40;gaze=0;p.delay("control",160);
-        p.overlay("§7Окаменение • 2 с");
+        p.overlay(p.tr("§7Окаменение • 2 с","§7Petrified • 2s"));
         return true;
     }
     public void tick(Hero p){
@@ -108,12 +108,12 @@ public final class Condition {
         if(route!=null)route.tick(p);
         if(held>=0){
             if(!p.holdingGuard()||!guard.equals(p.hand())||!p.ready("shield"))release(p);
-            else if(++held>=60){release(p);p.lower();p.overlay("§7Щит • передышка 2 с");}
+            else if(++held>=60){release(p);p.lower();p.overlay(p.tr("§7Щит • передышка 2 с","§7Shield • 2s rest"));}
         }
         if(gaze>0&&looked<now-1)gaze=max(0,gaze-2);
         if(heat>now&&!p.creative()){
             if(Sight.shelter(p)){
-                if(++cover>=20){heat=0;cover=0;p.overlay("§bВ тени жар отступил");}
+                if(++cover>=20){heat=0;cover=0;p.overlay(p.tr("§bВ тени жар отступил","§bThe shade cooled you down"));}
             }else cover=0;
             if(heat>now&&now>=lastHeat+20){
                 lastHeat=now;

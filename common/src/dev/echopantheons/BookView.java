@@ -18,7 +18,6 @@ public final class BookView {
         GREEN=0xff1f6048,GOLD=0xffffcd68,BLUE=0xff253b5a;
     public static final int W=316,H=222;
     private static final int TOP=37,BOTTOM=187,X=106,WIDTH=183,HEIGHT=BOTTOM-TOP;
-    private static final String[] EN={"Overview","Pantheons","Bestiary","Rituals","Recipes","Sites","Charm","Rewards"};
     private final Page page;
     private PreferencePage prefs;
     private boolean localEnglish;
@@ -207,14 +206,14 @@ public final class BookView {
             if(i>=r.slots.length||r.slots[i].equals("."))continue;
             String key=r.slots[i];
             icon(g,key,x+1,a+1);
-            if(my>=TOP&&my<BOTTOM&&over(x,a,18,18))tooltip=Content.name(key);
+            if(my>=TOP&&my<BOTTOM&&over(x,a,18,18))tooltip=Language.of(page.english).item(key);
         }
         box(g,X+80,y+30,22,3,RUST);
         for(int i=0;i<6;i++)box(g,X+98+i,y+25+i,2,13-2*i,RUST);
         box(g,X+114,y+19,26,26,0xff7c4c30);
         box(g,X+115,y+20,24,24,0xffd6af6b);
         icon(g,r.output,X+119,y+24);
-        if(my>=TOP&&my<BOTTOM&&over(X+114,y+19,26,26))tooltip=Content.name(r.output);
+        if(my>=TOP&&my<BOTTOM&&over(X+114,y+19,26,26))tooltip=Language.of(page.english).item(r.output);
         text(g,"x"+r.count,X+144,y+28,INK);
     }
     private void plan(Canvas g,Row row,int y){
@@ -238,7 +237,7 @@ public final class BookView {
             boolean over=my>=TOP&&my<BOTTOM&&over(a,h,unit,unit);
             box(g,a,h,unit-1,unit-1,over?0xffffffff:color);
             if(unit>=7)box(g,a+1,h+1,unit-3,1,0x88ffffff);
-            if(over)tooltip=c.offset+"  "+c.title();
+            if(over)tooltip=c.offset+"  "+c.title(Language.of(page.english));
         }
         int x=X+125;
         text(g,page.english?"North ^":"Север ^",x,y+8,INK);
@@ -268,7 +267,7 @@ public final class BookView {
                 box(g,12,y,2,17,on?PAPER:GOLD);
             }
             icon(g,ICONS[i],14,y);
-            String name=page.english?EN[i]:TABS[i];
+            String name=Language.of(page.english).tab(i);
             text(g,fit(g,name,55),32,y+5,i==page.tab?GOLD:0xfffcebc8);
         }
         boolean close=over(282,10,14,14);

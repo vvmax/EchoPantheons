@@ -101,16 +101,34 @@ public final class Regions {
      * lookup over at most 17×17 regions, without server chunk requests. */
     public static final class Bearing {
         public final Point pos;
-        public final String kind,title;
+        // Stable token so a saved marker still reads correctly after switching language.
+        public final String title;
         public final boolean certain;
-        Bearing(Point p,String id,String name,boolean confirmed){pos=p;kind=id;title=name;certain=confirmed;}
-        public String describe(Point start){
+        Bearing(Point p,String name,boolean confirmed){pos=p;title=name;certain=confirmed;}
+        private String label(Language lang){
+            Roster.Kind k=Roster.ALL.get(title);
+            if(k!=null)return lang.mob(k);
+            int i=title.length()-1;
+            if(i>0&&title.charAt(i)>='0'&&title.charAt(i)<='4'){
+                String region=lang.region(title.charAt(i)-'0');
+                switch(title.substring(0,i)){
+                    case "camp":return lang.tr("Лагерь • ","Camp • ")+region;
+                    case "known":return lang.tr("След • ","Trace • ")+region;
+                    case "estimated":return lang.tr("Возможное место • ","Possible site • ")+region;
+                    default:break;
+                }
+            }
+            return lang.tr("Место на карте","Map marker");
+        }
+        public String describe(Point start,Language lang){
             int dx=pos.x-start.x,dz=pos.z-start.z;
             double distance=hypot(dx,dz);
             int i=(int)floor(atan2(dx,-dz)*4/PI+.5)&7;
-            String compass=new String[]{"С","СВ","В","ЮВ","Ю","ЮЗ","З","СЗ"}[i];
-            return title+" • "+(distance<6?"здесь":compass+" "+round(distance)+" м")+
-                (certain?"\n"+pos.label():"\nРайон поиска, X "+pos.x+"  Z "+pos.z);
+            String compass;
+            if((i&1)==0)compass=lang.dir(i/2);
+            else compass=lang.dir(i==1||i==7?0:2)+lang.dir(i<=3?1:3);
+            return label(lang)+" • "+(distance<6?lang.tr("здесь","here"):compass+" "+round(distance)+lang.tr(" м"," m"))+
+                (certain?"\n"+pos.label():lang.tr("\nРайон поиска, X ","\nSearch area, X ")+pos.x+"  Z "+pos.z);
         }
     }
     /** Limit biome work even if several players open the atlas together.
@@ -160,11 +178,11 @@ public final class Regions {
                     if(s==null||!s.found())continue;
                     if(viewer.has("visited."+dest)==unvisited)continue;
                     nearest=d;
-                    result=new Bearing(dest,s.id(),s.named()?s.rite().kind.name:"Лагерь • "+Content.REGION[school],true);
+                    result=new Bearing(dest,s.named()?s.id():"camp"+school,true);
                 }else if(unvisited&&d<=potential&&slot.kind==0){
                     if(group<0)candidates.add(slot);
                     else{
-                        potential=d;guess=new Bearing(dest,"known","След • "+Content.REGION[school],false);
+                        potential=d;guess=new Bearing(dest,"known"+school,false);
                     }
                 }
             }
@@ -175,7 +193,7 @@ public final class Regions {
         for(Slot slot:candidates){
             int estimate=a.survey.estimate(w,slot);
             if(estimate==-2)break;
-            if(estimate==school)return new Bearing(slot.pos(start.y),"estimated","Возможное место • "+Content.REGION[school],false);
+            if(estimate==school)return new Bearing(slot.pos(start.y),"estimated"+school,false);
         }
         return null;
     }

@@ -19,6 +19,7 @@ java -cp "$dest:common/resources" dev.echopantheons.RecoveryChecks
 java -cp "$dest:common/resources" dev.echopantheons.FinaleChecks
 java -cp "$dest:common/resources" dev.echopantheons.WaystoneChecks
 java -cp "$dest:common/resources" dev.echopantheons.JournalChecks
+java -cp "$dest:common/resources" dev.echopantheons.LanguageChecks
 java -cp "$dest:common/resources" dev.echopantheons.BuildingChecks
 java -cp "$dest:common/resources" dev.echopantheons.DenChecks
 java -cp "$dest:common/resources" dev.echopantheons.FlightChecks

@@ -36,9 +36,11 @@ final class FabricSites {
                     .then(Commands.argument("z",IntegerArgument.integer()).executes(ctx->{
                         CommandSourceStack actor=ctx.getSource();
                         var w=new FabricWorld(actor.getLevel());
+                        Language lang=actor.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
+                            ?Language.locale(player.clientInformation().language()):Language.RU;
                         String result=w.archive().builds.command(w,actor.getTextName(),operation,
                             StringArgument.getString(ctx,"id"),IntegerArgument.getInteger(ctx,"x"),
-                            IntegerArgument.getInteger(ctx,"z"),msg->actor.sendSuccess(()->Component.literal(msg),false));
+                            IntegerArgument.getInteger(ctx,"z"),lang,msg->actor.sendSuccess(()->Component.literal(msg),false));
                         actor.sendSuccess(()->Component.literal(result),false);
                         return 1;
                     })))));

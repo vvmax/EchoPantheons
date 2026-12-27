@@ -35,12 +35,12 @@ final class Objectives {
             state.lastCut=state.swung;
             if(hits>1&&!c.nicked(index)){
                 c.breakAt(8+index);
-                player.overlay("§6Ещё один удар");
+                player.overlay(player.tr("§6Ещё один удар","§6Strike once more"));
             }else{
                 c.breakAt(index);
                 if(from.raid()!=null)from.raid().objective(p.id());
                 Chime.KNOT.send(player);
-                player.overlay("§bСвязь разорвана");
+                player.overlay(player.tr("§bСвязь разорвана","§bLink severed"));
                 from.signal(-1,0);
             }
         }

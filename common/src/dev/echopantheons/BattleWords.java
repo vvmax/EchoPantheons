@@ -23,12 +23,13 @@ final class BattleWords {
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
     }
     static String name(Kind k,boolean en){return en?names[k.number][1]:k.name;}
+    static String move(Kind k,int i,boolean en){return en?names[k.number][i+2]:k.moves[i].name;}
     static String move(Cue c,boolean en){
         if(c.action==Cue.PHASE)return en?"Phase shift":"Смена фазы";
         if(!en)return c.move.name;
         if(c.action==Cue.KNIFE)return c.kind.id.equals("loki")?"Decoy blade":"Decoy thorn";
         if(c.action==Cue.MELEE)return "Close strike";
-        return names[c.kind.number][c.action+1];
+        return move(c.kind,c.action-1,en);
     }
     private static String direction(String s){
         for(int i=0;i<4;i++)if(s.endsWith(Blueprint.DIR[i]))return DIR[i];

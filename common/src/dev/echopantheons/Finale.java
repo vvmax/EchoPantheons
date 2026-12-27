@@ -11,6 +11,8 @@ final class Finale {
     static final int ALL=31, OPEN=1<<15, FALL=1<<16, STEP=17, LIT=22, CROWNED=1<<27, ERASED=1<<28;
     static final int DISSOLVE=100;
     private static final String[] NAMES={"Руна","Дуб","Зеркало","Солнце","Лавр"};
+    private static final String[] EN={"Rune","Oak","Mirror","Sun","Laurel"};
+    private static String sign(Pilgrim p,int slot){return p.lang()==Language.EN?EN[slot]:NAMES[slot];}
     private int shown=-1,mode;
     private boolean closing;
     int mode(){return mode;}
@@ -31,10 +33,10 @@ final class Finale {
         return message;
     }
     static String use(Pilgrim p,Row room,Point clicked){
-        if(room==null||!p.eligible()||!room.has("battle")||room.has("closed"))return tip(p,"Знак в центре начинает бой.");
+        if(room==null||!p.eligible()||!room.has("battle")||room.has("closed"))return tip(p,p.tr("Знак в центре начинает бой.","Use the central sign to begin."));
         Realm w=p.world();
         Encounter e=Encounter.resume(w,room.get("key"));
-        if(e==null||!e.living()||!e.accepts(p.id())||!e.involved(p)||e.preparing())return tip(p,"Дождитесь начала боя.");
+        if(e==null||!e.living()||!e.accepts(p.id())||!e.involved(p)||e.preparing())return tip(p,p.tr("Дождитесь начала боя.","Wait for the fight to begin."));
         int slot=0;
         for(;slot<5;slot++){
             Point base=pillar(e.center,slot);
@@ -43,16 +45,16 @@ final class Finale {
         if(slot==5)return "";
         Point base=pillar(e.center,slot);
         Row d=e.record;
-        if(!d.has("erased"))return tip(p,"§b"+NAMES[slot]+" • знак пока горит");
+        if(!d.has("erased"))return tip(p,"§b"+sign(p,slot)+p.tr(" • знак пока горит"," • sign still lit"));
         int marks=d.number("signs");
-        if((marks&1<<slot)!=0)return tip(p,"§a"+NAMES[slot]+" • восстановлено");
-        if(p.distance(base)>9)return tip(p,"Подойдите на три блока.");
+        if((marks&1<<slot)!=0)return tip(p,"§a"+sign(p,slot)+p.tr(" • восстановлено"," • restored"));
+        if(p.distance(base)>9)return tip(p,p.tr("Подойдите на три блока.","Move within three blocks."));
         if(!w.loaded(clicked)||!w.at(clicked).equals(PYLON)
              ||!Sight.toBlock(p,base.plus(0,1,0)))
-            return tip(p,"Путь перекрыт.");
+            return tip(p,p.tr("Путь перекрыт.","The path is blocked."));
         if(locked(e,slot,w.now())){
             p.data().effects.channel.cancel();
-            return tip(p,"§cПаразит руны • ударьте по нему снаружи");
+            return tip(p,p.tr("§cПаразит руны • ударьте по нему снаружи","§cRune leech • strike it from the outside"));
         }
         if(!p.data().effects.channel.hold(p,base,e.token,30))return "";
         marks|=1<<slot;
@@ -61,9 +63,9 @@ final class Finale {
         illuminate(w,e.center,slot,true);
         if(marks==ALL)d.set("revealed",w.now()+100);
         for(Pilgrim other:w.players())if(e.accepts(other.id()))
-            other.notice(marks==ALL?"§aВсе знаки восстановлены • ядро получает на 20% больше урона 5 с."
-                :"§b"+NAMES[slot]+" • восстановлено "+Integer.bitCount(marks)+"/5");
-        return NAMES[slot];
+            other.notice(marks==ALL?other.tr("§aВсе знаки восстановлены • ядро получает на 20% больше урона 5 с.","§aAll signs restored • core takes 20% more damage for 5s.")
+                :"§b"+sign(other,slot)+other.tr(" • восстановлено "," • restored ")+Integer.bitCount(marks)+"/5");
+        return sign(p,slot);
     }
 
     /** Apply resistance only to the part of a hit that crosses into phase II. */
@@ -121,7 +123,7 @@ final class Finale {
         if(!d.has("erased")){
             d.flag("erased",true);
             for(Pilgrim p:w.players())if(e.accepts(p.id()))
-                p.notice("§eСтирание • у пяти погасших пилонов удерживайте ПКМ 1,5 с. Стойте на месте.");
+                p.notice(p.tr("§eСтирание • у пяти погасших пилонов удерживайте ПКМ 1,5 с. Стойте на месте.","§eErasure • stand still and hold use on each of the five dark pylons for 1.5s."));
         }
         int marks=d.number("signs")&ALL;
         b.seals=marks;

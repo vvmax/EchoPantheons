@@ -69,25 +69,25 @@ public final class Ecology {
         return false;
     }
     public static String invite(Pilgrim p,Point q){
-        if(!(p.world() instanceof Land)||!p.reach(q)||p.world().dimension()!=0)return Ritual.INVALID;
+        if(!(p.world() instanceof Land)||!p.reach(q)||p.world().dimension()!=0)return Ritual.invalid(p);
         Land w=(Land)p.world();
         if(!p.hand().equals("home_token")||!w.at(q).equals("slavic_marker")||Ritual.associated(w,q)!=null)
-            return "Для дома нужен отдельный дубовый идол.";
-        if(w.archive().site(q)!=null)return "Здесь уже есть хранитель.";
-        for(Site other:w.archive().near(q,32))if(other.has("house"))return "Поблизости уже живёт домовой.";
+            return p.tr("Для дома нужен отдельный дубовый идол.","Place a separate Oak Idol for your home.");
+        if(w.archive().site(q)!=null)return p.tr("Здесь уже есть хранитель.","This home already has a guardian.");
+        for(Site other:w.archive().near(q,32))if(other.has("house"))return p.tr("Поблизости уже живёт домовой.","A Domovoy already lives nearby.");
         Point safe=null;
         for(int d=1;d<=3&&safe==null;d++)for(int[] a:Blueprint.CARDINAL){
             Point to=q.offset(a[0]*d,a[1]*d);
             if(space(w,to)&&p.allowed(to)&&p.distance(to)>1.1){safe=to;break;}
         }
-        if(safe==null)return "Дайте домовому свободное место рядом со знаком.";
+        if(safe==null)return p.tr("Дайте домовому свободное место рядом со знаком.","Make room for the Domovoy beside the sign.");
         Site site=w.archive().register(q);
         site.flag("house",true);site.set("school",2);site.set("guide","domovoy");
         site.set("home",safe.toString());site.set("owner",p.id().toString());
         if(!spawn(w,site,0,"domovoy",safe)||!p.consume("home_token")){
-            w.archive().forget(q);return "Домовой пока не смог прийти.";
+            w.archive().forget(q);return p.tr("Домовой пока не смог прийти.","The Domovoy could not arrive.");
         }
-        return "Домовой поселился у вашего знака.";
+        return p.tr("Домовой поселился у вашего знака.","The Domovoy moved in by your sign.");
     }
     /** Optional wandering parties. Never convert a player's build into a
      * permanent camp, never retain a transient anchor in the next save. */

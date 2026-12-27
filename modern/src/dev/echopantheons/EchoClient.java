@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 
 public final class EchoClient implements ClientModInitializer {
     @Override public void onInitializeClient(){
+        Language.client=()->Language.locale(net.minecraft.client.Minecraft.getInstance().options.languageCode);
         BookScreen.setup();
         Diadem.setup();
         Vestments.register();

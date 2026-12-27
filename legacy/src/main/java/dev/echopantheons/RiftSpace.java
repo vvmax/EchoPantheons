@@ -64,8 +64,8 @@ public final class RiftSpace extends WorldProvider {
         data.set("id",ForgeWorld.settings.dimension);
     }
     @Override public String getDimensionName(){return "Interworld";}
-    @Override public String getWelcomeMessage(){return "Междумирье";}
-    @Override public String getDepartMessage(){return "Путь домой";}
+    @Override public String getWelcomeMessage(){return Language.client.get().tr("Междумирье","Interworld");}
+    @Override public String getDepartMessage(){return Language.client.get().tr("Путь домой","Heading home");}
     @Override protected void registerWorldChunkManager(){
         worldChunkMgr=new WorldChunkManagerHell(BiomeGenBase.sky,0);
         hasNoSky=true;

@@ -138,7 +138,7 @@ public final class BookPackets {
                 }
             }
         }
-        if(Recovery.count(self.data())>n)self.notice("§bВещи в сундуке возврата • J → Награды");
+        if(Recovery.count(self.data())>n)self.notice(self.tr("§bВещи в сундуке возврата • J → Награды","§bItems in your return chest • J → Rewards"));
     }
     @SubscribeEvent public void building(BlockEvent.PlaceEvent e){
         if(e.world.provider instanceof RiftSpace)e.setCanceled(true);

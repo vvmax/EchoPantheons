@@ -26,11 +26,11 @@ public final class Garden {
         }
         if(yield.isEmpty())return null;
         int n=yield.equals("olive_sapling")?1:2;
-        if(!p.roomFor(yield,n,""))return "Освободите одно место.";
-        if(!p.pay(price))return "Нужно "+Content.describe(Content.cost(price))+".";
+        if(!p.roomFor(yield,n,""))return p.tr("Освободите одно место.","Free up an inventory slot.");
+        if(!p.pay(price))return p.tr("Нужно ","Requires ")+p.lang().describe(Content.cost(price))+".";
         p.data().award(p,yield,n);
         Chime.GARDEN.send(p);
-        return "Получено • "+Content.name(yield)+" ×"+n;
+        return p.tr("Получено • ","Received • ")+p.lang().item(yield)+" ×"+n;
     }
     public static boolean fertile(String id,String below){
         return below.equals("farmland")||id.equals("olive_sapling")&&(below.equals("grass_block")||below.equals("dirt"));

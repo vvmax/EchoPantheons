@@ -61,7 +61,7 @@ final class Passages {
             a.profile(UUID.fromString(row.get("owner"))).owe("mythic_offering",5);
         }
     }
-    private static void shut(Transit root,Row row,boolean failed,String reason){
+    private static void shut(Transit root,Row row,boolean failed,String reason,String en){
         Archive a=root.archive();
         Site s=altar(a,row);
         if(row.has("closed"))return;
@@ -76,9 +76,9 @@ final class Passages {
         a.remove("fight."+key);
         if(!reason.isEmpty()){
             Pilgrim owner=root.player(UUID.fromString(row.get("owner")));
-            if(owner!=null)owner.notice(reason);
+            if(owner!=null)owner.notice(owner.tr(reason,en));
             Transit inter=root.other(1,false);
-            if(inter!=null)for(Pilgrim p:inter.players())if(belongs(p,key))p.notice(reason);
+            if(inter!=null)for(Pilgrim p:inter.players())if(belongs(p,key))p.notice(p.tr(reason,en));
         }
     }
     static void ended(Realm w,Site s){
@@ -91,7 +91,8 @@ final class Passages {
         }
     }
     private static void invalid(Transit root,Row row){
-        shut(root,row,true,"Не удалось подготовить Междумирье. Входной дар доступен в Летописи.");
+        shut(root,row,true,"Не удалось подготовить Междумирье. Входной дар доступен в Летописи.",
+            "Could not prepare the Interworld. Collect your offering in the Chronicle.");
     }
     private static void discard(Transit w,Archive a,int index){
         a.remove(KEYS[index]);
@@ -127,7 +128,7 @@ final class Passages {
         row.set("open",Math.max(1,root.now()));
         Pilgrim owner=root.player(UUID.fromString(row.get("owner")));
         if(owner!=null)Chime.GATE.send(owner);
-        if(owner!=null)owner.notice("§bВрата открыты. Нажмите на алтарь, затем на знак в центре Междумирья.");
+        if(owner!=null)owner.notice(owner.tr("§bВрата открыты. Нажмите на алтарь, затем на знак в центре Междумирья.","§bThe gate is open. Use the altar, then the central sign in the Interworld."));
     }
     static void end(Transit root){
         root.archive().gates.tick(root);
@@ -156,7 +157,7 @@ final class Passages {
                     continue;
                 }
                 if(w==null||altar(a,row)==null||root.difficulty()==0||!root.rules().enabled("nameless")){
-                    if(row.has("battle"))shut(root,row,false,"Испытание закрыто.");
+                    if(row.has("battle"))shut(root,row,false,"Испытание закрыто.","Trial closed.");
                     else invalid(root,row);
                     continue;
                 }
@@ -167,7 +168,7 @@ final class Passages {
                 if(row.has("battle")){
                     Row battle=a.existing("fight."+row.get("key"));
                     if(battle==null||now-Math.max(row.time("battle"),battle.time("beat"))>=TIMEOUT)
-                        shut(root,row,false,"Бой завершён без награды.");
+                        shut(root,row,false,"Бой завершён без награды.","The fight ended without rewards.");
                 }else if(!row.has("open")){
                     if(now-row.time("start")>TIMEOUT){invalid(root,row);continue;}
                     if(loaded&&builder<0)builder=n;
@@ -176,7 +177,7 @@ final class Passages {
                         row.set("last",now);break;
                     }
                     if(row.has("last")?now-row.time("last")>=TIMEOUT:now-row.time("open")>=LOBBY)
-                        shut(root,row,false,"Открытые врата закрылись.");
+                        shut(root,row,false,"Открытые врата закрылись.","The gate has closed.");
                 }
             }
             if(builder>=0){
@@ -216,27 +217,27 @@ final class Passages {
         return null;
     }
     static String enter(Pilgrim p,Site s){
-        if(!p.eligible()||!(p.world() instanceof Transit)||!Ritual.usable(p,s))return "Войти можно в режиме выживания.";
+        if(!p.eligible()||!(p.world() instanceof Transit)||!Ritual.usable(p,s))return p.tr("Войти можно в режиме выживания.","Only survival players can enter.");
         Transit root=(Transit)p.world();
         int n=s.number("arena")-1;
         Row row=hall(root.archive(),n);
-        if(row==null||!row.get("key").equals(s.get("active"))||row.has("closed"))return "Врата уже закрыты.";
+        if(row==null||!row.get("key").equals(s.get("active"))||row.has("closed"))return p.tr("Врата уже закрыты.","The gate has closed.");
         if(!row.has("open")){
             int progress=root.archive().gates.cursor[n]*100/plan().length;
-            return "Постройка арены • "+Math.min(progress,99)+"%";
+            return p.tr("Постройка арены • ","Building the arena • ")+Math.min(progress,99)+"%";
         }
         Transit w=root.other(1,true);
-        if(w==null)return "Междумирье недоступно.";
+        if(w==null)return p.tr("Междумирье недоступно.","The Interworld is unavailable.");
         Point c=origin(n);
-        if(!ready(w,c)){w.request(c,1);return "Врата ещё открываются.";}
+        if(!ready(w,c)){w.request(c,1);return p.tr("Врата ещё открываются.","The gate is still opening.");}
         Profile d=p.data();
         d.set("passage",row.get("key"));d.set("hall",n+1);d.set("return",s.pos.toString());d.set("leaving",0);
         d.session=null;
         if(!safe(w,pad(c))||!w.cross(p,pad(c),180)){
-            clear(d);return "Не удалось пересечь порог.";
+            clear(d);return p.tr("Не удалось пересечь порог.","Could not cross the threshold.");
         }
         row.set("last",p.now());
-        return row.has("battle")?"Войдите в круг и помогите группе.":"Знак в центре начинает бой. Врата и сундук находятся у южной стены.";
+        return row.has("battle")?p.tr("Войдите в круг и помогите группе.","Enter the circle to help your group."):p.tr("Знак в центре начинает бой. Врата и сундук находятся у южной стены.","Use the central sign to start. The gate and chest are by the south wall.");
     }
     static void clear(Profile d){
         d.set("passage","");d.set("hall",0);d.set("return","");d.set("leaving",0);d.set("lost",0);
@@ -245,7 +246,7 @@ final class Passages {
         Profile d=p.data();
         if(!d.has("leaving")){
             d.set("leaving",Math.max(1,p.now()));d.session=null;
-            p.notice("Возвращение в обычный мир…");
+            p.notice(p.tr("Возвращение в обычный мир…","Returning to the Overworld…"));
         }
     }
     private static boolean request(Transit w,Point p,long elapsed){
@@ -271,8 +272,8 @@ final class Passages {
         }
         if(to!=null&&w.cross(p,to,0)){
             clear(d);
-            p.notice("Вы вернулись в обычный мир.");
-        }else if(elapsed%100==0)p.notice("Безопасный выход временно недоступен. Повторяю поиск.");
+            p.notice(p.tr("Вы вернулись в обычный мир.","You have returned to the Overworld."));
+        }else if(elapsed%100==0)p.notice(p.tr("Безопасный выход временно недоступен. Повторяю поиск.","No safe exit yet. Searching again."));
     }
     static void traveler(Pilgrim p){
         if(!(p.world() instanceof Transit)||p.world().dimension()!=1||!p.alive())return;
@@ -300,23 +301,23 @@ final class Passages {
         }
     }
     static String start(Pilgrim p,Row row){
-        if(!p.eligible()||row==null||row.has("closed"))return "Врата уже закрыты.";
-        if(row.has("battle"))return "Испытание уже идёт.";
+        if(!p.eligible()||row==null||row.has("closed"))return p.tr("Врата уже закрыты.","The gate has closed.");
+        if(row.has("battle"))return p.tr("Испытание уже идёт.","The trial is underway.");
         Transit w=(Transit)p.world();
         Point c=origin(p.data().number("hall")-1);
-        if(!p.reach(c)||!w.at(c).equals("rift_heart")||ticket(p)!=row)return Ritual.INVALID;
+        if(!p.reach(c)||!w.at(c).equals("rift_heart")||ticket(p)!=row)return Ritual.invalid(p);
         Site s=altar(w.archive(),row);
-        if(s==null||!ready(w,c)||w.difficulty()==0||!w.rules().enabled(s.id()))return Ritual.INVALID;
+        if(s==null||!ready(w,c)||w.difficulty()==0||!w.rules().enabled(s.id()))return Ritual.invalid(p);
         UUID token=UUID.fromString(row.get("key"));
         row.set("battle",Math.max(1,w.now()));
         Realm.Arrival created=null;
         boolean committed=false;
         try{
             created=w.summon(s,c.offset(0,-3),token,p);
-            if(created==null)return "Появление заблокировано. Подношение возвращено.";
+            if(created==null)return p.tr("Появление заблокировано. Подношение возвращено.","Spawn blocked. Your offering has been returned.");
             Encounter fight=Encounter.open(w,s,c,token);
             for(Pilgrim ally:w.players())if(belongs(ally,row.get("key")))fight.join(ally);
-            committed=true;return "Пять венцов • Безымянный";
+            committed=true;return p.tr("Пять венцов • Безымянный","Five crowns • Nameless");
         }finally{
             if(!committed){
                 if(created!=null)created.cancel();

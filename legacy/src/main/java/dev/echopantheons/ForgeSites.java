@@ -39,14 +39,21 @@ public final class ForgeSites {
         public int getRequiredPermissionLevel(){return 2;}
         public List addTabCompletionOptions(ICommandSender sender,String[] args){
             if(args.length==1)return getListOfStringsMatchingLastWord(args,"preview","build");
-            if(args.length==2)return getListOfStringsFromIterableMatchingLastWord(args,Content.RITES.keySet());
+            if(args.length==2){
+                java.util.List<String> ids=new java.util.ArrayList<>(Content.RITES.keySet());
+                ids.remove("nameless");
+                for(int g=0;g<5;g++)for(int t=0;t<2;t++)ids.add(Monument.camp(g,t));
+                return getListOfStringsFromIterableMatchingLastWord(args,ids);
+            }
             return null;
         }
         public void processCommand(ICommandSender sender,String[] args){
             if(args.length!=4)throw new WrongUsageException(getCommandUsage(sender));
             ForgeWorld w=new ForgeWorld(sender.getEntityWorld());
+            Language lang=sender instanceof net.minecraft.entity.player.EntityPlayerMP
+                ?new ForgeWorld.Visitor((net.minecraft.entity.player.EntityPlayerMP)sender).lang():Language.RU;
             String result=w.archive().builds.command(w,sender.getCommandSenderName(),args[0],args[1],
-                parseInt(sender,args[2]),parseInt(sender,args[3]),msg->sender.addChatMessage(new ChatComponentText(msg)));
+                parseInt(sender,args[2]),parseInt(sender,args[3]),lang,msg->sender.addChatMessage(new ChatComponentText(msg)));
             sender.addChatMessage(new ChatComponentText(result));
         }
     }

@@ -53,30 +53,31 @@ public final class JournalChecks {
         p.world.now++;
         Journal.click(p,p.page.nonce,find(p.page,label));
     }
-    static void pages(){
-        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+    static void pages(){pages(Language.RU);}
+    static void pages(Language language){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();p.language=language;
         for(String id:Roster.ALL.keySet()){
             p.data().meet(id);
-            Journal.open(p,"creature:"+id,null);render(p.page);
+            Journal.open(p,"creature:"+id,null);LanguageChecks.validate(p.page,p.lang());render(p.page);
             if(Content.RITES.containsKey(id)){
                 p.data().win(id);
                 for(String path:new String[]{"plan:","rite:","select:"}){
-                    Journal.open(p,path+id,null);render(p.page);
+                    Journal.open(p,path+id,null);LanguageChecks.validate(p.page,p.lang());render(p.page);
                 }
             }
         }
         for(String id:Content.ITEMS.keySet()){
-            Journal.open(p,"item:"+id,null);render(p.page);p.data().owe(id,1);
+            Journal.open(p,"item:"+id,null);LanguageChecks.validate(p.page,p.lang());render(p.page);p.data().owe(id,1);
         }
         for(String key:Content.VANILLA.keySet())p.data().owe(key,1);
         for(String id:new String[]{"home","regions","bestiary","rituals","recipes","map","charm","claims","school:challenges"}){
-            Journal.open(p,id,null);render(p.page);
+            Journal.open(p,id,null);LanguageChecks.validate(p.page,p.lang());render(p.page);
         }
         for(int i=0;i<12;i++){
-            Journal.open(p,"group:"+i,null);render(p.page);
+            Journal.open(p,"group:"+i,null);LanguageChecks.validate(p.page,p.lang());render(p.page);
         }
         for(int i=0;i<6;i++)for(String mode:new String[]{"region","bestiary","rituals"}){
-            Journal.open(p,"school:"+mode+i,null);render(p.page);
+            Journal.open(p,"school:"+mode+i,null);LanguageChecks.validate(p.page,p.lang());render(p.page);
         }
     }
 
@@ -124,21 +125,21 @@ public final class JournalChecks {
         SandboxWorld w=new SandboxWorld();
         Guest p=w.guest(),observer=w.guest();
         Journal.open(p,"claims",null);
-        click(p,"Галерея побед");render(p.page);
+        click(p,"Галерея побед");LanguageChecks.validate(p.page,p.lang());render(p.page);
         Honors.toggle(p);check(!Honors.worn(p.data()),"cannot wear an unearned award");
         p.data().win("nameless");p.data().flag("heavens",true);
         p.data().win("thor");p.data().win("thor");
         Journal.open(p,"home",null);
-        render(p.page);click(p,"Галерея побед");render(p.page);
+        render(p.page);click(p,"Галерея побед");LanguageChecks.validate(p.page,p.lang());render(p.page);
         check(p.page.subtitle.contains("2/41"),"count each rite once");
         Page entry=p.page;int btn=find(entry,"Надеть венец");
-        click(p,"Надеть венец");render(p.page);
+        click(p,"Надеть венец");LanguageChecks.validate(p.page,p.lang());render(p.page);
         w.now++;Journal.click(p,entry.nonce,btn);
         check(Honors.worn(p.data())&&!Honors.worn(observer.data()),"personal cosmetic and replay");
         w.archive.read(w.archive.snapshot());
         check(Honors.worn(p.data()),"saved choice");
         for(int i=0;i<6;i++){
-            Journal.open(p,"gallery:"+i,null);render(p.page);
+            Journal.open(p,"gallery:"+i,null);LanguageChecks.validate(p.page,p.lang());render(p.page);
             if(i==0)find(p.page,"Тор  ×2");
         }
         Journal.open(p,"gallery",null);click(p,"Скрыть венец");

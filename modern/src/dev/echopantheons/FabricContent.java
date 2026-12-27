@@ -119,7 +119,7 @@ final class FabricContent {
         }
         @Override public void appendHoverText(ItemStack s,TooltipContext ctx,TooltipDisplay display,Consumer<Component> add,TooltipFlag flags){
             String data=tag(s);
-            if(Ritual.portable(data))add.accept(Component.literal(Ritual.label(data)));
+            if(Ritual.portable(data))add.accept(Component.literal(Ritual.label(data,Language.client.get())));
         }
     }
 
@@ -156,12 +156,7 @@ final class FabricContent {
             if(def.durability>0)stack.hurtAndBreak(1,attacker,InteractionHand.MAIN_HAND);
         }
         @Override public void appendHoverText(ItemStack s,TooltipContext ctx,TooltipDisplay display,Consumer<Component> add,TooltipFlag flags){
-            if(!def.tip.isEmpty())for(String line:def.tip.split("(?<=\\.) "))add.accept(Component.literal("§7"+line));
-            if(def.cooldown!=0)add.accept(Component.literal("§b"+(def.cooldown/20f)+" с   §6◆ "+def.cost));
-            if(def.charm())add.accept(Component.literal("§eОберег · Летопись"));
-            if(tag(s).startsWith("pair."))add.accept(Component.literal("§b"+Workshop.describe(tag(s))));
-            if(tag(s).equals("spent"))add.accept(Component.literal("§cУзел развязан"));
-            if(tag(s).equals("ascended"))add.accept(Component.literal("§d✦ Сердце преданий"));
+            for(String line:Language.client.get().details(def,tag(s)))add.accept(Component.literal(line));
         }
     }
 

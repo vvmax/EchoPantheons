@@ -67,20 +67,21 @@ public final class Encounter {
         if(e.furious(p.now()))return false;
         e.record.set("oath.end",p.now()+120);
         for(Pilgrim other:p.world().players())if(e.accepts(other.id()))
-            other.notice("§cКлятва нарушена • Тюр наносит на 20% больше урона 6 с.");
+            other.notice(other.tr("§cКлятва нарушена • Тюр наносит на 20% больше урона 6 с.","§cOath broken • Tyr deals 20% more damage for 6s."));
         return true;
     }
-    public String warning(long now){
-        if(kind.id.equals("sekhmet"))return " • ярость "+record.number("fury")+" / 100";
+    public String warning(long now){return warning(now,Language.RU);}
+    private String warning(long now,Language lang){
+        if(kind.id.equals("sekhmet"))return lang.tr(" • ярость "," • fury ")+record.number("fury")+" / 100";
         if(!altar.has("oath"))return "";
-        return " • "+Blueprint.OATHS[altar.number("oath")-1]+
-            (furious(now)?" • ⚔ +20% "+((record.time("oath.end")-now+19)/20)+" с":"");
+        return " • "+lang.oath(altar.number("oath")-1)+
+            (furious(now)?" • ⚔ +20% "+((record.time("oath.end")-now+19)/20)+lang.tr(" с","s"):"");
     }
     int countdown(){return (warmup+19)/20;}
     int people(){return Math.min(127,team.size());}
-    public String summary(){
-        return (warmup>0?"Сбор "+((warmup+19)/20)+" с • ":"")+team.size()+" уч. • "+Math.round(health())+" HP"+
-            warning(record.time("beat"));
+    String summary(Language lang){
+        return (warmup>0?lang.tr("Сбор ","Gathering ")+countdown()+lang.tr(" с • ","s • "):"")+
+            team.size()+lang.tr(" уч. • "," players • ")+Math.round(health())+" HP"+warning(record.time("beat"),lang);
     }
 
     /** All counters use fixed fractions of one HP. Contributions stay server authoritative. */
@@ -105,7 +106,7 @@ public final class Encounter {
             team.put(id,new Credit(index));
             player.data().meet(kind.id);
             if(warmup>0)Chime.START.send(player);
-            player.notice("§6"+kind.name+" §7• §f"+summary());
+            player.notice("§6"+player.lang().mob(kind)+" §7• §f"+summary(player.lang()));
         }
         player.data().set("encounter",token);
         player.data().fight(player.now());
@@ -177,7 +178,7 @@ public final class Encounter {
             Pilgrim p=present.get(id);
             if(!won){
                 if(p!=null)Chime.DISMISS.send(p);
-                if(p!=null)p.notice("§7Испытание завершено без награды. Повтор через минуту.");
+                if(p!=null)p.notice(p.tr("§7Испытание завершено без награды. Повтор через минуту.","§7Trial ended without rewards. Try again in one minute."));
                 continue;
             }
             boolean nearby=p!=null&&p.eligible()&&p.distance(center)<=4096;
@@ -201,9 +202,9 @@ public final class Encounter {
                     pending|=profile.pending(name)>0;
                 }
                 Chime.WIN.send(p);
-                p.notice("§6Победа • "+kind.name+" §f"+Content.describe(rewards)
-                    +(pending?"§7. Остаток доступен в Летописи.":"."));
-                if(firstCrown)p.notice("§e"+Honors.NAME+" §f• J → Награды → Галерея побед");
+                p.notice(p.tr("§6Победа • ","§6Victory • ")+p.lang().mob(kind)+" §f"+p.lang().describe(rewards)
+                    +(pending?p.tr("§7. Остаток доступен в Летописи.","§7. Collect the rest in the Chronicle."): "."));
+                if(firstCrown)p.notice(p.tr("§e"+Honors.NAME+" §f• J → Награды → Галерея побед","§eCrown of Five Skies §f• J → Rewards → Hall of victories"));
             }
             winners++;
         }

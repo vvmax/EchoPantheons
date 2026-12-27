@@ -211,12 +211,7 @@ public final class ForgeContent {
             return attributes;
         }
         @Override @SideOnly(Side.CLIENT) public void addInformation(ItemStack s,EntityPlayer p,List lines,boolean advanced){
-            if(!def.tip.isEmpty())for(String line:def.tip.split("(?<=\\.) "))lines.add("§7"+line);
-            if(def.cooldown!=0)lines.add("§b"+(def.cooldown/20f)+" с   §6◆ "+def.cost);
-            if(def.charm())lines.add("§eОберег · Летопись");
-            if(tag(s).startsWith("pair."))lines.add("§b"+Workshop.describe(tag(s)));
-            if(tag(s).equals("spent"))lines.add("§cУзел развязан");
-            if(tag(s).equals("ascended"))lines.add("§d✦ Сердце преданий");
+            lines.addAll(Language.client.get().details(def,tag(s)));
         }
     }
     public static class Portable extends ItemBlock {
@@ -242,7 +237,7 @@ public final class ForgeContent {
         }
         @Override @SideOnly(Side.CLIENT) public void addInformation(ItemStack s,EntityPlayer p,List lines,boolean advanced){
             String data=tag(s);
-            if(Ritual.portable(data))lines.add(Ritual.label(data));
+            if(Ritual.portable(data))lines.add(Ritual.label(data,Language.client.get()));
         }
     }
     static class Field implements Garden.Soil {

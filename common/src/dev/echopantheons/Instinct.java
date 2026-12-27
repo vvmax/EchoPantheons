@@ -49,7 +49,7 @@ public final class Instinct {
         bird.lead(sign);
         nextSeed=w.now()+1200;
         owner.data().meet(bird.species().id);
-        owner.notice(new Regions.Bearing(sign,"",bird.species().name,true).describe(owner.pos()));
+        owner.notice(new Regions.Bearing(sign,bird.species().id,true).describe(owner.pos(),owner.lang()));
         return true;
     }
     public void trade(Local m,Pilgrim p){
@@ -95,7 +95,7 @@ public final class Instinct {
         double d=p.distance(nest);
         if(d<=25&&warn==0){
             warn=80;m.call("hiss");
-            p.notice("§eКрокодил шипит у гнезда. Отойдите.");
+            p.notice(p.tr("§eКрокодил шипит у гнезда. Отойдите.","§eThe crocodile hisses by its nest. Back away."));
         }
         if(d<=4){aggro=160;return true;}
         return false;

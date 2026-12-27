@@ -12,10 +12,11 @@ public final class Journal {
     private static final String[] PATHS={"home","regions","bestiary","rituals","recipes","map","charm","claims"};
     private static final String[] GROUPS={"Строительство","Инструменты","Подношения","Еда и ростки","Материалы",
         "Оружие","Щиты","Броня","Обереги","Печати","Трофеи","Междумирье"};
+    private static final String[] EN_GROUPS={"Building","Tools","Offerings","Food and crops","Materials",
+        "Weapons","Shields","Armour","Charms","Seals","Trophies","Interworld"};
+    private String categoryName(int i){return (lang==Language.EN?EN_GROUPS:GROUPS)[i];}
     private static final String[] SYMBOLS={"runestone","ritual_axe","honey_offering","rice_ball","woven_cloth","kusanagi",
         "aegis_shield","greek_helmet","wind_mantle","loki_seal","gorgon_eye","star_shard"};
-    private static final Map<String,String[]> LORE=new LinkedHashMap<>();
-    static{Content.rows("lore",v->LORE.put(v[0],v));}
 
     private final List<String> buttons=new ArrayList<>();
     private final Deque<String> history=new ArrayDeque<>();
@@ -25,6 +26,7 @@ public final class Journal {
     private String path,feedback="";
     private Page page;
     private Pilgrim player;
+    private Language lang;
     private java.lang.ref.WeakReference<Market.Contact> contact;
     private Market.Contact vendor(){return contact==null?null:contact.get();}
     public static void speak(Pilgrim p,Market.Contact npc){
@@ -38,9 +40,9 @@ public final class Journal {
     }
     private void trade(){
         Market.Contact npc=vendor();
-        if(!Market.available(npc,player)){close("Подойдите к собеседнику.");return;}
+        if(!Market.available(npc,player)){close(lang.tr("Подойдите к собеседнику.","Move closer to talk."));return;}
         Kind k=npc.species();
-        title(2,k.name,Content.REGION[k.group]+" • Обмен");
+        title(2,lang.mob(k),lang.region(k.group)+lang.tr(" • Обмен"," • Trade"));
         Market.Counter shop=new Market.Counter(npc,player);
         page.add(PORTRAIT,k.id,shop.greeting,-1);
         for(int i=0;i<shop.goods.size();i++){
@@ -48,10 +50,10 @@ public final class Journal {
             String icon=o.item.isEmpty()?o.price.keySet().iterator().next():o.item;
             int left=shop.left(i);
             if(left>0)link(LINK,icon,o.text(left),"!buy:"+i+":"+o.tag);
-            else page.add(CARD,icon,o.label+" • завтра",-1);
+            else page.add(CARD,icon,o.label+lang.tr(" • завтра"," • tomorrow"),-1);
         }
-        if(!shop.goods.isEmpty())page.text("Запас восстанавливается через игровые сутки.");
-        link("Запись в бестиарии","creature:"+k.id);
+        if(!shop.goods.isEmpty())page.text(lang.tr("Запас восстанавливается через игровые сутки.","Stock replenishes after one game day."));
+        link(lang.tr("Запись в бестиарии","View bestiary entry"),"creature:"+k.id);
     }
 
     private Journal(Pilgrim p,String page,Point pos){
@@ -83,7 +85,7 @@ public final class Journal {
         if(link!=null)j.dispatch(p,link);
     }
     private void dispatch(Pilgrim p,String action){
-        player=p;
+        player=p;lang=p.lang();
         try{
             expires=p.now()+12000;
             page=new Page();
@@ -95,7 +97,7 @@ public final class Journal {
             }
             if(!page.hide){
                 page.back=!history.isEmpty();
-                page.english=p.data().has("english");
+                page.english=lang==Language.EN;
                 if(!feedback.isEmpty())page.text(feedback);
                 render();
             }else p.data().session=null;
@@ -109,7 +111,7 @@ public final class Journal {
         }
     }
     private void close(String result){
-        if(!result.isEmpty())player.notice("§6Эхо §7• §f"+result);
+        if(!result.isEmpty())player.notice(lang.tr("§6Эхо §7• §f","§6Echo §7• §f")+result);
         page.hide=true;
     }
     private void title(int menu,String title,String sub){page.tab=menu;page.title=title;page.subtitle=sub;}
@@ -118,7 +120,7 @@ public final class Journal {
         buttons.add(target);
     }
     private void link(String label,String target){link(LINK,"",label,target);}
-    private void item(String id){item(id,Content.name(id));}
+    private void item(String id){item(id,lang.item(id));}
     private void item(String id,String label){
         if(Content.ITEMS.containsKey(id))link(LINK,id,label,"item:"+id);
         else page.add(CARD,id,label,-1);
@@ -126,7 +128,7 @@ public final class Journal {
     private void price(Map<String,Integer> list){
         list.forEach((key,n)->{
             int count=player.count(key);
-            String label=Content.name(key)+"   "+(player.creative()?"x"+n:count+"/"+n);
+            String label=lang.item(key)+"   "+(player.creative()?"x"+n:count+"/"+n);
             if(!player.creative()&&count<n)label="! "+label;
             item(key,label);
         });
@@ -160,113 +162,113 @@ public final class Journal {
             case "back":path=history.removeLast();return;
             case "diadem":feedback=Honors.toggle(player);return;
             case "forgetRoad":
-                Waystones.forget(d,Integer.parseInt(val));feedback="Метка удалена из вашей Летописи.";return;
+                Waystones.forget(d,Integer.parseInt(val));feedback=lang.tr("Метка удалена из вашей Летописи.","Removed from your Chronicle.");return;
             case "saveRoad":
-                feedback=Waystones.visit(player,anchor)<0?"Освободите место в списке.":"Знак записан.";return;
+                feedback=Waystones.visit(player,anchor)<0?lang.tr("Освободите место в списке.","Free up a slot in the list."):lang.tr("Знак записан.","Waystone recorded.");return;
             case "fuel":
                 feedback=Waystones.charge(player,anchor);return;
             case "travel":{
                 String reason=Waystones.depart(player,anchor,Integer.parseInt(val));
                 if(reason!=null){feedback=reason;return;}
-                close("Стойте на месте, пока откроется путь.");return;
+                close(lang.tr("Стойте на месте, пока откроется путь.","Stand still while the path opens."));return;
             }
             case "buy":{
                 Market.Contact npc=vendor();
-                if(!Market.available(npc,player)){close("Подойдите к собеседнику.");return;}
+                if(!Market.available(npc,player)){close(lang.tr("Подойдите к собеседнику.","Move closer to talk."));return;}
                 Market.Counter shop=new Market.Counter(npc,player);
                 String[] choice=val.split(":",2);
                 int n=Integer.parseInt(choice[0]);
                 if(n>=shop.goods.size()||!shop.goods.get(n).tag.equals(choice[1])){
-                    feedback="Запасы обновились. Выберите предложение ещё раз.";return;
+                    feedback=lang.tr("Запасы обновились. Выберите предложение ещё раз.","Stock has changed. Choose an offer again.");return;
                 }
                 feedback=shop.trade(n);return;
             }
             case "locate":{
-                if(player.world().dimension()!=0){feedback="Поиск доступен в обычном мире.";return;}
-                if(d.delay("search",player.now())>0){feedback="Подождите немного перед новым поиском.";return;}
+                if(player.world().dimension()!=0){feedback=lang.tr("Поиск доступен в обычном мире.","Search is available in the Overworld.");return;}
+                if(d.delay("search",player.now())>0){feedback=lang.tr("Подождите немного перед новым поиском.","Wait a moment before searching again.");return;}
                 int group=Integer.parseInt(val);
                 d.cooldown("search",player.now(),40);
                 Regions.Bearing result=Regions.locate(player,group,true);
-                if(result==null)feedback="В проверенных районах пока нет следов. Повторите поиск дальше или постройте место вручную.";
+                if(result==null)feedback=lang.tr("В проверенных районах пока нет следов. Повторите поиск дальше или постройте место вручную.","No signs nearby. Search farther afield or build the site yourself.");
                 else{
                     d.set("track",result.pos.toString());d.set("trackName",result.title);d.flag("estimated",!result.certain);
-                    feedback=result.describe(player.pos());
+                    feedback=result.describe(player.pos(),lang);
                 }
                 return;
             }
             case "track":{
                 Point target=Point.parse(val);
                 if(!player.data().keys().stream().anyMatch(k->k.startsWith("last.")&&d.get(k).equals(val)))return;
-                d.set("track",target.toString());d.set("trackName","Место на карте");d.flag("estimated",false);
+                d.set("track",target.toString());d.set("trackName","pin");d.flag("estimated",false);
                 feedback=direction();return;
             }
             case "clearMap":d.set("track","");d.set("trackName","");d.flag("estimated",false);return;
             case "recover":feedback=Recovery.retrieve(player,Long.parseLong(val));return;
             case "experience":
-                feedback=player instanceof Hero&&Protection.claim((Hero)player)?"Опыт возвращён.":"Нет доступного опыта.";
+                feedback=player instanceof Hero&&Protection.claim((Hero)player)?lang.tr("Опыт возвращён.","Experience recovered."):lang.tr("Нет доступного опыта.","No experience to collect.");
                 return;
             case "recharge":
-                if(s==null||s.active()){feedback=Ritual.INVALID;return;}
+                if(s==null||s.active()){feedback=Ritual.invalid(player);return;}
                 feedback=Protection.recharge(player);return;
             case "vision":
                 if(d.charm().equals("moon_mirror")){
                     d.flag("night",!d.has("night"));
-                    feedback=d.has("night")?"Ночное зрение включено.":"Зрение вернётся в норму после окончания эффекта.";
+                    feedback=d.has("night")?lang.tr("Ночное зрение включено.","Night vision enabled."):lang.tr("Зрение вернётся в норму после окончания эффекта.","Vision will return to normal when the effect wears off.");
                 }
                 return;
             case "equip":feedback=player.equip();return;
             case "remove":feedback=player.remove(false);return;
-            case "hide":page.clear=true;feedback="Подсветка выключена.";return;
-            case "parcel":feedback=d.collect(player,val)?"Алтарь возвращён.":"Нужно свободное место.";return;
+            case "hide":page.clear=true;feedback=lang.tr("Подсветка выключена.","Highlights off.");return;
+            case "parcel":feedback=d.collect(player,val)?lang.tr("Алтарь возвращён.","Altar recovered."):lang.tr("Нужно свободное место.","Clear one slot.");return;
             case "claim":
                 if(d.claim(player,val)>0){
                     Chime.AWARD.send(player);
-                    feedback="Получено • "+Content.name(val);
-                }else feedback="Освободите место в инвентаре.";
+                    feedback=lang.tr("Получено • ","Received • ")+lang.item(val);
+                }else feedback=lang.tr("Освободите место в инвентаре.","Make room in your inventory.");
                 return;
             case "all":{
                 int n=0;
                 for(String id:Content.ITEMS.keySet())n+=d.claim(player,id);
                 for(String id:Content.VANILLA.keySet())n+=d.claim(player,id);
                 if(n>0)Chime.AWARD.send(player);
-                feedback=n>0?"Получено предметов • "+n:"Нужны свободные места.";return;
+                feedback=n>0?lang.tr("Получено предметов • ","Items collected • ")+n:lang.tr("Нужны свободные места.","Clear some inventory slots.");return;
             }
             case "copy":{
                 if(!d.known(val)||!Content.RITES.containsKey(val))return;
-                if(!player.creative()&&player.count("paper")<1){feedback="Нужен один лист бумаги.";return;}
-                if(player.give("copied_page",1,"page."+val)!=1){feedback="Нужно одно свободное место.";return;}
+                if(!player.creative()&&player.count("paper")<1){feedback=lang.tr("Нужен один лист бумаги.","You need a sheet of paper.");return;}
+                if(player.give("copied_page",1,"page."+val)!=1){feedback=lang.tr("Нужно одно свободное место.","You need one free slot.");return;}
                 player.pay("paper");
-                feedback="Передайте копию другу. Ваши знания остались в Летописи.";return;
+                feedback=lang.tr("Передайте копию другу. Ваши знания остались в Летописи.","Give the copy to a friend. Your Chronicle keeps the original entry.");return;
             }
             case "study":{
                 if(!Content.RITES.containsKey(val))return;
                 if(!player.hand().equals("dedication_tablet")&&!player.creative()){
-                    feedback="Держите табличку посвящения в руке.";return;
+                    feedback=lang.tr("Держите табличку посвящения в руке.","Hold a dedication tablet.");return;
                 }
                 if(player.hand().equals("dedication_tablet"))player.tag(player.selected(),"dedicate."+val);
                 if(!d.known(val))Chime.ENTRY.send(player);
                 d.discover(val);go("rite:"+val);return;
             }
             case "dedicate":{
-                if(anchor==null||s!=null){feedback=Ritual.INVALID;return;}
+                if(anchor==null||s!=null){feedback=Ritual.invalid(player);return;}
                 feedback=Ritual.dedicate(player,anchor,val);
                 if(localSite()!=null){path="altar";history.clear();}
                 return;
             }
             case "hint":{
                 s=hintSite(val);
-                if(s==null){feedback="Подойдите на 16 блоков к посвящённому алтарю.";return;}
+                if(s==null){feedback=lang.tr("Подойдите на 16 блоков к посвящённому алтарю.","Move within 16 blocks of the dedicated altar.");return;}
                 Ritual.Check c=Ritual.preview(player,s,true);
                 page.pattern=s.id();page.origin=s.pos;
                 for(Point pos:c.highlight)if(player.distance(pos)<=256)page.marks.add(pos);
-                if(page.marks.isEmpty()){feedback="В радиусе 16 недостающих блоков нет.";return;}
-                close("Подсветка на минуту. Выключить можно в Летописи.");return;
+                if(page.marks.isEmpty()){feedback=lang.tr("В радиусе 16 недостающих блоков нет.","No missing blocks within 16 blocks.");return;}
+                close(lang.tr("Подсветка на минуту. Выключить можно в Летописи.","Highlighted for a minute. Disable in the Chronicle."));return;
             }
         }
-        if(s==null){close(Ritual.INVALID);return;}
+        if(s==null){close(Ritual.invalid(player));return;}
         switch(parts[0]){
             case "fix":case "ascend":case "weave":{
-                if(s.active()||!(player instanceof Hero)){feedback=Ritual.LOCKED;break;}
+                if(s.active()||!(player instanceof Hero)){feedback=Ritual.locked(player);break;}
                 Hero owner=(Hero)player;
                 feedback=parts[0].equals("fix")?Workshop.fix(owner,val):
                     parts[0].equals("ascend")?Workshop.ascend(owner,val):Workshop.weave(owner,val);
@@ -324,185 +326,209 @@ public final class Journal {
     }
     private void home(){
         Profile d=player.data();
-        int seals=0,known=0,won=0;
+        int seals=0,known=0,seen=0,won=0;
         for(Kind k:Roster.ALL.values()){
             if(k.group<5&&k.chief&&d.defeated(k.id))seals++;
             if(k.elite&&d.known(k.id))known++;
-            if(d.defeated(k.id))won++;
+            if(d.seen(k.id))seen++;
+            if(k.elite&&d.defeated(k.id))won++;
         }
-        title(0,d.has("heavens")?"Летопись победителя":"Первые следы","Глав "+seals+"/5  •  Ритуалов "+known+"/41");
-        if(Recovery.count(d)>0)link(BUTTON,"return_cache","Вернуть вещи • "+Recovery.count(d),"recovery:0");
+        title(0,d.has("heavens")?lang.tr("Летопись победителя","Victor's Chronicle"):lang.tr("Первые следы","First Signs"),lang.tr("Глав ","Chiefs ")+seals+lang.tr("/5  •  Ритуалов ","/5  •  Rites ")+known+"/41");
+        if(Recovery.count(d)>0)link(BUTTON,"return_cache",lang.tr("Вернуть вещи • ","Recover items • ")+Recovery.count(d),"recovery:0");
         if(d.has("track"))link(LINK,"waystone",direction(),"map");
         if(d.has("heavens")){
-            link(BUTTON,"@heavens","Галерея побед","gallery");
-            link(LINK,"star_shard","Путевые знаки","roads");
-            link(LINK,"blank_crown","Объединить свойства","item:blank_crown");
-        }else page.add(PORTRAIT,"thor","Начните с любого пантеона. На Севере найдите наковальню грома или постройте её сами.",-1);
-        if(!d.has("heavens"))link(BUTTON,"runic_altar","Первый призыв • Тор","rite:thor");
-        link(LINK,"dedication_tablet","Построить своё святилище","item:dedication_tablet");
-        link(LINK,"trial_banner","Испытания мини-боссов","school:challenges");
-        link(LINK,"waystone","Найти место в мире","map");
-        page.head("Путь к затмению");
-        page.text("Осмотрите плиту при входе в святилище. Четыре печати открывают бой с главой. Победите пять глав, чтобы встретить Безымянного.");
+            link(BUTTON,"@heavens",lang.tr("Галерея побед","Hall of victories"),"gallery");
+            link(LINK,"star_shard",lang.tr("Путевые знаки","Waystones"),"roads");
+            link(LINK,"blank_crown",lang.tr("Объединить свойства","Weave two charms"),"item:blank_crown");
+        }else page.add(PORTRAIT,"thor",lang.tr("Начните с любого пантеона. На Севере найдите наковальню грома или постройте её сами.","Start with any pantheon. In the North, find a Thunder Anvil or build your own."),-1);
+        if(!d.has("heavens"))link(BUTTON,"runic_altar",lang.tr("Первый призыв • Тор","First summon • Thor"),"rite:thor");
+        link(LINK,"dedication_tablet",lang.tr("Построить своё святилище","Build your own shrine"),"item:dedication_tablet");
+        link(LINK,"trial_banner",lang.tr("Испытания мини-боссов","Miniboss trials"),"school:challenges");
+        link(LINK,"waystone",lang.tr("Найти место в мире","Locate a site"),"map");
+        page.head(lang.tr("Путь к затмению","Path to the eclipse"));
+        page.text(lang.tr("Осмотрите плиту при входе в святилище. Четыре печати открывают бой с главой. Победите пять глав, чтобы встретить Безымянного.","Read the inscription at the shrine entrance. Four seals unlock the chief. Defeat all five chiefs to face the Nameless."));
         for(String id:Content.CHIEFS){
             Kind chief=Roster.ALL.get(id);
-            link(LINK,id+"_seal",chief.name+(d.defeated(id)?" • победа":""),"rite:"+id);
+            link(LINK,id+"_seal",lang.mob(chief)+(d.defeated(id)?lang.tr(" • победа"," • won"):""),"rite:"+id);
         }
-        link(LINK,"convergence_lens","Обсерватория затмения","rite:nameless");
-        page.text("Записи хранятся у персонажа. После смерти и потери книги откройте Летопись клавишей J. Для активации оберега нажмите V.");
-        page.text("Побед среди всех известных существ • "+won);
-        link("Выключить подсветку","!hide");
+        link(LINK,"convergence_lens",lang.tr("Обсерватория затмения","Eclipse Observatory"),"rite:nameless");
+        page.text(lang.tr("Записи хранятся у персонажа. После смерти и потери книги откройте Летопись клавишей J. Для активации оберега нажмите V.","Your character keeps these records. Press J even if you die or lose the book. Activate an equipped charm with V."));
+        page.text(lang.tr("Встречено ","Encountered ")+seen+"/"+Roster.ALL.size()+lang.tr(" • Выиграно боёв "," • Trials won ")+won+"/"+Content.RITES.size());
+        link(lang.tr("Выключить подсветку","Turn off highlights"),"!hide");
     }
     private void schools(String mode){
         int tab=mode.equals("region")?1:mode.equals("bestiary")?2:3;
-        title(tab,TABS[tab],tab==3?"41 встреча и ручные схемы":"Пять школ и Междумирье");
+        title(tab,lang.tab(tab),tab==3?lang.tr("41 встреча и ручные схемы","41 rites and plans"):lang.tr("Пять школ и Междумирье","Five pantheons and the Interworld"));
         for(int i=0;i<6;i++){
             int won=0,total=0;
             for(Kind k:Roster.ALL.values())if(k.group==i&&(tab==2||k.elite)){
                 total++;if(tab==2?player.data().seen(k.id):player.data().defeated(k.id))won++;
             }
-            link(LINK,i==5?"convergence_lens":Content.SCHOOL[i]+"_sign",Content.REGION[i]+"   "+won+"/"+total,"school:"+mode+i);
+            link(LINK,i==5?"convergence_lens":Content.SCHOOL[i]+"_sign",lang.region(i)+"   "+won+"/"+total,"school:"+mode+i);
         }
-        if(tab==3)link("Все испытания","school:challenges");
+        if(tab==3)link(lang.tr("Все испытания","All trials"),"school:challenges");
     }
-    private static String role(Kind k){
+    private String role(Kind k){
         switch(k.rank){
-            case "god":return "Божество";
-            case "mini":return "Испытание";
-            case "chief":return "Глава пантеона";
-            case "final":return "Пожиратель преданий";
-            case "servant":return "Прислужник";
-            default:return k.temper.equals("hostile")?"Враг":k.temper.equals("passive")?"Мирное существо":"Хранитель";
+            case "god":return lang.tr("Божество","Deity");
+            case "mini":return lang.tr("Испытание","Trial");
+            case "chief":return lang.tr("Глава пантеона","Pantheon chief");
+            case "final":return lang.tr("Пожиратель преданий","Devourer of Legends");
+            case "servant":return lang.tr("Прислужник","Servant");
+            default:return k.temper.equals("hostile")?lang.tr("Враг","Enemy"):k.temper.equals("passive")?lang.tr("Мирное существо","Peaceful creature"):lang.tr("Хранитель","Guardian");
         }
     }
     private void school(String mode){
         boolean trials=mode.equals("challenges"),mobs=mode.startsWith("bestiary");
         int index=trials?5:mode.charAt(mode.length()-1)-'0';
-        title(mobs?2:mode.startsWith("region")?1:3,trials?"Испытания":Content.REGION[index],
-            trials?"Необязательные поединки":mobs?"Встречи и поведение":"Выберите посвящение");
+        title(mobs?2:mode.startsWith("region")?1:3,trials?lang.tr("Испытания","Trials"):lang.region(index),
+            trials?lang.tr("Необязательные поединки","Optional fights"):mobs?lang.tr("Встречи и поведение","Encounters and behaviour"):lang.tr("Выберите посвящение","Choose a dedication"));
         Profile d=player.data();
         String last="";
         for(Kind k:Roster.ALL.values())if(trials?k.rank.equals("mini"):k.group==index&&(mobs||k.elite)){
-            String section=trials?Content.REGION[k.group]:role(k);
+            String section=trials?lang.region(k.group):role(k);
             if(!section.equals(last))page.head(last=section);
             String tag=d.defeated(k.id)?"  +":d.seen(k.id)?"  ◇":"";
-            link(LINK,"@"+k.id,k.name+tag,(mobs?"creature:":"rite:")+k.id);
+            link(LINK,"@"+k.id,lang.mob(k)+tag,(mobs?"creature:":"rite:")+k.id);
         }
     }
     private void creature(String id){
-        Kind k=Roster.ALL.get(id);String[] lore=LORE.get(id);
+        Kind k=Roster.ALL.get(id);Chronicle lore=Chronicle.page(k,lang);
         Profile d=player.data();
-        title(2,k.name,Content.REGION[k.group]+" • "+role(k)+" • "+k.hp+" HP");
-        page.add(PORTRAIT,id,lore[1],-1);
-        page.status(d.seen(id),"Встречено");
-        if(!k.temper.equals("passive"))page.status(d.defeated(id),"Победа");
+        boolean met=d.seen(id),won=d.defeated(id),full=won||player.creative();
+        title(2,lang.mob(k),lang.region(k.group)+" • "+role(k)+" • "+k.hp+" HP");
+        page.add(PORTRAIT,id,lore.likeness,-1);
+        page.status(met,lang.tr("Встречено","Encountered"));
+        if(!k.temper.equals("passive"))page.status(won,lang.tr("Победа","Defeated"));
         if(k.elite){
-            page.status(d.known(id),"Рецепт известен");link(BUTTON,"pantheon_codex","Ритуал и схема","rite:"+id);
+            page.status(d.known(id),lang.tr("Рецепт известен","Rite known"));
+            link(BUTTON,"pantheon_codex",lang.tr("Ритуал и схема","Rite and layout"),"rite:"+id);
         }
-        page.head("Приметы");page.text(lore[2]);
-        if(k.elite&&k.group<5)link(LINK,"waystone","Поиск следов • "+Content.REGION[k.group],"!locate:"+k.group);
-        page.head(k.temper.equals("passive")?"Взаимодействие":"Совет");page.text(lore[3]);
+        page.head(k.temper.equals("passive")?lang.tr("Взаимодействие","Interaction"):lang.tr("Совет","Field note"));
+        page.text(lore.advice);
+        if(k.group<5)link(LINK,"waystone",lang.tr("Поиск следов • ","Search • ")+lang.region(k.group),"!locate:"+k.group);
         if(k.moves.length>0){
-            page.head("Приёмы");
+            page.head(lang.tr("Приёмы","Moves"));
+            if(k.elite&&(met||full)){
+                StringJoiner gates=new StringJoiner(" • ");
+                for(int phase=2;phase<=4;phase++)if(k.threshold(phase)>0)gates.add(k.threshold(phase)+"%");
+                page.text(lang.tr("Смена фаз при ","New phases at ")+gates+" HP");
+            }
             int seen=0;
             for(int i=0;i<k.moves.length;i++){
                 Move m=k.moves[i];
-                if(!d.defeated(id)&&!d.observed(id,i+1)&&!player.creative())continue;
-                page.text(m.name+" • подготовка "+(m.wind/20f)+" с"+(m.damage>0?", урон "+m.damage:""));seen++;
+                if(!full&&!Chronicle.revealed(k,d,i))continue;
+                page.head(lang.move(k,i));
+                page.text(lang.tr("Замах ","Wind-up ")+lang.duration(m.wind)
+                    +(m.damage>0?lang.tr(" • базовый урон "," • base damage ")+m.damage:"")
+                    +((m.flags&Cue.MAGIC)!=0?lang.tr(" • магия"," • magic"):""));
+                page.text(lore.tactic(i));seen++;
             }
-            if(seen<k.moves.length)page.text("Замечено "+seen+" из "+k.moves.length+". Наблюдайте за боем. Победа откроет все приёмы.");
+            if(seen<k.moves.length){
+                page.text(lang.tr("Открыто ","Known ")+seen+"/"+k.moves.length+lang.tr(
+                    ". Наблюдайте за боем. Победа откроет все приёмы.",". Watch the fight up close. Victory reveals every move."));
+                if(k.rank.equals("mini")&&!d.has("hint."+id)&&!d.observed(id,1))
+                    page.text(lang.tr("Надпись в логове раскроет первый приём.","Read the lair inscription to learn the first move."));
+            }
         }
+        if(full||!k.elite&&met){page.head(lang.tr("Предание","Legend"));page.text(lore.story);}
         Loot loot=Content.LOOT.get(id);
         if(loot!=null&&loot.drops.length>0){
-            page.head("Добыча");
+            page.head(lang.tr("Добыча","Drops"));
             for(String spec:loot.drops){
                 String[] pair=spec.split(":");
-                item(pair[0],Content.name(pair[0])+" x"+(pair.length==2?pair[1]:"1"));
+                item(pair[0],lang.item(pair[0])+" ×"+(pair.length==2?pair[1]:"1"));
             }
         }
+        if(full&&k.elite)rewards(Content.RITES.get(id));
     }
     private void rite(String id){
         Rite r=Content.RITES.get(id);Blueprint b=Blueprint.get(id);Profile d=player.data();
-        title(3,r.kind.name,Content.REGION[r.kind.group]+" • "+role(r.kind));
-        String place=r.finale()?"Основание 19 x 19 из камня. Бой пройдёт в Междумирье, 41 x 41.":
-            "Арена "+r.size+" x "+r.size+". "+Ritual.window(r)+".";
+        title(3,lang.mob(r.kind),lang.region(r.kind.group)+" • "+role(r.kind));
+        String place=r.finale()?lang.tr("Основание 19 x 19 из камня. Бой пройдёт в Междумирье, 41 x 41.","Build a 19 × 19 stone base. The fight takes place in a 41 × 41 arena in the Interworld."):
+            lang.tr("Арена ","Arena ")+r.size+" x "+r.size+". "+Ritual.window(lang,r)+".";
         page.add(PORTRAIT,id,place,-1);
-        link(BUTTON,b.controller,"Схема постройки","plan:"+id);
+        link(BUTTON,b.controller,lang.tr("Схема постройки","Building plan"),"plan:"+id);
         Site s=hintSite(id);
-        if(s!=null)link(LINK,"reflector","Показать недостающие блоки","!hint:"+id);
-        link(LINK,"@"+id,"Поведение и тактика","creature:"+id);
-        page.status(d.known(id),"Рецепт известен");
-        page.status(d.seen(id),"Встречено");
-        page.status(d.defeated(id),"Победа");
-        if(!d.known(id))page.text("Чтобы открыть запись для копирования, прочитайте надпись или выберите имя в табличке. Знание не требуется для самого вызова.");
-        else link(LINK,"paper","Скопировать за лист бумаги","!copy:"+id);
-        if(!b.tool.isEmpty()){page.head("Инструмент • тратит 1 прочности");item(b.tool);}
+        if(s!=null)link(LINK,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+id);
+        link(LINK,"@"+id,lang.tr("Поведение и тактика","Behaviour and tactics"),"creature:"+id);
+        if(r.mini()&&d.has("hint."+id)&&!d.defeated(id))page.text(lang.tr("В бестиарии открыт совет к первому приёму.","The bestiary reveals a counter to the first move."));
+        page.status(d.known(id),lang.tr("Рецепт известен","Recipe known"));
+        page.status(d.seen(id),lang.tr("Встречено","Encountered"));
+        page.status(d.defeated(id),lang.tr("Победа","Defeated"));
+        if(!d.known(id))page.text(lang.tr("Чтобы открыть запись для копирования, прочитайте надпись или выберите имя в табличке. Знание не требуется для самого вызова.","Read an inscription or select the name on a tablet to copy this entry. You can perform the ritual before you learn it."));
+        else link(LINK,"paper",lang.tr("Скопировать за лист бумаги","Copy for one sheet of paper"),"!copy:"+id);
+        if(!b.tool.isEmpty()){page.head(lang.tr("Инструмент • тратит 1 прочности","Tool • costs 1 durability"));item(b.tool);}
         if(b.sockets.length>0){
-            page.head("Постоянные печати");
-            page.text("Разовый расход на общую настройку. Порядок от севера по часовой стрелке.");
+            page.head(lang.tr("Постоянные печати","Permanent seals"));
+            page.text(lang.tr("Разовый расход на общую настройку. Порядок от севера по часовой стрелке.","Install once for everyone. Start in the north and go clockwise."));
             for(String key:b.sockets)item(key+"_seal");
             if(r.finale())item("convergence_lens");
         }
-        page.head("Подношение");
+        page.head(lang.tr("Подношение","Offering"));
         if(r.mini()&&(r.has("tomb")||r.has("trial")||r.has("gong")||r.has("sarcophagus")||r.has("sunjar")||r.has("veil")))
-            page.text("В нетронутом природном логове первый вызов без дара. Для повторного и ручного вызова нужны предметы ниже.");
+            page.text(lang.tr("В нетронутом природном логове первый вызов без дара. Для повторного и ручного вызова нужны предметы ниже.","The first summon in an untouched natural lair is free. Pay the items below for repeat summons and player-built lairs."));
         int n=0;
-        for(Map<String,Integer> cost:r.prices){if(n++>0)page.head("Или");price(cost);}
-        page.text("Повтор после победы • "+Ritual.waitTime(r.cooldown())+". После поражения • 60 с.");
-        page.head("Личные награды");
-        r.rewards.forEach((k,v)->item(k,Content.name(k)+" x"+v));
+        for(Map<String,Integer> cost:r.prices){if(n++>0)page.head(lang.tr("Или","Or"));price(cost);}
+        page.text(lang.tr("Повтор после победы • ","After victory • ")+Ritual.waitTime(lang,r.cooldown())+lang.tr(". После поражения • 60 с.",". After defeat • 60s."));
+        rewards(r);
+    }
+    private void rewards(Rite r){
+        String id=r.kind.id;
+        page.head(lang.tr("Личные награды","Personal rewards"));
+        r.rewards.forEach((k,v)->item(k,lang.item(k)+" x"+v));
         for(Def def:Content.ITEMS.values())if(def.source.equals(id))item(def.id);
     }
 
     private void plan(String id){
         Blueprint b=Blueprint.get(id);Rite r=b.rite;
-        title(3,"Схема • "+r.kind.name,"Центр 0, 0, 0    Пол Y = -1");
+        title(3,lang.tr("Схема • ","Plan • ")+lang.mob(r.kind),lang.tr("Центр 0, 0, 0    Пол Y = -1","Centre 0, 0, 0    Floor Y = -1"));
         page.add(PLAN,id,"0",-1);
         Site s=hintSite(id);
-        if(s!=null)link(BUTTON,"reflector","Показать недостающие блоки","!hint:"+id);
-        else page.text("Осмотрите посвящённый алтарь, чтобы подсветить недостающие блоки на месте.");
-        page.head("Подготовка");
-        page.text("Север сверху. Наведите на клетку для координат X, Y, Z. Включая центр, нужен сплошной пол "+
-            (2*b.radius+1)+" x "+(2*b.radius+1)+". Над ним оставьте минимум 3 блока для прохода.");
-        if(id.equals("thor"))page.text("Старая площадка 9 x 9 работает. Для боя лучше 25 x 25 и 6 блоков высоты.");
-        if(r.finale())page.text("Основание сделайте из камня или каменных кирпичей. Через врата войдите в Междумирье и коснитесь знака в центре.");
+        if(s!=null)link(BUTTON,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+id);
+        else page.text(lang.tr("Осмотрите посвящённый алтарь, чтобы подсветить недостающие блоки на месте.","Visit a dedicated altar to highlight the missing blocks on site."));
+        page.head(lang.tr("Подготовка","Preparation"));
+        page.text(lang.tr("Север сверху. Наведите на клетку для координат X, Y, Z. Включая центр, нужен сплошной пол ","North is up. Hover over a cell for X, Y, Z. The solid floor must include the centre and cover ")+
+            (2*b.radius+1)+" x "+(2*b.radius+1)+lang.tr(". Над ним оставьте минимум 3 блока для прохода.",". Leave at least 3 blocks of headroom."));
+        if(id.equals("thor"))page.text(lang.tr("Старая площадка 9 x 9 работает. Для боя лучше 25 x 25 и 6 блоков высоты.","The original 9 × 9 layout works. For the fight allow 25 × 25 and 6 blocks of headroom."));
+        if(r.finale())page.text(lang.tr("Основание сделайте из камня или каменных кирпичей. Через врата войдите в Междумирье и коснитесь знака в центре.","Build the base from stone or stone bricks. Cross the gate to the Interworld and touch the mark at the centre."));
         if(b.controller.equals("pantheon_altar")){
-            page.text("Выберите имя в табличке посвящения. Примените её к пустому алтарю пантеона.");
+            page.text(lang.tr("Выберите имя в табличке посвящения. Примените её к пустому алтарю пантеона.","Select a name on the Dedication Tablet. Use it on a blank Pantheon Altar."));
             item("dedication_tablet");
         }
-        page.text(Ritual.window(r)+".");
-        if(r.has("sand"))page.text("Вне пустыни замените 16 блоков основания на песок в радиусе 7.");
-        if(r.has("water")||r.has("oak"))page.text("В радиусе 6 нужен "+(r.has("oak")?"ствол дуба.":"источник воды."));
-        if(r.layout=='W')page.text("Заполните четыре чаши вёдрами воды один раз. Под алтарём устройте бассейн 3 x 3 на глубине одного блока.");
-        if(r.has("pool"))page.text("Бассейн глубиной "+(r.has("basket")?2:1)+" бл. Внизу нужен непрерывный твёрдый пол. Сделайте ступени с востока и запада.");
+        page.text(Ritual.window(lang,r)+".");
+        if(r.has("sand"))page.text(lang.tr("Вне пустыни замените 16 блоков основания на песок в радиусе 7.","Outside a desert, replace 16 floor blocks within 7 blocks of the centre with sand."));
+        if(r.has("water")||r.has("oak"))page.text(lang.tr("В радиусе 6 нужен ","Within 6 blocks place ")+(r.has("oak")?lang.tr("ствол дуба.","an oak log."):lang.tr("источник воды.","a water source.")));
+        if(r.layout=='W')page.text(lang.tr("Заполните четыре чаши вёдрами воды один раз. Под алтарём устройте бассейн 3 x 3 на глубине одного блока.","Fill four bowls with water buckets once. Make a 3 × 3 pool one block deep beneath the altar."));
+        if(r.has("pool"))page.text(lang.tr("Бассейн глубиной ","Pool depth • ")+(r.has("basket")?2:1)+lang.tr(" бл. Внизу нужен непрерывный твёрдый пол. Сделайте ступени с востока и запада."," blocks. Use a solid continuous floor underneath. Add steps to the east and west."));
         if(r.has("sarcophagus")||r.has("veil")||r.has("sunjar")||r.has("tomb")||r.has("riddle")||r.has("vessel"))
-            page.text("На контроллере подтвердите действие «"+Ritual.confirmation(r)+"».");
-        if(r.has("runes"))page.text("Откройте четыре руны по часовой стрелке. Вода на севере, перо на востоке, зверь на юге, человек на западе.");
-        if(r.has("statues"))page.text("Поверните четыре чаши по часовой стрелке, начиная с севера.");
-        if(r.has("drums"))page.text("Западный барабан, северный, восточный. Порядок тонов • низкий, высокий, низкий. Присядьте и нажмите ПКМ для настройки тона.");
-        if(r.has("scales"))page.text("Покажите перо левой чаше на западе, скарабея правой на востоке.");
-        if(r.has("cups"))page.text("Покажите четырём чашам багряный напиток. Чаши дадут по одному заряду.");
-        if(id.equals("susanoo"))page.text("Поставьте на восемь знаков чаши и покажите каждой рисовый напиток. Спишутся восемь напитков и меч при вызове.");
-        if(r.has("flames"))page.text("Покажите чаше обол и зажгите три светильника правой кнопкой мыши.");
-        if(r.has("dark"))page.text("Погасите каждый из четырёх светильников правой кнопкой мыши.");
-        if(r.has("oath"))page.text("Выберите общее условие. Каждый участник должен принять клятву у алтаря.");
-        if(b.find("mirror",0)!=null)page.text("Поверните все зеркала к центру правой кнопкой. Направление показывает стрелка у основания.");
-        if(b.find("call",0)!=null)page.text(r.has("gong")?"Три удара ритуальным молотом по гонгу.":"Перед вызовом используйте предмет рядом с ядром • "+b.find("call",0).title());
+            page.text(lang.tr("На контроллере подтвердите действие «","At the altar confirm «")+Ritual.confirmation(lang,r)+"».");
+        if(r.has("runes"))page.text(lang.tr("Откройте четыре руны по часовой стрелке. Вода на севере, перо на востоке, зверь на юге, человек на западе.","Reveal the four runes clockwise. Start with water in the north, then feather east, beast south and human west."));
+        if(r.has("statues"))page.text(lang.tr("Поверните четыре чаши по часовой стрелке, начиная с севера.","Turn four bowls clockwise, starting in the north."));
+        if(r.has("drums"))page.text(lang.tr("Западный барабан, северный, восточный. Порядок тонов • низкий, высокий, низкий. Присядьте и нажмите ПКМ для настройки тона.","Strike the west, north and east drums in order. Play low, high, low. Sneak and use a drum to change its pitch."));
+        if(r.has("scales"))page.text(lang.tr("Покажите перо левой чаше на западе, скарабея правой на востоке.","Show the feather to the western bowl and the scarab to the eastern bowl."));
+        if(r.has("cups"))page.text(lang.tr("Покажите четырём чашам багряный напиток. Чаши дадут по одному заряду.","Show the four bowls the Crimson Brew. Each grants one charge."));
+        if(id.equals("susanoo"))page.text(lang.tr("Поставьте на восемь знаков чаши и покажите каждой рисовый напиток. Спишутся восемь напитков и меч при вызове.","Put bowls on all eight markers. Show the Rice Drink to each. The sword and eight drinks are consumed when the fight begins."));
+        if(r.has("flames"))page.text(lang.tr("Покажите чаше обол и зажгите три светильника правой кнопкой мыши.","Show an obol to the bowl. Use all three lamps to light them."));
+        if(r.has("dark"))page.text(lang.tr("Погасите каждый из четырёх светильников правой кнопкой мыши.","Use all four lamps to extinguish them."));
+        if(r.has("oath"))page.text(lang.tr("Выберите общее условие. Каждый участник должен принять клятву у алтаря.","Choose a shared rule. Each participant must take the oath at the altar."));
+        if(b.find("mirror",0)!=null)page.text(lang.tr("Поверните все зеркала к центру правой кнопкой. Направление показывает стрелка у основания.","Turn all mirrors towards the centre. Check the arrow at each base."));
+        if(b.find("call",0)!=null)page.text(r.has("gong")?lang.tr("Три удара ритуальным молотом по гонгу.","Hit the gong three times with the Ritual Hammer."):lang.tr("Перед вызовом используйте предмет рядом с ядром • ","Before summoning, use the device by the Trial Stone • ")+b.find("call",0).title(lang));
         if(r.has("gong"))item("ritual_hammer");
-        page.head("Нужно построить");
+        page.head(lang.tr("Нужно построить","Building materials"));
         Map<String,Integer> costs=new LinkedHashMap<>();
         Set<Integer> levels=new TreeSet<>();
         for(Blueprint.Cell c:b.cells){costs.merge(c.block,1,Integer::sum);levels.add(c.offset.y);}
         costs.forEach((key,n)->{
-            if(Content.ITEMS.containsKey(key))item(key,Content.name(key)+" x"+n);
-            else page.text((key.equals("solid")?"Твёрдый блок":key.equals("water")?"Вода":key.equals("anvil")?"Наковальня":Content.name(key))+" x"+n);
+            if(Content.ITEMS.containsKey(key))item(key,lang.item(key)+" x"+n);
+            else page.text((key.equals("solid")?lang.tr("Твёрдый блок","Solid block"):key.equals("water")?lang.tr("Вода","Water"):key.equals("anvil")?lang.tr("Наковальня","Anvil"):lang.item(key))+" x"+n);
         });
         for(int level:levels){
             if(level!=0)page.add(PLAN,id,String.valueOf(level),-1);
-            page.head("Координаты • Y = "+level);
+            page.head(lang.tr("Координаты • Y = ","Coordinates • Y = ")+level);
             Map<String,StringJoiner> lines=new LinkedHashMap<>();
             for(Blueprint.Cell c:b.cells)if(c.offset.y==level)
-                lines.computeIfAbsent(c.title(),k->new StringJoiner("   ")).add("("+c.offset.x+", "+c.offset.z+")");
+                lines.computeIfAbsent(c.title(lang),k->new StringJoiner("   ")).add("("+c.offset.x+", "+c.offset.z+")");
             lines.forEach((name,positions)->page.text(name+" • "+positions));
         }
     }
@@ -524,88 +550,88 @@ public final class Journal {
         }
     }
     private void categories(){
-        title(4,"Предметы и рецепты","Верстак, материалы и добыча");
-        for(int i=0;i<GROUPS.length;i++)link(LINK,SYMBOLS[i],GROUPS[i],"group:"+i);
+        title(4,lang.tr("Предметы и рецепты","Items and recipes"),lang.tr("Верстак, материалы и добыча","Crafting, materials and loot"));
+        for(int i=0;i<GROUPS.length;i++)link(LINK,SYMBOLS[i],categoryName(i),"group:"+i);
     }
     private void catalogue(int group){
-        title(4,GROUPS[group],"Нажмите на предмет для рецепта");
+        title(4,categoryName(group),lang.tr("Нажмите на предмет для рецепта","Select an item to see its recipe"));
         for(Def item:Content.ITEMS.values())if(category(item)==group&&!item.fixture)item(item.id);
     }
     private void object(String id){
         Def d=Content.ITEMS.get(id);
         if(d==null){categories();return;}
-        title(4,d.name,GROUPS[category(d)]);
-        if(!d.block||d.seed)page.add(PICTURE,id,d.name+(d.durability>0?"\nПрочность "+d.durability:"")+
-            (d.attack>1&&!d.cat.equals("food")?"\nУрон "+d.attack:"")+(d.armor?"\nЗащита "+d.defence():""),-1);
-        else page.add(CARD,id,d.name,-1);
-        if(!d.tip.isEmpty())page.text(d.tip);
+        title(4,lang.item(d.id),categoryName(category(d)));
+        if(!d.block||d.seed)page.add(PICTURE,id,lang.item(d.id)+(d.durability>0?lang.tr("\nПрочность ","\nDurability ")+d.durability:"")+
+            (d.attack>1&&!d.cat.equals("food")?lang.tr("\nУрон ","\nDamage ")+d.attack:"")+(d.armor?lang.tr("\nЗащита ","\nArmour ")+d.defence():""),-1);
+        else page.add(CARD,id,lang.item(d.id),-1);
+        page.text(lang.use(d));page.text(lang.tip(d));page.text(lang.cost(d));
         if(id.equals("horn_ward")){
             String pos=player.data().get("last.minotaur");
-            if(!pos.isEmpty())link(BUTTON,"horn_ward","Отметить вход • "+Point.parse(pos).label(),"!track:"+pos);
+            if(!pos.isEmpty())link(BUTTON,"horn_ward",lang.tr("Отметить вход • ","Mark entrance • ")+Point.parse(pos).label(),"!track:"+pos);
         }
         if(id.equals("blank_crown")||id.equals("woven_crown"))
-            page.text("Раздел «Мастерская» на свободном алтаре. Для плетения нужны пустой венец и два разных оберега из списка.");
+            page.text(lang.tr("Раздел «Мастерская» на свободном алтаре. Для плетения нужны пустой венец и два разных оберега из списка.","Open the workshop at an idle altar. Weave an empty crown with two different charms from the list."));
         if(id.equals("waystone")){
-            page.text("Установите два знака в обычном мире. ПКМ записывает место в Летопись и открывает список ранее посещённых знаков. Одна жемчужина Края даёт четыре перехода. Во время боя путь закрыт.");
-            link(LINK,"waystone","Мои путевые знаки","roads");
+            page.text(lang.tr("Установите два знака в обычном мире. ПКМ записывает место в Летопись и открывает список ранее посещённых знаков. Одна жемчужина Края даёт четыре перехода. Во время боя путь закрыт.","Place two waystones in the Overworld. Use one to record its location and see previously visited stones. Each ender pearl buys four trips. Combat locks travel."));
+            link(LINK,"waystone",lang.tr("Мои путевые знаки","My waystones"),"roads");
         }
         if(id.equals("heart_of_legends"))
-            page.text("Откройте мастерскую на свободном алтаре с оружием в руке. Одно улучшение на предмет.");
-        if(d.id.equals("dedication_tablet"))page.text("ПКМ в воздухе открывает выбор имени. После выбора используйте табличку на пустом алтаре.");
-        if(id.equals("copied_page"))page.text("Скопируйте открытую статью за один лист бумаги. Дайте копию другу, чтобы он прочитал её правой кнопкой.");
+            page.text(lang.tr("Откройте мастерскую на свободном алтаре с оружием в руке. Одно улучшение на предмет.","Open the workshop at an idle altar while holding the weapon. Each weapon can take one upgrade."));
+        if(d.id.equals("dedication_tablet"))page.text(lang.tr("ПКМ в воздухе открывает выбор имени. После выбора используйте табличку на пустом алтаре.","Use in the air to choose a name. Use the tablet on a blank altar to dedicate it."));
+        if(id.equals("copied_page"))page.text(lang.tr("Скопируйте открытую статью за один лист бумаги. Дайте копию другу, чтобы он прочитал её правой кнопкой.","Copy an unlocked entry for a sheet of paper. Your friend can use the copy to read it."));
         if(d.seed){
-            page.text("У кузнеца и сатира • 2 за изумруд. В храме этого пантеона найдётся сундук с запасом.");
-            if(id.equals("olive_sapling"))page.text("Также примените 4 дубовых саженца и самородок золота на отдельной мраморной чаше.");
-            else page.text("Пшеницу или семена с соответствующим знаком принимает и чаша источника вне алтаря.");
+            page.text(lang.tr("У кузнеца и сатира • 2 за изумруд. В храме этого пантеона найдётся сундук с запасом.","Buy two for an emerald from the smith or satyr. Look for a supply chest in a shrine of this pantheon."));
+            if(id.equals("olive_sapling"))page.text(lang.tr("Также примените 4 дубовых саженца и самородок золота на отдельной мраморной чаше.","Or offer 4 oak saplings and a gold nugget at a separate Marble Bowl."));
+            else page.text(lang.tr("Пшеницу или семена с соответствующим знаком принимает и чаша источника вне алтаря.","A Spring Bowl away from an altar takes wheat or seeds with the matching sign."));
         }
         String source=Content.SOURCE.get(id);
-        if(source!=null)link(LINK,"@"+source,"Источник • "+Roster.ALL.get(source).name,"creature:"+source);
-        if(d.armor)page.text("Набор • "+Content.REGION[d.group]+". Бонусы при двух и четырёх надетых частях.");
+        if(source!=null)link(LINK,"@"+source,lang.tr("Источник • ","Source • ")+lang.mob(Roster.ALL.get(source)),"creature:"+source);
+        if(d.armor)page.text(lang.tr("Набор • ","Set • ")+lang.region(d.group)+lang.tr(". Бонусы при двух и четырёх надетых частях.",". Bonuses for wearing two and four pieces."));
         if(d.recipes.isEmpty()){
             if(id.equals("rice")||id.equals("cucumber")||id.equals("flax")){
-                page.text("Вырастите на пашне рядом с водой. Соберите зрелое растение.");item(id+"_seed");
+                page.text(lang.tr("Вырастите на пашне рядом с водой. Соберите зрелое растение.","Grow on farmland near water. Harvest when ripe."));item(id+"_seed");
             }else if(id.equals("olive_branch")||id.equals("olive")||d.cat.equals("tree")){
-                page.text("Оливы дают плоды и ветви в листьях. Нижнее бревно возвращает саженец.");item("olive_sapling");
-            }else if(id.equals("home_token"))page.text("Домовой отдаст жетон за два хлеба в славянском лагере. Примените жетон на отдельном дубовом идоле.");
-            else if(id.equals("woven_crown"))page.text("Доступно после победы в Междумирье.");
+                page.text(lang.tr("Оливы дают плоды и ветви в листьях. Нижнее бревно возвращает саженец.","Olive leaves yield fruit and branches. The bottom log returns a sapling."));item("olive_sapling");
+            }else if(id.equals("home_token"))page.text(lang.tr("Домовой отдаст жетон за два хлеба в славянском лагере. Примените жетон на отдельном дубовом идоле.","A Domovoy in a Slavic camp offers the sign for two loaves of bread. Use it on an isolated Oak Idol."));
+            else if(id.equals("woven_crown"))page.text(lang.tr("Доступно после победы в Междумирье.","Available after victory in the Interworld."));
         }
         int i=0;
         for(Recipe r:d.recipes){
-            page.head((++i>1?"Или • ":"")+(r.shaped?"По схеме":"Любой порядок"));
+            page.head((++i>1?lang.tr("Или • ","Or • "):"")+(r.shaped?lang.tr("По схеме","Follow the pattern"):lang.tr("Любой порядок","Any order")));
             page.add(RECIPE,Integer.toString(Content.RECIPES.indexOf(r)),"",-1);
             if(r.ingredients.containsKey("iron_sword")||r.ingredients.containsKey("iron_axe")||r.ingredients.containsKey("blank_shield"))
-                page.text("Заготовка должна быть без чар и собственного имени.");
+                page.text(lang.tr("Заготовка должна быть без чар и собственного имени.","Use an unenchanted item with no custom name."));
             price(r.ingredients);
         }
         boolean first=true;
         for(Recipe r:Content.RECIPES)if(r.ingredients.containsKey(id)){
-            if(first){first=false;page.head("Из этого делают");}
+            if(first){first=false;page.head(lang.tr("Из этого делают","Used to make"));}
             item(r.output);
         }
     }
     private String direction(){
         Profile d=player.data();
         if(!d.has("track"))return "";
-        if(player.world().dimension()!=0)return "Указатель ведёт в обычный мир.";
-        return new Regions.Bearing(Point.parse(d.get("track")),"",d.get("trackName"),!d.has("estimated")).describe(player.pos());
+        if(player.world().dimension()!=0)return lang.tr("Указатель ведёт в обычный мир.","This marker leads to the Overworld.");
+        return new Regions.Bearing(Point.parse(d.get("track")),d.get("trackName"),!d.has("estimated")).describe(player.pos(),lang);
     }
     private void roads(boolean edit){
         Profile d=player.data();
         boolean here=Waystones.nearby(player,anchor);
         int current=here?Waystones.index(d,anchor):-1,n=Waystones.fuel(d);
         boolean connected=here&&Waystones.known(player,current);
-        title(5,edit?"Удалить метку":"Путевые знаки","Личный запас • "+n+"/"+Waystones.USES);
+        title(5,edit?lang.tr("Удалить метку","Remove marker"):lang.tr("Путевые знаки","Waystones"),lang.tr("Личный запас • ","Your charges • ")+n+"/"+Waystones.USES);
         if(here&&!edit){
             if(connected){
-                page.text("Вы у знака "+(current+1)+" • "+anchor.label());
-                if(n==0)link(BUTTON,"ender_pearl","4 перехода за жемчуг Края","!fuel");
+                page.text(lang.tr("Вы у знака ","You are at stone ")+(current+1)+" • "+anchor.label());
+                if(n==0)link(BUTTON,"ender_pearl",lang.tr("4 перехода за жемчуг Края","4 trips for an ender pearl"),"!fuel");
             }else{
-                page.text("В Летописи восемь мест. Удалите старую метку, если список заполнен.");
-                link(BUTTON,"waystone","Запомнить этот знак","!saveRoad");
+                page.text(lang.tr("В Летописи восемь мест. Удалите старую метку, если список заполнен.","The Chronicle holds eight markers. Remove an old one if the list is full."));
+                link(BUTTON,"waystone",lang.tr("Запомнить этот знак","Record this stone"),"!saveRoad");
             }
         }
-        if(edit)page.text("Нажатие удаляет запись только у вас. Блок и заряд сохранятся.");
-        else if(!connected)page.text("ПКМ по знаку в обычном мире добавляет его в список. Для перехода подойдите к знакомому знаку.");
+        if(edit)page.text(lang.tr("Нажатие удаляет запись только у вас. Блок и заряд сохранятся.","Select to forget this marker for yourself. The stone and your charges stay intact."));
+        else if(!connected)page.text(lang.tr("ПКМ по знаку в обычном мире добавляет его в список. Для перехода подойдите к знакомому знаку.","Use an Overworld waystone to record it. Stand by a known stone to travel."));
         int count=0;
         boolean missing=false;
         for(int i=0;i<Waystones.CAPACITY;i++){
@@ -618,279 +644,279 @@ public final class Journal {
                 missing=true;
                 page.add(CARD,"waystone","×  "+label,-1);
             }
-            else if(connected&&n>0)link(BUTTON,"waystone","К знаку "+label,"!travel:"+i);
+            else if(connected&&n>0)link(BUTTON,"waystone",lang.tr("К знаку ","Travel to stone ")+label,"!travel:"+i);
             else link(LINK,"waystone",label,"!track:"+q);
         }
         if(!edit){
-            if(missing)page.text("× Знак убрали или заменили. Посетите новый знак, чтобы снова открыть путь.");
-            if(count<=1)page.text("Для первого маршрута посетите два разных знака.");
-            if(connected)page.text("Один переход расходует один заряд. После выбора стойте на месте. Во время боя путь закрыт.");
-            if(count>0)link("Изменить список • "+count+"/"+Waystones.CAPACITY,"roads:edit");
-            item("waystone","Рецепт путевых знаков");
-        }else link("Готово","roads");
+            if(missing)page.text(lang.tr("× Знак убрали или заменили. Посетите новый знак, чтобы снова открыть путь.","× This stone was removed or replaced. Visit the new stone to open the route again."));
+            if(count<=1)page.text(lang.tr("Для первого маршрута посетите два разных знака.","Visit two different stones for your first route."));
+            if(connected)page.text(lang.tr("Один переход расходует один заряд. После выбора стойте на месте. Во время боя путь закрыт.","Each trip costs one charge. Stand still after choosing. You cannot travel in combat."));
+            if(count>0)link(lang.tr("Изменить список • ","Edit list • ")+count+"/"+Waystones.CAPACITY,"roads:edit");
+            item("waystone",lang.tr("Рецепт путевых знаков","Waystone recipe"));
+        }else link(lang.tr("Готово","Done"),"roads");
     }
     private void findings(){
-        title(5,"Карта находок","Последние места • X, Y, Z");
+        title(5,lang.tr("Карта находок","Map of discoveries"),lang.tr("Последние места • X, Y, Z","Last visits • X, Y, Z"));
         if(player.data().has("track")){
-            page.text(direction());link("Снять указатель","!clearMap");
+            page.text(direction());link(lang.tr("Снять указатель","Clear marker"),"!clearMap");
         }
-        link(LINK,"waystone","Путевые знаки • "+Waystones.fuel(player.data())+" из "+Waystones.USES,"roads");
-        page.head("Поиск следов • до 4096 м");
-        for(int i=0;i<5;i++)link(LINK,Content.SCHOOL[i]+"_sign",Content.REGION[i],"!locate:"+i);
-        page.text("Если место ещё не найдено, указатель ведёт к возможной площадке. Там может оказаться другой биом. Вернитесь к карте, чтобы обновить направление.");
-        page.head("Осмотренные места");
+        link(LINK,"waystone",lang.tr("Путевые знаки • ","Waystones • ")+Waystones.fuel(player.data())+lang.tr(" из "," of ")+Waystones.USES,"roads");
+        page.head(lang.tr("Поиск следов • до 4096 м","Search for signs • up to 4096 m"));
+        for(int i=0;i<5;i++)link(LINK,Content.SCHOOL[i]+"_sign",lang.region(i),"!locate:"+i);
+        page.text(lang.tr("Если место ещё не найдено, указатель ведёт к возможной площадке. Там может оказаться другой биом. Вернитесь к карте, чтобы обновить направление.","Until a site is found, the marker points to a likely area. The biome may differ. Reopen this map to update the bearing."));
+        page.head(lang.tr("Осмотренные места","Sites visited"));
         int found=0;
         for(int i=0;i<5;i++){
             String pos=player.data().get("last.camp"+i);
-            if(!pos.isEmpty()){link(LINK,Content.SCHOOL[i]+"_sign","Лагерь • "+Content.REGION[i]+" "+pos,"!track:"+pos);found++;}
+            if(!pos.isEmpty()){link(LINK,Content.SCHOOL[i]+"_sign",lang.tr("Лагерь • ","Camp • ")+lang.region(i)+" "+pos,"!track:"+pos);found++;}
         }
         for(Kind k:Roster.ALL.values()){
             String pos=player.data().get("last."+k.id);
             if(pos.isEmpty())continue;
-            link(LINK,"@"+k.id,k.name+" • "+pos,"!track:"+pos);
+            link(LINK,"@"+k.id,lang.mob(k)+" • "+pos,"!track:"+pos);
             found++;
         }
-        if(found==0)page.text("Пока нет записей. Осмотрите алтарь или плиту у входа. Биом можно обойти, построив место вручную.");
-        link("Ручные схемы","rituals");
+        if(found==0)page.text(lang.tr("Пока нет записей. Осмотрите алтарь или плиту у входа. Биом можно обойти, построив место вручную.","No entries yet. Examine an altar or entrance inscription. Build a site by hand in any biome."));
+        link(lang.tr("Ручные схемы","Building plans"),"rituals");
     }
     private void charm(){
-        title(6,"Оберег","Надеть из руки • применить V");
+        title(6,lang.tr("Оберег","Charm"),lang.tr("Надеть из руки • применить V","Equip from hand • V to use"));
         Profile d=player.data();
         Def c=Content.ITEMS.get(d.charm());
         if(c==null){
-            page.text("Ячейка свободна. Возьмите оберег в основную руку. Сменить его можно через 5 секунд после боя.");
-            link(BUTTON,"woven_crown","Надеть из руки","!equip");
+            page.text(lang.tr("Ячейка свободна. Возьмите оберег в основную руку. Сменить его можно через 5 секунд после боя.","Empty slot. Hold a charm in your main hand. You can switch 5 seconds after combat."));
+            link(BUTTON,"woven_crown",lang.tr("Надеть из руки","Equip from hand"),"!equip");
         }else{
-            page.add(PICTURE,c.id,c.name+"\nПрочность "+(c.durability-d.number("wear"))+"/"+c.durability,-1);
-            page.text(c.tip);
-            if(c.id.equals("woven_crown"))page.text(Workshop.describe(d.get("mark"))+" • по 50% пассивных свойств");
-            if(d.get("mark").equals("spent"))page.status(false,"Узел развязан. Зарядите у алтаря.");
-            if(c.cooldown>0)page.text("Восстановление • "+Ritual.waitTime(d.delay(c.id,player.now())));
+            page.add(PICTURE,c.id,lang.item(c.id)+lang.tr("\nПрочность ","\nDurability ")+(c.durability-d.number("wear"))+"/"+c.durability,-1);
+            page.text(lang.tip(c));
+            if(c.id.equals("woven_crown"))page.text(Workshop.describe(d.get("mark"),lang)+lang.tr(" • по 50% пассивных свойств"," • half of each passive effect"));
+            if(d.get("mark").equals("spent"))page.status(false,lang.tr("Узел развязан. Зарядите у алтаря.","Knot undone. Recharge at an altar."));
+            if(c.cooldown>0)page.text(lang.tr("Восстановление • ","Cooldown • ")+Ritual.waitTime(lang,d.delay(c.id,player.now())));
             if(c.id.equals("moon_mirror"))
-                link(BUTTON,c.id,d.has("night")?"Выключить ночное зрение":"Включить ночное зрение","!vision");
-            link(BUTTON,c.id,"Снять оберег","!remove");
+                link(BUTTON,c.id,d.has("night")?lang.tr("Выключить ночное зрение","Disable night vision"):lang.tr("Включить ночное зрение","Enable night vision"),"!vision");
+            link(BUTTON,c.id,lang.tr("Снять оберег","Remove charm"),"!remove");
         }
-        link("Все обереги","group:8");
+        link(lang.tr("Все обереги","All charms"),"group:8");
     }
     private void recovery(int part){
         Profile d=player.data();
         List<Long> ids=Recovery.items(d);
         int pageCount=Math.max(1,(ids.size()+Recovery.PAGE-1)/Recovery.PAGE);
         part=Math.min(pageCount-1,Math.max(0,part));
-        title(7,"Сундук возврата","Личные вещи • "+ids.size()+(pageCount>1?"  ·  Набор "+(part+1)+"/"+pageCount:""));
-        if(ids.isEmpty())page.text("Сундук пуст. Вещи, потерянные в Междумирье, доступны здесь и в разделе «Награды».");
+        title(7,lang.tr("Сундук возврата","Return Chest"),lang.tr("Личные вещи • ","Your items • ")+ids.size()+(pageCount>1?lang.tr("  ·  Набор ","     Set ")+(part+1)+"/"+pageCount:""));
+        if(ids.isEmpty())page.text(lang.tr("Сундук пуст. Вещи, потерянные в Междумирье, доступны здесь и в разделе «Награды».","Empty. Items lost in the Interworld are available here and on the Rewards tab."));
         else{
-            link(BUTTON,"return_cache","Забрать всё, что влезет","!recover:0");
-            if(part>0)link("Предыдущие стопки","recovery:"+(part-1));
+            link(BUTTON,"return_cache",lang.tr("Забрать всё, что влезет","Collect all that fits"),"!recover:0");
+            if(part>0)link(lang.tr("Предыдущие стопки","Previous stacks"),"recovery:"+(part-1));
             for(int i=part*Recovery.PAGE;i<Math.min(ids.size(),(part+1)*Recovery.PAGE);i++){
                 long id=ids.get(i);
-                link(LINK,Recovery.icon(d,id),Recovery.label(d,id),"!recover:"+id);
+                link(LINK,Recovery.icon(d,id),Recovery.label(d,id,lang),"!recover:"+id);
             }
-            if(part+1<pageCount)link("Следующие стопки","recovery:"+(part+1));
-            page.text("Нажмите на предмет, чтобы забрать его отдельно. Каждой стопке нужен свободный слот.");
+            if(part+1<pageCount)link(lang.tr("Следующие стопки","Next stacks"),"recovery:"+(part+1));
+            page.text(lang.tr("Нажмите на предмет, чтобы забрать его отдельно. Каждой стопке нужен свободный слот.","Select a stack to collect it separately. Each stack needs a free slot."));
         }
-        link("Все награды","claims");
+        link(lang.tr("Все награды","All rewards"),"claims");
     }
     private void gallery(String group){
         Profile d=player.data();
         if(group.isEmpty()){
             int won=0;
             for(String id:Content.RITES.keySet())if(d.defeated(id))won++;
-            title(7,"Галерея побед","Испытания • "+won+"/"+Content.RITES.size());
+            title(7,lang.tr("Галерея побед","Hall of victories"),lang.tr("Испытания • ","Trials • ")+won+"/"+Content.RITES.size());
             boolean open=d.has("heavens");
-            page.add(PORTRAIT,"heavens",Honors.NAME+(open?
-                ". Украшение над шлемом. Не занимает слот и не меняет силу.":". Впервые победите Безымянного и получите право на награду."),-1);
-            if(open)link(BUTTON,"@heavens",Honors.worn(d)?"Скрыть венец":"Надеть венец","!diadem");
-            else link(LINK,"convergence_lens","Путь к Безымянному","rite:nameless");
-            page.head("Личные победы");
+            page.add(PORTRAIT,"heavens",lang.tr(Honors.NAME,"Crown of Five Skies")+(open?
+                lang.tr(". Украшение над шлемом. Не занимает слот и не меняет силу.",". A decoration above your helmet. It takes no slot and grants no power."):lang.tr(". Впервые победите Безымянного и получите право на награду.",". Earn a personal reward for defeating the Nameless to unlock it.")),-1);
+            if(open)link(BUTTON,"@heavens",Honors.worn(d)?lang.tr("Скрыть венец","Hide diadem"):lang.tr("Надеть венец","Wear diadem"),"!diadem");
+            else link(LINK,"convergence_lens",lang.tr("Путь к Безымянному","Path to the Nameless"),"rite:nameless");
+            page.head(lang.tr("Личные победы","Personal victories"));
             for(int i=0;i<6;i++){
                 int n=0,total=0;
                 for(Kind k:Roster.ALL.values())if(k.elite&&k.group==i){
                     total++;
                     if(d.defeated(k.id))n++;
                 }
-                link(LINK,i==5?"convergence_lens":Content.SCHOOL[i]+"_sign",Content.REGION[i]+"  •  "+n+"/"+total,"gallery:"+i);
+                link(LINK,i==5?"convergence_lens":Content.SCHOOL[i]+"_sign",lang.region(i)+"  •  "+n+"/"+total,"gallery:"+i);
             }
             return;
         }
         int index=Integer.parseInt(group);
-        title(7,Content.REGION[index],"Число побед • нажмите для записи");
+        title(7,lang.region(index),lang.tr("Число побед • нажмите для записи","Wins • select an entry"));
         for(Kind k:Roster.ALL.values())if(k.elite&&k.group==index){
             int wins=d.number("victory."+k.id);
-            link(wins>0?BUTTON:LINK,"@"+k.id,k.name+(wins>0?"  ×"+wins:""),"creature:"+k.id);
+            link(wins>0?BUTTON:LINK,"@"+k.id,lang.mob(k)+(wins>0?"  ×"+wins:""),"creature:"+k.id);
         }
-        link("Галерея побед","gallery");
+        link(lang.tr("Галерея побед","Hall of victories"),"gallery");
     }
     private void claims(){
-        title(7,"Награды","Получение и возврат");
+        title(7,lang.tr("Награды","Rewards"),lang.tr("Получение и возврат","Claims and recovery"));
         Profile d=player.data();
-        link(d.has("heavens")?BUTTON:LINK,"@heavens","Галерея побед","gallery");
+        link(d.has("heavens")?BUTTON:LINK,"@heavens",lang.tr("Галерея побед","Hall of victories"),"gallery");
         int entries=0;
         if(Recovery.count(d)>0){
             entries++;
-            link(BUTTON,"return_cache","Сундук возврата • "+Recovery.count(d),"recovery:0");
+            link(BUTTON,"return_cache",lang.tr("Сундук возврата • ","Return Chest • ")+Recovery.count(d),"recovery:0");
         }
         if(d.number("saved.xp")>0){
             entries++;
-            link(BUTTON,"funerary_amulet","Забрать опыт • "+d.number("saved.xp"),"!experience");
+            link(BUTTON,"funerary_amulet",lang.tr("Забрать опыт • ","Collect experience • ")+d.number("saved.xp"),"!experience");
         }
         for(String tag:d.parcels()){
             if(entries++==10)break;
-            link(BUTTON,"pantheon_altar","Вернуть алтарь • "+Ritual.label(tag),"!parcel:"+tag);
+            link(BUTTON,"pantheon_altar",lang.tr("Вернуть алтарь • ","Recover altar • ")+Ritual.label(tag,lang),"!parcel:"+tag);
         }
         List<String> due=new ArrayList<>();
         for(String key:Content.ITEMS.keySet())if(d.pending(key)>0)due.add(key);
         for(String key:Content.VANILLA.keySet())if(d.pending(key)>0)due.add(key);
-        if(due.isEmpty()&&entries==0)page.text("Все награды получены. Если багаж полон, ваши предметы останутся здесь до следующего визита.");
+        if(due.isEmpty()&&entries==0)page.text(lang.tr("Все награды получены. Если багаж полон, ваши предметы останутся здесь до следующего визита.","All rewards collected. If your inventory fills up, your items will wait here."));
         else if(!due.isEmpty()){
-            link(BUTTON,"heart_of_legends","Забрать доступное","!all");
-            for(String key:due)link(LINK,key,Content.name(key)+" x"+d.pending(key),"!claim:"+key);
+            link(BUTTON,"heart_of_legends",lang.tr("Забрать доступное","Collect available rewards"),"!all");
+            for(String key:due)link(LINK,key,lang.item(key)+" x"+d.pending(key),"!claim:"+key);
         }
-        page.head("Как получить награду");
-        page.text("Нанесите 1% базового здоровья, выполните задачу, одолейте двух помощников, исцелите союзников на 8 HP или примите щитом 10 урона.");
-        page.text("При победе оставайтесь в пределах 64 блоков. Гибель в этой зоне сохраняет право на награду на две минуты.");
+        page.head(lang.tr("Как получить награду","How to earn rewards"));
+        page.text(lang.tr("Нанесите 1% базового здоровья, выполните задачу, одолейте двух помощников, исцелите союзников на 8 HP или примите щитом 10 урона.","Deal 1% of the boss's base HP, complete an objective, defeat two minions, heal allies for 8 HP or block 10 damage with a shield."));
+        page.text(lang.tr("При победе оставайтесь в пределах 64 блоков. Гибель в этой зоне сохраняет право на награду на две минуты.","Be within 64 blocks at victory. Dying in that area keeps you eligible for two minutes."));
     }
 
     private void choices(){
         String block=anchor==null?"":player.world().at(anchor);
-        title(3,block.equals("challenge_focus")?"Место испытания":"Табличка посвящения","Сначала выберите пантеон");
+        title(3,block.equals("challenge_focus")?lang.tr("Место испытания","Trial site"):lang.tr("Табличка посвящения","Dedication Tablet"),lang.tr("Сначала выберите пантеон","First choose a pantheon"));
         for(int i=0;i<(block.equals("challenge_focus")?5:6);i++)
-            link(LINK,i==5?"convergence_lens":Content.SCHOOL[i]+"_sign",Content.REGION[i],"pick:"+i);
+            link(LINK,i==5?"convergence_lens":Content.SCHOOL[i]+"_sign",lang.region(i),"pick:"+i);
         if(anchor!=null&&block.equals("pantheon_altar"))
-            page.text("Посвящение расходует одну табличку. Бой начинается отдельно.");
+            page.text(lang.tr("Посвящение расходует одну табличку. Бой начинается отдельно.","Dedication consumes one tablet. Start the battle separately."));
     }
     private void pick(int group){
         String block=anchor==null?"":player.world().at(anchor);
-        title(3,Content.REGION[group],"Знание рецепта не требуется");
+        title(3,lang.region(group),lang.tr("Знание рецепта не требуется","No prior knowledge required"));
         for(Rite r:Content.RITES.values())if(r.kind.group==group&&(anchor==null||Blueprint.get(r.kind.id).controller.equals(block)))
-            link(LINK,"@"+r.kind.id,r.kind.name,"select:"+r.kind.id);
+            link(LINK,"@"+r.kind.id,lang.mob(r.kind),"select:"+r.kind.id);
     }
     private void select(String id){
         Blueprint b=Blueprint.get(id);
-        title(3,b.rite.kind.name,"Посвящение • "+Content.REGION[b.rite.kind.group]);
+        title(3,lang.mob(b.rite.kind),lang.tr("Посвящение • ","Dedication • ")+lang.region(b.rite.kind.group));
         page.add(PORTRAIT,id,ritualDescription(b),-1);
         String key=anchor==null?"study":"dedicate";
         if(anchor==null){
-            link(BUTTON,"dedication_tablet","Выбрать имя","!"+key+":"+id);
-            page.text("Табличка остаётся у вас до установки на алтарь.");
+            link(BUTTON,"dedication_tablet",lang.tr("Выбрать имя","Choose name"),"!"+key+":"+id);
+            page.text(lang.tr("Табличка остаётся у вас до установки на алтарь.","You keep the tablet until it is installed."));
         }else{
-            if(b.controller.equals("pantheon_altar"))page.text("Расход • одна табличка посвящения. Вызов выполняется отдельно.");
-            link(BUTTON,b.controller,"Подтвердить посвящение","!"+key+":"+id);
+            if(b.controller.equals("pantheon_altar"))page.text(lang.tr("Расход • одна табличка посвящения. Вызов выполняется отдельно.","Costs one Dedication Tablet. Summon separately."));
+            link(BUTTON,b.controller,lang.tr("Подтвердить посвящение","Confirm dedication"),"!"+key+":"+id);
         }
-        link("Как построить","plan:"+id);
+        link(lang.tr("Как построить","Building instructions"),"plan:"+id);
     }
     private String ritualDescription(Blueprint b){
-        return Content.name(b.controller)+"\n"+Ritual.window(b.rite)+".";
+        return lang.item(b.controller)+"\n"+Ritual.window(lang,b.rite)+".";
     }
     private void altar(){
         Site s=localSite();
-        if(s==null){close(Ritual.INVALID);return;}
+        if(s==null){close(Ritual.invalid(player));return;}
         Rite r=s.rite();Blueprint b=s.scheme();
-        title(3,r.kind.name+" • "+Content.name(b.controller),s.pos.label());
+        title(3,lang.mob(r.kind)+" • "+lang.item(b.controller),s.pos.label());
         if(s.active()){
-            page.head("Идёт испытание");
+            page.head(lang.tr("Идёт испытание","Trial in progress"));
             Encounter fight=Encounter.resume(player.world(),s.get("active"));
-            if(fight!=null)page.text(fight.summary());
+            if(fight!=null)page.text(fight.summary(lang));
             if(r.has("oath")&&!Ritual.sworn(player,s))link(BUTTON,"oath_link",
-                "Принять • "+Blueprint.OATHS[s.number("oath")-1],"!swear:"+(s.number("oath")-1));
-            link("Тактика","creature:"+s.id());
+                lang.tr("Принять • ","Accept • ")+lang.oath(s.number("oath")-1),"!swear:"+(s.number("oath")-1));
+            link(lang.tr("Тактика","Tactics"),"creature:"+s.id());
             return;
         }
         Ritual.refresh(player.world(),s);
         Ritual.Check c=Ritual.preview(player,s);
         page.status(c.valid(),c.status());
-        page.text("Дар • "+(c.cost.isEmpty()?"первое испытание без платы":Content.describe(c.cost)));
+        page.text(lang.tr("Дар • ","Offering • ")+(c.cost.isEmpty()?lang.tr("первое испытание без платы","first trial free"):lang.describe(c.cost)));
         if(b.sockets.length>0){
-            if(!s.attuned())link(BUTTON,"seal_pedestal","Установить печати","attune");
-            else page.status(true,"Печати уже установлены");
+            if(!s.attuned())link(BUTTON,"seal_pedestal",lang.tr("Установить печати","Install seals"),"attune");
+            else page.status(true,lang.tr("Печати уже установлены","Seals already installed"));
         }
         if(r.has("oath")&&!Ritual.sworn(player,s)){
-            page.head("Общая клятва");
+            page.head(lang.tr("Общая клятва","Group oath"));
             for(int i=0;i<3;i++)if(!s.has("oath")||s.number("oath")==i+1)
-                link(LINK,"oath_link",Blueprint.OATHS[i],"!swear:"+i);
+                link(LINK,"oath_link",lang.oath(i),"!swear:"+i);
         }
-        if(!Ritual.confirmation(r).isEmpty()&&!s.has("confirm"))
-            link(WARN,"",Ritual.confirmation(r),"!confirm");
+        if(!Ritual.confirmation(lang,r).isEmpty()&&!s.has("confirm"))
+            link(WARN,"",Ritual.confirmation(lang,r),"!confirm");
         if(c.valid()){
             if(b.tool.isEmpty()){
-                if(r.finale())page.text("Плата за открытие врат. Выход до начала боя не возвращает дар.");
-                link(BUTTON,b.controller,r.finale()?"Открыть врата":"Начать испытание","!start");
+                if(r.finale())page.text(lang.tr("Плата за открытие врат. Выход до начала боя не возвращает дар.","Pay to open the gate. Leaving before the fight forfeits your offering."));
+                link(BUTTON,b.controller,r.finale()?lang.tr("Открыть врата","Open gate"):lang.tr("Начать испытание","Begin trial"),"!start");
             }else{
                 player.data().toolSite=s.pos+"."+s.id();
                 player.data().toolPrepared=player.now()+600;
-                page.add(CARD,b.tool,"Закройте окно и примените инструмент к алтарю в течение 30 с.",-1);
+                page.add(CARD,b.tool,lang.tr("Закройте окно и примените инструмент к алтарю в течение 30 с.","Close this window and use the tool on the altar within 30s."),-1);
             }
         }
-        link(LINK,"inscription","Схема постройки","plan:"+s.id());
-        link(LINK,"pantheon_codex","Рецепты и условия","rite:"+s.id());
-        if(!c.highlight.isEmpty())link(LINK,"reflector","Показать недостающие блоки","!hint:"+s.id());
-        else link("Выключить подсветку","!hide");
-        link("Проверить заново","!check");
+        link(LINK,"inscription",lang.tr("Схема постройки","Building plan"),"plan:"+s.id());
+        link(LINK,"pantheon_codex",lang.tr("Рецепты и условия","Recipes and requirements"),"rite:"+s.id());
+        if(!c.highlight.isEmpty())link(LINK,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+s.id());
+        else link(lang.tr("Выключить подсветку","Turn off highlights"),"!hide");
+        link(lang.tr("Проверить заново","Check again"),"!check");
         if(c.issues.size()>1){
-            page.head("Что осталось");
+            page.head(lang.tr("Что осталось","Still needed"));
             for(int i=1;i<c.issues.size();i++)page.status(false,c.issues.get(i));
         }
-        link(BUTTON,"forge_ward","Мастерская • ремонт и улучшения","workshop");
-        page.head("Инвентарь");
+        link(BUTTON,"forge_ward",lang.tr("Мастерская • ремонт и улучшения","Workshop • repairs and upgrades"),"workshop");
+        page.head(lang.tr("Инвентарь","Inventory"));
         price(c.cost);
         if(!b.tool.isEmpty())item(b.tool);
         if(player.data().charm().equals("fate_amulet")&&player.data().get("mark").equals("spent"))
-            link(BUTTON,"fate_amulet","Завязать узел • 4 нити и самородок","!recharge");
-        page.head("Перенос");
-        page.text("Алтарь вернётся в инвентарь вместе с посвящением и оттисками. Печати не извлекаются.");
-        link(WARN,b.controller,"Снять алтарь","!pack");
+            link(BUTTON,"fate_amulet",lang.tr("Завязать узел • 4 нити и самородок","Retie • 4 string and a gold nugget"),"!recharge");
+        page.head(lang.tr("Перенос","Relocation"));
+        page.text(lang.tr("Алтарь вернётся в инвентарь вместе с посвящением и оттисками. Печати не извлекаются.","Pack the altar with its dedication and imprints. Seals remain bound to the altar."));
+        link(WARN,b.controller,lang.tr("Снять алтарь","Pack altar"),"!pack");
     }
     private void workshop(String first){
         Site site=localSite();
-        if(site==null||site.active()||!(player instanceof Hero)){close(Ritual.INVALID);return;}
+        if(site==null||site.active()||!(player instanceof Hero)){close(Ritual.invalid(player));return;}
         Hero p=(Hero)player;
-        title(3,"Мастерская",site.pos.label()+" • вне боя");
+        title(3,lang.tr("Мастерская","Workshop"),site.pos.label()+lang.tr(" • вне боя"," • out of combat"));
         if(first.isEmpty()){
             Def d=Content.ITEMS.get(p.hand());
             if(d!=null&&d.durability>0){
-                page.add(PICTURE,d.id,d.name+"\nПрочность • "+(d.durability-p.wear(p.selected()))+"/"+d.durability,-1);
+                page.add(PICTURE,d.id,lang.item(d.id)+lang.tr("\nПрочность • ","\nDurability • ")+(d.durability-p.wear(p.selected()))+"/"+d.durability,-1);
                 int n=Workshop.gain(p,d);
                 if(n>0){
-                    page.text("Цена ремонта • "+Content.describe(Content.cost(Workshop.price(d))));
-                    if(Workshop.bonus(p))page.text("Кузнечный оберег • +20% к ремонту за 1 прочность. Заряд вернётся через минуту.");
-                    link(BUTTON,"forge_ward","Починить • +"+n,"!fix:"+d.id);
+                    page.text(lang.tr("Цена ремонта • ","Repair cost • ")+lang.describe(Content.cost(Workshop.price(d))));
+                    if(Workshop.bonus(p))page.text(lang.tr("Кузнечный оберег • +20% к ремонту за 1 прочность. Заряд вернётся через минуту.","Smith's Charm • 20% better repair for 1 durability. Recharges in a minute."));
+                    link(BUTTON,"forge_ward",lang.tr("Починить • +","Repair • +")+n,"!fix:"+d.id);
                 }
                 if(Workshop.canUpgrade(d)){
                     if(p.tag().isEmpty()){
-                        page.head("Сердце преданий");
-                        page.text("Урон способности +10%. Восстановление быстрее на 10%. Имя, чары и прочность сохраняются.");
-                        link(WARN,"heart_of_legends","Потратить 1 сердце","!ascend:"+d.id);
-                    }else page.status(true,"Оружие отмечено");
+                        page.head(lang.tr("Сердце преданий","Heart of Legends"));
+                        page.text(lang.tr("Урон способности +10%. Восстановление быстрее на 10%. Имя, чары и прочность сохраняются.","Ability damage +10%. Cooldown reduced by 10%. Keeps the name, enchantments and durability."));
+                        link(WARN,"heart_of_legends",lang.tr("Потратить 1 сердце","Spend 1 heart"),"!ascend:"+d.id);
+                    }else page.status(true,lang.tr("Оружие отмечено","Weapon marked"));
                 }
-            }else page.text("Для ремонта возьмите предмет пантеона в основную руку. Божественное оружие можно улучшить сердцем.");
-            link(BUTTON,"woven_crown","Сплести венец","workshop:pair");
-            link("Вернуться к испытанию","altar");
+            }else page.text(lang.tr("Для ремонта возьмите предмет пантеона в основную руку. Божественное оружие можно улучшить сердцем.","Hold a pantheon item in your main hand to repair it. A heart can upgrade a divine weapon."));
+            link(BUTTON,"woven_crown",lang.tr("Сплести венец","Weave crown"),"workshop:pair");
+            link(lang.tr("Вернуться к испытанию","Return to trial"),"altar");
             return;
         }
-        page.head("Венец пяти небес");
+        page.head(lang.tr("Венец пяти небес","Crown of Five Skies"));
         String[] selected=first.split(":");
         if(selected.length==2){
             String a=selected[0],b=selected[1];
             if(Workshop.pair(a,b).isEmpty())return;
-            page.text("Три предмета будут израсходованы. Венец получит по половине пассивных свойств каждого оберега.");
+            page.text(lang.tr("Три предмета будут израсходованы. Венец получит по половине пассивных свойств каждого оберега.","Costs all three items. The crown inherits half of each charm's passive effects."));
             price(Content.cost("blank_crown "+a+" "+b));
-            link(WARN,"woven_crown","Подтвердить плетение","!weave:"+first);
-            link("Выбрать заново","workshop:pair");
+            link(WARN,"woven_crown",lang.tr("Подтвердить плетение","Confirm weaving"),"!weave:"+first);
+            link(lang.tr("Выбрать заново","Choose again"),"workshop:pair");
         }else{
             boolean second=Workshop.PASSIVE.contains(first);
-            page.text(second?"Первое свойство • "+Content.name(first)+". Выберите второе.":"Выберите два разных оберега. Работают только пассивные свойства по 50%. Цена • оба оберега и пустой венец.");
+            page.text(second?lang.tr("Первое свойство • ","First trait • ")+lang.item(first)+lang.tr(". Выберите второе.",". Choose the second."):lang.tr("Выберите два разных оберега. Работают только пассивные свойства по 50%. Цена • оба оберега и пустой венец.","Choose two different charms. The crown grants half of each passive effect. Costs both charms and an empty crown."));
             for(String id:Workshop.PASSIVE)if(!id.equals(first))
-                link(LINK,id,Content.name(id)+" • "+p.count(id),"workshop:"+(second?first+":":"")+id);
+                link(LINK,id,lang.item(id)+" • "+p.count(id),"workshop:"+(second?first+":":"")+id);
         }
     }
     private void attune(){
         Site s=localSite();
-        if(s==null||s.active()){close(Ritual.INVALID);return;}
-        title(3,"Настройка • "+s.rite().kind.name,"Постоянные оттиски");
-        page.text("Предметы ниже будут потрачены один раз. После поражения, перезапуска и переноса новые печати не нужны.");
+        if(s==null||s.active()){close(Ritual.invalid(player));return;}
+        title(3,lang.tr("Настройка • ","Attune • ")+lang.mob(s.rite().kind),lang.tr("Постоянные оттиски","Permanent imprints"));
+        page.text(lang.tr("Предметы ниже будут потрачены один раз. После поражения, перезапуска и переноса новые печати не нужны.","The following items are consumed once. The imprints survive defeat, restart and relocation."));
         price(Ritual.sealPrice(s));
-        if(!s.attuned())link(WARN,"seal_pedestal","Потратить и установить","!attune");
-        else page.status(true,"Печати установлены.");
+        if(!s.attuned())link(WARN,"seal_pedestal",lang.tr("Потратить и установить","Spend and install"),"!attune");
+        else page.status(true,lang.tr("Печати установлены.","Seals installed."));
     }
 
     /** Right click handlers are also used by the legacy client with no offhand. */
@@ -903,7 +929,7 @@ public final class Journal {
             if(tag.startsWith("page.")&&Content.RITES.containsKey(tag.substring(5))){
                 if(!p.data().known(tag.substring(5)))Chime.ENTRY.send(p);
                 p.data().discover(tag.substring(5));open(p,"rite:"+tag.substring(5),null);
-            }else p.notice("На странице нет записи.");
+            }else p.notice(p.tr("На странице нет записи.","This page is blank."));
             return true;
         }
         return false;
@@ -946,7 +972,7 @@ public final class Journal {
             if(!s.active()&&!tool.isEmpty()&&p.hand().equals(tool)&&d.toolPrepared>p.now()
                 &&d.toolSite.equals(pos+"."+s.id())){
                 d.toolPrepared=0;d.toolSite="";d.session=null;
-                p.notice("§6"+s.rite().kind.name+" §7• §f"+Ritual.begin(p,s));
+                p.notice("§6"+p.lang().mob(s.rite().kind)+" §7• §f"+Ritual.begin(p,s));
                 if(s.active()){Page empty=new Page();empty.clear=true;empty.hide=true;p.display(empty);}
                 return true;
             }
@@ -976,7 +1002,7 @@ public final class Journal {
             return true;
         }
         String action=Ritual.touch(p,pos);
-        if(action!=null){if(!action.isEmpty())p.notice("§6"+Content.name(id)+" §7• §f"+action);return true;}
+        if(action!=null){if(!action.isEmpty())p.notice("§6"+p.lang().item(id)+" §7• §f"+action);return true;}
         return false;
     }
     public static boolean allowBreak(Pilgrim p,Point pos){
@@ -987,7 +1013,7 @@ public final class Journal {
             p.notice(Ritual.pack(p,s));
             return false;
         }
-        if(Ritual.fixed(w,pos)){p.notice("Сначала завершите бой или перенесите алтарь.");return false;}
+        if(Ritual.fixed(w,pos)){p.notice(p.tr("Сначала завершите бой или перенесите алтарь.","Finish the fight or move the altar first."));return false;}
         return true;
     }
 }

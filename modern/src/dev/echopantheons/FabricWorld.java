@@ -164,6 +164,8 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         @Override public double z(){return player.getZ();}
         @Override public void display(Page page){BookPackets.send(player,page);}
         @Override void honor(boolean active){BookPackets.honor(player,active);}
+        @Override Language lang(){return Language.locale(player.clientInformation().language());}
+        @Override void welcome(){player.sendSystemMessage(Component.translatable("echopantheons.welcome"));}
         @Override public void notice(String text){player.sendSystemMessage(Component.literal(text));}
         @Override public double eye(){return player.getEyeY();}
         @Override public double lookX(){return player.getLookAngle().x;}
@@ -325,7 +327,7 @@ final class FabricWorld extends FabricContent.Field implements Transit {
                 if(!ItemStack.matches(s,unpack(data)))return false;
                 var key=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem());
                 String id=key.getNamespace().equals(Roster.DOMAIN)?key.getPath():key.toString();
-                String name=s.getCustomName()==null&&Content.ITEMS.containsKey(id)?Content.name(id):s.getHoverName().getString();
+                String name=s.getCustomName()==null&&Content.ITEMS.containsKey(id)?"":s.getHoverName().getString();
                 return Recovery.deposit(this,id,name,s.getCount(),data);
             }catch(RuntimeException ex){
                 System.err.println("EchoPantheons could not save a death drop. Leaving it to the game. "+ex);

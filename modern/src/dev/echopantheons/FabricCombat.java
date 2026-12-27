@@ -97,7 +97,7 @@ public final class FabricCombat {
         }
         if(Recovery.count(self.data())>n){
             inv.setChanged();
-            self.notice("§bВещи в сундуке возврата • J → Награды");
+            self.notice(self.tr("§bВещи в сундуке возврата • J → Награды","§bItems in your return chest • J → Rewards"));
         }
     }
     public static void death(ServerPlayer p){

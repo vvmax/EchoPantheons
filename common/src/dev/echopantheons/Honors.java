@@ -14,11 +14,11 @@ final class Honors {
     private Honors(){}
     static boolean worn(Profile p){return p.has("heavens")&&p.has("wear.heavens");}
     static String toggle(Pilgrim p){
-        if(!p.alive()||p.observer()||!p.data().has("heavens"))return "Венец пока недоступен.";
+        if(!p.alive()||p.observer()||!p.data().has("heavens"))return p.tr("Венец пока недоступен.","Diadem not yet unlocked.");
         boolean show=!worn(p.data());
         p.data().flag("wear.heavens",show);
         p.honor(show);
-        return show?"Венец надет. Посмотрите на себя от третьего лица.":"Венец скрыт.";
+        return show?p.tr("Венец надет. Посмотрите на себя от третьего лица.","Diadem equipped. Switch to third person for a look."):p.tr("Венец скрыт.","Diadem hidden.");
     }
     static byte[] encode(int id,boolean active){
         return ByteBuffer.allocate(6).put(PACKET).putInt(id).put((byte)(active?1:0)).array();

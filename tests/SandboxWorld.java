@@ -48,6 +48,8 @@ class SandboxWorld implements Realm {
         return p;
     }
     static class Guest extends Hero {
+        Language language=Language.RU;
+        public Language lang(){return language;}
         boolean using,keep,wet,midair;
         int xp,food=10;
         int[] armor=new int[5];

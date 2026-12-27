@@ -8,8 +8,9 @@ import java.util.*;
 /** Server-thread transaction. A preview never reserves materials or creates a creature. */
 public final class Ritual {
     private Ritual(){}
-    public static final String INVALID="Алтарь недоступен. Подойдите к нему ещё раз.";
+    static String invalid(Pilgrim p){return p.tr("Алтарь недоступен. Подойдите к нему ещё раз.","Altar unavailable. Move closer and try again.");}
     public static final String LOCKED="Здесь уже идёт испытание.";
+    static String locked(Pilgrim p){return p.tr(LOCKED,"A trial is already in progress here.");}
     private static final String[] PACKED={"type","seals","ready","clears","natural","started","owner","original"};
     public static boolean controller(String key){
         return key.equals("pantheon_altar")||key.equals("challenge_focus")||key.equals("runic_altar");
@@ -39,60 +40,60 @@ public final class Ritual {
     public static String dedicate(Pilgrim p,Point pos,String id){
         Realm w=p.world();
         Blueprint bp=Blueprint.get(id);
-        if(w.dimension()!=0||!p.reach(pos)||bp==null||!w.at(pos).equals(bp.controller))return INVALID;
-        if(!w.rules().enabled(id))return "Эта встреча отключена в настройках сервера.";
+        if(w.dimension()!=0||!p.reach(pos)||bp==null||!w.at(pos).equals(bp.controller))return invalid(p);
+        if(!w.rules().enabled(id))return p.tr("Эта встреча отключена в настройках сервера.","This encounter is disabled in the server settings.");
         Site prior=w.archive().site(pos);
-        if(prior!=null)return "У места уже есть посвящение.";
+        if(prior!=null)return p.tr("У места уже есть посвящение.","This site is already dedicated.");
         boolean tablet=bp.controller.equals("pantheon_altar");
-        if(tablet&&!p.hand().equals("dedication_tablet")&&!p.creative())return "Возьмите в руку табличку посвящения.";
+        if(tablet&&!p.hand().equals("dedication_tablet")&&!p.creative())return p.tr("Возьмите в руку табличку посвящения.","Hold a dedication tablet.");
         int group=bp.rite.kind.group;
-        if(w.mode(pos)!=group&&!w.place(pos,bp.controller,group))return "Не удалось изменить алтарь.";
-        if(tablet&&!p.creative()&&!p.consume("dedication_tablet"))return "Табличка недоступна.";
+        if(w.mode(pos)!=group&&!w.place(pos,bp.controller,group))return p.tr("Не удалось изменить алтарь.","Could not change this altar.");
+        if(tablet&&!p.creative()&&!p.consume("dedication_tablet"))return p.tr("Табличка недоступна.","Tablet unavailable.");
         Site s=w.archive().register(pos);
         s.set("type",id);s.set("owner",p.id().toString());
         p.data().discover(id);
         visit(p,pos);
         Chime.ENTRY.send(p);
-        return "Место посвящено • "+bp.rite.kind.name;
+        return p.tr("Место посвящено • ","Site dedicated to ")+p.lang().mob(bp.rite.kind);
     }
 
     /** Item is a unique receipt. Redemption uses a world record so copied NBT cannot duplicate an imprint. */
     public static String pack(Pilgrim p,Site site){
-        if(!usable(p,site))return INVALID;
-        if(site.active())return LOCKED;
-        if(site.has("packing"))return INVALID;
+        if(!usable(p,site))return invalid(p);
+        if(site.active())return locked(p);
+        if(site.has("packing"))return invalid(p);
         if(!p.creative()&&site.has("owner")&&!site.get("owner").equals(p.id().toString()))
-            return "Перенести посвящение может только его владелец.";
+            return p.tr("Перенести посвящение может только его владелец.","Only the owner can move this altar.");
         boolean space=false;
         for(int i=0;i<36;i++)if(p.amount(i)==0){space=true;break;}
-        if(!space)return "Освободите одно место для переноса алтаря.";
+        if(!space)return p.tr("Освободите одно место для переноса алтаря.","Clear one inventory slot to move the altar.");
         Realm w=p.world();String block=site.scheme().controller;
         String ticket="shrine."+UUID.randomUUID();
         String tag=ticket+"|"+site.id()+"|"+site.number("seals");
         int mode=w.mode(site.pos);
         site.flag("packing",true);
         try{
-            if(!w.place(site.pos,"air",0)||!w.at(site.pos).equals("air"))return "Разбор алтаря запрещён.";
+            if(!w.place(site.pos,"air",0)||!w.at(site.pos).equals("air"))return p.tr("Разбор алтаря запрещён.","You cannot dismantle this altar here.");
             Row parcel=w.archive().global(ticket);
             for(String key:PACKED)parcel.set(key,site.get(key));
             if(p.give(block,1,tag)!=1){
                 if(w.place(site.pos,block,mode))w.archive().remove(ticket);
                 else{
                     p.data().set("recovery."+ticket,tag);clearSeals(w,site);w.archive().forget(site.pos);
-                    return "Алтарь доступен в разделе «Награды» Летописи.";
+                    return p.tr("Алтарь доступен в разделе «Награды» Летописи.","Collect your altar from Rewards in the Chronicle.");
                 }
-                return "Алтарь не удалось поместить в инвентарь.";
+                return p.tr("Алтарь не удалось поместить в инвентарь.","Could not put the altar in your inventory.");
             }
             clearSeals(w,site);
             w.archive().forget(site.pos);
-            return "Алтарь перенесён в инвентарь. Настройка и срок ожидания сохранены.";
+            return p.tr("Алтарь перенесён в инвентарь. Настройка и срок ожидания сохранены.","Altar packed. Its seals and remaining cooldown will carry over.");
         }finally{site.flag("packing",false);}
     }
     public static boolean portable(String tag){return tag.startsWith("shrine.")&&tag.length()<128;}
-    public static String label(String tag){
+    static String label(String tag,Language lang){
         String[] parts=tag.split("\\|",-1);
         Roster.Kind kind=parts.length==3?Roster.ALL.get(parts[1]):null;
-        return kind==null?"":"§6"+kind.name+(!parts[2].equals("0")?" • печати установлены":"");
+        return kind==null?"":"§6"+lang.mob(kind)+(!parts[2].equals("0")?lang.tr(" • печати установлены"," • seals installed"):"");
     }
     public static boolean validTicket(Realm w,Point pos,String block,String tag){
         if(w.dimension()!=0||w.archive().site(pos)!=null||!portable(tag))return false;
@@ -135,30 +136,30 @@ public final class Ritual {
         return needs;
     }
     public static String attune(Pilgrim p,Site site){
-        if(!usable(p,site))return INVALID;
-        if(site.active())return LOCKED;
-        if(site.attuned())return "Печати уже установлены.";
+        if(!usable(p,site))return invalid(p);
+        if(site.active())return locked(p);
+        if(site.attuned())return p.tr("Печати уже установлены.","Seals already installed.");
         Map<String,Integer> price=sealPrice(site);
-        if(price.isEmpty())return "Этому алтарю печати не нужны.";
+        if(price.isEmpty())return p.tr("Этому алтарю печати не нужны.","This altar needs no seals.");
         for(Cell c:site.scheme().cells)if(c.role.equals("seal")){
             Point q=c.at(site.pos);
-            if(!c.correct(p.world(),q)||!p.allowed(q))return "Нужно свободное гнездо • "+q.label();
-            if(p.world().mode(q)!=0)return "Это гнездо уже используется • "+q.label();
+            if(!c.correct(p.world(),q)||!p.allowed(q))return p.tr("Нужно свободное гнездо • ","An empty socket is needed at ")+q.label();
+            if(p.world().mode(q)!=0)return p.tr("Это гнездо уже используется • ","Socket already in use at ")+q.label();
         }
         if(!p.pay(price))return missing(p,price);
         site.set("seals",site.scheme().sockets.length);
         refresh(p.world(),site);
         Chime.SEAL.send(p);
-        return "Печати установлены навсегда. Для повтора нужен только дар.";
+        return p.tr("Печати установлены навсегда. Для повтора нужен только дар.","Seals installed permanently. Further summons only cost the offering.");
     }
     public static String missing(Pilgrim p,Map<String,Integer> price){
         StringJoiner issues=new StringJoiner(" • ");
         price.forEach((key,n)->{
             int count=p.count(key);
-            if(count<n)issues.add(Content.name(key)+" "+count+"/"+n);
+            if(count<n)issues.add(p.lang().item(key)+" "+count+"/"+n);
         });
         String text=issues.toString();
-        return text.isEmpty()?"Проверьте предметы в инвентаре.":"Не хватает • "+text;
+        return text.isEmpty()?p.tr("Проверьте предметы в инвентаре.","Check the items in your inventory."):p.tr("Не хватает • ","Missing items • ")+text;
     }
     public static boolean first(Site s){
         Rite r=s.rite();
@@ -170,9 +171,9 @@ public final class Ritual {
         for(Map<String,Integer> cost:site.rite().prices)if(p.plan(cost)!=null)return cost;
         return site.rite().prices.get(0);
     }
-    public static String waitTime(long ticks){
+    public static String waitTime(Language lang,long ticks){
         long seconds=(Math.max(0,ticks)+19)/20;
-        return seconds<60?seconds+" с":(seconds/60)+" мин "+seconds%60+" с";
+        return seconds<60?seconds+lang.tr(" с","s"):(seconds/60)+lang.tr(" мин ","m ")+seconds%60+lang.tr(" с","s");
     }
     public static int start(Rite r){
         return r.has("night")?13000:r.has("dusk")?12000:r.has("noon")?5000:0;
@@ -180,23 +181,24 @@ public final class Ritual {
     public static int end(Rite r){
         return r.has("night")||r.has("dusk")?22999:r.has("noon")?7000:r.has("day")?11999:r.has("dawn")?2000:23999;
     }
-    public static String window(Rite r){
-        String label=r.has("night")?"Ночь":r.has("dusk")?"Сумерки или ночь":r.has("noon")?"Полдень":
-            r.has("day")?"День":r.has("dawn")?"Рассвет":"Любое время";
+    public static String window(Language lang,Rite r){
+        String label=r.has("night")?lang.tr("Ночь","Night"):r.has("dusk")?lang.tr("Сумерки или ночь","Dusk or night"):r.has("noon")?lang.tr("Полдень","Noon"):
+            r.has("day")?lang.tr("День","Day"):r.has("dawn")?lang.tr("Рассвет","Dawn"):lang.tr("Любое время","Any time");
         return label+(end(r)<23999?" "+start(r)+"–"+end(r):"")+
-            (r.has("storm")?", гроза":r.has("rain")?", дождь или гроза":r.has("clear")?", ясно":"")+
-            (r.has("open")?", открытое небо":r.has("roof")||r.has("scales")?", под крышей":"");
+            (r.has("storm")?lang.tr(", гроза",", thunderstorm"):r.has("rain")?lang.tr(", дождь или гроза",", rain or storm"):r.has("clear")?lang.tr(", ясно",", clear skies"):"")+
+            (r.has("open")?lang.tr(", открытое небо",", open sky"):r.has("roof")||r.has("scales")?lang.tr(", под крышей",", under a roof"):"");
     }
 
     public static final class Check {
         private final Point reader;
-        Check(Pilgrim p){reader=p.pos();}
+        private final Language lang;
+        Check(Pilgrim p){reader=p.pos();lang=p.lang();}
         public final List<String> issues=new ArrayList<>();
         public final List<Point> highlight=new ArrayList<>();
         public Point spawn;
         public Map<String,Integer> cost=Collections.emptyMap();
         public boolean valid(){return issues.isEmpty();}
-        public String status(){return valid()?"Всё готово":issues.get(0);}
+        public String status(){return valid()?lang.tr("Всё готово","Ready"):issues.get(0);}
         void mark(Point p){if(highlight.size()<64&&reader.distanceSq(p)<289&&!highlight.contains(p))highlight.add(p);}
         void add(String message){issues.add(message);}
     }
@@ -211,29 +213,29 @@ public final class Ritual {
     /** The larger radius only permits read-only blueprints, never a remote start. */
     static Check preview(Pilgrim p,Site s,boolean fromBook){
         Check check=new Check(p);
-        if(fromBook?!visible(p,s):!usable(p,s)){check.add(INVALID);return check;}
+        if(fromBook?!visible(p,s):!usable(p,s)){check.add(invalid(p));return check;}
         Realm w=p.world(); Rite r=s.rite();Blueprint bp=s.scheme();Point o=s.pos;
         check.cost=price(p,s);
-        if(s.active()){check.add(LOCKED);return check;}
-        if(r.finale()&&Passages.free(w)<0)check.add("Четыре арены уже заняты. Подношение не требуется до освобождения места.");
-        if(w.difficulty()==0)check.add("На мирной сложности призыв отключён.");
-        if(!w.rules().enabled(s.id()))check.add("Встреча отключена на сервере.");
-        if(w.now()<s.time("ready"))check.add("До следующей встречи "+waitTime(s.time("ready")-w.now()));
+        if(s.active()){check.add(locked(p));return check;}
+        if(r.finale()&&Passages.free(w)<0)check.add(p.tr("Четыре арены уже заняты. Подношение не требуется до освобождения места.","All four arenas are occupied. Keep your offering until one is free."));
+        if(w.difficulty()==0)check.add(p.tr("На мирной сложности призыв отключён.","Rituals are disabled on Peaceful."));
+        if(!w.rules().enabled(s.id()))check.add(p.tr("Встреча отключена на сервере.","This encounter is disabled on this server."));
+        if(w.now()<s.time("ready"))check.add(p.tr("До следующей встречи ","Available again in ")+waitTime(p.lang(),s.time("ready")-w.now()));
         for(Site other:w.archive().near(o,56))if(other.active()&&other.named()&&other!=s
                 &&o.distanceSq(other.pos)<Math.pow(other.scheme().radius+bp.radius+12,2)){
-            check.add("Слишком близко идёт другое испытание.");break;
+            check.add(p.tr("Слишком близко идёт другое испытание.","Another trial is in progress too close by."));break;
         }
         Map<String,int[]> counts=new LinkedHashMap<>();
         for(Cell c:bp.cells){
-            int[] n=counts.computeIfAbsent(c.title(),t->new int[2]);
+            int[] n=counts.computeIfAbsent(c.title(check.lang),t->new int[2]);
             n[1]++;
             Point target=c.at(o);
             if(c.correct(w,target))n[0]++;
             else check.mark(target);
         }
         counts.forEach((key,n)->{if(n[0]!=n[1])check.add(key+" • "+n[0]+"/"+n[1]);});
-        if(bp.sockets.length>0&&!s.attuned())check.add("Сначала установите печати в гнёзда.");
-        if(!bp.tool.isEmpty()&&!p.hand().equals(bp.tool))check.add("Нужно в руке • "+Content.name(bp.tool));
+        if(bp.sockets.length>0&&!s.attuned())check.add(p.tr("Сначала установите печати в гнёзда.","Install the seals in the sockets first."));
+        if(!bp.tool.isEmpty()&&!p.hand().equals(bp.tool))check.add(p.tr("Нужно в руке • ","Hold in your main hand • ")+p.lang().item(bp.tool));
         conditions(w,s,check);
         puzzles(p,s,check);
         if(p.plan(check.cost)==null)check.add(missing(p,check.cost));
@@ -245,42 +247,42 @@ public final class Ritual {
         Rite r=s.rite();Point o=s.pos;int day=w.day();
         if(day<start(r)||day>end(r)){
             long wait=Math.floorMod(start(r)-day,24000);
-            c.add("Нужно • "+window(r)+". До окна "+waitTime(wait));
+            c.add(c.lang.tr("Нужно • ","Requires • ")+window(c.lang,r)+c.lang.tr(". До окна ",". Begins in ")+waitTime(c.lang,wait));
         }
-        if(r.has("storm")&&!w.thunder())c.add("Дождитесь грозы. Обычного дождя мало.");
-        if(r.has("rain")&&!w.raining()&&!w.thunder())c.add("Нужен дождь или гроза.");
-        if(r.has("clear")&&(w.raining()||w.thunder()))c.add("Дождитесь ясной погоды.");
-        if(r.has("open")&&!w.sky(o.plus(0,1,0)))c.add("Над центром закрыто небо.");
-        if((r.has("roof")||r.has("scales"))&&w.sky(o.plus(0,1,0)))c.add("Постройте крышу над алтарём.");
+        if(r.has("storm")&&!w.thunder())c.add(c.lang.tr("Дождитесь грозы. Обычного дождя мало.","Wait for a thunderstorm. Rain alone is insufficient."));
+        if(r.has("rain")&&!w.raining()&&!w.thunder())c.add(c.lang.tr("Нужен дождь или гроза.","Wait for rain or a storm."));
+        if(r.has("clear")&&(w.raining()||w.thunder()))c.add(c.lang.tr("Дождитесь ясной погоды.","Wait for clear skies."));
+        if(r.has("open")&&!w.sky(o.plus(0,1,0)))c.add(c.lang.tr("Над центром закрыто небо.","Clear the sky above the centre."));
+        if((r.has("roof")||r.has("scales"))&&w.sky(o.plus(0,1,0)))c.add(c.lang.tr("Постройте крышу над алтарём.","Build a roof over the altar."));
         if(r.has("oak")||r.has("water")){
             String id=r.has("oak")?"oak_log":"water";
             boolean found=false;
             outer:for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++)for(int y=-2;y<=3;y++)
                 if(x*x+z*z+y*y<=36&&w.block(o.x+x,o.y+y,o.z+z).equals(id)){found=true;break outer;}
-            if(!found)c.add("В радиусе 6 нужен "+(r.has("oak")?"ствол дуба.":"источник воды."));
+            if(!found)c.add(c.lang.tr("В радиусе 6 нужен ","Within 6 blocks place ")+(r.has("oak")?c.lang.tr("ствол дуба.","an oak log."):c.lang.tr("источник воды.","a water source.")));
         }
         if(r.has("sand")&&!w.desert(o)){
             int sand=0;
             for(int x=-7;x<=7;x++)for(int z=-7;z<=7;z++)if(w.block(o.x+x,o.y-1,o.z+z).equals("sand"))sand++;
-            if(sand<16)c.add("Песок в основании • "+sand+"/16");
+            if(sand<16)c.add(c.lang.tr("Песок в основании • ","Sand in the floor • ")+sand+"/16");
         }
     }
     private static void puzzles(Pilgrim p,Site s,Check c){
         Rite r=s.rite();
-        if(!sworn(p,s)||r.has("oath")&&!s.has("oath"))c.add("Примите одно условие Тюра.");
-        if(r.has("runes")&&s.number("sequence")<4)c.add("Руны по сторонам света • вода, перо, зверь, человек.");
-        if(r.has("drums")&&s.number("sequence")<3)c.add("Сыграйте ритм • низкий, высокий, низкий.");
-        if(r.has("statues")&&s.number("sequence")<4)c.add("Поверните чаши • север, восток, юг, запад.");
-        if(r.has("gong")&&s.number("sequence")<3)c.add("Трижды ударьте молотом по гонгу.");
+        if(!sworn(p,s)||r.has("oath")&&!s.has("oath"))c.add(c.lang.tr("Примите одно условие Тюра.","Take one of Týr's oaths."));
+        if(r.has("runes")&&s.number("sequence")<4)c.add(c.lang.tr("Руны по сторонам света • вода, перо, зверь, человек.","Runes clockwise from north • water, feather, beast, human."));
+        if(r.has("drums")&&s.number("sequence")<3)c.add(c.lang.tr("Сыграйте ритм • низкий, высокий, низкий.","Play the rhythm • low, high, low."));
+        if(r.has("statues")&&s.number("sequence")<4)c.add(c.lang.tr("Поверните чаши • север, восток, юг, запад.","Turn the bowls • north, east, south, west."));
+        if(r.has("gong")&&s.number("sequence")<3)c.add(c.lang.tr("Трижды ударьте молотом по гонгу.","Hit the gong three times with the hammer."));
         if((r.has("bell")||r.has("drum")||r.has("basket")||r.has("forge"))&&!s.has("sequence"))
-            c.add("Сначала коснитесь • "+s.scheme().find("call",0).title());
-        if(r.has("vessel")&&!s.has("confirm"))c.add("Подтвердите разбивание ритуального сосуда.");
+            c.add(c.lang.tr("Сначала коснитесь • ","First touch • ")+s.scheme().find("call",0).title(c.lang));
+        if(r.has("vessel")&&!s.has("confirm"))c.add(c.lang.tr("Подтвердите разбивание ритуального сосуда.","Confirm that you want to break the jar."));
         if(r.has("tomb")||r.has("sarcophagus")||r.has("sunjar")||r.has("veil")||r.has("riddle"))
-            if(!s.has("confirm"))c.add("Подтвердите действие на камне испытания.");
+            if(!s.has("confirm"))c.add(c.lang.tr("Подтвердите действие на камне испытания.","Confirm the action at the Trial Stone."));
         int n=s.id().equals("susanoo")?8:r.has("cups")?4:r.has("scales")?2:r.has("flames")?1:0;
         int bits=s.number("arranged");
-        if(n>0&&Integer.bitCount(bits)<n)c.add("Распределите дар по чашам • "+Integer.bitCount(bits)+"/"+n);
-        if(s.time("turn")>p.now())c.add("Зеркало ещё поворачивается.");
+        if(n>0&&Integer.bitCount(bits)<n)c.add(c.lang.tr("Распределите дар по чашам • ","Show the offering to the bowls • ")+Integer.bitCount(bits)+"/"+n);
+        if(s.time("turn")>p.now())c.add(c.lang.tr("Зеркало ещё поворачивается.","The mirror is still turning."));
     }
 
     private static boolean empty(String name){
@@ -325,9 +327,9 @@ public final class Ritual {
                 }
             }
         }
-        if(unloaded)c.add("Часть арены не загружена.");
-        if(missing>0)c.add((r.finale()?"Нет каменного основания":"Небезопасный пол")+" • "+missing+" бл. на Y="+(origin.y-1));
-        if(unsafe>0)c.add("Освободите три блока высоты • занято "+unsafe+" мест.");
+        if(unloaded)c.add(c.lang.tr("Часть арены не загружена.","Part of the arena is unloaded."));
+        if(missing>0)c.add((r.finale()?c.lang.tr("Нет каменного основания","Missing stone floor"):c.lang.tr("Небезопасный пол","Unsafe floor"))+" • "+missing+c.lang.tr(" бл. на Y="," blocks at Y=")+(origin.y-1));
+        if(unsafe>0)c.add(c.lang.tr("Освободите три блока высоты • занято ","Clear three blocks of headroom • ")+unsafe+c.lang.tr(" мест."," obstructions."));
         if(r.finale()){c.spawn=origin;return;}
         int gap=(int)Math.ceil(r.kind.height);
         for(int[] d:Blueprint.CARDINAL){
@@ -343,7 +345,7 @@ public final class Ritual {
             for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)for(int y=1;y<=gap;y++)
                 if(!empty(w.at(origin.plus(x,y,z))))free=false;
             if(free)c.spawn=origin.plus(0,1,0);
-            else c.add("Освободите место появления рядом с центром.");
+            else c.add(c.lang.tr("Освободите место появления рядом с центром.","Clear space for the creature near the centre."));
         }
     }
 
@@ -359,9 +361,9 @@ public final class Ritual {
         boolean paid=false;
         try{
             created=w.summon(s,checks.spawn,key,p);
-            if(created==null)return "Мир отклонил появление. Предметы сохранены.";
+            if(created==null)return p.tr("Мир отклонил появление. Предметы сохранены.","The world refused the summon. You kept all items.");
             if(p.world().archive()!=w.archive()||!usable(p,s)||!key.toString().equals(s.get("active"))||(!tool.isEmpty()&&!p.hand().equals(tool))
-                    ||!p.pay(checks.cost))return "Условия изменились. Подношение сохранено.";
+                    ||!p.pay(checks.cost))return p.tr("Условия изменились. Подношение сохранено.","Conditions changed. You kept the offering.");
             paid=true;
             if(!s.rite().finale())Encounter.open(w,s,s.pos,key);
             if(!tool.isEmpty())p.damage(p.selected(),1);
@@ -371,7 +373,7 @@ public final class Ritual {
             reset(w,s,false);
             p.data().meet(s.id());
             if(s.rite().finale())Chime.START.send(p);
-            return s.rite().finale()?"Врата откроются через 5 с. Нажмите на алтарь ещё раз.":"Испытание начато • "+s.rite().kind.name;
+            return s.rite().finale()?p.tr("Врата откроются через 5 с. Нажмите на алтарь ещё раз.","The gate opens in 5s. Use the altar again."):p.tr("Испытание начато • ","Trial started • ")+p.lang().mob(s.rite().kind);
         }finally{
             if(!paid){
                 if(key.toString().equals(s.get("active")))s.set("active","");
@@ -392,26 +394,27 @@ public final class Ritual {
         }
     }
 
-    public static String confirmation(Rite r){
-        if(r.has("vessel"))return "Разбить сосуд";
-        if(r.has("tomb"))return "Взять погребальный дар";
-        if(r.has("sarcophagus"))return "Снять печать";
-        if(r.has("sunjar"))return "Поднять сосуд";
-        if(r.has("veil"))return "Снять завесу";
-        if(r.has("riddle"))return "Зажечь плиту";
+    public static String confirmation(Rite r){return confirmation(Language.RU,r);}
+    static String confirmation(Language lang,Rite r){
+        if(r.has("vessel"))return lang.tr("Разбить сосуд","Break the jar");
+        if(r.has("tomb"))return lang.tr("Взять погребальный дар","Take the burial gift");
+        if(r.has("sarcophagus"))return lang.tr("Снять печать","Break the seal");
+        if(r.has("sunjar"))return lang.tr("Поднять сосуд","Lift the jar");
+        if(r.has("veil"))return lang.tr("Снять завесу","Draw back the veil");
+        if(r.has("riddle"))return lang.tr("Зажечь плиту","Light the tablet");
         return "";
     }
     public static String confirm(Pilgrim p,Site s){
-        if(!usable(p,s)||s.active()||confirmation(s.rite()).isEmpty())return INVALID;
+        if(!usable(p,s)||s.active()||confirmation(s.rite()).isEmpty())return invalid(p);
         s.flag("confirm",true);
-        return "Подтверждено. Дар будет списан только при начале.";
+        return p.tr("Подтверждено. Дар будет списан только при начале.","Confirmed. The offering is consumed when the trial begins.");
     }
     public static String swear(Pilgrim p,Site s,int index){
-        if(!usable(p,s)||!s.rite().has("oath")||index<0||index>=3)return INVALID;
+        if(!usable(p,s)||!s.rite().has("oath")||index<0||index>=3)return invalid(p);
         if(!s.active()&&!s.has("oath"))s.set("oath",index+1);
-        if(s.number("oath")!=index+1)return "Группа уже выбрала другое условие.";
+        if(s.number("oath")!=index+1)return p.tr("Группа уже выбрала другое условие.","Your group has already chosen a different oath.");
         p.data().set("oath",s.pos+"."+s.get("oath")+"."+s.time("ready"));
-        return "Принята клятва • "+Blueprint.OATHS[index];
+        return p.tr("Принята клятва • ","Oath taken • ")+p.lang().oath(index);
     }
     public static boolean sworn(Pilgrim p,Site s){
         return !s.rite().has("oath")||(s.pos+"."+s.get("oath")+"."+s.time("ready")).equals(p.data().get("oath"));
@@ -448,79 +451,79 @@ public final class Ritual {
             Encounter raid=null;
             if(s!=null&&s.active()){
                 raid=Encounter.resume(w,s.get("active"));
-                if(raid==null||!raid.accepts(p.id())||!raid.involved(p))return "Идёт испытание.";
+                if(raid==null||!raid.accepts(p.id())||!raid.involved(p))return p.tr("Идёт испытание.","Trial in progress.");
                 if(!role.equals("mirror")||raid.record.number("reflector")!=cell.index+1||raid.record.has("returned"))
-                    return "Зеркало не освещено.";
+                    return p.tr("Зеркало не освещено.","The mirror has no light.");
             }
-            if(s!=null&&s.time("turn")>w.now())return "Зеркало поворачивается.";
+            if(s!=null&&s.time("turn")>w.now())return p.tr("Зеркало поворачивается.","The mirror is turning.");
             int next=(mode+1)%4;
-            if(!w.place(q,id,next))return "Зеркало заело.";
+            if(!w.place(q,id,next))return p.tr("Зеркало заело.","The mirror is stuck.");
             if(s!=null)s.set("turn",w.now()+6);
             if(raid!=null&&next==cell.mode){
                 raid.record.flag("returned",true);raid.objective(p.id());
                 Chime.GLASS.send(p);
-                return "Солнце отражено";
+                return p.tr("Солнце отражено","Sun reflected");
             }
-            return "Поворот на 90° • "+Blueprint.DIR[next]+(cell!=null&&cell.mode==next?" • к центру":"");
+            return p.tr("Поворот на 90° • ","Turned 90° • ")+p.lang().dir(next)+(cell!=null&&cell.mode==next?p.tr(" • к центру"," • facing centre"):"");
         }
         if(id.equals("ritual_lamp")){
-            if(s!=null&&s.active())return "Светильник связан с испытанием.";
-            if(!w.place(q,id,1-mode))return "Светильник недоступен.";
+            if(s!=null&&s.active())return p.tr("Светильник связан с испытанием.","This lamp is part of an active trial.");
+            if(!w.place(q,id,1-mode))return p.tr("Светильник недоступен.","Lamp unavailable.");
             if(mode==0)Chime.FLARE.send(p);
-            return mode==0?"Зажжён":"Потушен";
+            return mode==0?p.tr("Зажжён","Lit"):p.tr("Потушен","Extinguished");
         }
         if(id.equals("ritual_drum")&&p.crouching()&&(s==null||!s.active())){
-            if(!w.place(q,id,1-mode))return "Барабан недоступен.";
+            if(!w.place(q,id,1-mode))return p.tr("Барабан недоступен.","Drum unavailable.");
             (mode==0?Chime.HIGH:Chime.LOW).send(p);
-            return mode==0?"Высокий тон":"Низкий тон";
+            return mode==0?p.tr("Высокий тон","High note"):p.tr("Низкий тон","Low note");
         }
         if(id.equals("water_bowl")&&(role.equals("pool")||role.isEmpty())&&p.hand().equals("water_bucket")){
-            if(mode==1)return "Чаша полна.";
-            if(!w.place(q,id,1))return "Чашу нельзя наполнить.";
-            if(!p.consume("water_bucket")){w.place(q,id,mode);return "Ведро недоступно.";}
+            if(mode==1)return p.tr("Чаша полна.","Bowl already full.");
+            if(!w.place(q,id,1))return p.tr("Чашу нельзя наполнить.","Cannot fill the bowl.");
+            if(!p.consume("water_bucket")){w.place(q,id,mode);return p.tr("Ведро недоступно.","Bucket unavailable.");}
             if(!p.creative())p.data().award(p,"bucket",1);
             Chime.OFFER.send(p);
-            return "Чаша наполнена навсегда.";
+            return p.tr("Чаша наполнена навсегда.","Bowl permanently filled.");
         }
         if(s==null||cell==null||role.isEmpty())return null;
         if(role.equals("seal")){
             String god=s.scheme().sockets[cell.index];
-            return Roster.ALL.get(god).name+" • "+(s.attuned()?"печать установлена":"установите все печати на алтаре");
+            return p.lang().mob(Roster.ALL.get(god))+" • "+(s.attuned()?p.tr("печать установлена","seal installed"):p.tr("установите все печати на алтаре","install all seals at the altar"));
         }
         if(s.active())return null;
-        if(role.equals("pool"))return mode==1?"Вода в чаше есть.":"Наполните чашу ведром воды.";
+        if(role.equals("pool"))return mode==1?p.tr("Вода в чаше есть.","This bowl holds water."):p.tr("Наполните чашу ведром воды.","Fill the bowl with a water bucket.");
         if(role.equals("rice")||role.equals("scale")||role.equals("cup")||role.equals("obol")){
             String key=role.equals("rice")?"rice_drink":role.equals("scale")?(cell.index==0?"feather":"ritual_scarab"):
                 role.equals("obol")?"obol":"red_grain_drink";
-            if(!p.hand().equals(key)&&!p.creative())return "Покажите чаше • "+Content.name(key);
+            if(!p.hand().equals(key)&&!p.creative())return p.tr("Покажите чаше • ","Show the bowl • ")+p.lang().item(key);
             int bit=1<<cell.index;
-            if(mode!=2&&!w.place(q,id,2))return "Чаша недоступна.";
+            if(mode!=2&&!w.place(q,id,2))return p.tr("Чаша недоступна.","Bowl unavailable.");
             if((s.number("arranged")&bit)==0)Chime.OFFER.send(p);
             s.set("arranged",s.number("arranged")|bit);
-            return "Размечено • "+Integer.bitCount(s.number("arranged"))+". Списание при начале.";
+            return p.tr("Размечено • ","Marked • ")+Integer.bitCount(s.number("arranged"))+p.tr(". Списание при начале.",". Offering due at the start.");
         }
         if(role.equals("call")){
-            if(s.rite().has("gong")&&!p.hand().equals("ritual_hammer"))return "Возьмите ритуальный молот.";
+            if(s.rite().has("gong")&&!p.hand().equals("ritual_hammer"))return p.tr("Возьмите ритуальный молот.","Hold the Ritual Hammer.");
             int count=s.rite().has("gong")?3:1;
             int hits=Math.min(count,s.number("sequence")+1);
             (s.rite().has("gong")?Chime.MALLET:Chime.DRUM).send(p);
             s.set("sequence",hits);
-            return "Сигнал • "+hits+"/"+count+(hits==count?". Вернитесь к камню испытания.":"");
+            return p.tr("Сигнал • ","Signal • ")+hits+"/"+count+(hits==count?p.tr(". Вернитесь к камню испытания.",". Return to the Trial Stone."):"");
         }
         if(role.equals("rune")||role.equals("drums")||role.equals("statue")){
             int target=role.equals("drums")?3:4;
             int next=s.number("sequence");
-            if(next>=target)return "Последовательность готова.";
+            if(next>=target)return p.tr("Последовательность готова.","Sequence complete.");
             if(cell.index!=next||!cell.correct(w,q)){
                 s.set("sequence",0);
                 reset(w,s,false);
-                return "Повторите порядок. Подношение не потрачено.";
+                return p.tr("Повторите порядок. Подношение не потрачено.","Try the sequence again. You kept the offering.");
             }
             if(!role.equals("drums"))w.place(q,id,next+1);
             s.set("sequence",next+1);
             (role.equals("drums")?(mode==0?Chime.LOW:Chime.HIGH):Chime.OFFER).send(p);
-            String sound=role.equals("drums")?(mode==0?"Низкий":"Высокий"):role.equals("rune")?
-                Blueprint.RUNES[next]:Blueprint.DIR[next];
+            String sound=role.equals("drums")?(mode==0?p.tr("Низкий","Low"):p.tr("Высокий","High")):role.equals("rune")?
+                p.lang().rune(next):p.lang().dir(next);
             return sound+" • "+(next+1)+"/"+target;
         }
         return null;

@@ -397,6 +397,12 @@ def write():
     dump(ASSET/'sounds.json',events)
     table('names',actors)
     actor_names={entry[0]:entry[1] for entry in actors}
+    import english
+    labels=english.labels(actor_names,SCHOOLS)
+    assert labels.keys()==objects.keys(),labels.keys()^objects.keys()
+    assert english.POWERS.keys()==powers.keys()
+    labels.update(english.materials(vanilla))
+    table('labels',[(k,v,english.POWERS[k]) if k in english.POWERS else (k,v) for k,v in labels.items()])
     for lang in ('ru_ru','en_us'):
         names={}
         old={'death.attack.echopantheons':'%1$s пал от реликвии %2$s' if lang=='ru_ru' else "%1$s was struck down by %2$s"}
@@ -406,11 +412,13 @@ def write():
             old['entity.echopantheons.'+k+'.name']=label
         for k,(name,cat,g,life,hit) in objects.items():
             block=cat in BLOCKS
-            label=name if lang=='ru_ru' else k.replace('_',' ').title()
+            label=name if lang=='ru_ru' else labels[k]
             names[('block' if block else 'item')+'.echopantheons.'+k]=label
             old[('tile' if block else 'item')+'.echopantheons.'+k+'.name']=label
         for k,ru,en in [('key.echopantheons.charm','Применить оберег','Use charm'),('key.echopantheons.journal','Открыть Летопись','Open chronicle'),('key.categories.echopantheons','Эхо пантеонов','Echo Pantheons'),('key.category.echopantheons.controls','Эхо пантеонов','Echo Pantheons'),('itemGroup.echopantheons','Эхо пантеонов','Echo Pantheons')]:
             names[k]=old[k]=ru if lang=='ru_ru' else en
+        intro='§6Эхо пантеонов §7· §fОткройте Летопись клавишей J. Вкладка «Первые следы» поможет начать.' if lang=='ru_ru' else '§6Echo Pantheons §7· §fPress J to open your Chronicle and read First Signs.'
+        old['echopantheons.welcome']=names['echopantheons.welcome']=intro
         names.update(subtitles[lang])
         old.update(subtitles[lang])
         (MODERN/'assets/echopantheons/lang'/(lang+'.json')).write_text(json.dumps(names,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

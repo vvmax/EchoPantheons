@@ -18,6 +18,7 @@ public final class EchoClient extends EchoForge.Proxy {
     }
     @Override public void receive(Page page){BookScreen.receive(page);}
     @Override public void renderers(){
+        Language.client=()->Language.locale(net.minecraft.client.Minecraft.getMinecraft().gameSettings.language);
         BookScreen.setup();
         Diadem.setup();
         for(String id:Content.HELD.keySet())

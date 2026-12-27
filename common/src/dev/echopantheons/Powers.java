@@ -21,7 +21,7 @@ final class Powers {
     }
     static void charm(Hero p){
         Def d=Content.ITEMS.get(p.data().charm());
-        if(!active(d)){p.overlay(d==null?"§7Оберег можно надеть в Летописи":"§7"+d.name+" • действует пассивно");return;}
+        if(!active(d)){p.overlay(d==null?p.tr("§7Оберег можно надеть в Летописи","§7Equip a charm in the Chronicle"):"§7"+p.lang().item(d.id)+p.tr(" • действует пассивно"," • passive"));return;}
         start(p,d,null);
     }
     static void tick(Hero p){
@@ -44,12 +44,12 @@ final class Powers {
         if(s.nextUse>now||s.pending!=null)return;
         s.nextUse=now+4;
         if(!p.ready(d.id)){
-            p.overlay("§7"+d.name+" • "+Ritual.waitTime(p.data().delay(d.id,now)));return;
+            p.overlay("§7"+p.lang().item(d.id)+" • "+Ritual.waitTime(p.lang(),p.data().delay(d.id,now)));return;
         }
         int delay=wind(d.id);
         if(delay>0){
             s.pending=new Action(p,d,delay);
-            p.overlay("§6"+d.name+" • подготовка");
+            p.overlay("§6"+p.lang().item(d.id)+p.tr(" • подготовка"," • preparing"));
             p.show(new Flourish(d.id,WIND,now,delay,p.x(),p.eye(),p.z(),p.x()+p.lookX(),p.eye()+p.lookY(),p.z()+p.lookZ()));
             return;
         }
@@ -57,15 +57,15 @@ final class Powers {
             boolean till=soil!=null&&field(p.world(),soil)!=null;
             if(till){
                 int changes=crops(p,field(p.world(),soil));
-                if(changes==0){p.overlay("§7Нет доступных всходов");return;}
-                p.overlay("§aУскорен рост • "+changes);
+                if(changes==0){p.overlay(p.tr("§7Нет доступных всходов","§7No suitable crops nearby"));return;}
+                p.overlay(p.tr("§aУскорен рост • ","§aCrops grown • ")+changes);
             }else{
-                if(p.fed()){p.overlay("§7Вы сыты");return;}
+                if(p.fed()){p.overlay(p.tr("§7Вы сыты","§7You are full"));return;}
                 p.hunger(4);
             }
             pay(p,d);spark(p,d.id,WARD,14);return;
         }
-        if(d.id.equals("lion_blade")&&s.rage<3){p.overlay("§7Нужно три заряда ярости");return;}
+        if(d.id.equals("lion_blade")&&s.rage<3){p.overlay(p.tr("§7Нужно три заряда ярости","§7Requires three charges of rage"));return;}
         boolean step=d.id.equals("horn_ward")||d.id.equals("sobek_spear")||d.id.equals("feather_ward")||
             d.id.equals("tengu_fan")||d.id.equals("wind_knot_amulet")||
             d.id.equals("poseidon_trident")&&p.crouching()&&p.wet();
@@ -93,7 +93,7 @@ final class Powers {
                 new Action(p,d,0).release(p);
                 return;
         }
-        if(pay(p,d))p.overlay("§b"+d.name);
+        if(pay(p,d))p.overlay("§b"+p.lang().item(d.id));
     }
     private static void spark(Hero p,String key,int k,int n){
         p.show(new Flourish(key,k,p.now(),n,p.x(),p.y()+.05,p.z(),p.x()+p.lookX(),p.eye(),p.z()+p.lookZ()));
@@ -124,11 +124,11 @@ final class Powers {
         boolean horn=d.id.equals("horn_ward"),sobek=d.id.equals("sobek_spear");
         boolean up=d.id.equals("feather_ward"),aim=d.id.equals("wind_knot_amulet")||d.id.equals("poseidon_trident");
         boolean air=!horn;
-        if(s.root>now||s.stone>now){p.overlay("§7Сначала освободитесь");return false;}
-        if(horn&&!p.grounded()){p.overlay("§7Нужна опора");return false;}
-        if(air&&(s.air||!p.ready("airborne"))){p.overlay("§7Дождитесь приземления и передышки");return false;}
+        if(s.root>now||s.stone>now){p.overlay(p.tr("§7Сначала освободитесь","§7Break free first"));return false;}
+        if(horn&&!p.grounded()){p.overlay(p.tr("§7Нужна опора","§7Find firm ground first"));return false;}
+        if(air&&(s.air||!p.ready("airborne"))){p.overlay(p.tr("§7Дождитесь приземления и передышки","§7Land and rest first"));return false;}
         if(!step){
-            if(p.grounded()){p.overlay("§7Плащ можно раскрыть в воздухе");return false;}
+            if(p.grounded()){p.overlay(p.tr("§7Плащ можно раскрыть в воздухе","§7Open the cloak in midair"));return false;}
             s.glide=now+60;spark(p,d.id,WARD,15);
         }else{
             double length=up?1.5:horn||d.id.equals("poseidon_trident")?3:sobek?(p.wet()?3:2):2.5;
@@ -147,7 +147,7 @@ final class Powers {
                 if(horn&&!p.world().solid(new Point((int)floor(ax),(int)floor(ay-.1),(int)floor(az))))break;
                 distance=t;
             }
-            if(distance<.24){p.overlay("§7Преграда");return false;}
+            if(distance<.24){p.overlay(p.tr("§7Преграда","§7Path blocked"));return false;}
             String key=d.id;Action swing=new Action(p,d,0);
             if(!p.moveTo(x+vx*distance,y+vy*distance,z+vz*distance))return false;
             p.motion(0,up?.045:min(p.vy(),0),0,false);
@@ -176,7 +176,7 @@ final class Powers {
             case "lion_blade":
                 if(s.rageEnd<=now)s.rage=0;
                 value+=s.rage;s.rage=min(3,s.rage+1);s.rageEnd=now+100;
-                p.overlay("§6Ярость • "+s.rage+" / 3");break;
+                p.overlay(p.tr("§6Ярость • ","§6Rage • ")+s.rage+" / 3");break;
             case "perun_axe":
                 if(s.storm>now&&p.ready("perun_axe")){
                     Def axe=Content.ITEMS.get("perun_axe");
@@ -307,7 +307,7 @@ final class Powers {
             if(speed==0){
                 if(p.selected()!=slot||!p.hand().equals(d.id)||!p.ready(d.id)){
                     trail(p,CANCEL,1,0);
-                    p.overlay("§7Подготовка прервана");return true;
+                    p.overlay(p.tr("§7Подготовка прервана","§7Preparation interrupted"));return true;
                 }
                 if(p.now()<when)return false;
                 aim(p);release(p);

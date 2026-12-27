@@ -1,0 +1,281 @@
+pantheon_codex	Chronicle of the Pantheons
+runestone	Runestone
+runic_altar	Thunder Anvil
+ritual_hammer	Ritual Hammer
+ritual_axe	Ritual Axe
+ritual_horn	Horn of the Winds
+iron_spear	Iron Spear
+ritual_trident	Votive Trident
+blank_shield	Forged Shield
+honey_offering	Honey Offering
+woven_cloth	Woven Cloth
+linen_strip	Strip of Linen
+norse_sign	Rune Sign
+slavic_sign	Oak Sign
+japanese_sign	Paper Sign
+egyptian_sign	Sun Sign
+greek_sign	Laurel Sign
+slavic_marker	Oak Idol
+japanese_marker	Ofuda Stand
+egyptian_marker	Small Obelisk
+greek_marker	Marble Bowl
+pantheon_altar	Pantheon Altar
+dedication_tablet	Dedication Tablet
+inscription	Stone Inscription
+seal_pedestal	Seal Socket
+reflector	Pivoting Mirror
+water_bowl	Spring Bowl
+ritual_lamp	Ritual Lamp
+wind_banner	Wind Banner
+war_banner	War Banner
+trial_banner	Trial Banner
+ritual_gong	Trial Gong
+ritual_drum	Ritual Drum
+ritual_basket	Offering Basket
+ritual_bell	Shrine Bell
+challenge_focus	Trial Stone
+rice_seed	Rice Seeds
+flax_seed	Flax Seeds
+cucumber_seed	Cucumber Seeds
+olive_sapling	Olive Sapling
+rice_ball	Rice Ball
+rice_drink	Rice Drink
+red_grain_drink	Crimson Brew
+grain_sheaf	Sheaf of Grain
+travel_ration	Travel Ration
+ritual_mirror	Silver Mirror
+drum_membrane_blank	Drum Skin
+ritual_scarab	Golden Scarab
+magatama_blank	Unfinished Magatama
+sealed_clay_vessel	Sealed Clay Jar
+sun_lens	Sun Lens
+obol	Obol
+underworld_fruit	Fruit of the Underworld
+storm_charm	Storm Sign
+convergence_lens	Lens of Convergence
+mythic_offering	Offering of Legends
+waystone	Waystone
+olive_log	Olive Log
+olive_leaves	Olive Leaves
+rift_gate	Interworld Gate
+rift_floor	Sky Slate
+rift_wall	Wall of Mist
+rift_pylon	Pylon of Memory
+rift_heart	Sign of Convergence
+return_cache	Personal Return Chest
+copied_page	Chronicle Page
+heart_of_legends	Heart of Legends
+blank_crown	Empty Crown
+woven_crown	Crown of Five Skies
+mail_scrap	Scraps of Mail
+rune_dust	Rune Dust
+cold_ash	Cold Ash
+flax	Flax
+root_fibre	Root Fibre
+swamp_thread	Marsh Thread
+pale_ash	Pale Ash
+home_token	Hearth Sign
+rice	Rice
+cucumber	Cucumber
+mountain_feather	Mountain Feather
+shell_chip	Shell Fragment
+spirit_ash	Spirit Ash
+old_paper	Old Paper
+burial_dust	Burial Dust
+chitin_chip	Chitin Fragment
+scale_chip	Crocodile Scale
+olive_branch	Olive Branch
+olive	Olive
+bronze_chip	Bronze Fragment
+rough_feather	Stiff Feather
+star_shard	Star Shard
+mjolnir	Mjölnir	Throw for 8 damage. Wait for the hammer to return before throwing again.
+mjolnir_shard	Shard of Mjölnir
+illusion_brooch	Trickster's Brooch	Draw ordinary enemies to a decoy for 4s.
+illusion_thread	Thread of Illusion
+hel_staff	Staff of Hel	Freeze up to 3 targets in an 8-block cone. Deals 6 magic damage and inflicts frost for 3s.
+grave_hoarfrost	Grave Frost
+oath_blade	Oathblade	Parry for 0.6s to block 80% of a frontal hit. Strike within 5s of a parry for 3 extra damage.
+oath_link	Oath Link
+gungnir	Gungnir	Charge for 0.7s to pierce up to 3 enemies in a 24-block line. Deals 10 damage. Stone stops the spear.
+gungnir_shard	Shard of Gungnir
+burial_ward	Burial Charm	Halves frost duration.
+burial_silver	Burial Silver
+stonehide_shield	Stonehide Shield	Reduces knockback by 80% while blocking.
+stonehide	Stonehide
+club_heartwood	Club Heartwood
+feather_ward	Valkyrie's Charm	Reduces fall damage by 40%. Leap up and forward up to 1.5 blocks.
+trial_feather	Feather of Trials
+feather_clasp	Feather Clasp
+veles_staff	Staff of Roots	Snare up to 3 targets in a 10-block line for 1s. Deals 5 damage.
+veles_scale	Scale of Veles
+fate_amulet	Knot of Fate	Survive a fatal blow with 4 HP. Retie the knot at an altar using 4 string and a gold nugget.
+fate_thread	Thread of Fate
+wind_knot_amulet	Wind Charm	Dash 2.5 blocks where you look. Once per jump.
+wind_knot	Wind Knot
+abundance_bowl	Bowl of Plenty	Tend up to 5 crops on farmland. Use in the air to restore 4 hunger.
+solar_ember	Sun Ember
+perun_axe	Axe of Perun	Block with a shield to charge a strike for 8s. Lightning deals 6 damage to two nearby enemies.
+perun_blade	Blade of Perun
+forest_ward	Thicket Charm	Halves the time spent in roots.
+living_heartwood	Living Heartwood
+river_ward	Whirlpool Charm	Breathe underwater for 30s.
+river_pearl	River Pearl
+wet_chain	Waterlogged Chain
+noon_ward	Midday Charm	Halves damage from solar heat.
+dry_sun_ear	Parched Ear of Wheat
+harvest_ribbon	Harvest Ribbon
+wind_mantle	Fūjin's Mantle	Glide for 3s without gaining height.
+wind_sack_cloth	Cloth of the Wind Bag
+thunder_drum	Raijin's Drum	After 0.5s a shock wave hits up to 4 foes within 4 blocks. Deals 7 damage and knocks them back.
+thunder_drum_membrane	Thunder Drum Skin
+moon_mirror	Tsukuyomi's Mirror	Reflect a single incoming missile from the front within 0.8s. Toggle night vision in the Chronicle.
+moon_mirror_shard	Moon Mirror Shard
+kusanagi	Kusanagi	Cut through up to 3 foes and one missile in a 3 × 8 strip. Deals 8 damage.
+kusanagi_shard	Shard of Kusanagi
+yata_shield	Yata Shield	Sneak and use to clear frost, heat and poison. Reflects one missile within 1s.
+yata_mirror_shard	Yata Mirror Shard
+oni_kanabo	Kanabō	Wind up for 0.6s. Sweep a 100° arc up to 4 blocks away for 6 damage.
+oni_horn	Oni Horn
+kanabo_spike	Kanabō Spike
+tengu_fan	Tengu Fan	Dash 2.5 blocks in the direction you are moving.
+tengu_feather	Tengu Feather
+fan_leaf	Fan Leaf
+kappa_shield	Water Shield	Sneak and use to absorb up to 6 missile damage for 2s.
+kappa_shell_plate	Kappa Shell Plate
+water_bowl_fragment	Bowl Fragment
+funerary_amulet	Amulet of Anubis	On death the Chronicle saves half your experience points.
+anubis_amulet_fragment	Fragment of Anubis's Amulet
+sobek_spear	Spear of Sobek	Deals 9 damage in water. Dash 3 blocks for 6 damage. Short thrust on land.
+sobek_fang	Fang of Sobek
+lion_blade	Lioness Blade	Build up to 3 fury charges for 5s by landing hits. Use to spend them on a strike for 10 damage.
+sekhmet_fang	Fang of Sekhmet
+uas_staff	Was Sceptre	Push foes in a 70° cone up to 8 blocks away for 5 damage. Hold on sand for +10% movement speed.
+set_staff_shard	Shard of Set's Sceptre
+ra_staff	Staff of Ra	Charge for 0.8s to fire a 20-block beam. Deals 10 damage to the first target and 6 to the second.
+ra_disk_fragment	Fragment of Ra's Disk
+burial_wrap	Guardian's Shroud	Shortens frost and sand haze by 40%.
+enchanted_linen	Enchanted Linen
+burial_plate	Burial Plate
+scarab_ward	Scarab Charm	Halves sand haze duration. Move 10% faster on sand.
+scarab_carapace	Scarab Wing Case
+sun_resin	Sun Resin
+guardian_shield	Sphinx Shield	Extends the perfect block window to 0.65s.
+royal_plate	Royal Plate
+guardian_stamp	Guardian's Imprint
+ares_spear	Spear of Ares	Thrust up to 7 blocks, hitting up to 3 targets for 8 damage.
+war_bronze	War Bronze
+aegis_shield	Aegis	Raise to halve the rate of petrification. Sneak and use to reflect.
+aegis_shard	Shard of the Aegis
+poseidon_trident	Trident of Poseidon	Throw up to 20 blocks for 9 damage. The trident returns. Sneak in water to dash instead.
+poseidon_prong	Poseidon's Prong
+hades_veil	Veil of Hades	Ordinary enemies lose track of you for 5s. Attacking ends the effect.
+hades_helm_shard	Shard of Hades' Helm
+olympian_javelin	Thunderbolt of Olympus	Throw up to 20 blocks. Lightning jumps between 3 foes for 9, 5 and 3 damage.
+olympian_bolt	Olympian Spark
+gorgon_charm	Gorgon Charm	Petrify foes in a 60° arc for 2s. Bosses are slowed instead.
+gorgon_eye	Gorgon Eye
+gorgon_fang	Gorgon Fang
+horn_ward	Horn of the Labyrinth	Charge 3 blocks on the ground for 5 damage. Mark the entrance in the Chronicle.
+minotaur_horn	Minotaur Horn
+labyrinth_thread	Labyrinth Thread
+forge_ward	Smith's Charm	Improve one altar repair by 20%.
+cyclopean_steel	Cyclopean Steel
+forge_lens	Smith's Lens
+thor_seal	Seal of Thor
+loki_seal	Seal of Loki
+hel_seal	Seal of Hel
+tyr_seal	Seal of Týr
+odin_seal	Seal of Odin
+veles_seal	Seal of Veles
+mokosh_seal	Seal of Mokosh
+stribog_seal	Seal of Stribog
+dazhbog_seal	Seal of Dazhbog
+perun_seal	Seal of Perun
+fujin_seal	Seal of Fūjin
+raijin_seal	Seal of Raijin
+tsukuyomi_seal	Seal of Tsukuyomi
+susanoo_seal	Seal of Susanoo
+amaterasu_seal	Seal of Amaterasu
+anubis_seal	Seal of Anubis
+sobek_seal	Seal of Sobek
+sekhmet_seal	Seal of Sekhmet
+set_seal	Seal of Set
+ra_seal	Seal of Ra
+ares_seal	Seal of Ares
+athena_seal	Seal of Athena
+poseidon_seal	Seal of Poseidon
+hades_seal	Seal of Hades
+zeus_seal	Seal of Zeus
+charged_plate_norse	Plate of Asgard
+norse_helmet	Helmet of Asgard
+norse_chestplate	Chestplate of Asgard
+norse_leggings	Leggings of Asgard
+norse_boots	Boots of Asgard
+charged_plate_slavic	Plate of Polesia
+slavic_helmet	Helmet of Polesia
+slavic_chestplate	Chestplate of Polesia
+slavic_leggings	Leggings of Polesia
+slavic_boots	Boots of Polesia
+charged_plate_japanese	Plate of Yamato
+japanese_helmet	Helmet of Yamato
+japanese_chestplate	Chestplate of Yamato
+japanese_leggings	Leggings of Yamato
+japanese_boots	Boots of Yamato
+charged_plate_egyptian	Plate of the Nile
+egyptian_helmet	Helmet of the Nile
+egyptian_chestplate	Chestplate of the Nile
+egyptian_leggings	Leggings of the Nile
+egyptian_boots	Boots of the Nile
+charged_plate_greek	Plate of Olympus
+greek_helmet	Helmet of Olympus
+greek_chestplate	Chestplate of Olympus
+greek_leggings	Leggings of Olympus
+greek_boots	Boots of Olympus
+iron_ingot	Iron Ingot
+gold_ingot	Gold Ingot
+gold_nugget	Gold Nugget
+iron_axe	Iron Axe
+iron_sword	Iron Sword
+written_book	Signed Book
+book	Book
+paper	Paper
+lapis_lazuli	Lapis Lazuli
+redstone	Redstone Dust
+emerald	Emerald
+diamond	Diamond
+feather	Feather
+stone_bricks	Stone Bricks
+stone	Stone
+glass	Glass
+leather	Leather
+cod	Raw Fish
+bone	Bone
+bone_meal	Bone Meal
+string	String
+coal	Coal
+bread	Bread
+oak_log	Oak Log
+oak_sapling	Oak Sapling
+oak_planks	Oak Planks
+wheat	Wheat
+wheat_seeds	Wheat Seeds
+sugar	Sugar
+glass_bottle	Glass Bottle
+clay_ball	Clay Ball
+sand	Sand
+sandstone	Sandstone
+apple	Apple
+white_wool	Wool
+red_dye	Red Dye
+stick	Stick
+obsidian	Obsidian
+ender_pearl	Ender Pearl
+brown_mushroom	Brown Mushroom
+red_mushroom	Red Mushroom
+arrow	Arrow
+slime_ball	Slimeball
+water_bucket	Water Bucket
+bucket	Bucket
+baked_potato	Baked Potato
+writable_book	Book and Quill

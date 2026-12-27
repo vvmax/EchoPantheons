@@ -37,7 +37,7 @@ final class Impacts {
             case "blind":
                 if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
             case "veil":active.sand(victim,cast.kind.id.equals("sphinx_guardian")?60:80);break;
-            case "grip":active.root(victim,20,"Челюсти • два удара освобождают");break;
+            case "grip":active.root(victim,20,victim.tr("Челюсти • два удара освобождают","Jaws • strike twice to break free"));break;
             case "bind":case "root":active.root(victim,cast.kind.group==5||cast.kind.id.equals("tyr")?16:cast.move.shape.equals("roots")||cast.kind.id.equals("embalmed_guardian")?20:24);break;
             case "frost":active.frost(victim,cast.kind.id.equals("frost_wight")||cast.kind.id.equals("yuki_onna")?40:60);break;
             case "fire":

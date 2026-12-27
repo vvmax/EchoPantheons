@@ -33,15 +33,15 @@ public final class Blueprint {
             if(block.equals("anvil"))return actual.equals(block)||actual.equals("chipped_anvil")||actual.equals("damaged_anvil");
             return actual.equals(block)&&(mode<0||w.mode(p)==mode);
         }
-        public String title(){
-            if(block.equals("solid"))return "Твёрдый блок";
-            if(block.equals("water"))return "Вода";
-            if(block.equals("anvil"))return "Наковальня";
-            String name=Content.name(block);
-            if(block.equals("water_bowl")&&mode==1)return "Чаша с водой";
-            if(block.equals("ritual_lamp"))return (mode==1?"Горящий ":mode==0?"Потушенный ":"")+"светильник";
-            if(block.equals("reflector"))return "Зеркало к центру";
-            if(role.equals("drums"))return name+(mode==0?" • низкий":" • высокий");
+        String title(Language lang){
+            if(block.equals("solid"))return lang.tr("Твёрдый блок","Solid block");
+            if(block.equals("water"))return lang.tr("Вода","Water");
+            if(block.equals("anvil"))return lang.tr("Наковальня","Anvil");
+            String name=lang.item(block);
+            if(block.equals("water_bowl")&&mode==1)return lang.tr("Чаша с водой","Bowl of water");
+            if(block.equals("ritual_lamp"))return mode==1?lang.tr("Горящий светильник","Lit lamp"):mode==0?lang.tr("Потушенный светильник","Unlit lamp"):lang.tr("Светильник","Lamp");
+            if(block.equals("reflector"))return lang.tr("Зеркало к центру","Mirror facing the centre");
+            if(role.equals("drums"))return name+(mode==0?lang.tr(" • низкий"," • low"):lang.tr(" • высокий"," • high"));
             return name;
         }
     }

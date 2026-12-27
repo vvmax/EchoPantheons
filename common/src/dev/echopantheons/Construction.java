@@ -36,26 +36,29 @@ public final class Construction {
     /** Both operator commands require level 2. A matching preview is local to
      * the requesting operator and can only be used once. */
     public String command(Land w,String user,String operation,String key,int x,int z,Consumer<String> report){
-        if(w.dimension()!=0)return "Команда действует только в обычном мире.";
-        if(abs((long)x)>29999920||abs((long)z)>29999920)return "За пределами мира.";
+        return command(w,user,operation,key,x,z,Language.RU,report);
+    }
+    String command(Land w,String user,String operation,String key,int x,int z,Language lang,Consumer<String> report){
+        if(w.dimension()!=0)return lang.tr("Команда действует только в обычном мире.","This command requires the Overworld.");
+        if(abs((long)x)>29999920||abs((long)z)>29999920)return lang.tr("За пределами мира.","Outside the world.");
         Blueprint layout=Blueprint.get(key);
         if((layout==null||layout.rite.finale()||!w.rules().enabled(key))&&!key.matches("camp_[0-4]_[01]"))
-            return "Укажите имя божества или мини-босса либо camp_0_0 … camp_4_1.";
+            return lang.tr("Укажите имя божества или мини-босса либо camp_0_0 … camp_4_1.","Choose a deity, a miniboss or a camp from camp_0_0 through camp_4_1.");
         boolean preview=operation.equals("preview");
         if(!preview&&!operation.equals("build"))return "/epstructure preview <id> <x> <z>";
         String name="manual."+x+"."+z;
-        if(pending.containsKey(name))return "На этом месте уже идёт проверка или строительство.";
+        if(pending.containsKey(name))return lang.tr("На этом месте уже идёт проверка или строительство.","A survey or construction is already underway at this location.");
         Preview permission=approvals.get(user);
         if(!preview){
             if(permission==null||!permission.name.equals(name)||!permission.id.equals(key)||permission.expires<w.now())
-                return "Сначала выполните /epstructure preview "+key+" "+x+" "+z;
+                return lang.tr("Сначала выполните /epstructure preview ","First run /epstructure preview ")+key+" "+x+" "+z;
             approvals.remove(user);
         }else approvals.remove(user);
-        Job job=new Job(user,name,key,x,z,preview,report);
-        if(!job.ready(w))return "Площадка должна быть загружена целиком. Подойдите ближе.";
+        Job job=new Job(user,name,key,x,z,preview,lang,report);
+        if(!job.ready(w))return lang.tr("Площадка должна быть загружена целиком. Подойдите ближе.","Move closer to load the entire site.");
         if(!preview)job.confirmed=permission.origin;
         pending.put(name,job);
-        return (preview?"Осматриваю":"Повторно проверяю")+" площадку "+x+" "+z+".";
+        return (preview?lang.tr("Осматриваю","Surveying"):lang.tr("Повторно проверяю","Rechecking"))+lang.tr(" площадку "," site ")+x+" "+z+".";
     }
     public void tick(Land w){
         if(pending.isEmpty())return;
@@ -65,7 +68,7 @@ public final class Construction {
             Iterator<Job> it=pending.values().iterator();
             Job job=it.next();it.remove();
             if(!job.ready(w)){
-                if(job.manual)job.message("Строительство прервано. Не все чанки загружены.");
+                if(job.manual)job.message(job.lang.tr("Строительство прервано. Не все чанки загружены.","Construction interrupted. Some chunks have unloaded."));
                 // A fresh LOAD event will re-enqueue an unfinished natural site.
                 continue;
             }
@@ -81,6 +84,7 @@ public final class Construction {
         final Regions.Slot slot;
         final String name,user;
         final Consumer<String> callback;
+        final Language lang;
         final int x,z;
         final long seed;
         String id;
@@ -92,9 +96,10 @@ public final class Construction {
         String trouble;
         Job(Regions.Slot site){
             slot=site;name=site.key;x=site.x;z=site.z;seed=site.seed;
-            user="";manual=preview=false;callback=null;
+            user="";manual=preview=false;callback=null;lang=Language.RU;
         }
-        Job(String user,String name,String id,int x,int z,boolean preview,Consumer<String> report){
+        Job(String user,String name,String id,int x,int z,boolean preview,Language lang,Consumer<String> report){
+            this.lang=lang;
             this.x=x;this.z=z;this.name=name;this.user=user;this.preview=preview;this.id=id;
             seed=(x*731989L+z*73457L)^id.hashCode();
             manual=true;slot=null;callback=report;
@@ -133,7 +138,7 @@ public final class Construction {
             for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)heights[i++]=surface(w,x+a*6,z+b*6);
             Arrays.sort(heights);
             origin=new Point(x,heights[4],z);
-            if(origin.y<w.bottom()+3||origin.y>w.ceiling()-Monument.HIGH-2){trouble="Мало места по высоте.";return false;}
+            if(origin.y<w.bottom()+3||origin.y>w.ceiling()-Monument.HIGH-2){trouble=lang.tr("Мало места по высоте.","Not enough vertical space.");return false;}
             if(!manual){
                 int group=Regions.chooseSchool(w,slot,w.climate(origin));
                 if(group<0)return false;
@@ -148,7 +153,7 @@ public final class Construction {
                 id=Regions.choose(w,slot,group,water);
                 if(id.isEmpty())return false;
             }else if(confirmed!=null&&!confirmed.equals(origin)){
-                trouble="Рельеф изменился. Повторите осмотр.";return false;
+                trouble=lang.tr("Рельеф изменился. Повторите осмотр.","Terrain changed. Survey the site again.");return false;
             }
             plan=new Monument(id,seed);
             int separation=plan.camp?44:plan.layout.rite.mini()?96:192;
@@ -158,7 +163,7 @@ public final class Construction {
                 int safe=otherRadius+plan.radius+6;
                 if(!manual&&other.found())safe=max(safe,separation);
                 if(origin.distanceSq(other.pos)<safe*safe){
-                    trouble="Рядом уже находится другое святилище или лагерь.";return false;
+                    trouble=lang.tr("Рядом уже находится другое святилище или лагерь.","Another shrine or camp is too close.");return false;
                 }
             }
             stage=CHECK;
@@ -167,11 +172,11 @@ public final class Construction {
         boolean advance(Land w,Construction owner,long deadline){
             columns=writes=0;
             if(skipUntil>w.now())return false;
-            if(stage==SELECT&&!select(w))return reject(w,trouble==null?"Здесь нельзя поставить строение.":trouble);
+            if(stage==SELECT&&!select(w))return reject(w,trouble==null?lang.tr("Здесь нельзя поставить строение.","Cannot build on this site."):trouble);
             if(stage==BUILD){
                 for(Pilgrim p:w.players())if(!p.observer()&&abs(p.x()-x-.5)<=plan.radius+1&&abs(p.z()-z-.5)<=plan.radius+1
                     &&p.y()>=origin.y-6&&p.y()<=origin.y+Monument.HIGH){
-                    if(manual&&offset==0)return reject(w,"Внутри площадки стоит игрок. Освободите её и повторите осмотр.");
+                    if(manual&&offset==0)return reject(w,lang.tr("Внутри площадки стоит игрок. Освободите её и повторите осмотр.","A player is inside the site. Clear it and survey again."));
                     skipUntil=w.now()+20;return false;
                 }
             }
@@ -184,13 +189,13 @@ public final class Construction {
             if(!manual&&stage==BUILD)w.archive().global(name).set("cursor",offset);
             if(offset<end)return false;
             if(stage==BUILD)return finish(w);
-            if(Integer.bitCount(exitMask)<2)return reject(w,"Нет двух ровных выходов. Нужна более плоская площадка.");
+            if(Integer.bitCount(exitMask)<2)return reject(w,lang.tr("Нет двух ровных выходов. Нужна более плоская площадка.","Two level exits required. Find flatter ground."));
             if(preview){
                 Preview permit=new Preview();
                 permit.id=id;permit.name=name;permit.origin=origin;permit.expires=w.now()+1200;
                 owner.approvals.put(user,permit);
-                message("Осмотр завершён • "+id+" • "+origin.label()+" • "+plan.side+" × "+plan.side+
-                    " • изменений до "+(changes+2)+". В течение минуты доступно /epstructure build "+id+" "+x+" "+z);
+                message(lang.tr("Осмотр завершён • ","Survey complete • ")+id+" • "+origin.label()+" • "+plan.side+" × "+plan.side+
+                    lang.tr(" • изменений до "," • up to ")+(changes+2)+lang.tr(". В течение минуты доступно /epstructure build "," changes. Within one minute run /epstructure build ")+id+" "+x+" "+z);
                 return true;
             }
             offset=0;stage=BUILD;
@@ -204,7 +209,7 @@ public final class Construction {
             int a=x+dx,b=z+dz,y=origin.y;
             int top=surface(w,a,b);
             if(top==Land.UNLOADED||top-y>4||y-top>5){
-                trouble="Перепад высоты у "+a+" "+b+" слишком большой.";return false;
+                trouble=lang.tr("Перепад высоты у ","Slope at ")+a+" "+b+lang.tr(" слишком большой."," is too steep.");return false;
             }
             if(abs(top-y)<=1){
                 if(dx==0&&abs(dz)==plan.radius)exitMask|=dz<0?1:2;
@@ -214,7 +219,7 @@ public final class Construction {
             for(int v=Monument.LOW;v<-1;v++)if(plan.at(dx,v,dz)!=null)start=min(start,v);
             start=min(start,-2);
             int roof=w.surface(a,b)-y;
-            if(roof>24){trouble="Над площадкой уже есть постройка.";return false;}
+            if(roof>24){trouble=lang.tr("Над площадкой уже есть постройка.","An existing structure covers the site.");return false;}
             int maxY=max(roof,Monument.HIGH);
             for(int v=maxY;v>=start;v--){
                 Point p=new Point(a,y+v,b);
@@ -223,14 +228,14 @@ public final class Construction {
                 String fill=next!=null?next.id:v>=0?"air":v<-2&&SOIL.contains(old)&&!old.equals("water")?old:plan.base;
                 if(!SOIL.contains(old)&&!PLANTS.contains(old)||(!old.equals("air")&&w.container(p))||
                         manual&&(old.endsWith("_log")||old.endsWith("_leaves"))){
-                    trouble="Занято • "+p.label()+" ("+old+"). Строения и контейнеры не заменяются.";return false;
+                    trouble=lang.tr("Занято • ","Occupied • ")+p.label()+" ("+old+lang.tr("). Строения и контейнеры не заменяются.","). Buildings and containers are protected.");return false;
                 }
                 if(old.equals(fill))continue;
                 if(next!=null&&(next.id.equals("chest")||Ritual.controller(fill)))fill="air";
                 if(old.equals(fill))continue;
                 if(building){
                     if(!w.decorate(p,fill,next==null?0:next.mode)){
-                        trouble="Мир запретил изменение • "+p.label();return false;
+                        trouble=lang.tr("Мир запретил изменение • ","World refused a change • ")+p.label();return false;
                     }
                     writes++;
                 }else changes++;
@@ -238,14 +243,14 @@ public final class Construction {
             return true;
         }
         boolean finish(Land w){
-            if(w.archive().site(origin)!=null)return reject(w,"На месте уже есть посвящение.");
+            if(w.archive().site(origin)!=null)return reject(w,lang.tr("На месте уже есть посвящение.","Site already dedicated."));
             Point box=origin.plus(plan.chest.x,0,plan.chest.z);
             if(!w.at(box).equals("air")||!w.at(origin).equals("air")&&!plan.camp)
-                return reject(w,"Центр или место сундука занято.");
-            if(!plan.camp&&!w.decorate(origin,plan.layout.controller,plan.school))return reject(w,"Не удалось установить алтарь.");
+                return reject(w,lang.tr("Центр или место сундука занято.","Center or chest site obstructed."));
+            if(!plan.camp&&!w.decorate(origin,plan.layout.controller,plan.school))return reject(w,lang.tr("Не удалось установить алтарь.","Could not place the altar."));
             if(!w.stock(box,plan.supplies)){
                 if(!plan.camp)w.place(origin,"air",0);
-                return reject(w,"Не удалось установить сундук.");
+                return reject(w,lang.tr("Не удалось установить сундук.","Could not place the chest."));
             }
             Site s=w.archive().register(origin);
             if(plan.camp)s.set("camp",plan.type+1);
@@ -258,7 +263,7 @@ public final class Construction {
                 Row r=w.archive().global(name);r.flag("done",true);
                 r.set("origin","");r.set("cursor",0);r.set("pos",origin.toString());r.set("plan","");
             }
-            message("Готово • "+id+" • "+origin.label());return true;
+            message(lang.tr("Готово • ","Built • ")+id+" • "+origin.label());return true;
         }
     }
 }

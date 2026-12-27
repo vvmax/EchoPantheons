@@ -8,7 +8,8 @@ import java.util.UUID;
 final class Waystones {
     static final String BLOCK="waystone";
     static final int CAPACITY=8,USES=4;
-    private static final String FUEL="road.fuel",UNKNOWN="Этот знак изменился. Посетите его заново.";
+    private static final String FUEL="road.fuel";
+    private static String unknown(Pilgrim p){return p.tr("Этот знак изменился. Посетите его заново.","This waystone changed. Visit it again.");}
     private Waystones(){}
     private static String key(Point p){return "road."+p;}
     static void removed(Realm w,Point p){if(w.dimension()==0)w.archive().remove(key(p));}
@@ -50,30 +51,30 @@ final class Waystones {
     }
     static int fuel(Profile d){return d.number(FUEL);}
     static String charge(Pilgrim p,Point source){
-        if(!nearby(p,source)||!known(p,index(p.data(),source)))return UNKNOWN;
-        if(!p.eligible())return "Заряд доступен в выживании.";
-        if(fuel(p.data())>0)return "Сначала используйте оставшиеся переходы.";
-        if(!p.pay("ender_pearl"))return "Нужна одна обычная жемчужина Края.";
+        if(!nearby(p,source)||!known(p,index(p.data(),source)))return unknown(p);
+        if(!p.eligible())return p.tr("Заряд доступен в выживании.","Only survival players can charge a waystone.");
+        if(fuel(p.data())>0)return p.tr("Сначала используйте оставшиеся переходы.","Use your remaining journeys first.");
+        if(!p.pay("ender_pearl"))return p.tr("Нужна одна обычная жемчужина Края.","Bring one unmodified ender pearl.");
         p.data().set(FUEL,USES);
-        return "Запас пополнен • "+USES+" перехода.";
+        return p.tr("Запас пополнен • ","Charged • ")+USES+p.tr(" перехода."," journeys.");
     }
     private static String problem(Pilgrim p,Point from,int slot){
-        if(!(p instanceof Hero)||!p.eligible()||p.world().dimension()!=0)return "Только в обычном мире в режиме выживания.";
+        if(!(p instanceof Hero)||!p.eligible()||p.world().dimension()!=0)return p.tr("Только в обычном мире в режиме выживания.","You must be in survival in the Overworld.");
         Profile d=p.data();
-        if(d.busy(p.now())||d.has("encounter")&&Encounter.forPlayer(p)!=null)return "Во время боя переход закрыт.";
-        if(!nearby(p,from)||!known(p,index(d,from))||!known(p,slot))return UNKNOWN;
+        if(d.busy(p.now())||d.has("encounter")&&Encounter.forPlayer(p)!=null)return p.tr("Во время боя переход закрыт.","Travel is disabled during combat.");
+        if(!nearby(p,from)||!known(p,index(d,from))||!known(p,slot))return unknown(p);
         Point to=point(d,slot);
-        if(from.equals(to))return "Вы уже здесь.";
-        if(!((Transit)p.world()).border(to))return "Этот знак за границей мира.";
-        if(fuel(d)<=0)return "Зарядите знак жемчужиной Края.";
+        if(from.equals(to))return p.tr("Вы уже здесь.","You are already here.");
+        if(!((Transit)p.world()).border(to))return p.tr("Этот знак за границей мира.","This waystone is outside the world border.");
+        if(fuel(d)<=0)return p.tr("Зарядите знак жемчужиной Края.","Charge the waystone with an ender pearl.");
         return null;
     }
     static String depart(Pilgrim p,Point from,int slot){
         String error=problem(p,from,slot);
         if(error!=null)return error;
         Hero h=(Hero)p;
-        if(h.state().route!=null)return "Переход уже начат.";
-        if(!h.ready("roads"))return "Знаки ещё восстанавливаются.";
+        if(h.state().route!=null)return p.tr("Переход уже начат.","You are already travelling.");
+        if(!h.ready("roads"))return p.tr("Знаки ещё восстанавливаются.","Wait for the waystones to recharge.");
         h.state().route=new Route(h,from,slot);
         h.delay("roads",30);
         return null;
@@ -96,27 +97,27 @@ final class Waystones {
         }
         void tick(Hero p){
             long elapsed=p.now()-start;
-            if(elapsed<0||elapsed>100){stop(p,"Путь недоступен. Заряд сохранён.");return;}
+            if(elapsed<0||elapsed>100){stop(p,p.tr("Путь недоступен. Заряд сохранён.","No route found. Charge preserved."));return;}
             if(p.world().dimension()!=0||Math.abs(x-p.x())>.38||Math.abs(z-p.z())>.38||Math.abs(y-p.y())>.4){
-                stop(p,"Переход прерван движением.");return;
+                stop(p,p.tr("Переход прерван движением.","Travel interrupted by movement."));return;
             }
             if(elapsed<10)return;
             String error=problem(p,from,slot);
-            if(error!=null||!to.equals(point(p.data(),slot))){stop(p,error!=null?error:UNKNOWN);return;}
+            if(error!=null||!to.equals(point(p.data(),slot))){stop(p,error!=null?error:unknown(p));return;}
             Transit w=(Transit)p.world();
             if(!w.ready(to.x,to.z)){
                 if(!requested){
                     requested=true;
-                    if(!w.request(to,0)){stop(p,"Путь недоступен. Заряд сохранён.");return;}
-                    p.overlay("Поиск пути…");
+                    if(!w.request(to,0)){stop(p,p.tr("Путь недоступен. Заряд сохранён.","No route found. Charge preserved."));return;}
+                    p.overlay(p.tr("Поиск пути…","Finding a route…"));
                 }
                 return;
             }
             if(!BLOCK.equals(w.at(to))){
                 removed(w,to);
-                stop(p,UNKNOWN);return;
+                stop(p,unknown(p));return;
             }
-            if(!p.allowed(to)){stop(p,"Знак недоступен.");return;}
+            if(!p.allowed(to)){stop(p,p.tr("Знак недоступен.","Waystone unavailable."));return;}
             Point landing=null;
             for(int i=0;i<8;i++){
                 // Only a cell touching the marker. Never jump across a wall
@@ -128,7 +129,7 @@ final class Waystones {
                 if(i>=4&&w.barrier(to.offset(dx,0),false)&&w.barrier(to.offset(0,dz),false))continue;
                 landing=q;break;
             }
-            if(landing==null){stop(p,"У знака нет безопасного места. Заряд сохранён.");return;}
+            if(landing==null){stop(p,p.tr("У знака нет безопасного места. Заряд сохранён.","No safe landing near the waystone. Charge preserved."));return;}
             Profile d=p.data();p.state().route=null;d.session=null;
             int n=fuel(d);
             d.set(FUEL,n-1);
@@ -139,10 +140,10 @@ final class Waystones {
             }finally{
                 if(!moved)d.set(FUEL,n);
             }
-            if(!moved){p.notice("Переход отменён. Заряд сохранён.");return;}
+            if(!moved){p.notice(p.tr("Переход отменён. Заряд сохранён.","Travel cancelled. Charge preserved."));return;}
             Chime.TRAVEL.send(p);
             p.delay("roads",100);
-            p.overlay("§bПутевой знак "+(slot+1)+" • осталось "+(n-1)+"/"+USES);
+            p.overlay(p.tr("§bПутевой знак ","§bWaystone ")+(slot+1)+p.tr(" • осталось "," • remaining ")+(n-1)+"/"+USES);
         }
     }
 }

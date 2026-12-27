@@ -56,7 +56,7 @@ public final class Protection {
             }else if(!s.mirror.equals("moon_mirror")||amount<=10){
                 s.reflect=0;stopped=amount;s.shove=0;
                 if(threat.counter!=null)threat.counter.returnShot(amount);
-                p.overlay("§bСнаряд отражён");
+                p.overlay(p.tr("§bСнаряд отражён","§bProjectile deflected"));
             }
         }
         if(stopped>0)rebound(p,s.mirror);
@@ -65,14 +65,14 @@ public final class Protection {
                 s.parry=0;s.riposte=now+100;
                 rebound(p,"oath_blade");
                 s.shove=.2;stopped=min(10,.8*amount);exact=true;
-                p.overlay("§eКонтрудар • 5 с");
+                p.overlay(p.tr("§eКонтрудар • 5 с","§eRiposte • 5s"));
             }else if(p.guarding()){
                 exact=p.exact();s.storm=now+160;
                 s.shove=p.hand().equals("stonehide_shield")?.2:.6;
                 stopped=min(12,.6*amount);
                 p.damage(p.selected(),1+(int)floor(stopped/4));
                 Chime.BLOCK.send(p);
-                p.overlay((exact?"§6Точный блок":"§eБлок")+" • "+Math.round(stopped*10)/10.+" HP");
+                p.overlay((exact?p.tr("§6Точный блок","§6Perfect block"):p.tr("§eБлок","§eBlock"))+" • "+Math.round(stopped*10)/10.+" HP");
             }
         }
         if(stopped>0){
@@ -96,7 +96,7 @@ public final class Protection {
         p.data().set("mark","spent");p.delay("fate_amulet",6000);p.delay("rescued",20);
         p.wearCharm(4);
         Chime.FATE.send(p);
-        p.hp(4);p.notice("§6Узел судьбы развязался. Вы спасены.");
+        p.hp(4);p.notice(p.tr("§6Узел судьбы развязался. Вы спасены.","§6The knot of fate came undone. You survived."));
         return true;
     }
     public static void died(Hero p){
@@ -105,7 +105,7 @@ public final class Protection {
             int points=p.xp()/2;
             if(points>0){
                 p.xp(-points);p.data().add("saved.xp",points);p.wearCharm(4);
-                p.notice("§6Сохранён опыт • "+points);
+                p.notice(p.tr("§6Сохранён опыт • ","§6Experience saved • ")+points);
             }
         }
         if(!p.data().charm().isEmpty())p.remove(true);
@@ -122,9 +122,9 @@ public final class Protection {
     }
     public static String recharge(Pilgrim p){
         Profile d=p.data();
-        if(!d.charm().equals("fate_amulet")||!d.get("mark").equals("spent"))return "Узел уже завязан.";
-        if(d.busy(p.now()))return "Дождитесь окончания боя.";
-        if(!p.pay("string:4 gold_nugget"))return "Нужны 4 нити и золотой самородок.";
-        d.set("mark","");return "Узел судьбы завязан. Прежняя перезарядка сохранена.";
+        if(!d.charm().equals("fate_amulet")||!d.get("mark").equals("spent"))return p.tr("Узел уже завязан.","The knot is already tied.");
+        if(d.busy(p.now()))return p.tr("Дождитесь окончания боя.","Wait until combat ends.");
+        if(!p.pay("string:4 gold_nugget"))return p.tr("Нужны 4 нити и золотой самородок.","Bring 4 string and a gold nugget.");
+        d.set("mark","");return p.tr("Узел судьбы завязан. Прежняя перезарядка сохранена.","You tied the knot of fate. The cooldown still applies.");
     }
 }

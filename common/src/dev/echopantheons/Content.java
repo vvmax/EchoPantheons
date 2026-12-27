@@ -56,9 +56,7 @@ public final class Content {
         return d==null?VANILLA.getOrDefault(id,id):d.name;
     }
     public static String describe(Map<String,Integer> counts) {
-        StringJoiner text=new StringJoiner(", ");
-        for(Map.Entry<String,Integer> e:counts.entrySet())text.add(name(e.getKey())+" ×"+e.getValue());
-        return text.toString();
+        return Language.RU.describe(counts);
     }
     public static Map<String,Integer> cost(String spec) {
         Map<String,Integer> result=new LinkedHashMap<>();

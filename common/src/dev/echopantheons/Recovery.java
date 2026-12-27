@@ -19,14 +19,15 @@ final class Recovery {
         Profile d=p.data();
         long next=d.time("recovery.next")+1;
         String label=clean(name);
-        if(label.isEmpty())label=Content.ITEMS.containsKey(id)?Content.name(id):"Предмет";
+        boolean generic=label.isEmpty();
         d.set("recovery.next",next);
         d.blob(DATA+next,packed);
         // A vanilla registry key is safe to show without transmitting a player's
         // NBT. Third-party item renderers may require additional data.
         boolean known=Content.ITEMS.containsKey(id)||id.startsWith("minecraft:")&&id.length()<140;
         d.set(ICON+next,known?id:"return_cache");
-        d.set(TITLE+next,label+(quantity==1?"":" ×"+quantity));
+        if(generic)d.set("recovery.count."+next,quantity);
+        d.set(TITLE+next,generic?"@":label+(quantity==1?"":" ×"+quantity));
         d.add("recovery.size",1);
         return true;
     }
@@ -50,6 +51,13 @@ final class Recovery {
         return ids;
     }
     static String label(Profile d,long id){return d.get(TITLE+id);}
+    static String label(Profile d,long id,Language lang){
+        int n=d.number("recovery.count."+id);
+        if(n==0)return label(d,id);
+        String key=icon(d,id);
+        String name=Content.ITEMS.containsKey(key)?lang.item(key):lang.tr("Предмет","Item");
+        return name+(n==1?"":" ×"+n);
+    }
     static String icon(Profile d,long id){return d.get(ICON+id);}
     private static int vacancy(Pilgrim p){
         for(int i=0;i<36;i++)if(p.amount(i)==0)return i;
@@ -61,14 +69,14 @@ final class Recovery {
         d.retrieving=true;
         try{
             if(!p.recover(d.blob(DATA+id),slot))return false;
-            d.set(TITLE+id,"");d.set(ICON+id,"");d.blob(DATA+id,"");
+            d.set("recovery.count."+id,"");d.set(TITLE+id,"");d.set(ICON+id,"");d.blob(DATA+id,"");
             d.add("recovery.size",-1);
             return true;
         }finally{d.retrieving=false;}
     }
     static String retrieve(Pilgrim p,long id){
         Profile d=p.data();
-        if(count(d)==0)return "В сундуке больше нет вещей.";
+        if(count(d)==0)return p.tr("В сундуке больше нет вещей.","Chest empty.");
         int n=0,checked=0;
         List<Long> ids=id==0?items(d):Collections.singletonList(id);
         for(long key:ids){
@@ -77,8 +85,8 @@ final class Recovery {
             if(deliver(p,key,slot))n++;
         }
         if(n>0)Chime.RECOVER.send(p);
-        if(n>0)return "Возвращено стопок • "+n+". Осталось • "+count(d)+".";
-        if(vacancy(p)<0)return "Освободите место. Вещи остаются в сундуке.";
-        return "Стопка недоступна. Сохранённые данные оставлены в сундуке.";
+        if(n>0)return p.tr("Возвращено стопок • ","Stacks recovered • ")+n+p.tr(". Осталось • ",". Left • ")+count(d)+".";
+        if(vacancy(p)<0)return p.tr("Освободите место. Вещи остаются в сундуке.","Make room. Your items will wait in the chest.");
+        return p.tr("Стопка недоступна. Сохранённые данные оставлены в сундуке.","Stack unavailable. Its data remains in the chest.");
     }
 }

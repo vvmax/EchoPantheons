@@ -1,6 +1,5 @@
 """Paint the journal binding and render its illustrations from the production rigs."""
 from catalog import ROOT, ASSET,roster
-from art.notes import ART_NOTES
 from PIL import Image,ImageDraw
 from random import Random
 import os,subprocess,tempfile,pathlib
@@ -80,12 +79,6 @@ def portraits():
         subprocess.run(['java','-Djava.awt.headless=true','-cp',os.pathsep.join([where,str(ROOT/'common/resources')]),
                         'dev.echopantheons.FrameStudy'],input='\n'.join(cmds)+'\n',text=True,check=True)
 
-def lore():
-    with (ASSET/'lore.tsv').open('w',encoding='utf-8') as out:
-        for row in roster():
-            k=row[0];mat,origin,detail,tactic=ART_NOTES[k]
-            print(k,origin,detail,tactic,sep='\t',file=out)
-
 if __name__=='__main__':
     DEST.mkdir(parents=True,exist_ok=True)
-    binding();portraits();lore()
+    binding();portraits()

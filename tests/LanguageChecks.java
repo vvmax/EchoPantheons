@@ -1,0 +1,88 @@
+package dev.echopantheons;
+
+import dev.echopantheons.Roster.Kind;
+import static dev.echopantheons.SandboxWorld.*;
+import static dev.echopantheons.JournalChecks.*;
+
+public final class LanguageChecks {
+    private static int reads,moves;
+    private static void english(String s){
+        for(int i=0;i<s.length();i++)if(Character.UnicodeBlock.of(s.charAt(i))==Character.UnicodeBlock.CYRILLIC)
+            throw new AssertionError("Russian on an English page: "+s);
+    }
+    static void validate(Page message,Language lang){
+        Page page=Page.decode(message.encode());
+        check(page.english==(lang==Language.EN),"wrong language "+page.title);
+        if(page.english){
+            english(page.title);english(page.subtitle);
+            for(Page.Row r:page.rows)english(r.text);
+        }
+        reads++;
+    }
+    static boolean has(Guest p,String text){
+        for(Page.Row row:p.page.rows)if(row.text.equals(text))return true;
+        return false;
+    }
+    private static void unlocks(Language lang){
+        SandboxWorld w=new SandboxWorld();
+        for(Kind k:Roster.ALL.values()){
+            Guest p=w.guest();p.language=lang;
+            Chronicle lore=Chronicle.page(k,lang);
+            String key="creature:"+k.id;
+            Journal.open(p,key,null);validate(p.page,lang);
+            check(has(p,lore.advice)&&!has(p,lore.story),"before meeting "+k.id);
+            for(int i=0;i<k.moves.length;i++)check(!has(p,lore.tactic(i)),"early tactic "+k.id);
+            if(k.rank.equals("mini")){
+                p.data().flag("hint."+k.id,true);
+                Journal.open(p,key,null);
+                check(has(p,lore.tactic(0))&&!p.data().observed(k.id,1),"lair hint "+k.id);
+                for(int i=1;i<k.moves.length;i++)check(!has(p,lore.tactic(i)),"lair spoiler "+k.id);
+                p.data().flag("hint."+k.id,false);
+            }
+            p.data().meet(k.id);
+            if(k.moves.length>0)p.data().observe(k.id,k.moves.length);
+            Journal.open(p,key,null);
+            check(has(p,lore.story)!=k.elite,"after meeting "+k.id);
+            for(int i=0;i<k.moves.length;i++)check(has(p,lore.tactic(i))==(i==k.moves.length-1),"observed "+k.id);
+            p.data().win(k.id);
+            Journal.open(p,key,null);validate(p.page,lang);render(p.page);
+            check(has(p,lore.story),"after victory "+k.id);
+            for(int i=0;i<k.moves.length;i++){
+                check(has(p,lore.tactic(i))&&has(p,lang.move(k,i)),"victory tactic "+k.id);
+                moves++;
+            }
+        }
+    }
+    static void altars(Language lang){
+        for(String id:Content.RITES.keySet()){
+            SandboxWorld w=new SandboxWorld();
+            Guest p=w.guest();p.language=lang;
+            Archive.Site site=RitualChecks.prepare(w,p,id);
+            p.position=site.pos.offset(1,1);
+            Journal.open(p,"altar",site.pos);validate(p.page,lang);
+            w.roof=!w.roof;w.rain=!w.rain;w.storm=!w.storm;
+            java.util.Arrays.fill(p.counts,0);w.clock+=12000;
+            Journal.open(p,"altar",site.pos);validate(p.page,lang);
+        }
+    }
+    static void switchLocale(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest(),q=w.guest();
+        Journal.open(p);validate(p.page,Language.RU);
+        q.language=Language.EN;Journal.open(q);validate(q.page,q.language);
+        p.language=Language.EN;click(p,"Первый призыв");validate(p.page,p.language);
+        q.language=Language.RU;w.now++;Journal.click(q,q.page.nonce,Page.TAB+2);validate(q.page,q.language);
+        check(!q.page.english&&q.page.title.equals("Бестиарий")&&p.page.title.equals("Thor"),"reader isolation");
+    }
+    public static void main(String[] args){
+        for(Language lang:Language.values()){
+            pages(lang);unlocks(lang);altars(lang);
+            for(Content.Def d:Content.ITEMS.values()){
+                check(!lang.item(d.id).equals(d.id),"untranslated "+d.id);
+                if(lang==Language.EN)for(String line:lang.details(d,""))english(line);
+            }
+        }
+        check(moves==330,"expected 165 hints per language, got "+moves);
+        switchLocale();
+        System.out.println("LANGUAGE_PASS pages="+reads+" tactics="+moves+" bytes="+largest);
+    }
+}

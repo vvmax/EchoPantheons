@@ -30,12 +30,13 @@ public final class Market {
         final Map<String,Integer> price;
         final int quantity,max;
         final boolean guide;
-        Offer(String cost,String id,int n,int cap,boolean lead){
-            this.item=id;price=Content.cost(cost);quantity=n;max=cap;guide=lead;
-            label=item.isEmpty()?"Показать дорогу":Content.name(id)+(n>1?" ×"+n:"");
+        private final Language lang;
+        Offer(Language lang,String cost,String id,int n,int cap,boolean lead){
+            this.lang=lang;this.item=id;price=Content.cost(cost);quantity=n;max=cap;guide=lead;
+            label=item.isEmpty()?lang.tr("Показать дорогу","Show the way"):lang.item(id)+(n>1?" ×"+n:"");
         }
         String text(int left){
-            return (price.isEmpty()?"":Content.describe(price)+" → ")+label+(guide&&item.isEmpty()?"":"  ·  "+left+"/"+max);
+            return (price.isEmpty()?"":lang.describe(price)+" → ")+label+(guide&&item.isEmpty()?"":"  ·  "+left+"/"+max);
         }
     }
     static final class Counter {
@@ -55,10 +56,10 @@ public final class Market {
                 case "satyr":
                 case "dvergr_smith":
                     if(kind.equals("satyr")){
-                        greeting="Не спеши срубать оливу. Сначала собери плоды, затем забери саженец из ствола.";
+                        greeting=p.tr("Не спеши срубать оливу. Сначала собери плоды, затем забери саженец из ствола.","Let the olives ripen first. Pick the fruit, then take the sapling from the trunk.");
                         add("wheat:4","travel_ration",1,4);
                     }else{
-                        greeting="Пока дружинник прячет грудь за щитом, обойди его сбоку. Пыль с рунических ворот оставь мне.";
+                        greeting=p.tr("Пока дружинник прячет грудь за щитом, обойди его сбоку. Пыль с рунических ворот оставь мне.","When the warrior raises his shield, circle behind him. Save me some dust from the rune gate.");
                         add("iron_ingot:4","mail_scrap",2,4);
                         add("rune_dust:2","iron_ingot",1,4);
                     }
@@ -67,42 +68,42 @@ public final class Market {
                     for(String crop:new String[]{"rice_seed","cucumber_seed","flax_seed","olive_sapling"})add("emerald",crop,2,4);
                     break;
                 case "domovoy":
-                    greeting="Поставь дубовый идол поодаль от алтаря. Поднеси к нему жетон, и у дома будет свой хранитель.";
+                    greeting=p.tr("Поставь дубовый идол поодаль от алтаря. Поднеси к нему жетон, и у дома будет свой хранитель.","Put an Oak Idol away from the altar. Bring it my sign and your home will have a guardian.");
                     if(home!=null&&home.has("house")){
-                        greeting="Кузовок ниток готов раз в сутки. Из четырёх ниток и пшеницы получится полотно.";
+                        greeting=p.tr("Кузовок ниток готов раз в сутки. Из четырёх ниток и пшеницы получатся полосы льна.","My basket of thread is ready once a day. Four strings and some wheat make strips of linen.");
                         if(home.get("owner").equals(p.id().toString()))
                             add("","string",1+(int)((home.pos.hashCode()^day)&1),1);
-                        else greeting="Здесь я храню припасы для хозяина дома.";
+                        else greeting=p.tr("Здесь я храню припасы для хозяина дома.","I keep these supplies for the owner.");
                     }else{
                         add("bread:2","home_token",1,1);
-                        direction("bread","Показать припасы");
+                        direction("bread",p.tr("Показать припасы","Find supplies"));
                     }
                     break;
                 case "polevik":
-                    greeting="Когда солнце в зените, от полудницы спасёт навес. Посеешь лён у воды, будет нить.";
+                    greeting=p.tr("Когда солнце в зените, от полудницы спасёт навес. Посеешь лён у воды, будет нить.","A shelter keeps Lady Midday away when the sun is high. Plant flax by the water for thread.");
                     add("wheat_seeds:2","flax_seed",1,1);
-                    direction("wheat_seeds","Найти тень");break;
+                    direction("wheat_seeds",p.tr("Найти тень","Find shade"));break;
                 case "forest_lesser":
-                    greeting="Принеси гриб, и я укажу на местную надпись.";
-                    direction("brown_mushroom","Найти знак");direction("red_mushroom","Найти знак");break;
+                    greeting=p.tr("Принеси гриб, и я укажу на местную надпись.","Bring me a mushroom and I will show you the local inscription.");
+                    direction("brown_mushroom",p.tr("Найти знак","Find the sign"));direction("red_mushroom",p.tr("Найти знак","Find the sign"));break;
                 case "kappa_scout":
-                    greeting="Подари огурец. Каппа укажет на ближайшую чашу или вернётся к надписи у заводи.";
-                    goods.add(new Offer("cucumber","shell_chip",1,1,true));
+                    greeting=p.tr("Подари огурец. Каппа укажет на ближайшую чашу или вернётся к надписи у заводи.","Give a cucumber. The kappa will find a nearby bowl or return to the inscription at the pool.");
+                    goods.add(new Offer(p.lang(),"cucumber","shell_chip",1,1,true));
                     break;
                 case "kodama":
-                    greeting="На стук отзывается лес. Подари семена, и дух укажет на ближайшую надпись.";
-                    direction("wheat_seeds","Найти знак");break;
+                    greeting=p.tr("На стук отзывается лес. Подари семена, и дух укажет на ближайшую надпись.","The forest answers the tapping. Offer seeds to have the spirit show you a nearby inscription.");
+                    direction("wheat_seeds",p.tr("Найти знак","Find the sign"));break;
                 default:
-                    greeting="Поднесите семена. Птица укажет путь к знаку в пределах 64 блоков, если он виден отсюда.";
-                    direction("wheat_seeds","Лететь к знаку");
+                    greeting=p.tr("Поднесите семена. Птица укажет путь к знаку в пределах 64 блоков, если он виден отсюда.","Offer seeds. The bird will guide you to a sign it can see within 64 blocks.");
+                    direction("wheat_seeds",p.tr("Лететь к знаку","Fly to the sign"));
                     add("","feather",1,1);break;
             }
         }
         private void add(String price,String item,int quantity,int limit){
-            goods.add(new Offer(price,item,quantity,limit,false));
+            goods.add(new Offer(p.lang(),price,item,quantity,limit,false));
         }
         private void direction(String price,String label){
-            Offer o=new Offer(price,"",0,0,true);o.label=label;goods.add(o);
+            Offer o=new Offer(p.lang(),price,"",0,0,true);o.label=label;goods.add(o);
         }
         private Offer page(){
             List<Kind> choices=new ArrayList<>();
@@ -111,8 +112,8 @@ public final class Market {
             if(choices.isEmpty())return null;
             int roll=life.home==null?0:life.home.hashCode();
             Kind legend=choices.get(Math.floorMod(roll+(int)day,choices.size()));
-            Offer o=new Offer("emerald","copied_page",1,4,false);
-            o.tag="page."+legend.id;o.label="Запись «"+legend.name+"»";return o;
+            Offer o=new Offer(p.lang(),"emerald","copied_page",1,4,false);
+            o.tag="page."+legend.id;o.label=p.tr("Запись «","Entry «")+p.lang().mob(legend)+"»";return o;
         }
         private long ledger(){return life.marketDay==day?life.sales:0;}
         int left(int n){
@@ -120,14 +121,14 @@ public final class Market {
             return o.max==0?1:Math.max(0,o.max-(int)(ledger()>>(4*n)&15L));
         }
         String trade(int n){
-            if(!available(c,p)||n<0||n>=goods.size())return "Подойдите к собеседнику.";
+            if(!available(c,p)||n<0||n>=goods.size())return p.tr("Подойдите к собеседнику.","Move closer to talk.");
             Offer o=goods.get(n);
-            if(left(n)<=0)return "Этот запас возобновится завтра.";
-            if(p.plan(o.price)==null)return "Требуется "+Content.describe(o.price)+".";
+            if(left(n)<=0)return p.tr("Этот запас возобновится завтра.","This stock will replenish tomorrow.");
+            if(p.plan(o.price)==null)return p.tr("Требуется ","Requires ")+p.lang().describe(o.price)+".";
             Point destination=o.guide?find(p.world(),c):null;
-            if(o.item.isEmpty()&&destination==null)return "Подходящего места поблизости нет. Подарок остался у вас.";
-            if(!o.item.isEmpty()&&!p.roomFor(o.item,o.quantity,o.tag))return "Освободите одно место в инвентаре.";
-            if(!p.pay(o.price))return "Проверьте предметы для обмена.";
+            if(o.item.isEmpty()&&destination==null)return p.tr("Подходящего места поблизости нет. Подарок остался у вас.","No suitable place nearby. You kept your gift.");
+            if(!o.item.isEmpty()&&!p.roomFor(o.item,o.quantity,o.tag))return p.tr("Освободите одно место в инвентаре.","Free up an inventory slot.");
+            if(!p.pay(o.price))return p.tr("Проверьте предметы для обмена.","Check your trade items.");
             if(o.max>0){
                 life.sales=ledger()+(1L<<(4*n));life.marketDay=day;
             }
@@ -143,11 +144,11 @@ public final class Market {
             if(destination!=null){
                 c.lead(destination);
                 p.data().set("track",destination.toString());
-                p.data().set("trackName",c.species().name);
+                p.data().set("trackName",c.species().id);
                 p.data().flag("estimated",false);
-                return new Regions.Bearing(destination,"",c.species().name,true).describe(p.pos());
+                return new Regions.Bearing(destination,c.species().id,true).describe(p.pos(),p.lang());
             }
-            return "Получено • "+o.label;
+            return p.tr("Получено • ","Received • ")+o.label;
         }
     }
 

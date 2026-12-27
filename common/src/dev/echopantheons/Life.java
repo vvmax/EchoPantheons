@@ -148,7 +148,10 @@ public final class Life {
         if(fight!=null&&fight.living())rewarding=fight.finish(world,true);
         else if(helper()&&killer!=null&&killer.eligible()){
             Encounter parent=Encounter.resume(world,master);
-            if(parent!=null&&parent.involved(killer))parent.helper(killer.id());
+            if(parent!=null&&parent.accepts(killer.id())&&parent.involved(killer)){
+                parent.helper(killer.id());
+                if(species!=null&&species.rank.equals("servant"))killer.data().win(species.id);
+            }
         }
     }
 }
