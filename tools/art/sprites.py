@@ -158,6 +158,7 @@ from . import seals
 from . import trophies
 from . import supplies
 from . import expedition
+from . import insignia
 
 def write(keys=None):
     for k in (keys or DRAWINGS):

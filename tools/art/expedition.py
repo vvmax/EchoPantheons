@@ -7,7 +7,7 @@ def gold_corner(s,x,y,dx,dy):
     s.line('gilt5',x,y+dy*4,x,y,x+dx*5,y)
     s.xy('gilt6',x,y,x+dx,y+dy)
 
-@group('pantheon_codex dedication_tablet copied_page old_paper')
+@group('pantheon_codex dedication_tablet old_paper')
 def archive(k):
     s=Sprite()
     if k=='pantheon_codex':
@@ -53,10 +53,9 @@ def archive(k):
         s.line('basalt1',21,3,18,5,20,6)
         s.line('basalt5',7,28,21,27)
     else:
-        copy=k=='copied_page'
         s.poly('linen1',3,8,6,4,21,2,27,3,29,6,24,8,24,21,27,26,11,29,4,26,7,23,6,11)
-        s.poly('bone4' if copy else 'linen3',4,7,7,4,22,3,24,6,23,12,24,23,12,27,5,26,8,22,7,9)
-        s.poly('bone5' if copy else 'linen5',7,6,21,3,23,7,22,21,9,23)
+        s.poly('linen3',4,7,7,4,22,3,24,6,23,12,24,23,12,27,5,26,8,22,7,9)
+        s.poly('linen5',7,6,21,3,23,7,22,21,9,23)
         s.line('linen4',8,9,20,7)
         s.line('bone6',4,7,7,4,23,2)
         s.line('bone6',8,9,9,22)
@@ -67,17 +66,10 @@ def archive(k):
         s.line('linen3',6,25,10,23,23,21,w=3)
         s.line('linen5',6,24,10,22,22,20)
         s.line('bone6',9,22,15,21)
-        if copy:
-            s.poly('wine2',17,21,24,19,28,29,23,27,20,30)
-            s.line('scarlet4',21,22,24,27)
-            s.rim(21,21,5,'wine','scarlet4',w=1)
-            s.xy('scarlet6',19,19,20,18)
-            s.line('gilt5',19,21,21,19,22,23)
-        else:
-            s.poly('ink0',24,10,21,12,24,14)
-            s.line('linen2',8,16,12,14,12,16,15,17)
-            s.xy('umber4',13,8,21,15,10,19,14,20)
-            s.line('bone3',4,26,11,27,12,28)
+        s.poly('ink0',24,10,21,12,24,14)
+        s.line('linen2',8,16,12,14,12,16,15,17)
+        s.xy('umber4',13,8,21,15,10,19,14,20)
+        s.line('bone3',4,26,11,27,12,28)
     return s.finish()
 
 @group('norse_sign slavic_sign japanese_sign egyptian_sign greek_sign')
@@ -542,12 +534,11 @@ def scarab(k):
     else:s.gem(16,13,3,'ice' if mold else 'jade',e)
     return s.finish()
 
-@group('drum_membrane_blank thunder_drum_membrane mythic_offering abundance_bowl')
+@group('drum_membrane_blank mythic_offering abundance_bowl')
 def rarities(k):
     s=Sprite()
-    if 'membrane' in k:
-        marked=k.startswith('thunder')
-        e='gilt' if marked else 'bark'
+    if k=='drum_membrane_blank':
+        e='bark'
         s.rim(15,16,12,e,'linen4',w=1)
         s.round('bone5',5,5,24,24)
         s.line('bone6',6,15,7,10,11,7,17,6,w=2)
@@ -556,14 +547,8 @@ def rarities(k):
             s.box('umber2',x+dx-1,y+dy-1,x+dx+1,y+dy+1)
             s.line(e+'3',x-dx//2,y-dy//2,x+dx,y+dy,w=2)
             s.xy(e+'6',x,y)
-        if marked:
-            s.tile('..###..../.##.##.../.#..##.../....#..##/..#...###/.###....#/.###.#..#./..#..###./..##...#./...###...',10,11,{'#':'wine1'})
-            s.line('ember3',22,4,19,10,23,9,20,13,w=2)
-            s.line('sun6',22,4,20,9,23,8)
-            s.spark(6,6,'sun',2)
-        else:
-            s.line('linen4',10,20,14,21,17,20)
-            s.xy('bone4',19,14,17,10,13,13,12,16,18,19)
+        s.line('linen4',10,20,14,21,17,20)
+        s.xy('bone4',19,14,17,10,13,13,12,16,18,19)
     if k=='mythic_offering':
         s.poly('violet1',2,14,15,10,29,14,27,22,22,26,10,26,4,22)
         s.line('wine3',6,21,15,24,24,21,w=4)

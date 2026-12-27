@@ -181,7 +181,7 @@ def ivory(k):
         s.xy('gilt6',4,18,4,19,12,16,13,17)
     return s.finish()
 
-@group('anubis_amulet_fragment set_staff_shard burial_plate royal_plate guardian_stamp war_bronze hades_helm_shard cyclopean_steel')
+@group('anubis_amulet_fragment set_staff_shard burial_plate royal_plate war_bronze hades_helm_shard cyclopean_steel')
 def metal(k):
     s=Sprite()
     if k=='anubis_amulet_fragment':
@@ -204,27 +204,20 @@ def metal(k):
         s.line('scarlet5',14,17,19,20)
         s.line('gilt5',14,22,18,25)
         s.poly('pitch2',6,21,12,23,9,26)
-    if k in ('burial_plate','royal_plate','guardian_stamp'):
-        royal=k=='royal_plate';stamp=k=='guardian_stamp'
+    if k in ('burial_plate','royal_plate'):
+        royal=k=='royal_plate'
         e='gilt' if royal else 'bronze'
         s.poly(e+'1',4,9,13,4,26,6,27,21,20,27,7,25)
         s.poly(e+'4',4,9,13,4,25,6,24,20,18,25,7,24)
         s.line(e+'6',4,9,13,4,24,6)
         s.line(e+'5',5,12,7,23,18,24)
-        s.poly('sand3' if stamp else 'ocean2',7,10,13,7,22,8,21,19,17,22,9,21)
+        s.poly('ocean2',7,10,13,7,22,8,21,19,17,22,9,21)
         if royal:
             for j in range(3):
                 s.line('ice4',8,10+j*3,14,15+j*3,22,10+j*3)
             s.poly('gilt4',10,10,14,6,19,9,18,14,13,17)
             s.gem(15,11,4,'jade','gilt')
             s.line('gilt3',17,26,25,27,29,24,w=2)
-        elif stamp:
-            s.rim(15,15,8,'bronze','linen4')
-            s.round('umber3',11,14,18,19)
-            for x,y in [(10,14),(12,11),(16,10),(19,13)]:s.box('umber2',x-1,y-1,x+1,y+1)
-            s.xy('linen5',12,14,14,12)
-            s.box('bark3',19,21,24,26)
-            s.line('linen5',20,21,24,21,24,24)
         else:
             s.line('gilt3',9,14,16,11,20,14,16,16,9,14,w=2)
             s.line('gilt5',9,14,15,11,20,13)
