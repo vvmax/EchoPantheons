@@ -8,6 +8,8 @@ import java.util.*;
  */
 public final class Archive {
     public final Construction builds=new Construction();
+    public final Ecology ecology=new Ecology();
+    final Regions.Survey survey=new Regions.Survey();
     private final Runnable dirty;
     private final Map<UUID,Profile> people=new HashMap<>();
     private final Map<Point,Site> sites=new HashMap<>();
@@ -52,7 +54,7 @@ public final class Archive {
     public Map<String,String> snapshot(){
         Map<String,String> entries=new HashMap<>();
         people.forEach((id,p)->p.write(entries,"p/"+id+"/"));
-        sites.forEach((pos,s)->s.write(entries,"s/"+pos+"/"));
+        sites.forEach((pos,s)->{if(!s.has("trail"))s.write(entries,"s/"+pos+"/");});
         global.forEach((id,g)->g.write(entries,"g/"+id+"/"));
         return entries;
     }
@@ -113,6 +115,12 @@ public final class Archive {
         public void disconnect(){session=null;toolPrepared=0;toolSite="";lastClick=Long.MIN_VALUE;}
         public boolean known(String id){return has("lore."+id);}
         public boolean seen(String id){return has("seen."+id);}
+        public void observe(String id,int move){
+            if(move<1||move>62)return;
+            String key="move."+id;long old=time(key),bit=1L<<(move-1);
+            if((old&bit)==0)set(key,old|bit);
+        }
+        public boolean observed(String id,int move){return (time("move."+id)&(1L<<(move-1)))!=0;}
         public boolean defeated(String id){return has("victory."+id);}
         public void discover(String id){flag("lore."+id,true);}
         public void meet(String id){flag("seen."+id,true);}

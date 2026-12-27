@@ -55,6 +55,11 @@ public final class Regions {
             int group=area.number("school")-1;
             return (possible&(1<<group))!=0?group:-1;
         }
+        int choice=pickSchool(w,slot,possible);
+        if(choice>=0)w.archive().global(slot.area).set("school",choice+1);
+        return choice;
+    }
+    static int pickSchool(Land w,Slot slot,int possible){
         List<Integer> list=new ArrayList<>(5);
         for(int i=0;i<5;i++)if((possible&(1<<i))!=0){
             for(Rite r:Content.RITES.values())if(r.kind.group==i&&w.rules().enabled(r.kind.id)){
@@ -62,9 +67,7 @@ public final class Regions {
             }
         }
         if(list.isEmpty())return -1;
-        int choice=list.get(new Random(w.seed()^(slot.ax*317513L+slot.az*84271L)).nextInt(list.size()));
-        w.archive().global(slot.area).set("school",choice+1);
-        return choice;
+        return list.get(new Random(w.seed()^(slot.ax*317513L+slot.az*84271L)).nextInt(list.size()));
     }
     static boolean wet(Rite r){return r.layout=='W'||r.has("water")||r.has("pool");}
     static String choose(Land w,Slot slot,int school,boolean waterfront){
@@ -110,6 +113,25 @@ public final class Regions {
                 (certain?"\n"+pos.label():"\nРайон поиска, X "+pos.x+"  Z "+pos.z);
         }
     }
+    /** Limit biome work even if several players open the atlas together.
+     * Failed candidates are cached so subsequent searches move to the next ring. */
+    static final class Survey {
+        private final LinkedHashMap<String,Integer> guesses=new LinkedHashMap<>();
+        long tick=-1;
+        int probes;
+        int estimate(Land w,Slot slot){
+            if(w.now()!=tick){tick=w.now();probes=0;}
+            Integer g=guesses.get(slot.area);
+            if(g!=null)return g;
+            if(probes>=8)return -2;
+            probes++;
+            String biome=w.forecast(slot.pos(64));
+            int result=pickSchool(w,slot,climates(biome));
+            if(guesses.size()>=1024)guesses.remove(guesses.keySet().iterator().next());
+            guesses.put(slot.area,result);
+            return result;
+        }
+    }
     public static Bearing locate(Pilgrim player,int school,boolean unvisited){
         if(!(player.world() instanceof Land)||player.world().dimension()!=0)return null;
         Land w=(Land)player.world();
@@ -119,6 +141,7 @@ public final class Regions {
         int regionX=start.x>>9,regionZ=start.z>>9;
         long nearest=4096L*4096,potential=nearest;
         Bearing result=null,guess=null;
+        List<Slot> candidates=new ArrayList<>();
         for(int x=regionX-8;x<=regionX+8;x++)for(int z=regionZ-8;z<=regionZ+8;z++){
             String district="district."+x+"."+z;
             Row region=a.existing(district);
@@ -139,13 +162,21 @@ public final class Regions {
                     nearest=d;
                     result=new Bearing(dest,s.id(),s.named()?s.rite().kind.name:"Лагерь • "+Content.REGION[school],true);
                 }else if(unvisited&&d<=potential&&slot.kind==0){
-                    // Unknown terrain is never promised as a generated landmark.
-                    if(group<0&&guess!=null&&guess.kind.equals("known"))continue;
-                    potential=d;guess=new Bearing(dest,group<0?"unknown":"known",
-                        group<0?"Неисследованный регион":"След • "+Content.REGION[school],false);
+                    if(group<0)candidates.add(slot);
+                    else{
+                        potential=d;guess=new Bearing(dest,"known","След • "+Content.REGION[school],false);
+                    }
                 }
             }
         }
-        return result==null?guess:result;
+        if(result!=null)return result;
+        if(guess!=null)return guess;
+        candidates.sort(Comparator.comparingLong(slot->slot.pos(start.y).distanceSq(start)));
+        for(Slot slot:candidates){
+            int estimate=a.survey.estimate(w,slot);
+            if(estimate==-2)break;
+            if(estimate==school)return new Bearing(slot.pos(start.y),"estimated","Возможное место • "+Content.REGION[school],false);
+        }
+        return null;
     }
 }

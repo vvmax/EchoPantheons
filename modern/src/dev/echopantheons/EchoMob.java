@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.Vec3;
 
-public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.Body {
+public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.Body,Instinct.Local {
     final Life life=new Life();
     private FabricWorld realm;
     private FabricWorld world(){
@@ -67,14 +67,20 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         super.addAdditionalSaveData(out);
         life.saved();
         out.putString("EchoRaid",life.token);out.putString("EchoMaster",life.master);
-        if(life.home!=null)out.putString("EchoHome",life.home.toString());
+        out.putLong("EchoDay",life.marketDay);out.putLong("EchoSales",life.sales);
+        if(life.home!=null){
+            out.putString("EchoHome",life.home.toString());
+            out.putInt("EchoRoom",life.room);out.putString("EchoTicket",life.ticket);
+        }
         out.putInt("EchoStep",battle.sequence());out.putInt("EchoSeals",battle.seals);
         out.putInt("EchoLife",lifetime);out.putBoolean("EchoClone",illusion);
     }
     @Override protected void readAdditionalSaveData(ValueInput in){
         super.readAdditionalSaveData(in);
         life.token=in.getStringOr("EchoRaid","");life.master=in.getStringOr("EchoMaster","");
-        String home=in.getStringOr("EchoHome","");if(!home.isEmpty())life.home=Point.parse(home);
+        life.marketDay=in.getLongOr("EchoDay",0);life.sales=in.getLongOr("EchoSales",0);
+        String home=in.getStringOr("EchoHome","");if(!home.isEmpty())
+            life.lodge(Point.parse(home),in.getIntOr("EchoRoom",-1),in.getStringOr("EchoTicket",""));
         battle.restore(in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
         lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);battle.illusion(illusion);
     }
@@ -96,20 +102,23 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             boolean low=!world.getBlockState(blockPosition().below(2)).isAir();
             setDeltaMovement(v.x,low?.08:-.045,v.z);
         }
+        if((tickCount+getId())%20==0)scan(0);
+        if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
+        if(instinct.patrol(world(),this,battle.busy(),tickCount)){foe=null;battle.idle();return;}
         if(kind.moves.length==0)return;
         if(kind.id.equals("mountain_troll")&&world.isBrightOutside()&&sky(this)){
             if(++sun>=100){sun=0;stun=60;}
         }else sun=0;
         if(stun>0&&!battle.busy()){stun--;getNavigation().stop();return;}
-        if(!valid(foe))foe=null;
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0)
-            foe=world.getNearestPlayer(x(),y(),z(),kind.elite?28:14,true);
+            foe=world.getNearestPlayer(x(),y(),z(),instinct.sight(kind),true);
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
         boolean sees=live&&visible(foe);
         if(live&&!battle.busy()&&!battle.sealed()){
             getLookControl().setLookAt(foe,30,30);
-            if(tickCount%10==0 && distanceToSqr(foe)>6)getNavigation().moveTo(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
+            if(!instinct.ranged(this,foe.getX(),foe.getZ(),tickCount)&&tickCount%10==0&&distanceToSqr(foe)>6)
+                getNavigation().moveTo(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
         }
         battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?400:121),live?foe.getX():x(),live?foe.getZ():z());
         if(battle.marking())for(Player p:world.players()){
@@ -130,6 +139,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         }
         if(illusion){discard();return true;}
         if(source.getEntity() instanceof Player p){
+            instinct.recoil(this,p.getX(),p.getZ());
             if(!kind.temper.equals("passive"))foe=p;
             if(battle.guarding()&&battle.front(p.getX(),p.getZ())){
                 if(battle.parry()&&distanceToSqr(p)<25)p.hurtServer(world,damageSources().mobAttack(this),7);
@@ -142,13 +152,51 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         life.applied(this);
         return result;
     }
-    @Override protected InteractionResult mobInteract(Player p,InteractionHand hand){
-        ItemStack stack=p.getItemInHand(hand);
-        if(kind.temper.equals("hostile")||!stack.is(Items.WHEAT_SEEDS))return super.mobInteract(p,hand);
-        if(!level().isClientSide()){
-            if(!p.isCreative())stack.shrink(1);
-            foe=null;heal(4);getNavigation().moveTo(p,1.0);marker(x(),y()+kind.height,z(),false);
+    private final Instinct instinct=new Instinct();
+    @Override public Roster.Kind species(){return kind;}
+    @Override public Life life(){return life;}
+    @Override public boolean near(Pilgrim p){
+        if(!(p instanceof FabricWorld.Visitor)||foe!=null||lifetime>0||!isAlive())return false;
+        Player v=((FabricWorld.Visitor)p).player;
+        return v.level()==level()&&distanceToSqr(v)<=36&&visible(v);
+    }
+    @Override public void present(Pilgrim p){instinct.trade(this,p);}
+    @Override public void lead(Point destination){instinct.lead(destination);call("thanks");}
+    @Override public void halt(){getNavigation().stop();}
+    @Override public void walk(double a,double h,double b,double speed){
+        if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
+            getNavigation().moveTo(a,h,b,speed);
+    }
+    @Override public void glide(double vx,double vy,double vz){
+        setDeltaMovement(vx,vy,vz);
+    }
+    @Override public void call(String sound){
+        boolean hiss=sound.equals("hiss");
+        playSound(hiss?SoundEvents.FIRE_EXTINGUISH:SoundEvents.AMETHYST_BLOCK_CHIME,.7f,hiss?.62f:1.52f);
+    }
+    private void seed(){
+        for(var drop:level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,getBoundingBox().inflate(2,2,2))){
+            if(!drop.isAlive()||!drop.onGround()||drop.getAge()>100||!drop.getItem().is(Items.WHEAT_SEEDS))continue;
+            Entity player=drop.getOwner();
+            if(!(player instanceof ServerPlayer)||distanceToSqr(player)>144||!visible(drop))continue;
+            if(instinct.offered(world(),this,visitor(player))){
+                ItemStack seeds=drop.getItem().copy();seeds.shrink(1);
+                if(seeds.isEmpty())drop.discard();else drop.setItem(seeds);
+                return;
+            }
         }
+    }
+    private void scan(int action){
+        if(action==0&&instinct.forage(world(),this))seed();
+        for(Player p:((ServerLevel)level()).players()){
+            if(distanceToSqr(p)>(kind.elite?1024:225)||!visible(p))continue;
+            Pilgrim v=visitor(p);
+            if(v!=null&&instinct.inspect(this,v,action)&&valid(p))foe=p;
+        }
+    }
+    @Override protected InteractionResult mobInteract(Player p,InteractionHand hand){
+        if(!Market.social(kind)||hand!=InteractionHand.MAIN_HAND)return super.mobInteract(p,hand);
+        if(!level().isClientSide()&&p instanceof ServerPlayer)Journal.speak(visitor(p),this);
         return InteractionResult.SUCCESS;
     }
     public double x(){return getX();}public double y(){return getY();}public double z(){return getZ();}
@@ -173,6 +221,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     }
     public void signal(int action,int wind){
         if(action>0){
+            scan(action);
             getEntityData().set(START,(int)level().getGameTime());
             getEntityData().set(AIM,getYRot());
         }

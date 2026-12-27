@@ -1,0 +1,142 @@
+package dev.echopantheons;
+
+import dev.echopantheons.Roster.Kind;
+import static java.lang.Math.*;
+
+/** Local movement and perception. A resident never chooses a target two
+ * villages away. Path finding itself belongs to the native engine. */
+public final class Instinct {
+    public interface Local extends Market.Contact {
+        void halt();
+        void walk(double x,double y,double z,double speed);
+        void glide(double vx,double vy,double vz);
+        void face(double x,double z);
+        void call(String sound);
+    }
+    private Point guide,nest;
+    private int rest,travel,warn,huddle,returning,aggro;
+    private double awayX,awayZ;
+    private long nextSeed;
+    public boolean forage(Realm w,Market.Contact c){
+        return c.species().id.equals("northern_raven")&&guide==null&&rest==0&&huddle==0&&w.now()>=nextSeed;
+    }
+    public boolean offered(Realm w,Local bird,Pilgrim owner){
+        if(owner==null||owner.observer()||!owner.alive()||!forage(w,bird))return false;
+        Point sign=Market.find(w,bird);
+        if(sign==null)return false;
+        bird.lead(sign);
+        nextSeed=w.now()+1200;
+        owner.data().meet(bird.species().id);
+        owner.notice(new Regions.Bearing(sign,"",bird.species().name,true).describe(owner.pos()));
+        return true;
+    }
+    public void trade(Local m,Pilgrim p){
+        m.halt();m.face(p.x()-m.x(),p.z()-m.z());rest=600;
+    }
+    public void lead(Point dest){
+        guide=dest;travel=340;rest=0;
+    }
+    public int sight(Kind k){
+        switch(k.id){
+            case "draugr_archer":case "spartoi_archer":return 20;
+            case "runic_wolf":case "harpy":case "upyr":return 18;
+            case "forest_lesser":case "scarab_cluster":case "karakasa_obake":return 12;
+            case "frost_wight":case "hitodama":return 14;
+            default:return k.elite?28:16;
+        }
+    }
+    private int tether(Kind k){
+        switch(k.id){
+            case "nile_crocodile":case "kappa_scout":return 16;
+            case "runic_wolf":return 24;
+            case "satyr":case "domovoy":case "dvergr_smith":return 4;
+            default:return k.temper.equals("hostile")?32:12;
+        }
+    }
+    public boolean territorial(){return aggro>0;}
+    public boolean inspect(Local m,Pilgrim p,int action){
+        Kind k=m.species();
+        if(!p.alive()||p.observer())return false;
+        if(!p.data().seen(k.id))p.data().meet(k.id);
+        if(action>0&&action<=k.moves.length)p.data().observe(k.id,action);
+        if(!k.id.equals("nile_crocodile")||nest==null||!p.eligible())return false;
+        double d=p.distance(nest);
+        if(d<=25&&warn==0){
+            warn=80;m.call("hiss");
+            p.notice("§eКрокодил шипит у гнезда. Отойдите.");
+        }
+        if(d<=4){aggro=160;return true;}
+        return false;
+    }
+    public void recoil(Local m,double x,double z){
+        aggro=240;rest=0;travel=0;guide=null;
+        Kind k=m.species();
+        if(k.temper.equals("passive")||k.id.equals("satyr")||k.id.equals("forest_lesser")){
+            awayX=x;awayZ=z;huddle=k.temper.equals("passive")?72:24;
+        }
+    }
+    /** Returns true while interaction, retreat or leash takes precedence over combat. */
+    public boolean patrol(Realm w,Local m,boolean busy,int tick){
+        Kind k=m.species();
+        if(k.elite||m.life().helper())return false;
+        if(warn>0)warn--;
+        if(aggro>0)aggro--;
+        if(nest==null){
+            nest=new Point((int)floor(m.x()),(int)floor(m.y()),(int)floor(m.z()));
+            Point base=m.life().home;
+            if(base!=null){
+                Archive.Site site=w.archive().site(base);
+                if(site!=null){
+                    if(m.life().room>=Ecology.RAIDER)nest=base;
+                    else if(m.life().room==0&&site.has("home"))nest=Point.parse(site.get("home"));
+                    else nest=base;
+                }
+            }
+        }
+        if(busy)return false;
+        if(huddle>0){
+            if(huddle--%8==0)flee(m,awayX,awayZ);
+            return true;
+        }
+        if(guide!=null&&travel>0){
+            travel--;
+            double a=guide.x+.5-m.x(),b=guide.z+.5-m.z(),h=guide.y+1.15-m.y();
+            double horizontal=hypot(a,b);
+            m.face(a,b);
+            if(horizontal<1.6||travel==0){
+                guide=null;rest=160;m.halt();m.call("thanks");return true;
+            }
+            if(k.flying){
+                double speed=min(.27,horizontal*.11);
+                m.glide(speed*a/horizontal,max(-.14,min(.18,h*.16+.055)),speed*b/horizontal);
+            }else if(tick%16==0)m.walk(guide.x+.5,guide.y,guide.z+.5,1.08);
+            return true;
+        }
+        if(rest>0){rest--;if(tick%5==0)m.halt();return true;}
+        if(m.life().home==null)return false;
+        double d=nest.distanceSq(m.x(),m.y(),m.z());
+        int limit=tether(k);
+        if(d>limit*limit||returning>0&&d>9){
+            if(returning++%20==0&&w.loaded(nest))m.walk(nest.x+.5,nest.y,nest.z+.5,1.15);
+            aggro=0;return true;
+        }
+        returning=0;
+        if(limit==4&&aggro==0&&tick%5==0)m.halt();
+        return false;
+    }
+    void flee(Local m,double x,double z){
+        double dx=m.x()-x,dz=m.z()-z;
+        double scale=5/max(.25,hypot(dx,dz));
+        if(m.species().flying)m.glide(dx*scale*.054,.14,dz*scale*.054);
+        else m.walk(m.x()+dx*scale,m.y(),m.z()+dz*scale,1.2);
+    }
+    public boolean ranged(Local m,double x,double z,int tick){
+        String id=m.species().id;
+        if(!id.equals("draugr_archer")&&!id.equals("spartoi_archer")&&!id.equals("kikimora")&&!id.equals("nav_shadow")
+            &&!id.equals("yuki_onna")&&!id.equals("sand_wraith")&&!id.equals("hitodama"))return false;
+        double d=hypot(x-m.x(),z-m.z());
+        if(d<4.2){if(tick%10==0)flee(m,x,z);return true;}
+        if(d<min(12,m.species().moves[0].reach*.8)){m.halt();return true;}
+        return false;
+    }
+}

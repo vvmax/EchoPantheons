@@ -5,13 +5,14 @@ import net.minecraft.entity.ai.*;
 import net.minecraft.entity.boss.IBossDisplayData;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.*;
 import net.minecraft.util.*;
 import net.minecraft.world.*;
 
-public final class EchoMob extends EntityCreature implements Battle.Fighter,IBossDisplayData,Life.Body {
+public final class EchoMob extends EntityCreature implements Battle.Fighter,IBossDisplayData,Life.Body,Instinct.Local {
     final Life life=new Life();
     private ForgeWorld realm;
     private Pilgrim killer;
@@ -73,7 +74,11 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         super.writeEntityToNBT(n);
         life.saved();
         n.setString("EchoRaid",life.token);n.setString("EchoMaster",life.master);
-        if(life.home!=null)n.setString("EchoHome",life.home.toString());
+        n.setLong("EchoDay",life.marketDay);n.setLong("EchoSales",life.sales);
+        if(life.home!=null){
+            n.setString("EchoHome",life.home.toString());
+            n.setInteger("EchoRoom",life.room);n.setString("EchoTicket",life.ticket);
+        }
         n.setString("EchoId",kind.id);n.setInteger("EchoStep",battle.sequence());
         n.setInteger("EchoSeals",battle.seals);n.setInteger("EchoLife",lifetime);n.setBoolean("EchoClone",illusion);
     }
@@ -82,7 +87,9 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(type!=null)configure(type);
         super.readEntityFromNBT(n);
         life.token=n.getString("EchoRaid");life.master=n.getString("EchoMaster");
-        if(n.hasKey("EchoHome"))life.home=Point.parse(n.getString("EchoHome"));
+        life.marketDay=n.getLong("EchoDay");life.sales=n.getLong("EchoSales");
+        if(n.hasKey("EchoHome"))
+            life.lodge(Point.parse(n.getString("EchoHome")),n.getInteger("EchoRoom"),n.getString("EchoTicket"));
         battle.restore(n.getInteger("EchoStep"),n.getInteger("EchoSeals"));
         lifetime=n.getInteger("EchoLife");illusion=n.getBoolean("EchoClone");battle.illusion(illusion);if(lifetime>0)experienceValue=0;
     }
@@ -100,19 +107,22 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         Encounter.State state=life.tick(world(),kind,this);
         if(state==Encounter.State.CLOSED){setDead();return;}
         if(state!=Encounter.State.READY){getNavigator().clearPathEntity();return;}
+        if((ticksExisted+getEntityId())%20==0)scan(0);
+        if(!valid(foe)||!instinct.territorial()&&!kind.elite&&lifetime==0&&kind.temper.equals("neutral"))foe=null;
+        if(instinct.patrol(world(),this,battle.busy(),ticksExisted)){foe=null;battle.idle();return;}
         if(kind.moves.length==0)return;
         if(kind.id.equals("mountain_troll")&&worldObj.isDaytime()&&sky(this)){
             if(++sun>=100){sun=0;stun=60;}
         }else sun=0;
         if(stun>0&&!battle.busy()){stun--;getNavigator().clearPathEntity();return;}
-        if(!valid(foe))foe=null;
         if(foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&ticksExisted%10==0)
-            foe=worldObj.getClosestVulnerablePlayerToEntity(this,kind.elite?28:14);
+            foe=worldObj.getClosestVulnerablePlayerToEntity(this,instinct.sight(kind));
         boolean live=valid(foe);
         if(!battle.busy()&&!live){battle.idle();return;}
         if(live&&!battle.busy()&&!battle.sealed()){
             getLookHelper().setLookPositionWithEntity(foe,30,30);
-            if(ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)getNavigator().tryMoveToEntityLiving(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
+            if(!instinct.ranged(this,foe.posX,foe.posZ,ticksExisted)&&ticksExisted%10==0&&getDistanceSqToEntity(foe)>6)
+                getNavigator().tryMoveToEntityLiving(foe,kind.id.equals("thor")&&healthRatio()<=.5?1.21:1.05);
         }
         battle.tick(this,live&&visible(foe)&&getDistanceSqToEntity(foe)<(kind.elite?400:121),live?foe.posX:x(),live?foe.posZ:z());
         if(kind.rank.equals("final"))dataWatcher.updateObject(24,battle.sealed()?1+Integer.bitCount(battle.seals):0);
@@ -137,6 +147,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(illusion){setDead();return true;}
         if(source.getEntity() instanceof EntityPlayer){
             EntityPlayer p=(EntityPlayer)source.getEntity();
+            instinct.recoil(this,p.posX,p.posZ);
             if(!kind.temper.equals("passive"))foe=p;
             if(battle.guarding()&&battle.front(p.posX,p.posZ)){
                 if(battle.parry()&&getDistanceSqToEntity(p)<25)p.attackEntityFrom(DamageSource.causeMobDamage(this),7);
@@ -149,13 +160,54 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         life.applied(this);
         return result;
     }
-    @Override protected boolean interact(EntityPlayer p){
-        ItemStack stack=p.getCurrentEquippedItem();
-        if(kind.temper.equals("hostile")||stack==null||stack.getItem()!=Items.wheat_seeds)return false;
-        if(!worldObj.isRemote){
-            if(!p.capabilities.isCreativeMode)p.inventory.decrStackSize(p.inventory.currentItem,1);
-            heal(4);foe=null;getNavigator().tryMoveToEntityLiving(p,1);marker(x(),y()+kind.height,z(),false);
+    private final Instinct instinct=new Instinct();
+    @Override public Roster.Kind species(){return kind;}
+    @Override public Life life(){return life;}
+    @Override public boolean near(Pilgrim p){
+        if(!(p instanceof ForgeWorld.Visitor)||foe!=null||lifetime>0||!isEntityAlive())return false;
+        EntityPlayer v=((ForgeWorld.Visitor)p).player;
+        return v.worldObj==worldObj&&getDistanceSqToEntity(v)<=36&&visible(v);
+    }
+    @Override public void present(Pilgrim p){instinct.trade(this,p);}
+    @Override public void lead(Point destination){instinct.lead(destination);call("thanks");}
+    @Override public void halt(){getNavigator().clearPathEntity();}
+    @Override public void walk(double a,double h,double b,double speed){
+        if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
+            getNavigator().tryMoveToXYZ(a,h,b,speed);
+    }
+    @Override public void glide(double vx,double vy,double vz){
+        motionX=vx;motionY=vy;motionZ=vz;
+    }
+    @Override public void call(String sound){
+        boolean hiss=sound.equals("hiss");
+        playSound(hiss?"mob.cat.hiss":"random.orb",.7f,hiss?.62f:1.52f);
+    }
+    private void seed(){
+        for(Object item:worldObj.getEntitiesWithinAABB(EntityItem.class,boundingBox.expand(2,2,2))){
+            EntityItem drop=(EntityItem)item;
+            if(drop.isDead||!drop.onGround||drop.age>100||drop.func_145800_j()==null
+                ||drop.getEntityItem().getItem()!=Items.wheat_seeds)continue;
+            EntityPlayer player=worldObj.getPlayerEntityByName(drop.func_145800_j());
+            if(player==null||getDistanceSqToEntity(player)>144||!visible(drop))continue;
+            if(instinct.offered(world(),this,visitor(player))){
+                ItemStack seeds=drop.getEntityItem().copy();
+                if(--seeds.stackSize==0)drop.setDead();else drop.setEntityItemStack(seeds);
+                return;
+            }
         }
+    }
+    private void scan(int action){
+        if(action==0&&instinct.forage(world(),this))seed();
+        for(Object obj:worldObj.playerEntities){
+            EntityPlayer p=(EntityPlayer)obj;
+            if(getDistanceSqToEntity(p)>(kind.elite?1024:225)||!visible(p))continue;
+            Pilgrim v=visitor(p);
+            if(v!=null&&instinct.inspect(this,v,action)&&valid(p))foe=p;
+        }
+    }
+    @Override protected boolean interact(EntityPlayer p){
+        if(!Market.social(kind))return false;
+        if(!worldObj.isRemote&&visitor(p)!=null)Journal.speak(visitor(p),this);
         return true;
     }
     public double x(){return posX;}public double y(){return posY;}public double z(){return posZ;}
@@ -183,6 +235,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     }
     public void signal(int action,int wind){
         if(action>0){
+            scan(action);
             dataWatcher.updateObject(22,(int)worldObj.getTotalWorldTime());
             dataWatcher.updateObject(23,rotationYaw);
         }

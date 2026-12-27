@@ -38,6 +38,9 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
     @Override public String climate(Point p){
         return ready(p.x,p.z)?level.getBiomeGenForCoords(p.x,p.z).biomeName:"";
     }
+    @Override public String forecast(Point p){
+        return level.getWorldChunkManager().getBiomeGenAt(p.x,p.z).biomeName;
+    }
     @Override public boolean container(Point p){
         if(!level.blockExists(p.x,p.y,p.z))return true;
         Block block=level.getBlock(p.x,p.y,p.z);
@@ -113,6 +116,15 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
         net.minecraft.world.biome.BiomeGenBase b=level.getBiomeGenForCoords(p.x,p.z);
         return b==net.minecraft.world.biome.BiomeGenBase.desert||b==net.minecraft.world.biome.BiomeGenBase.desertHills;
     }
+    @Override public int light(Point p){return level.getBlockLightValue(p.x,p.y,p.z);}
+    @Override public boolean wildlife(){return level.getGameRules().getGameRuleBooleanValue("doMobSpawning");}
+    @Override public boolean resident(Point site,int room,String ticket,String id,Point spawn){
+        EchoMob mob=new EchoMob(level,Roster.ALL.get(id));
+        mob.life.lodge(site,room,ticket);
+        mob.setLocationAndAngles(spawn.x+.5,spawn.y+.04,spawn.z+.5,0,0);
+        return level.getCollidingBoundingBoxes(mob,mob.boundingBox).isEmpty()
+            &&level.checkNoEntityCollision(mob.boundingBox)&&level.spawnEntityInWorld(mob)&&!mob.isDead;
+    }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
         if(altar.rite().finale())return null;
         EchoMob mob=new EchoMob(level,altar.rite().kind);
@@ -162,6 +174,17 @@ public final class ForgeWorld extends ForgeContent.Field implements Land {
             player.inventory.markDirty();
         }
         @Override protected void take(int slot,int count){player.inventory.decrStackSize(slot,count);player.inventory.markDirty();}
+        @Override public boolean roomFor(String id,int n,String tag){
+            ItemStack s=ForgeContent.stack(id,1);
+            if(!tag.isEmpty())ForgeContent.tag(s,tag);
+            for(int i=0;i<36&&n>0;i++){
+                ItemStack other=item(i);
+                if(other==null)n-=s.getMaxStackSize();
+                else if(other.isItemEqual(s)&&ItemStack.areItemStackTagsEqual(other,s))
+                    n-=Math.max(0,other.getMaxStackSize()-other.stackSize);
+            }
+            return n<=0;
+        }
         @Override public int give(String id,int n,String tag){
             ItemStack s=ForgeContent.stack(id,1);
             if(!tag.isEmpty())ForgeContent.tag(s,tag);

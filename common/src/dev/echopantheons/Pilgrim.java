@@ -28,6 +28,11 @@ public abstract class Pilgrim {
     protected abstract void take(int slot,int count);
     /** Returns the number that actually reached the inventory. No silent discard. */
     public abstract int give(String id,int n,String tag);
+    /** Conservative fallback. Native inventories additionally count matching stacks. */
+    public boolean roomFor(String id,int n,String tag){
+        for(int i=0;i<36;i++)if(amount(i)==0)return true;
+        return false;
+    }
     protected abstract String encode(int slot);
     protected abstract boolean restore(String data,int damage,String tag,boolean drop);
 

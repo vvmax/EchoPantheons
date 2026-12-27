@@ -9,8 +9,13 @@ public interface Land extends Realm {
     long seed();
     int surface(int x,int z);
     String climate(Point at);
+    /** Generator's estimate, never an actual chunk request. */
+    default String forecast(Point at){return "";}
     boolean container(Point at);
     boolean stock(Point chest,Map<String,Integer> items);
+    default int light(Point p){return 15;}
+    default boolean wildlife(){return true;}
+    default boolean resident(Point site,int room,String ticket,String id,Point position){return false;}
     default int bottom(){return 0;}
     default int ceiling(){return 255;}
     default boolean ready(int x,int z){return surface(x,z)!=UNLOADED;}

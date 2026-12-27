@@ -153,6 +153,7 @@ public final class Construction {
             plan=new Monument(id,seed);
             int separation=plan.camp?44:plan.layout.rite.mini()?96:192;
             for(Site other:w.archive().near(origin,separation)){
+                if(other.has("trail"))continue;
                 int otherRadius=other.named()?other.scheme().radius:6;
                 int safe=otherRadius+plan.radius+6;
                 if(!manual&&other.found())safe=max(safe,separation);

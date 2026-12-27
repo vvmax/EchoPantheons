@@ -21,6 +21,17 @@ public final class BookView {
     private static final String[] EN={"Overview","Pantheons","Bestiary","Rituals","Recipes","Sites","Charm","Rewards"};
     private final Page page;
     private final List<Line> lines=new ArrayList<>();
+    private final List<Integer> turns=new ArrayList<>();
+    private int leaf(){
+        int hit=Collections.binarySearch(turns,scroll);
+        return hit>=0?hit:Math.max(0,-hit-2);
+    }
+    public void turn(int by){
+        if(!laidOut||turns.isEmpty())return;
+        int n=leaf();
+        if(by<0&&turns.get(n)<scroll)by=0;
+        scroll=turns.get(Math.max(0,Math.min(n+by,turns.size()-1)));
+    }
     private int scroll,max,selected=CLOSE;
     private int mx,my,offsetX,offsetY,knobY,knobHeight;
     private String tooltip="";
@@ -65,8 +76,8 @@ public final class BookView {
             if(over(X,193,22,14)&&scroll>0)selected=UP;
             if(over(272,193,22,14)&&scroll<max)selected=DOWN;
         }
-        if(selected==UP)scroll(-HEIGHT+18);
-        if(selected==DOWN)scroll(HEIGHT-18);
+        if(selected==UP)turn(-1);
+        if(selected==DOWN)turn(1);
         if(selected==SLIDER)drag(my+offsetY);
         return selected==CLOSE||selected==BACK||selected>=0?selected:PASS;
     }
@@ -112,7 +123,14 @@ public final class BookView {
             }
             lines.add(new Line(r,words,y,h));y+=h;
         }
-        max=Math.max(0,y-HEIGHT);scroll(0);laidOut=true;
+        max=Math.max(0,y-HEIGHT);scroll(0);
+        turns.clear();turns.add(0);
+        int start=0;
+        for(Line line:lines)while(line.top+line.height>start+HEIGHT&&start<max){
+            start=Math.min(max,line.top>start?line.top:start+HEIGHT-18);
+            turns.add(start);
+        }
+        laidOut=true;
     }
     private boolean over(int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
     private void box(Canvas g,int x,int y,int w,int h,int color){g.box(offsetX+x,offsetY+y,w,h,color);}
@@ -268,8 +286,7 @@ public final class BookView {
                 box(g,x,193,22,14,focus?RUST:0x4481431f);
                 text(g,i==0?"<":">",x+8,196,focus?PAPER:active?INK:0x88745943);
             }
-            int pages=(max+HEIGHT-19)/(HEIGHT-18);
-            String counter=(1+(scroll*pages+max/2)/max)+" / "+(1+pages);
+            String counter=(leaf()+1)+" / "+turns.size();
             text(g,counter,198-g.width(counter)/2,196,FADE);
         }else{
             String footer=page.english?"Echo Pantheons":"Эхо пантеонов";

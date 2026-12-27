@@ -25,6 +25,34 @@ public final class Journal {
     private String path,feedback="";
     private Page page;
     private Pilgrim player;
+    private java.lang.ref.WeakReference<Market.Contact> contact;
+    private Market.Contact vendor(){return contact==null?null:contact.get();}
+    public static void speak(Pilgrim p,Market.Contact npc){
+        if(!Market.available(npc,p))return;
+        p.data().meet(npc.species().id);
+        npc.present(p);
+        Journal j=new Journal(p,"trade",null);
+        j.contact=new java.lang.ref.WeakReference<>(npc);
+        p.data().session=j;
+        j.dispatch(p,null);
+    }
+    private void trade(){
+        Market.Contact npc=vendor();
+        if(!Market.available(npc,player)){close("Подойдите к собеседнику.");return;}
+        Kind k=npc.species();
+        title(2,k.name,Content.REGION[k.group]+" • Обмен");
+        Market.Counter shop=new Market.Counter(npc,player);
+        page.add(PORTRAIT,k.id,shop.greeting,-1);
+        for(int i=0;i<shop.goods.size();i++){
+            Market.Offer o=shop.goods.get(i);
+            String icon=o.item.isEmpty()?o.price.keySet().iterator().next():o.item;
+            int left=shop.left(i);
+            if(left>0)link(LINK,icon,o.text(left),"!buy:"+i+":"+o.tag);
+            else page.add(CARD,icon,o.label+" • завтра",-1);
+        }
+        if(!shop.goods.isEmpty())page.text("Запас восстанавливается через игровые сутки.");
+        link("Запись в бестиарии","creature:"+k.id);
+    }
 
     private Journal(Pilgrim p,String page,Point pos){
         anchor=pos;path=page;dimension=p.world().dimension();
@@ -126,13 +154,24 @@ public final class Journal {
         Site s=localSite();
         switch(parts[0]){
             case "back":path=history.removeLast();return;
+            case "buy":{
+                Market.Contact npc=vendor();
+                if(!Market.available(npc,player)){close("Подойдите к собеседнику.");return;}
+                Market.Counter shop=new Market.Counter(npc,player);
+                String[] choice=val.split(":",2);
+                int n=Integer.parseInt(choice[0]);
+                if(n>=shop.goods.size()||!shop.goods.get(n).tag.equals(choice[1])){
+                    feedback="Запасы обновились. Выберите предложение ещё раз.";return;
+                }
+                feedback=shop.trade(n);return;
+            }
             case "locate":{
                 if(player.world().dimension()!=0){feedback="Поиск доступен в обычном мире.";return;}
                 if(d.delay("search",player.now())>0){feedback="Подождите немного перед новым поиском.";return;}
                 int group=Integer.parseInt(val);
                 d.cooldown("search",player.now(),40);
                 Regions.Bearing result=Regions.locate(player,group,true);
-                if(result==null)feedback="В радиусе 4096 блоков нет подходящих следов. Можно построить место вручную.";
+                if(result==null)feedback="В проверенных районах пока нет следов. Повторите поиск дальше или постройте место вручную.";
                 else{
                     d.set("track",result.pos.toString());d.set("trackName",result.title);d.flag("estimated",!result.certain);
                     feedback=result.describe(player.pos());
@@ -213,6 +252,7 @@ public final class Journal {
         String[] parts=path.split(":",2);
         String val=parts.length<2?"":parts[1];
         switch(parts[0]){
+            case "trade":trade();break;
             case "home":home();break;
             case "regions":schools("region");break;
             case "bestiary":schools("bestiary");break;
@@ -240,7 +280,7 @@ public final class Journal {
         int seals=0,known=0,won=0;
         for(Kind k:Roster.ALL.values()){
             if(k.group<5&&k.chief&&d.defeated(k.id))seals++;
-            if(d.known(k.id))known++;
+            if(k.elite&&d.known(k.id))known++;
             if(d.defeated(k.id))won++;
         }
         title(0,"Первые следы","Глав "+seals+"/5  •  Ритуалов "+known+"/41");
@@ -302,7 +342,8 @@ public final class Journal {
         Profile d=player.data();
         title(2,k.name,Content.REGION[k.group]+" • "+role(k)+" • "+k.hp+" HP");
         page.add(PORTRAIT,id,lore[1],-1);
-        page.status(d.seen(id),"Встречено");page.status(d.defeated(id),"Победа");
+        page.status(d.seen(id),"Встречено");
+        if(!k.temper.equals("passive"))page.status(d.defeated(id),"Победа");
         if(k.elite){
             page.status(d.known(id),"Рецепт известен");link(BUTTON,"pantheon_codex","Ритуал и схема","rite:"+id);
         }
@@ -311,9 +352,13 @@ public final class Journal {
         page.head(k.temper.equals("passive")?"Взаимодействие":"Совет");page.text(lore[3]);
         if(k.moves.length>0){
             page.head("Приёмы");
-            for(Move m:k.moves){
-                page.text(m.name+" • подготовка "+(m.wind/20f)+" с"+(m.damage>0?", урон "+m.damage:""));
+            int seen=0;
+            for(int i=0;i<k.moves.length;i++){
+                Move m=k.moves[i];
+                if(!d.defeated(id)&&!d.observed(id,i+1)&&!player.creative())continue;
+                page.text(m.name+" • подготовка "+(m.wind/20f)+" с"+(m.damage>0?", урон "+m.damage:""));seen++;
             }
+            if(seen<k.moves.length)page.text("Замечено "+seen+" из "+k.moves.length+". Наблюдайте за боем. Победа откроет все приёмы.");
         }
         Loot loot=Content.LOOT.get(id);
         if(loot!=null&&loot.drops.length>0){
@@ -444,6 +489,11 @@ public final class Journal {
         if(!d.tip.isEmpty())page.text(d.tip);
         if(d.id.equals("dedication_tablet"))page.text("ПКМ в воздухе открывает выбор имени. После выбора используйте табличку на пустом алтаре.");
         if(id.equals("copied_page"))page.text("Скопируйте открытую статью за один лист бумаги. Дайте копию другу, чтобы он прочитал её правой кнопкой.");
+        if(d.seed){
+            page.text("У кузнеца и сатира • 2 за изумруд. В храме этого пантеона найдётся сундук с запасом.");
+            if(id.equals("olive_sapling"))page.text("Также примените 4 дубовых саженца и самородок золота на отдельной мраморной чаше.");
+            else page.text("Пшеницу или семена с соответствующим знаком принимает и чаша источника вне алтаря.");
+        }
         String source=Content.SOURCE.get(id);
         if(source!=null)link(LINK,"@"+source,"Источник • "+Roster.ALL.get(source).name,"creature:"+source);
         if(d.armor)page.text("Набор • "+Content.REGION[d.group]+". Бонусы при двух и четырёх надетых частях.");
@@ -452,7 +502,8 @@ public final class Journal {
                 page.text("Вырастите на пашне рядом с водой. Соберите зрелое растение.");item(id+"_seed");
             }else if(id.equals("olive_branch")||id.equals("olive")||d.cat.equals("tree")){
                 page.text("Оливы дают плоды и ветви в листьях. Нижнее бревно возвращает саженец.");item("olive_sapling");
-            }else if(id.equals("woven_crown")||id.equals("home_token"))page.text("Доступно после победы в Междумирье.");
+            }else if(id.equals("home_token"))page.text("Домовой отдаст жетон за два хлеба в славянском лагере. Примените жетон на отдельном дубовом идоле.");
+            else if(id.equals("woven_crown"))page.text("Доступно после победы в Междумирье.");
         }
         int i=0;
         for(Recipe r:d.recipes){
@@ -649,6 +700,13 @@ public final class Journal {
         if(w.dimension()!=0)return false;
         Def held=Content.ITEMS.get(p.hand());
         if(held!=null&&held.block&&p.crouching())return false;
+        if(id.equals("slavic_marker")&&p.hand().equals("home_token")){
+            p.notice(Ecology.invite(p,pos));return true;
+        }
+        if((id.endsWith("_marker")||id.equals("water_bowl"))&&Ritual.associated(w,pos)==null){
+            String result=Garden.offer(p,pos,id);
+            if(result!=null){p.notice(result);return true;}
+        }
         if(Ritual.controller(id)){
             Site s=Ritual.visit(p,pos);
             if(s==null){

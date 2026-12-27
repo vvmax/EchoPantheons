@@ -16,11 +16,18 @@ public final class Life {
     }
     public String token="",master="";
     public Point home;
+    public long marketDay,sales;
+    public String ticket="";
+    public int room=-1;
+    public void lodge(Point pos,int room,String ticket){
+        home=pos;this.room=room;this.ticket=ticket;
+    }
     public Encounter fight;
     private double vitality;
     private float oldHP;
     private UUID attacker;
     private boolean disabled,rewarding,settled;
+    private Roster.Kind species;
     private int age;
     private Realm realm;
 
@@ -50,8 +57,10 @@ public final class Life {
         b.setHealth(fraction*b.getMaxHealth());
     }
     public State tick(Realm world,Roster.Kind kind,Body body){
+        species=kind;
         if(disabled||!connect(world,kind))return State.CLOSED;
         if(age++%20==0){
+            if(!Ecology.checkIn(world,this)){disabled=true;return State.CLOSED;}
             if(!world.rules().enabled(kind.id)||world.difficulty()==0&&(kind.temper.equals("hostile")||kind.elite||helper())){
                 cancel(world);return State.CLOSED;
             }
@@ -63,9 +72,11 @@ public final class Life {
         return state;
     }
     public float impact(Realm world,Body body,Battle battle,Pilgrim player,float amount){
+        species=battle.kind;
         attacker=null;
         if(disabled||!connect(world,battle.kind))return 0;
         if(fight!=null&&(fight.preparing()||player==null||!fight.join(player)))return 0;
+        if(player!=null&&player.eligible())player.data().meet(battle.kind.id);
         update(world,battle.kind,body);
         oldHP=body.getHealth();
         if(player!=null&&player.eligible())attacker=player.id();
@@ -81,6 +92,7 @@ public final class Life {
     }
     public void cancel(Realm world){
         disabled=true;
+        Ecology.release(world,this);
         if(fight==null&&linked())fight=Encounter.resume(world,token);
         if(fight!=null)fight.finish(world,false);
     }
@@ -89,6 +101,9 @@ public final class Life {
         settled=true;
         applied(body);
         if(disabled)return;
+        Ecology.release(world,this);
+        if(species!=null&&!species.elite&&!helper()&&killer!=null&&killer.eligible()
+            &&!species.temper.equals("passive"))killer.data().win(species.id);
         if(fight!=null&&fight.living())rewarding=fight.finish(world,true);
         else if(helper()&&killer!=null&&killer.eligible()){
             Encounter parent=Encounter.resume(world,master);

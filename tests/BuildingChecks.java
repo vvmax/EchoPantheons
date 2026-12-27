@@ -6,7 +6,7 @@ import dev.echopantheons.Archive.Site;
 
 public final class BuildingChecks {
     static int peak,peakReads;
-    static final class TestLand extends SandboxWorld implements Land {
+    static class TestLand extends SandboxWorld implements Land {
         int writes;
         boolean unloaded;
         Set<Point> containers=new HashSet<>();

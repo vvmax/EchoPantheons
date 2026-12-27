@@ -41,6 +41,10 @@ final class FabricWorld extends FabricContent.Field implements Land {
     @Override public String climate(Point at){
         return loaded(at)?level.getBiome(pos(at)).unwrapKey().map(k->k.identifier().getPath()).orElse(""):"";
     }
+    @Override public String forecast(Point p){
+        return level.getUncachedBiome(p.x,Math.max(bottom(),Math.min(ceiling(),level.getSeaLevel()+1)),p.z)
+            .unwrapKey().map(k->k.identifier().getPath()).orElse("");
+    }
     @Override public boolean container(Point at){
         return !level.hasChunkAt(pos(at))||level.getBlockState(pos(at)).hasBlockEntity();
     }
@@ -84,6 +88,18 @@ final class FabricWorld extends FabricContent.Field implements Land {
     }
     @Override public boolean desert(Point p){
         return loaded(p)&&level.getBiome(pos(p)).is(net.minecraft.world.level.biome.Biomes.DESERT);
+    }
+    @Override public int light(Point p){return level.getMaxLocalRawBrightness(pos(p));}
+    @Override public boolean wildlife(){
+        return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS);
+    }
+    @Override public boolean resident(Point site,int room,String ticket,String id,Point spawn){
+        EchoMob mob=EchoFabric.TYPES.get(id).create(level,net.minecraft.world.entity.EntitySpawnReason.NATURAL);
+        if(mob==null)return false;
+        mob.life.lodge(site,room,ticket);
+        mob.setPersistenceRequired();
+        mob.snapTo(spawn.x+.5,spawn.y+.04,spawn.z+.5);
+        return level.noCollision(mob)&&level.isUnobstructed(mob)&&level.addFreshEntity(mob)&&!mob.isRemoved();
     }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
         if(altar.rite().finale())return null;
@@ -129,6 +145,17 @@ final class FabricWorld extends FabricContent.Field implements Land {
             player.getInventory().setChanged();
         }
         @Override protected void take(int slot,int count){player.getInventory().removeItem(slot,count);player.getInventory().setChanged();}
+        @Override public boolean roomFor(String id,int n,String tag){
+            ItemStack s=FabricContent.stack(id,1);
+            if(!tag.isEmpty())FabricContent.tag(s,tag);
+            for(int i=0;i<36&&n>0;i++){
+                ItemStack other=item(i);
+                if(other.isEmpty())n-=s.getMaxStackSize();
+                else if(ItemStack.isSameItemSameComponents(other,s))
+                    n-=Math.max(0,other.getMaxStackSize()-other.getCount());
+            }
+            return n<=0;
+        }
         @Override public int give(String id,int n,String tag){
             ItemStack s=FabricContent.stack(id,1);
             if(!tag.isEmpty())FabricContent.tag(s,tag);

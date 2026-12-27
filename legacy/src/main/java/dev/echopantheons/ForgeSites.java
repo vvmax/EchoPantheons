@@ -30,6 +30,7 @@ public final class ForgeSites {
         if(event.phase!=TickEvent.Phase.END||!(event.world instanceof WorldServer)||event.world.provider.dimensionId!=0)return;
         ForgeWorld w=new ForgeWorld(event.world);
         w.archive().builds.tick(w);
+        w.archive().ecology.tick(w);
     }
     static class Command extends CommandBase {
         public String getCommandName(){return "epstructure";}

@@ -19,6 +19,7 @@ final class FabricSites {
             if(world.dimension()!=Level.OVERWORLD)return;
             var w=new FabricWorld(world);
             w.archive().builds.tick(w);
+            w.archive().ecology.tick(w);
         });
         CommandRegistrationCallback.EVENT.register((dispatcher,registry,selection)->{
             var cmd=Commands.literal("epstructure").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));

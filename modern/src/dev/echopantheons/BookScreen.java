@@ -52,8 +52,8 @@ final class BookScreen extends Screen implements BookView.Canvas {
         if(journal.matches(key)||key.key()==InputConstants.KEY_ESCAPE){onClose();return true;}
         switch(key.key()){
             case InputConstants.KEY_BACKSPACE -> send(book.nonce(),Page.BACK);
-            case InputConstants.KEY_PAGEUP -> book.scroll(-130);
-            case InputConstants.KEY_PAGEDOWN -> book.scroll(130);
+            case InputConstants.KEY_PAGEUP -> book.turn(-1);
+            case InputConstants.KEY_PAGEDOWN -> book.turn(1);
             case InputConstants.KEY_DOWN -> book.scroll(20);
             case InputConstants.KEY_UP -> book.scroll(-20);
             case InputConstants.KEY_HOME -> book.first();

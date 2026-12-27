@@ -10,6 +10,27 @@ public final class Garden {
         int mode(int x,int y,int z);
         boolean set(int x,int y,int z,String id,int mode);
     }
+    /** Extra local recipes leave altar layouts and consecrated bowls untouched. */
+    static String offer(Pilgrim p,Point pos,String id){
+        String item=p.hand(),yield="",price="";
+        if(id.equals("greek_marker")&&item.equals("oak_sapling")){
+            yield="olive_sapling";price="oak_sapling:4 gold_nugget";
+        }else if(id.equals("water_bowl")||id.equals("japanese_marker")||id.equals("slavic_marker")){
+            if(item.equals("wheat_seeds")&&!id.equals("slavic_marker")){
+                yield="cucumber_seed";price="wheat_seeds:4 japanese_sign";
+            }else if(item.equals("wheat")){
+                boolean flax=id.equals("slavic_marker")||id.equals("water_bowl")&&p.count("japanese_sign")==0;
+                yield=flax?"flax_seed":"rice_seed";
+                price=flax?"wheat:4 slavic_sign":"wheat:4 japanese_sign";
+            }
+        }
+        if(yield.isEmpty())return null;
+        int n=yield.equals("olive_sapling")?1:2;
+        if(!p.roomFor(yield,n,""))return "Освободите одно место.";
+        if(!p.pay(price))return "Нужно "+Content.describe(Content.cost(price))+".";
+        p.data().award(p,yield,n);
+        return "Получено • "+Content.name(yield)+" ×"+n;
+    }
     public static boolean fertile(String id,String below){
         return below.equals("farmland")||id.equals("olive_sapling")&&(below.equals("grass_block")||below.equals("dirt"));
     }

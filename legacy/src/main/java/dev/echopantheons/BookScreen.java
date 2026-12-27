@@ -61,8 +61,8 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         if(code==journal.getKeyCode()||code==Keyboard.KEY_ESCAPE){mc.displayGuiScreen(null);return;}
         switch(code){
             case Keyboard.KEY_BACK:send(book.nonce(),Page.BACK);break;
-            case Keyboard.KEY_PRIOR:book.scroll(-130);break;
-            case Keyboard.KEY_NEXT:book.scroll(130);break;
+            case Keyboard.KEY_PRIOR:book.turn(-1);break;
+            case Keyboard.KEY_NEXT:book.turn(1);break;
             case Keyboard.KEY_DOWN:book.scroll(20);break;
             case Keyboard.KEY_UP:book.scroll(-20);break;
             case Keyboard.KEY_HOME:book.first();break;
