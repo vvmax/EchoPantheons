@@ -41,10 +41,13 @@ public final class EchoClient extends EchoForge.Proxy {
             if(e.kind.elite&&(e.mode()&Battle.SHADE)==0&&x*x+y*y+z*z<1024)BossStatus.setBossStatus(e,false);
             Mesh mesh=meshes.computeIfAbsent(e.kind,Mesh::new);
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
-            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,e.getDataWatcher().getWatchableObjectInt(21),((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,
+            int action=e.deathTime==0?e.getDataWatcher().getWatchableObjectInt(21):0;
+            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,action,((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,
                 Traces.CLIENT.local(e.getEntityId())).with(e.mode()).motionBlend(e.motionBlend(dt));
+            e.performance.apply(pose,action,e.worldObj.getTotalWorldTime(),dt,e.getDataWatcher().getWatchableObjectInt(28),e.hurtTime,e.deathTime);
             if(pose.hidden())shadowSize=0;
-            if(e.getDataWatcher().getWatchableObjectInt(21)>0)yaw=e.getDataWatcher().getWatchableObjectFloat(23);
+            float aim=e.getDataWatcher().getWatchableObjectFloat(23);
+            yaw=action>0?aim:pose.facing(yaw,aim);
             double a=e.lastTickPosX+(e.posX-e.lastTickPosX)*dt,h=e.lastTickPosY+(e.posY-e.lastTickPosY)*dt,
                 v=e.lastTickPosZ+(e.posZ-e.lastTickPosZ)*dt;
             if(pose.project(path,a,h,v)){x+=path.x-a;y+=path.y-h;z+=path.z-v;}

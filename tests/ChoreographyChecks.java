@@ -63,7 +63,54 @@ public final class ChoreographyChecks {
         check(maxGap*m.scale<.014,"missed nock");
         check(cordError*m.scale<.001,"bowstring disconnected");
     }
+    static void acting(){
+        int fallen=0,talk=0;
+        Performance act=new Performance();
+        for(Roster.Kind k:Roster.ALL.values()){
+            Mesh m=new Mesh(k);
+            for(int t=1;t<=20;t++){
+                Mesh.Pose p=act.apply(new Mesh.Pose(k,15,0,0,0),0,100,.2f,0,7,t);
+                check(p.frame!=null&&p.hit==0&&p.fallen>0,k.id+" defeat");
+                for(Mesh.Bone b:m.bones){
+                    if(!b.visible(p))continue;
+                    check(Float.isFinite(b.height(p)+b.lateral(p)+b.depth(p)+b.pitch(p)+b.yaw(p)+b.roll(p))
+                        &&b.size(p)>=0,k.id+" "+b.name);
+                }
+            }
+            fallen++;
+            if(!Market.social(k))continue;
+            for(int slot=Performance.HELLO;slot<=Performance.GUIDE;slot++){
+                if(slot==Performance.GUIDE&&(k.id.equals("satyr")||k.id.equals("dvergr_smith")))continue;
+                int signal=Performance.signal(0x7ffffffcL,slot);
+                Mesh.Pose p=act.apply(new Mesh.Pose(k,16,0,0,0),0,0x80000002L,0,signal,0,0);
+                check(p.frame!=null,k.id+" missing conversation "+slot);
+                check(act.apply(new Mesh.Pose(k,24,0,0,0),0,0x80000040L,0,signal,0,0).frame==null,"expired");
+                check(act.apply(new Mesh.Pose(k,24,0,0,0),0,0x80000004L,0,signal,7,0).frame==null,"interrupted");
+                talk++;
+            }
+        }
+        check(fallen==73&&talk==28,"social or death coverage");
+        System.out.println(fallen+" defeat and "+talk+" social clips");
+    }
+    static void recovery(){
+        Roster.Kind k=Roster.ALL.get("draugr_archer");
+        Performance actor=new Performance();
+        Cue cue=new Cue(k,1,1,0,0,80,0,0,1,5);
+        actor.tick(k,0,3,cue);
+        actor.tick(k,0,6,null);
+        Mesh.Pose miss=new Mesh.Pose(k,35,0,0,0);
+        actor.apply(miss,0,29,.7f,0,0,0);
+        check(miss.frame==null,"cancelled bow fired");
+        actor.tick(k,100,124,cue);
+        actor.tick(k,100,127,null);
+        Mesh.Pose after=new Mesh.Pose(k,130,0,0,0);
+        actor.apply(after,0,127,.1f,0,0,0);
+        check(after.frame!=null&&after.cue==null&&!after.arrow,"a recovery is just a pose");
+        check(abs(after.facing(179,-179)-180)<1,"yaw across zero");
+        check(actor.apply(new Mesh.Pose(k,140,0,0,0),0,140,0,0,0,0).frame==null,"stuck after release");
+    }
     public static void main(String[] args){
+        acting();recovery();
         archery("draugr_archer");archery("spartoi_archer");
     }
 }

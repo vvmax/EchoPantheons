@@ -40,13 +40,17 @@ public final class EchoClient implements ClientModInitializer {
         public State createRenderState(){return new State();}
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
             super.extractRenderState(entity,state,partial);
+            int action=entity.deathTime==0?entity.getEntityData().get(EchoMob.ACTION):0;
             state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo),
-                entity.getEntityData().get(EchoMob.ACTION),((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial,
+                action,((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial,
                 Traces.CLIENT.local(entity.getId())).with(entity.mode()).motionBlend(entity.motionBlend(partial));
+            entity.performance.apply(state.pose,action,entity.level().getGameTime(),partial,
+                entity.getEntityData().get(EchoMob.GESTURE),entity.hurtTime,entity.deathTime);
             if(state.pose.project(state.path,state.x,state.y,state.z)){
                 state.x=state.path.x;state.y=state.path.y;state.z=state.path.z;
             }
-            state.yaw=entity.getEntityData().get(EchoMob.ACTION)>0?entity.getEntityData().get(EchoMob.AIM):entity.getYRot(partial);
+            float aim=entity.getEntityData().get(EchoMob.AIM);
+            state.yaw=action>0?aim:state.pose.facing(entity.getYRot(partial),aim);
             state.color=entity.hurtTime>0?0xffff8787:(entity.mode()&Battle.PETRIFIED)!=0?0xff93adce:0xffffffff;
         }
         @Override protected float getShadowRadius(State state){

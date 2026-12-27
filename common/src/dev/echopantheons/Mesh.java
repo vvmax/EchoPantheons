@@ -98,6 +98,7 @@ public final class Mesh {
         public float depth(Pose p){
             if(keyed(p))return z+p.frame.read(index,5);
             if(name.equals("loosed")&&p!=null)return -p.projected;
+            if(p!=null&&p.hit!=0&&name.equals("root"))return z+.85f*p.hit;
             if(p!=null&&p.rift!=null){
                 if(p.rift.lit(name))return z-5*p.rift.rise;
                 if(name.equals("core"))return z-p.rift.opening*2.6f;
@@ -149,7 +150,8 @@ public final class Mesh {
             if(name.equals("loosed"))return p.aim;
             if(name.equals("sight_line"))return p.aim*max(0,min(1,min((p.strike+19)/13,(14-p.strike)/10)));
             float angle=keyed(p)?p.frame.read(index,0):pitchBase(p);
-            return p.swim==null||p.immersion==0?angle:p.swim.pitch(this,p,sign,angle);
+            if(p.hit!=0)angle+=Performance.flinch(name,p);
+            return p.swim==null||p.immersion==0||p.fallen>0?angle:p.swim.pitch(this,p,sign,angle);
         }
         private float pitchBase(Pose p){
             if(p.winged)return WingPose.pitch(this,p,sign);
@@ -278,7 +280,7 @@ public final class Mesh {
         }
         public float yaw(Pose p){
             float angle=keyed(p)?p.frame.read(index,1):yawBase(p);
-            return p.swim==null||p.immersion==0?angle:p.swim.yaw(this,p,sign,angle);
+            return p.swim==null||p.immersion==0||p.fallen>0?angle:p.swim.yaw(this,p,sign,angle);
         }
         private float yawBase(Pose p){
             if(p.winged)return WingPose.yaw(this,p,sign);
@@ -305,7 +307,8 @@ public final class Mesh {
         }
         public float roll(Pose p){
             float angle=keyed(p)?p.frame.read(index,2):rollBase(p);
-            return p.swim==null||p.immersion==0?angle:p.swim.roll(this,p,sign,angle);
+            if(p.hit!=0&&name.equals("head"))angle+=7*p.hit;
+            return p.swim==null||p.immersion==0||p.fallen>0?angle:p.swim.roll(this,p,sign,angle);
         }
         private float rollBase(Pose p){
             if(p.winged)return WingPose.roll(this,p,sign);
@@ -351,6 +354,12 @@ public final class Mesh {
         final boolean hoplite,shaft,arrow;
         final float projected,elevation,aim;
         MotionBook.Frame frame;
+        float hit,fallen,still;
+        float facing(float current,float aim){
+            if(still<=0)return current;
+            float diff=(aim-current)%360;
+            return current+still*(diff>180?diff-360:diff< -180?diff+360:diff);
+        }
         final float draw,send,swoop,travel;
         boolean hidden(){return Greek.hidden(cue,strike);}
         static boolean distant(Cue cue){

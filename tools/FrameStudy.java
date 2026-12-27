@@ -43,6 +43,11 @@ public final class FrameStudy {
         depth=new double[w*h];
         Arrays.fill(depth,Double.POSITIVE_INFINITY);
         pose=age<0?null:new Mesh.Pose(kind,age,speed,action,frame).with(Integer.getInteger("echo.mode",0));
+        if(pose!=null&&action>=Performance.DEFEAT){
+            pose.frame=MotionBook.sample(key,action,0,frame);
+            if(action==Performance.DEFEAT)pose.fallen=frame;
+            if(pose.frame==null)throw new IllegalArgumentException(key+" missing clip "+action+" at "+frame);
+        }
         Transform view=new Transform(0,0,0,pitch,0,0).apply(new Transform(0,0,0,0,yaw,0));
         for(Mesh.Bone root:mesh.roots)gather(root,view,mesh);
         double scale=min((w-6)/(right-left),(h-6)/(bottom-top));

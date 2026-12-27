@@ -45,9 +45,13 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     @Override public void tick(){
         super.tick();
         if(level().isClientSide()&&(kind.flying||kind.aquatic))animateMotion();
-        if(level().isClientSide())
-            Traces.CLIENT.watch(level(),getId(),kind,getEntityData().get(START),getEntityData().get(PATTERN));
+        if(level().isClientSide()){
+            int start=getEntityData().get(START);
+            Traces.CLIENT.watch(level(),getId(),kind,start,getEntityData().get(PATTERN));
+            performance.tick(kind,start,(int)level().getGameTime(),Traces.CLIENT.local(getId()));
+        }
     }
+    static final EntityDataAccessor<Integer> GESTURE=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Integer> MODE=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Integer> ACTION=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Integer> START=SynchedEntityData.defineId(EchoMob.class,EntityDataSerializers.INT);
@@ -82,7 +86,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         });
         goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,8));
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder data){super.defineSynchedData(data);data.define(MODE,0);data.define(ACTION,0);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data){super.defineSynchedData(data);data.define(MODE,0);data.define(GESTURE,0);data.define(ACTION,0);
         data.define(PATTERN,"");data.define(START,0);data.define(AIM,0f);
     }
     @Override public void startSeenByPlayer(ServerPlayer p){super.startSeenByPlayer(p);if(bar!=null&&!illusion)bar.addPlayer(p);}
@@ -254,7 +258,16 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         Player v=((FabricWorld.Visitor)p).player;
         return v.level()==level()&&distanceToSqr(v)<=36&&visible(v);
     }
-    @Override public void present(Pilgrim p){instinct.trade(this,p);}
+    final Performance performance=new Performance();
+    private void signalGesture(int slot){
+        getEntityData().set(GESTURE,Performance.signal(level().getGameTime(),slot));
+    }
+    @Override public void present(Pilgrim p){
+        instinct.trade(this,p);signalGesture(Performance.HELLO);
+    }
+    @Override public void receive(Pilgrim p,boolean guide){
+        instinct.trade(this,p);signalGesture(guide?Performance.GUIDE:Performance.ACCEPT);
+    }
     @Override public void lead(Point destination){instinct.lead(destination);call("thanks");}
     @Override public void halt(){getNavigation().stop();}
     @Override public void walk(double a,double h,double b,double speed){

@@ -4,14 +4,17 @@ from catalog import ASSET
 from art.forge import manifest
 from art.motion import write_cast
 from art.archery import shot
+from art.social import answer
+from art.farewell import farewell
 
 def assemble():
     actors=[]
     for key,title,panel in manifest():
-        if not key.endswith('_archer'):continue
         model=getattr(import_module('art.'+panel),key)()
-        actions={1:shot(model)}
-        actors.append((model,actions))
+        actions=answer(model)
+        actions[110]=farewell(model)
+        if key.endswith('_archer'):actions[1]=shot(model)
+        if actions:actors.append((model,actions))
     return actors
 
 if __name__=='__main__':

@@ -54,7 +54,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
     @Override protected boolean isAIEnabled(){return true;}
     @Override protected boolean canDespawn(){return false;}
     @Override protected void entityInit(){
-        super.entityInit();dataWatcher.addObject(27,0);dataWatcher.addObject(20,"thor");dataWatcher.addObject(21,0);
+        super.entityInit();dataWatcher.addObject(28,0);dataWatcher.addObject(27,0);dataWatcher.addObject(20,"thor");dataWatcher.addObject(21,0);
         dataWatcher.addObject(26,"");dataWatcher.addObject(25,"");dataWatcher.addObject(22,0);dataWatcher.addObject(23,0f);dataWatcher.addObject(24,0);
     }
     private void configure(Roster.Kind type){
@@ -144,6 +144,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
             if(kind.flying||kind.aquatic)animateMotion();
             Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
                 dataWatcher.getWatchableObjectString(25));
+            performance.tick(kind,dataWatcher.getWatchableObjectInt(22),(int)worldObj.getTotalWorldTime(),Traces.CLIENT.local(getEntityId()));
             ignoreFrustumCheck=(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
         }
     }
@@ -277,7 +278,16 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         EntityPlayer v=((ForgeWorld.Visitor)p).player;
         return v.worldObj==worldObj&&getDistanceSqToEntity(v)<=36&&visible(v);
     }
-    @Override public void present(Pilgrim p){instinct.trade(this,p);}
+    final Performance performance=new Performance();
+    private void signalGesture(int slot){
+        dataWatcher.updateObject(28,Performance.signal(worldObj.getTotalWorldTime(),slot));
+    }
+    @Override public void present(Pilgrim p){
+        instinct.trade(this,p);signalGesture(Performance.HELLO);
+    }
+    @Override public void receive(Pilgrim p,boolean guide){
+        instinct.trade(this,p);signalGesture(guide?Performance.GUIDE:Performance.ACCEPT);
+    }
     @Override public void lead(Point destination){instinct.lead(destination);call("thanks");}
     @Override public void halt(){getNavigator().clearPathEntity();}
     @Override public void walk(double a,double h,double b,double speed){

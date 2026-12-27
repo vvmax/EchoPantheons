@@ -118,3 +118,21 @@ def write_cast(path,actors):
             for slot,take in sorted(actions.items()):
                 out.write(bytes([slot]))
                 take.write(out)
+
+def offset(m,b,delta):
+    if isinstance(delta,(int,float)):delta=(delta,)
+    v=state(m.bones[b][2])
+    v[:len(delta)]+=delta
+    return v
+
+def relative(m,**deltas):
+    return {b:offset(m,b,d) for b,d in deltas.items()}
+
+def play(m,lead,*beats):
+    take=Take(m,lead)
+    if lead>0:take.key(-lead,{})
+    for tick,beat in beats:take.key(tick,beat)
+    return take
+
+def dip(m,lead,*rows):
+    return play(m,lead,*[(t,relative(m,**v)) for t,v in rows])

@@ -13,6 +13,7 @@ public final class Market {
         Life life();
         boolean near(Pilgrim player);
         void present(Pilgrim player);
+        default void receive(Pilgrim player,boolean guide){present(player);}
         void lead(Point destination);
         double x();double y();double z();
     }
@@ -137,7 +138,7 @@ public final class Market {
                     else p.data().owe(o.item,remaining);
                 }
             }
-            c.present(p);
+            c.receive(p,destination!=null);
             if(destination!=null){
                 c.lead(destination);
                 p.data().set("track",destination.toString());
