@@ -8,7 +8,7 @@ import static java.lang.Math.*;
 /** The five restored signs and the death clock belong to the encounter,
  * not a particular player's connection or an altar in the other dimension. */
 final class Finale {
-    static final int ALL=31, OPEN=1<<15, FALL=1<<16, STEP=17, LIT=22;
+    static final int ALL=31, OPEN=1<<15, FALL=1<<16, STEP=17, LIT=22, CROWNED=1<<27, ERASED=1<<28;
     static final int DISSOLVE=100;
     private static final String[] NAMES={"Руна","Дуб","Зеркало","Солнце","Лавр"};
     private int shown=-1,mode;
@@ -68,7 +68,7 @@ final class Finale {
 
     /** Apply resistance only to the part of a hit that crosses into phase II. */
     static float incoming(Battle b,float hp,float maxHP,float amount){
-        if(b.seals==ALL)return b.weakened()?amount*1.2f:amount;
+        if(b.seals==ALL)return b.weakened()?amount*(b.phase()==4?1.25f:1.2f):amount;
         float exposed=max(0,hp-maxHP*.75f);
         if(amount>exposed)amount=exposed+(amount-exposed)*.2f;
         return min(amount,max(0,hp-maxHP*.45f));
@@ -110,7 +110,7 @@ final class Finale {
                 closing=true;
                 b.cancel(f);release(f);
             }
-            mode=FALL|OPEN|((DISSOLVE-min(DISSOLVE,fade))/4<<STEP);
+            mode=FALL|OPEN|CROWNED|((DISSOLVE-min(DISSOLVE,fade))/4<<STEP);
             f.state(mode);
             f.caption("Возвращение имени • "+((fade+19)/20)+" с");
             if(fade==1)return 1;
@@ -130,9 +130,15 @@ final class Finale {
             for(int i=0;i<5;i++)illuminate(w,e.center,i,(marks&1<<i)!=0);
         }
         int next=marks<<LIT;
-        if(marks==ALL&&(b.weakened()||f.healthRatio()<=.150001))next|=OPEN;
+        if(marks!=ALL)next|=ERASED;
+        else if(b.phase()==4)next|=CROWNED;
+        if(marks==ALL&&(b.weakened()||f.healthRatio()<=.150001||b.phase()==3&&b.quiet()))next|=OPEN;
         if(next!=mode){mode=next;f.state(b.state());}
-        if(marks!=ALL&&(w.now()%5==0||!b.busy()))f.caption(status(e,w.now(),marks));
+        if(w.now()%5==0){
+            if(marks!=ALL)f.caption(status(e,w.now(),marks)+(b.busy()?" • "+b.label():""));
+            else if(b.weakened())f.caption(b.phase()==4?"Ядро • урон +25%":"Ядро • урон +20%");
+            else if(!b.busy()&&b.phase()==3&&b.quiet())f.caption("Ядро опустилось");
+        }
         return 0;
     }
 }

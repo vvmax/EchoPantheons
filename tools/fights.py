@@ -218,3 +218,21 @@ ATTACKS.update({
     'bronze_automaton': ['26 40 fist 5 3 44 cut Кулак'],
     'sacred_owl': [],
 })
+
+# The crown lift precedes, and never shortens, the five windups below.
+# Phase III has three authored pairs. Phase IV borrows the first five rows.
+ATTACKS.update({
+    'nameless': [
+        '36 40 lance 9 24 .6 magic Руническое копьё',
+        '36 40 thorns 6 12 .5 root Корни забывания',
+        '40 40 mirrors 8 24 .45 magic Разбитые зеркала',
+        '44 40 sundial 8 18 1.5 fire Чужое солнце',
+        '34 40 shadow 9 20 1.25 cut Небесная тень',
+        '36 60 grove 12 24 .6 root Корень и копьё',
+        '34 60 sand 9 20 1.25 cut Песок и небесная тень',
+        '40 60 refraction 12 18 1.5 magic Зеркало и солнце'],
+    'echo_sentry': [
+        '20 19 line 4 3.5 .68 cut Осколок копья',
+        '24 30 dash 5 6 .75 push Рывок стража'],
+    'rune_leech': ['24 35 bolt 2 9 .46 magic Плевок паразита'],
+})

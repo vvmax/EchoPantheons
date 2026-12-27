@@ -19,7 +19,10 @@ final class Impacts {
         double scale=active.shove;
         String shape=cast.move.shape;
         if(shape.equals("axe")&&cast.magic()||shape.equals("rod"))return;
-        switch(cast.move.effect){
+        String effect=cast.move.effect;
+        if(shape.equals("grove")&&cast.magic())effect="magic";
+        if(shape.equals("refraction")&&cast.has(Cue.ECHO))effect="fire";
+        switch(effect){
             case "gale":victim.push(dx*.38*scale,.19*scale,dz*.38*scale);break;
             case "lift":victim.push(dx*.12*scale,.45*scale,dz*.12*scale);break;
             case "side":case "push":victim.push(dx*.61*scale,.19*scale,dz*.61*scale);break;
@@ -31,11 +34,11 @@ final class Impacts {
                 if(cast.kind.group!=3){victim.medicine("blind",32,0);break;}
             case "veil":active.sand(victim,cast.kind.id.equals("sphinx_guardian")?60:80);break;
             case "grip":active.root(victim,20,"Челюсти • два удара освобождают");break;
-            case "bind":case "root":active.root(victim,cast.kind.id.equals("tyr")?16:cast.move.shape.equals("roots")||cast.kind.id.equals("embalmed_guardian")?20:24);break;
+            case "bind":case "root":active.root(victim,cast.kind.group==5||cast.kind.id.equals("tyr")?16:cast.move.shape.equals("roots")||cast.kind.id.equals("embalmed_guardian")?20:24);break;
             case "frost":active.frost(victim,cast.kind.id.equals("frost_wight")||cast.kind.id.equals("yuki_onna")?40:60);break;
             case "fire":
                 if(active.heat<=now){active.lastHeat=now;active.cover=0;}
-                active.heat=now+(cast.kind.id.equals("poludnitsa")?61:81);break;
+                active.heat=now+(cast.kind.group==5||cast.kind.id.equals("poludnitsa")?61:81);break;
             default:break;
         }
     }

@@ -21,6 +21,7 @@ final class Pattern {
         if(c.kind.group==2&&Japan.emit(c,time,out))return;
         if(c.kind.group==3&&Egypt.emit(c,time,out))return;
         if(c.kind.group==4&&Greek.emit(c,time,out))return;
+        if(c.kind.group==5&&Convergence.emit(c,time,out))return;
         switch(move.shape){
             case "shift":
                 out.ring(0,0,r*max(.02,min(1,-time/c.wind)),.12,GUIDE);

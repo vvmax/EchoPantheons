@@ -30,7 +30,7 @@ public final class Mesh {
             int count=in.readUnsignedShort();
             for(int i=0;i<count;i++){
                 String name=in.readUTF(),parent=in.readUTF();
-                Bone bone=new Bone(name,in);
+                Bone bone=new Bone(name,in);bone.parent=nodes.get(parent);
                 if(parent.isEmpty())roots.add(bone);else nodes.get(parent).children.add(bone);
                 if(name.equals("hammer")||name.equals("weapon"))projectile=bone;
                 nodes.put(name,bone);bones.add(bone);
@@ -40,6 +40,7 @@ public final class Mesh {
     }
     public static final class Bone {
         public final String name;
+        Bone parent;
         public final float x,y,z,pitch,yaw,roll;
         public final float[] vertices,normals;
         public final List<Bone> children=new ArrayList<>();
@@ -78,16 +79,25 @@ public final class Mesh {
             return true;
         }
         public float lateral(Pose p){
+            if(p!=null&&p.rift!=null){
+                if(p.rift.lit(name))return x*(1+p.rift.rise*.14f)+p.rift.upX;
+                if(name.startsWith("coronet_"))return x*(1+.78f*p.rift.fade);
+            }
             if(name.equals("eagle")&&p!=null)return x*(1-p.swoop);
             if(name.endsWith("_valve")&&p!=null&&(p.mode&Greek.EXPOSED)!=0)return x+sign*2.7f;
             return x;
         }
         public float depth(Pose p){
+            if(p!=null&&p.rift!=null){
+                if(p.rift.lit(name))return z-5*p.rift.rise;
+                if(name.equals("core"))return z-p.rift.opening*3.1f;
+            }
             if(name.equals("eagle")&&p!=null)return z*(1-p.swoop)-p.travel-p.swoop*max(0,6-p.travel);
             if(name.equals("barge")&&p!=null&&(p.mode&Egypt.LANDED)!=0)return z+14.4f;
             return z;
         }
         public float size(Pose p){
+            if(p.rift!=null)return p.rift.size(name,p);
             if(name.equals("eagle"))return 1+.17f*p.swoop;
             if(name.equals("balance"))return max(.01f,min(1,(p.strike+50)/12));
             if(name.equals("sun")&&p.shape.equals("noon"))return 1+max(0,min(1,(p.strike+48)/48))*.85f;
@@ -103,6 +113,7 @@ public final class Mesh {
         }
         public float height(Pose p){
             if(p==null)return y;
+            if(p.rift!=null)return p.rift.height(this,p);
             if(name.equals("eagle"))return y-10*p.swoop+min(1,p.travel*.036f)*23.17f;
             if(name.equals("root")&&p.shape.equals("height"))return y-p.casting*(4.15f+.61f*p.breath);
             if(p.id.equals("ra")&&(name.equals("barge")||name.equals("rider"))){
@@ -115,6 +126,7 @@ public final class Mesh {
             return y;
         }
         public float pitch(Pose p){
+            if(p.rift!=null)return p.rift.pitch(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint,pitch);
             if(name.equals("eagle"))return pitch+p.swoop*(min(34,max(0,35-1.6f*p.travel))-4);
             if(p.shape.equals("eagle")&&name.endsWith("_arm"))return pitch-(sign>0?52:11)*p.casting;
@@ -218,9 +230,6 @@ public final class Mesh {
             }
             if(name.startsWith("snake_"))return pitch+8*(float)sin(p.age*.21+x*.31)-17*p.lift+37*p.recoil;
             if(name.startsWith("viper_"))return pitch+7*(float)sin(p.age*.29+x*.27)+11*p.lift;
-            if(name.startsWith("segment_"))return pitch+(float)sin(p.age*.28+name.charAt(8))*.87f+p.lift*11-p.recoil*4;
-            if(name.endsWith("_grasp"))return pitch+4*p.breath+p.casting*33-p.recoil*57;
-            if(name.equals("core"))return pitch+p.age*1.72f;
             if(name.startsWith("orochi_")){
                 int index=name.charAt(7)-'0';
                 float attack=p.bite(name);
@@ -263,6 +272,7 @@ public final class Mesh {
             return yaw;
         }
         public float roll(Pose p){
+            if(p.rift!=null)return p.rift.roll(this,p,sign);
             if(joint>=0&&p.hoplite)return Hoplite.angle(p,joint+2,roll);
             if(name.equals("eagle"))return roll*(1-p.swoop);
             if(name.endsWith("_wing")&&p.shape.equals("eagle"))return roll+sign*(float)sin(p.age*.63)*36;
@@ -291,10 +301,6 @@ public final class Mesh {
             }
             if(name.endsWith("_arm")&&!p.quadruped)return roll-sign*(p.casting*53+p.spring*24)-p.twist*.55f;
             if(name.endsWith("_wing"))return roll+sign*(float)sin(p.age*.33)*24;
-            if(name.equals("wheel"))return roll+p.orbit;
-            if(name.startsWith("coronet_"))return roll-p.orbit;
-            if(name.startsWith("shroud_"))return roll+(float)sin(p.age*.12+x*.81)*6;
-            if(name.endsWith("_rib"))return roll+sign*(p.breath*3+p.casting*14);
             if(name.endsWith("_valve"))return roll+sign*((p.mode&Greek.EXPOSED)!=0?28:50*p.recoil);
             if(name.equals("halo"))return roll+p.age*.68f;
             if(name.equals("head"))return roll+p.breath*2;
@@ -328,7 +334,8 @@ public final class Mesh {
         boolean project(Motion path,double x,double y,double z){
             return moving&&path.project(cue,strike,y)&&hypot(x-path.x,z-path.z)<8&&abs(path.y-y)<5;
         }
-        public Pose with(int flags){mode=flags;return this;}
+        final RiftPose rift;
+        public Pose with(int flags){mode=flags;if(rift!=null)rift.state(flags);return this;}
         final String id,shape;
         final float strike,orbit;
         final int phase;
@@ -354,6 +361,7 @@ public final class Mesh {
             boolean cast=shape.equals("height")||shape.equals("links")||shape.equals("eagle")||shape.equals("eddies")||shape.equals("crossing")||shape.equals("noon")||shape.equals("night")||shape.equals("haze")||shape.equals("ridge")||shape.equals("river")||shape.equals("reflect")||shape.equals("drums")||shape.equals("dusk")||shape.equals("beams")||shape.equals("call")||shape.equals("storm")||shape.equals("scales")
                     ||shape.equals("sun")||shape.equals("orbit")||shape.equals("eight")||shape.equals("shift")||shape.equals("vortex")||shape.equals("mark");
             int span=cue!=null?cue.wind:move==null?0:move.wind;
+            if(cue==null&&action>=1&&action<=5&&id.equals("nameless"))span+=Convergence.PROMPT;
             float t=move==null?0:min(1,max(0,elapsed/span));
             strike=cue!=null&&cue.resume>0?cue.resume+max(0,elapsed-span):elapsed-span;
             hoplite=Hoplite.armed(id);
@@ -385,6 +393,7 @@ public final class Mesh {
             guard=block?charge:0;
             casting=cast?charge:0;
             spring=shape.equals("leap")&&strike>=0?(float)sin(PI*min(1,strike/12)):0;
+            rift=kind.group==5?new RiftPose(this,action,elapsed):null;
             if(shape.equals("fault")&&strike>=-14){
                 float arc=min(1,(strike+14)/14);
                 flight=.42f+arc*(cue==null?10:max(1,min(13,(float)cue.range-.42f)));

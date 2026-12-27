@@ -107,8 +107,120 @@ public final class FinaleChecks {
         check(f.life.exp(f.b.kind)==500&&p.count("star_shard")==4&&p.count("heart_of_legends")==1
             &&p.count("blank_crown")==1&&p.data().has("heavens"),"reward receipt");
     }
+    static void sequence(){
+        Duel f=new Duel("nameless");
+        f.at(11,0);
+        int last=0;
+        for(int i=1;i<=13;i++){
+            int n=600;
+            while(!f.b.busy()&&n-->0)f.next();
+            Cue c=f.b.cue();
+            check(c!=null&&c.action<=5&&c.action!=last&&(i>5||c.action==i),"order "+i);
+            check(c.wind==c.move.wind+10,"half second crown prelude");
+            check(f.sample(c,-c.wind,3,0)==Zones.VOID,"early tell is harmless");
+            last=c.action;
+            f.finish();
+        }
+        f.health=.45f;f.at(2,0);
+        f.next();check(f.b.transitioning()&&f.b.phase()==2&&f.b.sealed(),"shield trigger");
+        f.finish();
+        long first=-1;
+        for(int i=0;i<4;i++){
+            while(!f.b.busy()&&f.world.now<9000)f.next();
+            check(f.b.busy()&&f.b.cue().action<=5,"only single schools during erasure");
+            if(first>=0)check(f.world.now-first==400,"20 second cycle");
+            first=f.world.now;f.finish();
+            f.b.load(f.b.save(),0,0);
+        }
+        f.b.seals=31;
+        f.next();check(f.b.transitioning()&&f.b.phase()==3,"release at 45%");f.finish();
+        for(int i=0;i<6;i++){
+            int n=200;
+            while(!f.b.busy()&&n-->0)f.next();
+            check(f.b.busy()&&f.b.cue().action==6+i%3,"authored pair "+i);
+            f.finish();
+            f.skip(59);check(!f.b.busy()&&f.b.quiet(),"full 3 seconds after pair");
+        }
+        f.health=.15f;f.next();check(f.b.transitioning()&&f.b.phase()==4,"final threshold");
+        f.finish();
+        for(int n=1;n<=4;n++){
+            int limit=120;
+            while(!f.b.busy()&&limit-->0)f.next();
+            check(f.b.busy()&&f.b.cue().action<=5,"final solo "+n);
+            f.finish();
+            check(f.b.weakened()==(n%2==0),"pair window");
+            f.b.load(f.b.save(),0,0);
+            if(n%2==0){
+                f.skip(59);
+                check(f.b.quiet()&&f.b.weakened()&&f.b.incoming(10,100,4)==5,"+25% during window");
+                f.next();
+                check(!f.b.weakened()&&f.b.incoming(10,100,4)==4,"no hard immunity");
+            }
+        }
+    }
+    static void geometry(){
+        Duel f=new Duel("nameless");f.at(4,0);f.clear=false;
+        Cue c=f.start(1,1);
+        check(f.sample(c,0,23.99,.599)==Zones.IMPACT&&f.sample(c,0,24.1,0)==Zones.VOID
+            &&f.sample(c,0,7,.61)==Zones.VOID,"lance footprint");
+        f.skip(c.wind-1);check(f.hits==0,"telegraph");
+        f.finish();check(f.hits==1&&f.last==9,"piercing");
+        f=new Duel("nameless");c=f.start(2,1);
+        check(c.marks==2&&f.sample(c,0,3,-2.36)==Zones.HAZARD&&f.sample(c,0,3,0)==Zones.VOID,"root lanes");
+        c.breakAt(0);
+        check(f.sample(c,0,3,-2.36)==Zones.VOID&&f.sample(c,0,3,2.1)==Zones.HAZARD,"cut one knot");
+        f=new Duel("nameless");f.at(0,-5);
+        c=f.start(3,1);check(c.marks==4&&c.special==0,"pylon geometry");
+        f.at(-16,0);f.skip(c.wind);
+        touch(f,c,(c.u[0]+c.u[1])*.5,(c.v[0]+c.v[1])*.5);
+        check(f.hits==1&&f.last==8,"glass");
+        f.skip(15);touch(f,c,(c.u[2]+c.u[3])*.5,(c.v[2]+c.v[3])*.5);
+        check(f.hits==1,"gap before next hit");
+        f.next();touch(f,c,(c.u[2]+c.u[3])*.5,(c.v[2]+c.v[3])*.5);check(f.hits==2,"second crossing");
+        f=new Duel("nameless");f.at(0,-5);c=f.start(4,1);
+        check(f.sample(c,27,6,0)==Zones.HAZARD&&f.sample(c,27,8*Math.cos(.31),-8*Math.sin(.31))==Zones.SAFE,"shade");
+        f.finish();check(f.last==8&&f.p.state().heat>f.world.now,"sundial");
+        f=new Duel("nameless");f.at(0,-5);c=f.start(5,1);
+        check(f.sample(c,0,1.3,1.24)==Zones.IMPACT&&f.sample(c,0,4,.1)==Zones.VOID,"moving slice");
+        f.finish();check(f.hits==1&&f.last==9,"shadow sweep");
+        f=new Duel("nameless");f.at(0,-5);c=f.start(6,3);f.at(2,-5);
+        f.skip(c.wind);check(f.hits==1&&f.last==6&&!c.magic()&&f.p.state().root==f.world.now+16,"physical first half");
+        f.at(0,-5);f.skip(8);check(f.hits==1&&c.magic(),"delayed magic");
+        f.b.load(f.b.save(),0,31);
+        f.finish();check(f.hits==2&&f.last==6,"12 total even after restart");
+        f=new Duel("nameless");f.at(0,-5);c=f.start(7,3);f.at(13,-13);
+        f.next();check(f.p.state().veil>f.world.now&&f.hits==0,"local veil");
+        f.at(0,-4);f.finish();check(f.hits==1,"one shadow");
+        f=new Duel("nameless");f.at(0,-5);c=f.start(8,3);f.at(18,18);
+        f.skip(c.wind);
+        touch(f,c,(c.u[0]+c.u[1])*.5,(c.v[0]+c.v[1])*.5);check(f.hits==1&&f.last==8,"mirror wall");
+        f.skip(60);
+        for(int t=60;t<104;t++)check(f.sample(c,t,1,0)==Zones.VOID,"full second warning");
+        f.skip(44);touch(f,c,Math.cos(c.turn-Math.PI/5)*6,Math.sin(c.turn-Math.PI/5)*6);
+        check(f.hits==2&&f.last==4&&f.p.state().heat>f.world.now,"8 + 4");
+    }
+    static void touch(Duel f,Cue c,double a,double b){
+        f.b.affect(f,f.p,f.p.id(),c.wx(a,b),c.floor,c.wz(a,b),1,0,true);
+    }
+    static void lights(){
+        Roster.Kind k=Roster.ALL.get("nameless");Mesh m=new Mesh(k);
+        Point o=origin(0);
+        for(int action=0;action<=8;action++){
+            Mesh.Pose pose=new Mesh.Pose(k,45,0,action,17).with(Finale.CROWNED|Finale.OPEN);
+            int[] n={0};boolean[] linked=new boolean[5];
+            double yaw=13*action;
+            Corona.draw(m,pose,(float)yaw,o.x+.5,o.y,o.z+.5,(x,y,z,tint)->{
+                check(Double.isFinite(x+y+z)&&Math.abs(y)<13,"finite tether");
+                n[0]++;
+                for(int i=0;i<5;i++)
+                    if(Math.hypot(x-PYLONS[i][0],z-PYLONS[i][1])<.18&&Math.abs(y-2)<.18)linked[i]=true;
+            });
+            for(boolean v:linked)check(v,"missing beam");
+            check(n[0]%4==0&&n[0]<4000,"bounded light geometry");
+        }
+    }
     public static void main(String[] args){
-        signs();
-        System.out.println("Finale PASS 5 held interactions, damage floor, native bonus, dissolution and XP");
+        signs();sequence();geometry();lights();
+        System.out.println("Finale PASS 4 phases, 8 moves, contact limits, 5 tethers, held interaction, HP floor, dissolution and XP");
     }
 }

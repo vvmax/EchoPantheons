@@ -57,6 +57,7 @@ final class Sequence {
     }
     static int length(String id,Move move,int phase){
         String s=move.shape;
+        if(id.equals("nameless")&&!s.equals("cone")&&!s.equals("shift"))return Convergence.length(s);
         if(s.equals("phalanx"))return phase>1?148:122;
         if(s.equals("wall"))return 80;
         if(s.equals("eddies")||s.equals("veil"))return 61;

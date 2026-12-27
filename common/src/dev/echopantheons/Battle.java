@@ -164,7 +164,7 @@ public final class Battle {
     }
     public boolean busy(){return cast!=null;}
     public boolean active(){return busy()&&clock>=0;}
-    public boolean checking(){return active()||busy()&&clock>=-10&&kind.id.equals("stribog")&&move.shape.equals("fan")&&phase>1;}
+    public boolean checking(){return active()||busy()&&finale!=null&&cast.action==Convergence.SAND_SHADOW||busy()&&clock>=-10&&kind.id.equals("stribog")&&move.shape.equals("fan")&&phase>1;}
     public boolean transitioning(){return busy()&&cast.action==Cue.PHASE;}
     public boolean quiet(){return !busy()&&rest>0;}
     public int phase(){return phase;}
@@ -235,7 +235,7 @@ public final class Battle {
     }
     private int neutral(){
         if(!kind.elite)return 0;
-        if(kind.rank.equals("final"))return 36;
+        if(finale!=null)return sealed()||phase>=3?0:26;
         if(kind.chief)return phase==1?36:26;
         if(kind.rank.equals("mini"))return phase==1?40:30;
         return phase==1?45:22;
@@ -280,14 +280,8 @@ public final class Battle {
             if(last==1||last==2)return ride==0?3:0;
             return 4;
         }
-        if(kind.rank.equals("final")){
-            switch(phase){
-                case 1:n=5;break;
-                case 2:offset=5;n=2;break;
-                case 3:offset=7;n=2;break;
-                default:offset=9;n=3;
-            }
-        }else if(kind.chief&&n==4){
+        if(finale!=null)return Convergence.choose(phase,sequence,last,age);
+        if(kind.chief&&n==4){
             int unlock=kind.id.equals("perun")?2:3;
             if(phase<unlock||kind.id.equals("odin")&&ride>0)n=3;
             if(phase==3&&kind.id.equals("odin")&&ride==0&&last!=4&&possible(kind.moves[3],distance))return 4;
@@ -327,6 +321,10 @@ public final class Battle {
         c.pitch=max(-.9,min(.9,(f.aim()-c.y-kind.height*.55)/max(1,d)));
         if(c.move.shape.equals("hammer"))c.pitch=max(-.1,min(.1,c.pitch));
         Tactics.prepare(f,c,tx,tz,cursor);
+        if(finale!=null){
+            Convergence.prepare(f,c,tx,tz);
+            if(action==Cue.PHASE&&phase==4){cursor=0;Finale.release(f);}
+        }
         if(c.move.shape.equals("mark"))cursor=cursor>=100000000?0:cursor+4;
         if(action==follow&&kind.id.equals("valkyrie_trial"))c.wind=16;
         if(action==follow&&kind.id.equals("leshy")&&action==1&&(used&1)!=0){c.wind=20;c.flags|=Cue.ECHO;}
@@ -348,7 +346,7 @@ public final class Battle {
         resetPose(c);
         if(action<Cue.PHASE){
             last=action;sequence=sequence==Integer.MAX_VALUE?3:sequence+1;
-            if(summons(move))calls=400;
+            if(summons(move)||sealed())calls=400;
             if(move.shape.equals("drums"))calls=200;
             if(move.shape.equals("night"))calls=240;
             if(move.shape.equals("phalanx"))calls=400;
@@ -362,6 +360,11 @@ public final class Battle {
         touched.clear();contact.clear();
         blocked=false;reflected=false;hit.clear();exposure.clear();lastGaze.clear();
         f.face(dx,dz);f.signal(action,c.wind);dirty=true;
+    }
+    private boolean coreWindow(){
+        if(finale==null||phase!=4||++cursor<2)return false;
+        cursor=0;rest=60;pause=0;weaken(60);
+        return true;
     }
     private void finish(Fighter f){
         int action=cast.action;
@@ -377,6 +380,7 @@ public final class Battle {
                     follow=action+1;pause=0;
                 }
             }
+            if(coreWindow())f.state(state());
             if(egypt!=null)egypt.finish(this,f,cast);
             if(greek!=null)greek.finish(this,f,cast,hit.isEmpty());
             if(kind.group==2){
@@ -427,7 +431,7 @@ public final class Battle {
                     start(f,Cue.MELEE,phase,tx,tz);
                 else return;
             }else{
-                if(!target||kind.moves.length==0)return;
+                if(!target||kind.moves.length==0||sealed()&&calls>0)return;
                 if(illusion&&sequence>=3)return;
                 int action=illusion?Cue.KNIFE:follow>0?follow:choose(hypot(tx-f.x(),tz-f.z()));
                 if(action==0)return;
@@ -450,6 +454,7 @@ public final class Battle {
             }
             if(phase>1&&clock==43)f.caption("Разворот • 8 → 5");
         }
+        if(finale!=null)Convergence.tick(this,f,cast,clock);
         if(kind.group==1)Slavic.tick(this,f,cast,clock,marked);
         if(egypt!=null)egypt.action(this,f,cast,clock,marked);
         if(greek!=null&&greek.action(this,f,cast,clock,marked))return;
@@ -512,11 +517,29 @@ public final class Battle {
     private static boolean repeats(String s){
         return s.equals("height")||s.equals("eclipse")||s.equals("dusk")||s.equals("wind")||s.equals("half")||s.equals("sun")||s.equals("storm")||s.equals("garden");
     }
+    private void converge(Fighter f,Object player,UUID uuid,double px,double pz){
+        int result=test.sample(cast,clock,px,pz);
+        if(result!=Zones.HAZARD&&result!=Zones.IMPACT)return;
+        int meta=touched.getOrDefault(uuid,0),bit=1<<Convergence.component(cast,clock,test.part);
+        if((meta&bit)!=0||clock-contact.getOrDefault(uuid,-16)<16)return;
+        int total=meta>>>8,value=Convergence.power(cast,clock);
+        if(cast.action>5)value=min(12-total,value);
+        if(value<=0)return;
+        touched.put(uuid,(total+value)<<8|meta&255|bit);
+        contact.put(uuid,clock);
+        double a=px-x,b=pz-z,d=max(.2,hypot(a,b));
+        f.strike(player,move,a/d,b/d,value);
+    }
     public void affect(Fighter f,Object player,UUID uuid,double px,double py,double pz,
                        double lookX,double lookZ,boolean grounded){
         if(!busy()||blocked||transitioning()||abs(py-cast.floor)>4)return;
         if(kind.group==1&&Slavic.current(f,cast,clock,player,px,py,pz))return;
         if(kind.group==2&&Japan.current(f,cast,clock,player,px,py,pz))return;
+        if(finale!=null&&Convergence.school(cast)){
+            if(cast.action==Convergence.SAND_SHADOW)Convergence.mist(f,cast,player,px,pz);
+            if(active())converge(f,player,uuid,px,pz);
+            return;
+        }
         if(!active())return;
         if(greek!=null&&Greek.current(f,cast,clock,player,px,py,pz))return;
         if(hit.contains(uuid))return;
@@ -587,7 +610,7 @@ public final class Battle {
         try{
             ByteArrayOutputStream data=new ByteArrayOutputStream(256);
             DataOutputStream out=new DataOutputStream(data);
-            out.writeByte(6);out.writeByte(kind.number);
+            out.writeByte(7);out.writeByte(kind.number);
             for(int n:new int[]{phase,sequence,last,age,rest,pause,melee,calls,ride,seals,vulnerable,stun,sun,immune,stone,cursor,follow,disguise})
                 out.writeInt(n);
             if(egypt!=null)egypt.write(out);
@@ -621,7 +644,8 @@ public final class Battle {
         try{
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(encoded)));
             int version=in.readUnsignedByte();
-            if((version<4||version>6)||in.readUnsignedByte()!=kind.number)return;
+            if((version<4||version>7)||in.readUnsignedByte()!=kind.number)return;
+            if(version<7&&kind.group==5)return; // old placeholder actions have different timelines
             phase=in.readInt();sequence=in.readInt();last=in.readInt();age=in.readInt();
             rest=in.readInt();pause=in.readInt();melee=in.readInt();calls=in.readInt();ride=in.readInt();
             seals=in.readInt()&31;vulnerable=in.readInt();
@@ -638,7 +662,7 @@ public final class Battle {
             int elapsed=in.readInt();
             blocked=in.readBoolean();reflected=in.readBoolean();
             if(elapsed+1>=c.duration||blocked||reflected){
-                rest=c.move.recovery;pause=neutral();return;
+                rest=c.move.recovery;pause=neutral();if(c.action<Cue.PHASE)coreWindow();return;
             }
             c.wind=max(20,-elapsed);
             if(elapsed>=0)c.resume=elapsed+1;

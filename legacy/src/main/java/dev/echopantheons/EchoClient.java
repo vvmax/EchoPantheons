@@ -47,6 +47,23 @@ public final class EchoClient extends EchoForge.Proxy {
             double a=e.lastTickPosX+(e.posX-e.lastTickPosX)*dt,h=e.lastTickPosY+(e.posY-e.lastTickPosY)*dt,
                 v=e.lastTickPosZ+(e.posZ-e.lastTickPosZ)*dt;
             if(pose.project(path,a,h,v)){x+=path.x-a;y+=path.y-h;z+=path.z-v;}
+            if(Corona.visible(pose)){
+                GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_DEPTH_BUFFER_BIT);
+                GL11.glPushMatrix();
+                try{
+                    GL11.glTranslated(x,y,z);
+                    GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_LIGHTING);
+                    GL11.glDisable(GL11.GL_CULL_FACE);GL11.glDisable(GL11.GL_ALPHA_TEST);
+                    GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GL11.glDepthMask(false);
+                    net.minecraft.client.renderer.Tessellator t=net.minecraft.client.renderer.Tessellator.instance;
+                    t.startDrawingQuads();
+                    Corona.draw(mesh,pose,yaw,a,h,v,(i,j,k,color)->{
+                        t.setColorRGBA_I(color&0xffffff,color>>>24);t.addVertex(i,j,k);
+                    });
+                    t.draw();
+                }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
+            }
             GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
             GL11.glPushMatrix();
             try{

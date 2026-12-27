@@ -10,7 +10,7 @@ labels = dict(guard='Блок', cone='Удар по дуге', call='Призы�
               sun='Вспышка', scales='Весы', gaze='Взгляд', mark='Метка', pierce='Пробивающий луч',
               sweep='Скользящий луч', sector='Сектор', orbit='Орбиты', beats='Три удара', eight='Восемь лучей')
 lines = [
-    '# Справочник существ 0.3.0', '',
+    '# Справочник существ', '',
     'Идентификатор подходит для команд и имени подношения. [Правила призыва](../README.md).', '',
     'У каждого приёма в скобках указаны секунды подготовки и базовый урон за одно попадание. '
     'Прочерк вместо урона означает призыв без прямого попадания. Серии, вторые фазы, броня и сложность могут изменить итог. '
@@ -29,7 +29,17 @@ for key,name,group,rank,hp,w,h,speed,temper,attacks in roster():
         if shape=='call':
             title+=' ×'+reach+' `'+effect+'`'
         value='—' if damage=='0' or shape in ['call','guard','mirror'] else damage
-        details.append(f'{title} ({int(wind)/20:g} с, {value})')
+        timing=f'{int(wind)/20:g} с'
+        if key=='nameless':
+            if shape in ('lance','thorns','mirrors','sundial','shadow'):
+                timing='0.5 + '+timing
+            if shape=='grove':
+                timing+=' и 1.2 с'
+                value='6 + 9, всего до 12'
+            if shape=='refraction':
+                timing+=' и 2.2 с'
+                value='8 + 8, всего до 12'
+        details.append(f'{title} ({timing}, {value})')
     abilities='<br>'.join(details) if details else 'Без атак'
     lines.append(f'| {name}<br>`{key}` | {ranks[rank]}<br>{tempers[temper]} | {hp} | {abilities} |')
     if key in ['dvergr_smith','domovoy','yuki_onna','sand_wraith','sacred_owl']:

@@ -44,12 +44,13 @@ public final class Roster {
         int pace(){
             switch(id){
                 case "thor":case "loki":case "tyr":case "susanoo":case "sekhmet":case "ares":return 30;
-                case "cyclops_smith":case "solar_scarab":case "sphinx_guardian":case "oni_chieftain":case "kappa_elder":case "vodyanoy":case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
+                case "nameless":case "cyclops_smith":case "solar_scarab":case "sphinx_guardian":case "oni_chieftain":case "kappa_elder":case "vodyanoy":case "mountain_troll":case "hel":case "mokosh":case "stribog":case "tsukuyomi":case "amaterasu":case "ra":return 40;
                 default:return 36;
             }
         }
         private Move touch(){
             switch(id){
+                case "nameless":return new Move("12 0 cone 8 4 54 cut Касание пустоты");
                 case "leshy":return new Move("11 0 cone 5 3.2 45 root Удар корневым посохом");
                 case "draugr_jarl":return new Move("12 0 cone 5 3.1 48 cut Топор ярла");
                 case "mountain_troll":return new Move("13 0 cone 6 3.5 50 push Кулак");
@@ -82,7 +83,7 @@ public final class Roster {
             }
         }
         public int phase(double ratio){
-            if(rank.equals("final"))return ratio<=.15?4:ratio<=.45?3:ratio<=.75?2:1;
+            if(rank.equals("final"))return ratio<=.1500001?4:ratio<=.4500001?3:ratio<=.7500001?2:1;
             if(id.equals("odin")||id.equals("perun")||id.equals("amaterasu")||id.equals("ra")||id.equals("zeus"))return ratio<=.3000001?3:ratio<=.6000001?2:1;
             if(id.equals("valkyrie_trial")||id.equals("draugr_jarl")||group>=1&&group<=4&&rank.equals("mini"))
                 return ratio<=.4000001?2:1;

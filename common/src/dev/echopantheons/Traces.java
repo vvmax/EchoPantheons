@@ -75,7 +75,8 @@ public final class Traces {
         final Cue cue;
         final double time,y,fade;
         final Glyphs.Sink out;
-        final boolean magic;
+        boolean magic;
+        @Override void magic(){magic=true;}
         // Engraved shapes in local forward/side coordinates, in eighths.
         private static final int[][] EMBLEMS={
             {-7,-3,7,-3, 7,-3,3,3, 3,3,0,-3, 0,-3,-7,4},
@@ -86,7 +87,10 @@ public final class Traces {
             {-7,0,0,-5, 0,-5,7,0, 7,0,0,5, 0,5,-7,0, -2,0,2,0},
             {-7,-3,1,3, 1,3,0,-3, 0,-3,7,3}
         };
-        int symbol(){return cue.move.effect.equals("sky")?6:cue.kind.group;}
+        int symbol(){
+            if(Convergence.school(cue))return Convergence.sign(cue.action,cue.resume>0?cue.resume+max(0,time):time);
+            return cue.move.effect.equals("sky")?6:cue.kind.group;
+        }
         void stamp(double a,double b,double size,double rotation,int style){
             int[] segments=EMBLEMS[symbol()];
             double u=cos(rotation)*size*.125,v=sin(rotation)*size*.125;
@@ -313,6 +317,31 @@ public final class Traces {
                 a=x;b=z;c=p;d=q;h=l;
             }
         }
+        /** The bird stays within the 2.5 × 2 active slice. Pointed primary
+         * feathers trail the leading edge, leaving the hot border visible. */
+        @Override void shadow(double u,double v,double angle,double progress){
+            double c=cos(angle),s=sin(angle),h=.23+sin(progress*PI)*.5;
+            double beat=sin(progress*PI*3+.4);
+            int wing=col(0x392753,242),dark=col(0x170e28,244),gold=col(0xffdb83,250);
+            for(int i=-1;i<=1;i+=2){
+                double a=.02*i,b=.19*i;
+                plume(u,v,c,s,.86,h,a,-.87,h*.87,a,-.5,h+.13,b,.55,h+.14,b,dark);
+                plume(u,v,c,s,.99,h-.14,a,.75,h+.05,a,.61,h+.06,.104*i,.85,h-.14,.085*i,gold);
+                plume(u,v,c,s,.51,h+.1,b,-.31,h+.07,b,-.21,h+.37,.64*i,.39,h+.42,.71*i,wing);
+                for(int j=0;j<5;j++){
+                    double front=.52-j*.2,k=(1.19-.069*j)*i,l=h+.41+.26*beat-.045*j;
+                    plume(u,v,c,s,front,h+.4,.59*i,front-.22,h+.39,.58*i,
+                        front-.42,l,k-.05*i,front-.21,l,k,j%2==0?dark:wing);
+                    plume(u,v,c,s,front-.01,h+.42,.64*i,front-.08,h+.42,.64*i,
+                        front-.34,l+.02,k-.1*i,front-.28,l+.02,k-.1*i,j==0?gold:col(0x9675cd,200));
+                }
+            }
+        }
+        void plume(double u,double v,double c,double s,double a,double h1,double b,double d,double h2,double e,
+                double f,double h3,double g,double j,double h4,double k,int tint){
+            vertex(u+c*a-s*b,y+h1,v+s*a+c*b,tint);vertex(u+c*d-s*e,y+h2,v+s*d+c*e,tint);
+            vertex(u+c*f-s*g,y+h3,v+s*f+c*g,tint);vertex(u+c*j-s*k,y+h4,v+s*j+c*k,tint);
+        }
         @Override void spindle(double a,double b,double h,double size,boolean cut){
             Threads.draw(out,cue,time,a,b,y+h,size,cut);
         }
@@ -320,8 +349,16 @@ public final class Traces {
             Threads.cord(out,cue,time,u,v,x,z,y+height,cut);
         }
         void durationMark(){
-            if(time>0||cue.action==Cue.PHASE)return;
+            if(cue.action==Cue.PHASE)return;
             double ratio=1+time/cue.wind;
+            if(time>0){
+                if(!Convergence.school(cue))return;
+                double clock=cue.resume+time;
+                if(cue.action==Convergence.ROOT_SPEAR&&clock<=Convergence.SECOND)ratio=clock/Convergence.SECOND;
+                else if(cue.action==Convergence.GLASS_SUN&&clock>=Convergence.LINK&&clock<=Convergence.NOON)
+                    ratio=(clock-Convergence.LINK)/(Convergence.NOON-Convergence.LINK);
+                else return;
+            }
             double r=max(.56,cue.kind.width*.6);
             int color=col(0xfff8d7,242);
             for(int i=0;i<12;i++){

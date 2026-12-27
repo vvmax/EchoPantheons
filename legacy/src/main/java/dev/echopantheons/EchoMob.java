@@ -124,7 +124,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,IBos
         if(worldObj.isRemote){
             Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
                 dataWatcher.getWatchableObjectString(25));
-            ignoreFrustumCheck=Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
+            ignoreFrustumCheck=(mode()&(Finale.CROWNED|Finale.ERASED))!=0||Mesh.Pose.distant(Traces.CLIENT.local(getEntityId()));
         }
         if(kind.flying){fallDistance=0;motionY=worldObj.isAirBlock((int)Math.floor(posX),(int)posY-2,(int)Math.floor(posZ))?-.04:.07;}
     }

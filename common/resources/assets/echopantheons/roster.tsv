@@ -68,6 +68,6 @@ harpy	Гарпия	4	mob	22	0.9	1.8	0.28	hostile	26 36 cone 2 7 35 gale Крик
 satyr	Сатир	4	mob	28	0.75	1.9	0.25	neutral	20 36 cone 3 3 40 push Посох
 bronze_automaton	Бронзовый автомат	4	mob	36	0.9	2.3	0.2	hostile	26 40 fist 5 3 44 cut Кулак
 sacred_owl	Священная сова	4	mob	8	0.4	0.6	0.25	passive
-nameless	Безымянный	5	final	1500	1.8	4.2	0.24	hostile	36 32 pierce 9 24 .6 magic pierce;36 32 rails 6 12 .5 root rails;40 32 rails 8 15 .8 magic rails;44 32 sweep 8 18 1.5 fire sweep;34 32 dash 9 20 1.25 push dash;38 32 call 0 2 0 echo_sentry call;40 32 sector 9 16 55 blind sector;32 32 call 0 2 0 rune_leech call;36 32 orbit 8 14 1 magic orbit;32 32 beats 8 2 0 sky beats;30 32 eight 9 15 1 magic eight;34 32 ring 10 16 .72 lift ring
-echo_sentry	Страж эха	5	servant	32	0.85	2.4	0.25	hostile	24 32 pierce 5 12 .65 magic pierce
-rune_leech	Паразит руны	5	servant	18	0.65	0.9	0.18	hostile	22 32 leap 3 1.4 0 drain leap
+nameless	Безымянный	5	final	1500	1.8	4.2	0.24	hostile	36 40 lance 9 24 .6 magic Руническое копьё;36 40 thorns 6 12 .5 root Корни забывания;40 40 mirrors 8 24 .45 magic Разбитые зеркала;44 40 sundial 8 18 1.5 fire Чужое солнце;34 40 shadow 9 20 1.25 cut Небесная тень;36 60 grove 12 24 .6 root Корень и копьё;34 60 sand 9 20 1.25 cut Песок и небесная тень;40 60 refraction 12 18 1.5 magic Зеркало и солнце
+echo_sentry	Страж эха	5	servant	32	0.85	2.4	0.25	hostile	20 19 line 4 3.5 .68 cut Осколок копья;24 30 dash 5 6 .75 push Рывок стража
+rune_leech	Паразит руны	5	servant	18	0.65	0.9	0.18	hostile	24 35 bolt 2 9 .46 magic Плевок паразита

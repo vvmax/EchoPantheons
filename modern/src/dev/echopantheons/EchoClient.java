@@ -34,7 +34,7 @@ public final class EchoClient implements ClientModInitializer {
             material=RenderTypes.entityCutout(EchoFabric.id("textures/entity/"+kind.id+".png"));
         }
         @Override protected boolean affectedByCulling(EchoMob entity){
-            return !Mesh.Pose.distant(Traces.CLIENT.local(entity.getId()));
+            return (entity.mode()&(Finale.CROWNED|Finale.ERASED))==0&&!Mesh.Pose.distant(Traces.CLIENT.local(entity.getId()));
         }
         public State createRenderState(){return new State();}
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
@@ -56,6 +56,12 @@ public final class EchoClient implements ClientModInitializer {
             if(s.isInvisible)return;
             stack.pushPose();
             Mesh.Pose original=s.pose;
+            if(Corona.visible(original)){
+                float yaw=s.yaw;double x=s.x,y=s.y,z=s.z;
+                nodes.submitCustomGeometry(stack,RenderTypes.debugQuads(),(pose,buffer)->
+                    Corona.draw(mesh,original,yaw,x,y,z,(a,b,c,color)->
+                        buffer.addVertex(pose,(float)a,(float)b,(float)c).setColor(color)));
+            }
             for(int i=0;i<original.reflections();i++){
                 Mesh.Pose echo=original.reflection(i);
                 if(echo==null)continue;
