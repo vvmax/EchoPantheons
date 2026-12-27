@@ -3,12 +3,13 @@ import gzip, struct, math, sys, json, zlib
 import numpy as np
 from PIL import Image
 from catalog import ASSET,roster
-from sculpt_thor import Model,MATERIALS,COLORS,thor
+from sculpt_thor import Model,MATERIALS,COLORS,hammer
 from sculpt_hel_full import character
 from hel_mesh import tube,loft,oval
 from math import sin,cos,pi
 # Gear, head, back piece and mantle colours are independent of combat rank.
 styles="""
+thor hammer thunder mantle 992838 b34016
 loki knife fox cape 236449 a74226
 hel staff dead cape 273749 28333f
 tyr sword steel chain 993735 c98555
@@ -76,7 +77,7 @@ def rig(size=1,legs=11):
   m.bone(side+'_elbow',side+'_arm',(0,5.25,0),(-12,0,0))
   m.bone(side+'_leg','root',(s*1.94*size,legs,0))
   m.bone(side+'_knee',side+'_leg',(0,6,0))
- m.bone('weapon','right_elbow',(0,4.95,-.35),(8,0,-8))
+ m.bone('weapon','right_elbow',(0,4.95,-.35),(8,0,-23 if gear in ('bident','trident','spear','staff','crook','root') else -8))
  return m
 
 def sculpt(row):
@@ -84,8 +85,8 @@ def sculpt(row):
  id,name,group,rank=row[:4]
  big=rank in ('chief','final','god','mini');chief=rank in ('chief','final')
  gear,head,back=STYLE.get(id,['','',''])[:3]
- if id=='thor':return thor()
- if id=='hel':return character(rig(.94,11))
+ if id=='thor':return thunderer()
+ if id=='hel':return winter()
  m=Model()
  if id in STYLE:human()
  else:beast()
@@ -106,6 +107,151 @@ def wing(parent,s,span,mat):
  for i in range(10 if big else 7):
   t=i/(9 if big else 6);x=span*t
   rod(b,[(s*x,-span*.33*t,1.2),(s*(x+1.6),span*(.32-.38*t),2),(s*(x+2.55),span*(.87-.68*t),2.7)],[.52,.88,.015],mat if i%2 else 'steel',8)
+def thunderer():
+ # Broad, low stance, separate layered gorget, plaited beard and a short-handled hammer.
+ global m
+ m=rig(1.37)
+ for joint in m.bones:
+  if joint['name']=='weapon':
+   joint['name']='hammer';joint['rotation']=[39,17,-29]
+  if joint['name']=='right_elbow':joint['rotation']=[-24,0,0]
+  if joint['name']=='cloak':joint['rotation']=[13,0,0]
+ b='chest'
+ loft(m,'thunder cuirass',b,[(0,10,5.1,0,0,0),(2,12.7,6.6,0,0,0),(5,11,6.1,0,0,0),(8,8.35,5.4,0,0,0),(11,9,5.52,0,0,0)],'steel_dark',sides=20)
+ ball(b,(0,0,0),(2.3,1.9,2.4),'skin')
+ for j in range(-6,7):
+  rod('cloak',[(j*.72,0,.47),(j*.82,5,1.7),(j*1.14,13,2),(j*1.27,21-abs(j)*.68,3.8)],[.48,.65,.79,.78],'cloth_red' if j%3 else 'cloth_dark')
+ for side,s in [('left',1),('right',-1)]:
+  a,e,l,k=[side+'_'+n for n in ('arm','elbow','leg','knee')]
+  rod(l,[(0,-1,0),(s*.33,2,0),(0,6,0)],[1.98,2.29,1.69],'mail')
+  rod(k,[(0,-.7,0),(0,2.2,0),(s*.48,5,0)],[1.68,2.01,1.58],'leather')
+  box(k,(s*.4,5.88,-1),(4.07,2.38,6),'leather',bevel=.49)
+  ball(k,(0,.24,-1.47),(1.98,1.84,.87),'steel')
+  for j in range(3):box(k,(0,1.75+j*1.17,-1.63),(3.3-.26*j,1.41,.7),'steel_dark',(0,0,-s*5))
+  rod(a,[(0,-.34,0),(s*.59,2.68,-.31),(0,5.57,0)],[2.28,2.29,1.6],'skin')
+  ball(a,(s*.4,3.26,-.77),(1.82,2.14,1.67),'skin')
+  rod(e,[(0,-.3,0),(0,1.42,0),(0,4.52,0)],[1.55,2.12,1.58],'leather')
+  for j in range(3):
+   y=1.1+j*1.18
+   rod(e,[(0,y-.48,0),(0,y+.51,0)],[2.27-.13*j,2.18-.13*j],'steel',12)
+   rod(e,[(0,y+.39,0),(0,y+.65,0)],[2.24-.13*j,2.23-.13*j],'gold',12)
+  ball(e,(0,5.13,0),(1.7,1.66,1.7),'leather')
+  for j in range(4):ball(e,(s*.37,5.26,-1.14+j*.76),(1.68,1.28,.45),'steel_dark',8)
+  if s<0:
+   for j in range(3):
+    ball(a,(s*j*.37,-.69+j*.75,0),(3.37-.25*j,1.8,3.41),'steel')
+    box(a,(s*j*.37,.02+j*.78,-2.83),(5.15-j*.25,.27,.54),'gold',(0,0,-s*8))
+  for j in range(10 if s>0 else 5):
+   x=1.61+j*.68
+   rod(b,[(s*x,-.5,0),(s*x,-.86,-1.91),(s*(x+.42),.06,-2.89),(s*(x+.85),1.95+.63*cos(j*2.7),-3.63)],[.73,1.13,.91,.05],'fur' if j%2 else 'eye')
+  for j in range(3):
+   ball(b,(s*(3.46-.31*j),2.56+j*2.36,-2.91),(1.28,1.23,.54),'steel')
+   ring(b,s*(3.46-.31*j),2.56+j*2.36,-3.18,1.12,.15,'gold')
+   box(b,(s*(3.46-.31*j),2.56+j*2.36,-3.49),(.55,.55,.18),'rune',(0,0,45))
+  for j in range(4):
+   box('root',(s*(.65+j*1.19),11.75,-2.65+.24*j),(1.32,5.55-j*.53,.67),'leather' if j%2 else 'steel_dark',(0,0,-s*6))
+ box('root',(0,9.23,0),(10.05,1.76,6.6),'leather')
+ box('root',(0,9.26,-3.51),(2.51,2.51,.64),'gold',(0,0,45))
+ box('root',(0,9.26,-3.94),(1.7,1.7,.36),'gem',(0,0,45))
+ face('skin','steel')
+ for s in (-1,1):
+  for j in range(4):
+   x=s*(.39+.57*j)
+   rod('head',[(x,-1.87,-2.37),(x*1.32,-.86,-2.89),(x*1.22,1.83,-3.53),(x*.82,3.86-j*.71,-4.24)],[.48,.82,.59,.04],'hair' if j%2 else 'hair_shadow')
+  rod('head',[(0,-2.11,-3.05),(s*1.25,-2.02,-3.02),(s*2.23,-.76,-3.21)],[.33,.5,.13],'hair')
+  for strand in range(2):
+   rod('head',[(s*1.14+.26*sin(t*.99+strand*pi),1.74+t*.26,-3.97+.27*cos(t*.99+strand*pi)) for t in range(15)],.39,'hair' if strand else 'hair_shadow',6)
+  for y in (2.31,4.55):rod('head',[(s*1.14,y,-3.97),(s*1.14,y+.6,-3.97)],.76,'gold')
+ hammer(m,'hammer',(0,-7,0))
+ return m
+
+def winter():
+ global m
+ m=character(rig(.94,11))
+ next(j for j in m.bones if j['name']=='weapon')['rotation']=[14,0,-19]
+ # Broken ice diadem with a taller crest on the dead side and a branching fracture.
+ for s in (-1,1):
+  for j in range(4):
+   x=s*(.5+j*.72);h=(4.68 if s<0 else 2.73)-j*.32
+   rod('head',[(x,-5.7,-2.62+j*.33),(x*1.22,-6.86,-2.12+j*.38),(x*1.94,-6.34-h,-1+j*.41)],[.38,.54,.035],'rune' if s<0 and j%2 else 'steel',6)
+  for j in range(6):
+   x=s*(2.37+j*.57)
+   rod('chest',[(x*.77,1,.6),(x,-.65,1.17),(x*1.44,-2.68+j*.52,1.98)],[.74,.61,.03],'steel' if s<0 else 'cloth_red')
+   rod('cloak',[(s*j*.79,.04,1.2),(s*j*.94,7,2.6),(s*j*1.25,17,3.5),(s*j*1.43,23-j*.9,4.2)],[.59,.78,.85,.11],'cloth_red' if j%2 else 'cloth_dark')
+  for j in range(3):
+   rod('chest',[(s*3.67,.43+j*.34,-1.6),(s*2.03,1.7+j*.64,-2.62),(0,2.46+j*.88,-2.78)],.108,'steel',6)
+  for j in range(4):
+   x=s*(.83+j*1.03)
+   rod('root',[(x*.58,9,-2.43),(x*.75,15,-3.02),(x,21.5-j*.6,-3.11)],[.075,.15,.035],'steel',6)
+  for j in range(4):
+   rod('head',[(s*2.54,-5.96,-1.13),(s*(2.84+j*.18),-3.7,-1.56+j*.36),(s*(3.34+j*.22),-.43,-1.91+j*.79),(s*(3.78+j*.4),5.24-j,-2.22+j*.96)],[.58,.44,.49,.02],'cloth_red' if j%2 else 'cloth_dark')
+ rod('head',[(0,-5.76,-2.84),(.2,-4.56,-2.86),(-.27,-3.68,-2.79),(.03,-3.06,-2.93),(-.11,-2.54,-2.78)],[.115,.078,.062,.047,.01],'rune',6)
+ rod('head',[(.2,-4.56,-2.86),(.52,-4.76,-2.82),(.85,-4.6,-2.79)],[.074,.039,.01],'rune',6)
+ ball('head',(-1.32,-3.86,-2.84),(.21,.24,.08),'rune')
+ box('chest',(0,4.3,-2.86),(1.56,1.56,.61),'steel',(0,0,45))
+ box('chest',(0,4.3,-3.18),(1.03,1.03,.41),'rune',(0,0,45))
+ return m
+
+def regalia(w):
+ b='chest'
+ if group==3:
+  # Concentric rows of faience tile beads with a winged solar pectoral.
+  for j in range(5):
+   for k in range(-7,8):
+    a=k*.165
+    x=(2.84+j*.55)*sin(a)*w
+    y=-.34+(2.32+j*.63)*cos(a)
+    box(b,(x,y,-2.77+.079*x*x),(.57+.11*j,.74,.38),('gold','gem','gold','steel_dark','gold')[j],(0,0,-a*57))
+  ball(b,(0,3.98,-3.15),(1.04,1.1,.42),'gem')
+  for j in range(-3,4):
+   box('root',(j*.68,12.33,-3.17),(.67,7-abs(j)*.85,.56),'eye' if j%2 else 'fur',(0,0,-j*4))
+  for s in (-1,1):
+   for j in range(6):rod(b,[(s*.88,4.21,-3.11),(s*(1.74+.34*j),3.88,-3.17),(s*(1.88+j*.57),3.21-j*.17,-2.72)],[.24,.32,.05],'gold')
+ elif group==2:
+  # Overlapping collars, wide sleeves, silk sash and articulated armour lames.
+  warrior=head in ('oni','tengu','tide','crow')
+  for s,side in [(-1,'right'),(1,'left')]:
+   rod(b,[(s*2,.03,-1.34),(s*1.72,1.91,-2.51),(-s*.34,5,-2.72),(-s*1.88,7,-2.48)],[.54,.66,.61,.41],'cloth_dark' if s<0 else 'fur')
+   if warrior:
+    for j in range(4):
+     box(side+'_arm',(s*1.44*w,.44+j*.96,0),(2.72*w,1.27,5.61),'cloth_dark',(0,0,-s*16))
+     box(side+'_arm',(s*1.44*w,.7+j*.96,-2.88),(2.78*w,.23,.26),'gold')
+     box('root',(s*3.86*w,10.06+j*.98,0),(2.4*w,1.38,6.1),'steel_dark',(0,0,-s*11))
+   else:
+    loft(m,'silk sleeve',side+'_arm',[(0,3.6,4.51,0,0,0),(4,4,5.6,0,.83,0),(7,5.6,6.4,0,1.1,0),(9,4.91,7,0,1.98,0)],'cloth_red',sides=14,folds=6)
+    for j in range(3):rod(side+'_arm',[(-2,8-j*.7,.3),(0,8.35-j*.7,-1.57),(2,8-j*.7,.3)],.16,'gold',6)
+  box(b,(0,7.89,0),(8.33*w,2.77,5.78),'cloth_dark')
+  for j in range(3):box(b,(0,7.33+.46*j,-2.97),(8.28*w,.19,.28),'gold')
+  for s in (-1,1):ball(b,(s*.75,7.85,-3.1),(.89,.7,.5),'cloth_red')
+ elif group==4:
+  for j in range(5):
+   rod(b,[(-3.92,.1,-1.86),(-3.35,1.44+j*.89,-2.75),(.73,3.38+j*.91,-2.98),(3.5,4.37+j*.72,-1.92)],.57,'cloth_red' if j!=4 else 'gold')
+  ring(b,-3.65,1.41,-3.14,1.04,.26,'gold')
+  ball(b,(-3.65,1.41,-3.12),(.85,.85,.39),'rune')
+  if head in ('sparta','owl','bull','bronze','cyclops'):
+   for j in range(-4,5):
+    box('root',(j*1.05*w,11.42,-3.12+.071*j*j),(w,5.43-.34*abs(j),.51),'leather' if j%2 else 'steel_dark',(0,0,-j*3.3))
+    ball('root',(j*1.13*w,13.43-abs(j)*.15,-3.41+.071*j*j),(.28,.28,.16),'gold',6)
+ elif group==1:
+  for j in range(3):
+   box(b,(0,7.84+j*.51,-2.99),(8.32*w,.53,.27),'cloth_red' if j%2 else 'fur')
+  for j in range(-4,5):
+   box(b,(j*.81,8.36,-3.16),(.51,.51,.18),'gold_dark',(0,0,45))
+  for s in (-1,1):
+   for j in range(7):
+    x=s*(1.75+j*.58)*w
+    rod(b,[(x,-.15,.85),(x,-.54,-1.12),(x,-.1,-2.35),(x+s*.74,2.89-j*.24,-2.83)],[.44,.78,.72,.034],'fur' if j%2 else 'hair')
+  if head in ('veil','wheat','sun'):
+   for j in range(-5,6):
+    box('head',(j*.54,-6.69+.051*j*j,-1.87),(1,3.82-.1*j*j,.76),'cloth_red',(0,0,j*7))
+    ball('head',(j*.73,-8.43+.097*j*j,-1.87),(.35,.38,.35),'gold',8)
+ else:
+  for s in (-1,1):
+   for j in range(3):
+    rod(b,[(s*(4.73-j),.45,-1.41),(s*(2.84-j*.71),4,-2.88),(s*(.87-j*.57),6.36-j*.77,-2.37)],.22,'leather' if j!=1 else 'gold_dark')
+  ball(b,(0,4.82,-2.65),(1.19,1.25,.42),'gold')
+  ball(b,(0,4.82,-2.99),(.71,.81,.31),'rune')
+
 def human():
  global m
  broad=head in ('oni','troll','bull','cyclops','bronze') or id=='perun'
@@ -144,12 +290,6 @@ def human():
   if back in ('shield','oak','aegis') and s==1:
    ball(e,(.5,4,-2),(4.5,5,.88),'wood' if back=='oak' else 'steel_dark')
    ring(e,.5,4,-2.42,4.18,.36,'gold',1.1);ball(e,(.5,4,-2.92),(1.04,1.18,.83),metal)
-  rod(b,[(s*3.86*w,0,-1.7),(s*2.83*w,2.8,-2.52),(0,5.8,-2.53)],[.44,.52,.36],'gold' if group==3 else 'leather')
-  if big:
-   for j in range(7):
-    t=j/6;ball(b,(s*(3.52-2.95*t)*w,1.25+t*4.1,-2.79),(.21,.21,.17),'gold',8)
-   for j in range(4):
-    box(b,(s*(1.9+j*.46),9.75,-2.48),(.34,1.7+j*.31,.47),'gold_dark',(0,0,-s*9))
   if back in ('thread','kelp','chain','scarf','bundle'):
    for j in range(3):
     rod(b,[(s*3,1,j*.48),(s*(6+j),5,3),(s*(6.5+j),12,2),(s*(8+j),17-j,5)],[.22,.42,.38,.04],['gold','gem','cloth_red'][j])
@@ -160,8 +300,7 @@ def human():
   ball(b,(0,5,3.7),(4.8,5.7,2.5),'hair_shadow' if back=='shell' else 'leather')
   if back=='quiver':
    for j in range(4):rod(b,[(j,4,5),(j+1,-4,4)],.18,'wood')
- ball(b,(0,4.82,-2.65),(1.19,1.25,.42),'gold')
- ball(b,(0,4.82,-2.99),(.71,.81,.31),'rune')
+ regalia(w)
  face(skin,metal)
  weapon()
  ornaments()
@@ -170,6 +309,19 @@ def face(skin,metal):
  bird=head in ('falcon','crow')
  animal=head in ('jackal','set','bull','goat','lion','croc','kappa') or bird
  loft(m,'brow and jaw',b,[(-6.9,3.8,3.6,0,0,0),(-6.25,5.8,5.2,0,0,0),(-4.5,6.1,5.5,0,0,0),(-3,5.85,5.3,0,0,0),(-1.3,5.1,4.7,0,0,0),(-.15,3.75,3.9,0,0,0)],skin,sides=20 if big else 12,power=3.45)
+ if head in ('thunder','antler','storm','sun','tide','fox','patch','wind','wheat','moon','oni','tengu','hag','snakes','fang','goat','tree'):
+  # Sweep the hair back from the temples, leaving the eyes and headgear clear.
+  ball(b,(0,-5.95,.28),(3.36,1.96,3.10),'hair')
+  mane=head in ('thunder','oni','tree','storm','antler','tengu')
+  for s in (-1,1):
+   for j in range(4):
+    x=s*(.38+j*.70)
+    rod(b,[(x,-5.24-abs(j-1)*.18,-2.61+j*.14),(x,-6.67,-2.08),(x*1.23,-7.42,.19),
+     (x*1.48,-9.6+.44*j if mane else -5.2,2.77)],[.08,.72,.92,.09],'hair' if j%2 else 'hair_shadow')
+   rod(b,[(s*2.35,-6.66,-.4),(s*2.87,-4.58,-1.34),(s*3,-2.37,-1.12),(s*3.43,.5 if mane else 3.55,-.51)],[.82,.82,.57,.04],'hair')
+   if mane:
+    for j in range(3):
+     rod(b,[(s*1.8,-5.4+j*1.1,.4),(s*3.15,-4.9+j*1.56,1),(s*(4.41-j*.21),-6.5+j*2.68,2.53)],[.6,1.1,.06],'hair')
  if head=='cyclops':
   ball(b,(0,-3.9,-2.62),(1.6,1.29,.41),'eye');ball(b,(0,-3.9,-3),(.72,.78,.26),'gem')
  if animal:
@@ -257,8 +409,14 @@ def weapon():
   l=6 if gear in ('dagger','knife') else 12
   bend=3.5 if gear in ('sickle','khopesh') else .9 if gear=='blade' else 0
   rod(b,[(0,-2,0),(0,-4,0),(bend,-l*.76,0),(0,-l,0)],[.6,.98,.89,.02],'steel',10)
- elif gear in ('bident','trident','spear','reed','root'):
-  for j in {'bident':[-1,1],'trident':[-1,0,1],'root':[-1,0,1]}.get(gear,[0]):
+ elif gear=='trident':
+  ball(b,(0,end,0),(.9,1.4,.75),'gem')
+  rod(b,[(0,end,0),(0,end-4.9,0),(0,end-6.2,0),(0,end-8.42,0)],[.45,.31,.89,.02],'gold')
+  for s in (-1,1):
+   rod(b,[(0,end+1,0),(s*2.43,end-.66,0),(s*2.68,end-3.74,0),(s*2.26,end-4.2,0),(s*2.84,end-6.69,0)],[.46,.38,.28,.61,.02],'gold')
+   rod(b,[(0,end+2,0),(s*1.64,end+.43,0),(s*2.14,end-1.11,0)],[.29,.34,.05],'gem')
+ elif gear in ('bident','spear','reed','root'):
+  for j in {'bident':[-1,1],'root':[-1,0,1]}.get(gear,[0]):
    rod(b,[(0,end+1,0),(j*1.67,end-.2,0),(j*1.6,end-2.1,0),(j*1.52,end-4+abs(j),0)],[.48,.46,.74,.02],'gold' if group==4 else 'steel')
  elif gear=='axe':
   for s in [-1,1]:
@@ -275,7 +433,9 @@ def weapon():
 
 def ornaments():
  b='chest'
- if back in ('halo','drums','crescent') or chief:
+ if back=='crescent':
+  rod(b,[(8.4*sin(j*.148),-3+8.4*cos(j*.148),4) for j in range(-14,15)],[.04+1.15*(1-abs(j)/14) for j in range(-14,15)],'rune')
+ if back in ('halo','drums'):
   r=7.6 if chief or back=='drums' else 5.8
   ring(b,0,-3,4,r,.34,'gold')
   for j in range(12):
@@ -316,6 +476,13 @@ def beast():
    box('head',(0,-3,0),(11,1.1,13),'gold')
   for s in [-1,1]:
    ball('head',(s*2.15,-.65,-4.98 if wolf or croc else -6.73),(.73,.55,.44),'rune')
+   if wolf:
+    ball('head',(0,1,-9.6),(2.77,1.56,1.05),'cloth_dark')
+    for j in range(5):
+     rod('head',[(s*3.25,-2+j,0),(s*5.31,j-1,-1),(s*(6.34-j*.36),j+.48,1)],[1.24,1.44,.08],'steel' if j%2 else 'steel_dark')
+   if croc:
+    ball('head',(s*1.73,.11,-13),(.74,.58,.68),'steel_dark')
+    for j in range(10):rod(b,[(s*2,9,j*2.52-9),(s*2,5.94+abs(j-4)*.43,j*2.52-7)],[1.21,.06],'hair_shadow')
    if wolf:rod('head',[(s*3,-2,0),(s*4,-8,0)],[1.93,.12],'steel')
    if not wolf and not croc:
     wing(b,s,14,'gold')
@@ -397,10 +564,13 @@ def export(row):
  # A hand-selected palette per character. Preserve material-specific grain at a fixed texel density.
  palette=COLORS.copy()
  if key in STYLE:palette[7],palette[1]=['#'+c for c in STYLE[key][-2:]]
- if key=='hel':palette[0]='#ddb7a8';palette[11]='#6697b2';palette[8]='#253246';palette[12]='#ebe2cd'
+ if key in STYLE:
+  palette[2]='#'+''.join('%02x'%int(.62*n) for n in bytes.fromhex(STYLE[key][-1]))
+ if key=='hel':palette[0]='#ddb7a8';palette[3]='#91bbcf';palette[7]='#37426a';palette[11]='#79f7ff';palette[8]='#253246';palette[12]='#ebe2cd'
  if key in ('nile_crocodile','kappa_elder','kappa_scout'):palette[13]='#587557'
  if key in ('northern_raven','karasu_tengu'):palette[1]='#252639'
  if key=='sacred_owl':palette[1]='#bc9865'
+ if key=='nile_crocodile':palette[2]='#2e4933';palette[14]='#6b8040'
  if key=='runic_wolf':palette[4]='#34475f'
  if key=='nameless':palette[4]='#302b48';palette[11]='#89f3ed'
  if key=='yuki_onna':palette[0]='#c2dfeb'
@@ -415,7 +585,12 @@ def export(row):
   rgb=np.array(list(bytes.fromhex(col[1:])))
   pix[j//4*128:j//4*128+128,j%4*128:j%4*128+128]=np.clip(rgb+grain[:,:,None],0,255)
  dest=ASSET/'textures/entity';dest.mkdir(parents=True,exist_ok=True)
- Image.fromarray(pix).save(dest/(key+'.png'))
+ atlas=Image.fromarray(pix)
+ if key=='hel':
+  # Fine metallic flecks and cloth texture, preserving the original UV layout.
+  detail=rng.normal(0,2.8,(1024,1024,1))
+  atlas=Image.fromarray(np.clip(np.array(atlas.resize((1024,1024)))+detail,0,255).astype('uint8'))
+ atlas.save(dest/(key+'.png'))
  print(key,count,flush=True)
 if __name__=='__main__':
  for row in roster():

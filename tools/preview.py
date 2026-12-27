@@ -20,7 +20,7 @@ def pose(key):
   assert not f.read(1)
  xyz=np.vstack(points)@rotation((0,-23,0)).T@rotation((-6,0,0)).T
  img=np.asarray(Image.open(ASSET/'textures/entity'/(key+'.png')))
- x,y=np.vstack(uv).astype(int).T
+ x,y=(np.vstack(uv)*img.shape[0]/512).astype(int).T
  normal=np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
  normal/=np.maximum(1e-8,np.linalg.norm(normal,axis=1))[:,None]
  light=np.clip(.76+normal@[-.3,-.48,-.36]+.21*(1-abs(normal[:,2])),.46,1.43)
