@@ -69,6 +69,26 @@ public final class WorldCheck {
             p.inventory.mainInventory[p.inventory.currentItem]=null;
         }
     }
+    private void alpha(WorldServer world,Roster.Kind kind,NBTTagCompound tag){
+        // Keep only the mod fields that were written in the released 0.3.0 alpha.
+        NBTTagCompound record=(NBTTagCompound)tag.copy();
+        for(Object value:tag.func_150296_c()){
+            String key=(String)value;
+            if(key.startsWith("Echo")&&!java.util.Arrays.asList(
+                    "EchoId","EchoStep","EchoSeals","EchoLife","EchoClone").contains(key))record.removeTag(key);
+        }
+        boolean copy=kind.id.equals("loki");
+        record.setInteger("EchoStep",2);record.setInteger("EchoSeals",5);
+        record.setInteger("EchoLife",copy?136:0);record.setBoolean("EchoClone",copy);
+        EchoMob old=(EchoMob)EntityList.createEntityFromNBT(record,world);
+        if(old==null||old.kind!=kind||old.battle.sequence()!=2||old.battle.seals!=5||
+                old.battle.busy()||old.life.helper()!=copy||old.life.linked())
+            throw new AssertionError("alpha tags "+kind.id);
+        NBTTagCompound saved=new NBTTagCompound();
+        if(!old.writeToNBTOptional(saved)||saved.getString("EchoAttack").isEmpty()||
+                saved.getBoolean("EchoClone")!=copy||saved.getInteger("EchoLife")!=(copy?136:0))
+            throw new AssertionError("lost old tags "+kind.id);
+    }
     private void reload(WorldServer world){
         world.mapStorage.saveAllData();
         MapStorage disk=new MapStorage(world.getSaveHandler());
@@ -104,6 +124,7 @@ public final class WorldCheck {
                 EchoMob copy=(EchoMob)EntityList.createEntityFromNBT(tag,w);
                 if(copy==null||copy.kind!=k||copy.getHealth()!=e.getHealth()||copy.width!=k.width)
                     throw new AssertionError("bad restore "+k.id);
+                alpha(w,k,tag);
                 e.setDead();n++;
             }
             System.out.println("ECHO_FORGE_PASS "+n+" world spawns and NBT restores");

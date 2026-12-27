@@ -128,9 +128,16 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         String home=in.getStringOr("EchoHome","");if(!home.isEmpty())
             life.lodge(Point.parse(home),in.getIntOr("EchoRoom",-1),in.getStringOr("EchoTicket",""));
         battle.load(in.getStringOr("EchoAttack",""),in.getIntOr("EchoStep",0),in.getIntOr("EchoSeals",0));
-        lifetime=in.getIntOr("EchoLife",0);illusion=in.getBooleanOr("EchoClone",false);if(life.helper()&&kind.id.equals("forest_lesser")&&in.getBooleanOr("EchoHerd",false))life.herd=true;
+        illusion=in.getBooleanOr("EchoClone",false)&&!life.linked();
+        lifetime=life.restoredLifetime(in.getIntOr("EchoLife",0),illusion);
+        boolean alpha=in.getIntOr("EchoStep",-1)>=0&&in.getStringOr("EchoAttack","").isEmpty();
+        if(alpha&&kind.aquatic){
+            var speed=getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            if(speed!=null&&Math.abs(speed.getBaseValue()-kind.speed)<.000001)speed.setBaseValue(Swim.land(kind));
+        }
+        if(life.helper()&&kind.id.equals("forest_lesser")&&in.getBooleanOr("EchoHerd",false))life.herd=true;
         still=Math.min(240,in.getIntOr("EchoStill",0));
-        if(kind.id.equals(Retinue.GUARD)&&lifetime<0)setNoGravity(false);
+        if(kind.id.equals(Retinue.GUARD)&&(lifetime<0||alpha))setNoGravity(false);
         battle.illusion(illusion);state(battle.state());
     }
     int still;

@@ -53,7 +53,17 @@ public final class Life {
         return b.y();
     }
     public boolean linked(){return !token.isEmpty();}
-    public boolean helper(){return !master.isEmpty()||!parent.isEmpty();}
+    // Alpha stored the lifetime and clone flag but no parent. These summons may
+    // finish their remaining ticks without acquiring loot or joining a new raid.
+    private boolean unbound;
+    int restoredLifetime(int ticks,boolean copy){
+        unbound=!linked()&&master.isEmpty()&&parent.isEmpty()&&(ticks!=0||copy);
+        if(linked())return 0;
+        if(copy)return Math.min(160,Math.max(1,ticks));
+        if(ticks<0)return master.isEmpty()?1:-1;
+        return Math.min(ticks,240);
+    }
+    public boolean helper(){return unbound||!master.isEmpty()||!parent.isEmpty();}
     public String owner(){return linked()?token:master;}
     Encounter party(){return linked()?fight:leader;}
     public boolean accepts(UUID id){

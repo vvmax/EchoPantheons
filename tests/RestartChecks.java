@@ -124,5 +124,34 @@ public final class RestartChecks {
         check(f.b.busy()&&f.b.cue().resume>0,"good tag after invalid ones");
     }
 
-    public static void main(String[] args){roster();lock();corrupted();}
+    private static void alpha(){
+        for(Kind kind:Roster.ALL.values()){
+            Battle a=new Battle(kind);
+            a.load("",12,9);
+            check(!a.busy()&&a.sequence()==12&&a.seals==9,kind.id+" alpha entity");
+            Battle b=new Battle(kind);
+            b.load(a.save(),37,0);
+            check(!b.busy()&&b.sequence()==12&&b.seals==9,kind.id+" saved twice");
+        }
+        EncounterChecks nearby=new EncounterChecks("loki");
+        nearby.warm();
+        Life copy=new Life();
+        check(copy.restoredLifetime(136,true)==136&&copy.helper(),"orphaned Loki clone");
+        check(copy.shatter(nearby.world,nearby.kind,nearby,nearby.p,1),"alpha clone invulnerable");
+        check(!copy.prizes(nearby.kind)&&!nearby.life.fight.qualified(nearby.p.id()),"alpha clone credit");
+        Life summon=new Life();
+        Kind warrior=Roster.ALL.get("draugr_warrior");
+        check(summon.restoredLifetime(200,false)==200&&summon.helper(),"old helper");
+        summon.tick(nearby.world,warrior,nearby);
+        summon.finish(nearby.world,nearby,nearby.p);
+        check(!summon.prizes(warrior)&&!nearby.p.data().defeated(warrior.id),"free loot from old helper");
+        Life solo=new Life();
+        check(solo.restoredLifetime(0,false)==0&&!solo.helper()&&solo.prizes(warrior),"old resident");
+        check(solo.restoredLifetime(0,true)==1&&solo.helper(),"clone missing expiry");
+        Life guard=new Life();guard.master=nearby.life.token;
+        check(guard.restoredLifetime(-1,false)==-1&&guard.helper(),"modern permanent servant");
+        check(nearby.life.restoredLifetime(0,true)==0&&!nearby.life.helper(),"trial owner misidentified");
+    }
+
+    public static void main(String[] args){roster();lock();corrupted();alpha();}
 }

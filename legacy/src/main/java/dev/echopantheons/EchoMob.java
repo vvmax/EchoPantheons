@@ -101,7 +101,13 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         if(n.hasKey("EchoHome"))
             life.lodge(Point.parse(n.getString("EchoHome")),n.getInteger("EchoRoom"),n.getString("EchoTicket"));
         battle.load(n.getString("EchoAttack"),n.getInteger("EchoStep"),n.getInteger("EchoSeals"));
-        lifetime=n.getInteger("EchoLife");illusion=n.getBoolean("EchoClone");if(life.helper()&&kind.id.equals("forest_lesser")&&n.getBoolean("EchoHerd"))life.herd=true;
+        illusion=n.getBoolean("EchoClone")&&!life.linked();
+        lifetime=life.restoredLifetime(n.getInteger("EchoLife"),illusion);
+        if(!n.hasKey("EchoAttack")&&n.hasKey("EchoStep")&&kind.aquatic){
+            net.minecraft.entity.ai.attributes.IAttributeInstance speed=getEntityAttribute(SharedMonsterAttributes.movementSpeed);
+            if(Math.abs(speed.getBaseValue()-kind.speed)<.000001)speed.setBaseValue(Swim.land(kind));
+        }
+        if(life.helper()&&kind.id.equals("forest_lesser")&&n.getBoolean("EchoHerd"))life.herd=true;
         still=Math.min(240,n.getInteger("EchoStill"));
         battle.illusion(illusion);state(battle.state());if(lifetime>0)experienceValue=0;
     }
