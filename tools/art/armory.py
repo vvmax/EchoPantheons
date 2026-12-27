@@ -177,11 +177,26 @@ def bow(m,b,origin,scale=1,wood='bark',metal='bronze',string='bone'):
     g=Grip(m,b,origin,scale)
     g.box(0,0,0,1.62,6,1.51,'hide')
     for s,side in sides():
+        limb=m.bone('limb_'+side,g.p(0,2*s,0),b)
+        g=Grip(m,limb,origin,scale)
         g.bar((0,2*s,0),(1.6,7*s,0),1.81,1.79,wood)
         g.bar((1.52,6.6*s,0),(5.63,12.58*s,0),1.69,1.65,wood,top=.54)
         g.bar((5.51,12.3*s,0),(4.13,15.11*s,0),1.09,1.14,metal,top=.36)
         g.box(1.59,6.85*s,.1,2.21,1.21,2.14,metal,(0,0,29*s))
-    g.bar((5.6,-12.56,0),(5.6,12.56,0),.32,.32,string)
+        cord=m.bone('cord_'+side,g.p(5.6,12.56*s,0),limb)
+        m.beam(cord,g.p(5.6,12.56*s,0),g.p(5.6,1.63,0),.36,.36,string)
+    # The nock is at the string, the shaft leans left of the grip. The same
+    # arrow switches from the bow socket to a world-aligned pivot on release.
+    nock=g.p(5.6,1.63,-.88)
+    greek=m.id=='spartoi_archer'
+    for joint,pos in ((m.bone('nocked',nock,b,(0,-90,0)),nock),
+                      (m.bone('loosed',(0,m.height*.65,0)),(0,m.height*.65,-9.6))):
+        x,y,z=pos
+        m.box(joint,(x,y,z+8.8),(.59,.59,18.42),'bone' if greek else 'bark')
+        for s in (-1,1):
+            m.box(joint,(x,y+s*.61,z+2.18),(.39,.91,4.14),'scarlet' if greek else 'bone',(s*12,0,0),top=.7)
+        m.box(joint,(x,y,z+16.2),(.84,.84,1.44),'jade' if greek else 'ice')
+        m.box(joint,(x,y,z+18.74),(2.31,4.33,1.23),'bronze' if greek else 'steel',(90,0,0),top=.08)
 
 def stonehide_shield(m,b,origin,scale=1):
     g=Grip(m,b,origin,scale)

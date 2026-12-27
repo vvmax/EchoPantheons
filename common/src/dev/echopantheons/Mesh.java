@@ -31,13 +31,14 @@ public final class Mesh {
             int count=in.readUnsignedShort();
             for(int i=0;i<count;i++){
                 String name=in.readUTF(),parent=in.readUTF();
-                Bone bone=new Bone(name,in);bone.parent=nodes.get(parent);
+                Bone bone=new Bone(name,in,i);bone.parent=nodes.get(parent);
                 if(parent.isEmpty())roots.add(bone);else nodes.get(parent).children.add(bone);
                 if(name.equals("hammer")||name.equals("weapon"))projectile=bone;
                 nodes.put(name,bone);bones.add(bone);
             }
             if(in.read()!=-1)throw new IOException("Trailing data");
         } catch(IOException e){throw new IllegalStateException(key,e);}
+        MotionBook.validate(this);
     }
     public static final class Bone {
         public final String name;
@@ -45,8 +46,9 @@ public final class Mesh {
         public final float x,y,z,pitch,yaw,roll;
         public final float[] vertices,normals;
         public final List<Bone> children=new ArrayList<>();
-        private final int sign,joint;
-        private Bone(String name,DataInputStream in)throws IOException{
+        private final int sign,joint,index;
+        private Bone(String name,DataInputStream in,int index)throws IOException{
+            this.index=index;
             this.name=name;joint=Hoplite.index(name);sign=name.startsWith("right")?-1:1;
             x=in.readFloat();y=in.readFloat();z=in.readFloat();pitch=in.readFloat();yaw=in.readFloat();roll=in.readFloat();
             int faces=in.readInt();
@@ -61,7 +63,10 @@ public final class Mesh {
                 normals[3*i]=a/len;normals[3*i+1]=b/len;normals[3*i+2]=c/len;
             }
         }
+        private boolean keyed(Pose p){return p!=null&&p.frame!=null&&p.frame.animates(index);}
         public boolean visible(Pose p){
+            if(name.equals("nocked"))return p!=null&&p.arrow&&p.strike>=-16&&p.strike<0;
+            if(name.equals("loosed"))return p!=null&&p.arrow&&p.strike>=0&&p.projected>0;
             if(name.equals("glare"))return p!=null&&p.shape.equals("gaze")&&p.draw>.6f;
             if(name.equals("balance"))return p!=null&&p.shape.equals("scales");
             if(name.equals("wanderer"))return p==null||!p.hound&&!p.bird;
@@ -80,6 +85,8 @@ public final class Mesh {
             return true;
         }
         public float lateral(Pose p){
+            if(keyed(p))return x+p.frame.read(index,3);
+            if(name.equals("loosed")&&p!=null)return -2.46f*max(0,1-p.strike*.5f);
             if(p!=null&&p.rift!=null){
                 if(p.rift.lit(name))return x*(1+p.rift.rise*.14f)+p.rift.upX;
                 if(name.startsWith("coronet_"))return x*(1+.78f*p.rift.fade);
@@ -89,6 +96,8 @@ public final class Mesh {
             return x;
         }
         public float depth(Pose p){
+            if(keyed(p))return z+p.frame.read(index,5);
+            if(name.equals("loosed")&&p!=null)return -p.projected;
             if(p!=null&&p.rift!=null){
                 if(p.rift.lit(name))return z-5*p.rift.rise;
                 if(name.equals("core"))return z-p.rift.opening*2.6f;
@@ -98,6 +107,7 @@ public final class Mesh {
             return z;
         }
         public float size(Pose p){
+            if(keyed(p))return p.frame.read(index,6);
             if(p.rift!=null)return p.rift.size(name,p);
             if(p.winged){
                 if(name.endsWith("_primary"))return .52f+p.spread*.48f;
@@ -118,6 +128,8 @@ public final class Mesh {
             return 1;
         }
         public float height(Pose p){
+            if(keyed(p))return y+p.frame.read(index,4);
+            if(name.equals("loosed")&&p!=null)return -p.elevation;
             if(p==null)return y;
             if(p.swim!=null&&name.equals("root"))return y-p.immersion*(.58f*p.breath+.21f);
             if(p.winged&&name.equals("root"))return y-.48f*p.flap*p.spread;
@@ -134,7 +146,9 @@ public final class Mesh {
             return y;
         }
         public float pitch(Pose p){
-            float angle=pitchBase(p);
+            if(name.equals("loosed"))return p.aim;
+            if(name.equals("sight_line"))return p.aim*max(0,min(1,min((p.strike+19)/13,(14-p.strike)/10)));
+            float angle=keyed(p)?p.frame.read(index,0):pitchBase(p);
             return p.swim==null||p.immersion==0?angle:p.swim.pitch(this,p,sign,angle);
         }
         private float pitchBase(Pose p){
@@ -263,7 +277,7 @@ public final class Mesh {
             return pitch;
         }
         public float yaw(Pose p){
-            float angle=yawBase(p);
+            float angle=keyed(p)?p.frame.read(index,1):yawBase(p);
             return p.swim==null||p.immersion==0?angle:p.swim.yaw(this,p,sign,angle);
         }
         private float yawBase(Pose p){
@@ -290,7 +304,7 @@ public final class Mesh {
             return yaw;
         }
         public float roll(Pose p){
-            float angle=rollBase(p);
+            float angle=keyed(p)?p.frame.read(index,2):rollBase(p);
             return p.swim==null||p.immersion==0?angle:p.swim.roll(this,p,sign,angle);
         }
         private float rollBase(Pose p){
@@ -334,11 +348,14 @@ public final class Mesh {
         public final float walk,age,breath,lift,recoil,twist,guard,casting,spring,flight,spin;
         final boolean gown,quadruped,hound,bird,mounted;
         final float pace,bob,flightY;
-        final boolean hoplite,shaft;
+        final boolean hoplite,shaft,arrow;
+        final float projected,elevation,aim;
+        MotionBook.Frame frame;
         final float draw,send,swoop,travel;
         boolean hidden(){return Greek.hidden(cue,strike);}
         static boolean distant(Cue cue){
             if(cue==null)return false;
+            if(cue.archery())return true;
             switch(cue.move.shape){
                 case "hammer":case "fault":case "eagle":case "eight":case "echo":return true;
                 default:return false;
@@ -403,6 +420,13 @@ public final class Mesh {
             if(cue==null&&action>=1&&action<=5&&id.equals("nameless"))span+=Convergence.PROMPT;
             float t=move==null?0:min(1,max(0,elapsed/span));
             strike=cue!=null&&cue.resume>0?cue.resume+max(0,elapsed-span):elapsed-span;
+            frame=MotionBook.sample(id,action,span,strike);
+            arrow=shape.equals("bolt")&&id.endsWith("_archer");
+            float distance=arrow&&strike>=0?(float)(cue==null?min(move.reach,(strike+1)*.85):
+                strike>=cue.duration?0:min(cue.limit,Motion.distance(cue,strike))):0;
+            projected=distance*31/kind.height;
+            aim=arrow&&cue!=null?-(float)toDegrees(atan(cue.pitch)):0;
+            elevation=arrow?(float)((cue==null?Cue.origin(kind):cue.origin()+distance*cue.pitch)*31/kind.height):0;
             winged=kind.flying;
             if(winged){
                 flap=WingPose.beat(id,age);

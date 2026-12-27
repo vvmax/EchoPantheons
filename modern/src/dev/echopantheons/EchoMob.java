@@ -352,7 +352,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         for(EchoMob other:neighbors(end)){
             if(other==this||other.kind.group!=kind.group||!other.isAlive())continue;
             double u=c.along(other.x(),other.z()),v=c.across(other.x(),other.z());
-            double h=c.y+kind.height*.55+c.pitch*u;
+            double h=c.y+c.origin()+c.pitch*u;
             if(u>0&&u<=end&&Math.abs(v)<other.kind.width*.5+.2&&h>other.y()&&h<other.y()+other.kind.height)
                 end=Math.max(0,u-other.kind.width*.5);
         }

@@ -5,6 +5,7 @@ dest=$(mktemp -d)
 trap 'rm -rf "$dest"' EXIT
 javac -encoding UTF-8 -d "$dest" common/src/dev/echopantheons/*.java tests/*.java
 java -cp "$dest:common/resources" dev.echopantheons.CombatChecks
+java -cp "$dest:common/resources" dev.echopantheons.ChoreographyChecks
 java -cp "$dest:common/resources" dev.echopantheons.NorthChecks
 java -cp "$dest:common/resources" dev.echopantheons.SlavicChecks
 java -cp "$dest:common/resources" dev.echopantheons.JapanChecks

@@ -349,7 +349,7 @@ public final class Battle {
         double r=min(d,kind.elite?24:8);
         Cue c=new Cue(kind,action,phase,sequence,f.x(),f.y(),f.z(),fx,fz,r);
         c.floor=f.floor();
-        c.pitch=max(-.9,min(.9,(f.aim()-c.y-kind.height*.55)/max(1,d)));
+        c.pitch=max(-.9,min(.9,(f.aim()-c.y-c.origin())/max(1,d)));
         if(c.move.shape.equals("hammer"))c.pitch=max(-.1,min(.1,c.pitch));
         Tactics.prepare(f,c,tx,tz,cursor);
         if(finale!=null){
@@ -602,7 +602,7 @@ public final class Battle {
         int result=test.sample(cast,clock,px,pz);
         if(s.equals("bolt")||s.equals("hammer")){
             double along=cast.along(px,pz);
-            if(abs(py+.95-(cast.y+kind.height*.55+cast.pitch*along))>1.32)return;
+            if(abs(py+.95-(cast.y+cast.origin()+cast.pitch*along))>1.32)return;
         }
         if(result==Zones.HEAL){
             hit.add(uuid);f.mend(player,1);return;

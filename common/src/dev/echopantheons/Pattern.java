@@ -110,7 +110,7 @@ final class Pattern {
                 }
                 if(!active)return;
                 out.box(max(0,x-1),-w,min(r,x+front),w,HAZARD);
-                if(missile)out.orb(x,0,max(.25,c.kind.height*.55+c.pitch*x),.22,IMPACT);
+                if(missile&&!c.archery())out.orb(x,0,max(.25,c.origin()+c.pitch*x),.22,IMPACT);
                 return;
             }
             case "sweep":{

@@ -523,7 +523,8 @@ def draugr(key):
     jarl=key=='draugr_jarl'
     archer=key=='draugr_archer'
     m=Body(key,43 if jarl else 39,1.67 if jarl else 1.24);b=m.box
-    C=m.bone('chest',(0,16,0),'root',(17 if jarl else 12,25 if archer else -18,-8 if jarl else 5))
+    sight=m.bone('sight_line',(0,16,0)) if archer else 'root'
+    C=m.bone('chest',(0,16,0),sight,(17 if jarl else 12,25 if archer else -18,-8 if jarl else 5))
     H=m.bone('head',(0,31,.46),C,(-8,-28 if archer else 19,11 if jarl else -7))
     w=6.9 if jarl else 5.3 if archer else 6
     for s,side in sides():
@@ -566,10 +567,11 @@ def draugr(key):
         if s<0 and not archer:
             q=m.grip(E,hand,(23,-17,27 if jarl else 32))
             bearded_axe(m,q,hand,1.22 if jarl else .86,large=jarl)
-        elif s>0:
+        elif s<0:m.bone('string_hand',hand,E)
+        elif archer:bow(m,m.grip(E,hand,(-5,39,-14),'bow'),hand,.93)
+        else:
             q=m.grip(E,hand,(-5,17,-14),'shield')
-            if archer:bow(m,q,hand,.93)
-            else:buckler(m,q,hand,9.47 if jarl else 6.93,'ocean' if jarl else 'bark','iron','ice',chip=True)
+            buckler(m,q,hand,9.47 if jarl else 6.93,'ocean' if jarl else 'bark','iron','ice',chip=True)
     b(H,(0,35.27,1.81),(8.64,8.48,7.88),'undead',bottom=.87,painted=emblem(
         'dddddddddddd/kkkkkddkkkkk/kkkkkkkkkkkk/dkmmkkkkmmkd/dk!!mkkm!!kd/ddmddkkddmdd/dddddkkddddd/ddddkddkdddd/ddkkkkkkkkdd/dktttktktkkd/dkdkdktkdtkd',
         {'k':('ink',0),'d':('undead',3),'m':('storm',3),'!':('storm',6),'t':('bone',4)}))

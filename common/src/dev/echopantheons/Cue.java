@@ -57,6 +57,15 @@ public final class Cue {
     public double along(double x,double z){return (x-this.x)*dx+(z-this.z)*dz;}
     public double across(double x,double z){return (z-this.z)*dx-(x-this.x)*dz;}
     public double heading(){return atan2(dz,dx);}
+    boolean archery(){return move.shape.equals("bolt")&&kind.id.endsWith("_archer");}
+    static double origin(Kind k){
+        switch(k.id){
+            case "draugr_archer":return k.height*31/39.;
+            case "spartoi_archer":return k.height*27/39.;
+            default:return k.height*.55;
+        }
+    }
+    double origin(){return origin(kind);}
     double hammer(double t){return min(limit,min(1+t,duration-t));}
     void point(double a,double b){
         if(marks>=u.length)return;

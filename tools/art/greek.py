@@ -624,7 +624,8 @@ def cyclops_smith():
 
 def earth_sown(is_bow):
     m=Body('spartoi_archer' if is_bow else 'spartoi_warrior',39 if is_bow else 41,1.56);b=m.box
-    C=m.bone('chest',(0,16,0),'root',(14,-29,-9) if is_bow else (11,23,1))
+    sight=m.bone('sight_line',(0,16,0)) if is_bow else 'root'
+    C=m.bone('chest',(0,16,0),sight,(14,-29,-9) if is_bow else (11,23,1))
     H=m.bone('head',(0,27,1),C,(-9,33,7) if is_bow else (-8,-24,0))
     b('root',(0,13,0),(11.64,6.37,8.11),'moss',style='sash')
     b(C,(0,21,0),(11.66 if is_bow else 13.77,12.41,8.47),'bark',bottom=.73,style='wood')
@@ -670,11 +671,8 @@ def earth_sown(is_bow):
           (0,0,-s*13),top=.61,style='rivet')
         hand=fist(m,E,p,3.94,'bark',None,s)
         if is_bow:
-            if s>0:bow(m,m.grip(E,hand,(-6,167,-25)),hand,1.08,'bronze','jade')
-            else:
-                g=Grip(m,m.grip(E,hand,(47,31,34),'shaft'),hand)
-                g.box(0,6.01,0,.67,17.04,.67,'bark')
-                g.box(0,15.04,0,2.01,4.31,1.61,'bronze',top=.09)
+            if s>0:bow(m,m.grip(E,hand,(-6,135,-25),'bow'),hand,1.08,'bronze','jade')
+            else:m.bone('string_hand',hand,E)
         elif s<0:iron_spear(m,m.grip(E,hand,(12,8,23)),hand,.89)
         else:buckler(m,m.grip(E,hand,(-14,21,0),'shield'),hand,7.16,'bronze','verdigris','jade',chip=True)
     return m

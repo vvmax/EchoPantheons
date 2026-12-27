@@ -77,7 +77,7 @@ final class Tactics {
                 break;
             case "bolt":case "hammer":
                 if(f.realm()!=null){
-                    double depth=Sight.reach(f.realm(),c.x,c.y+c.kind.height*.55,c.z,c.dx,c.pitch,c.dz,c.move.reach);
+                    double depth=Sight.reach(f.realm(),c.x,c.y+c.origin(),c.z,c.dx,c.pitch,c.dz,c.move.reach);
                     if(id.endsWith("_archer"))depth=min(depth,f.alliedCover(c));
                     c.limit=(float)max(0,depth);
                     c.duration=max(1,c.move.shape.equals("hammer")?2*(int)ceil(depth):(int)ceil(depth/.85));
