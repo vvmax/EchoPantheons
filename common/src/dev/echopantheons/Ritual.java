@@ -265,16 +265,41 @@ public final class Ritual {
     }
 
     public static final class Check {
-        private final Point reader;
+        private final double x,y,z;
         private final Language lang;
-        Check(Pilgrim p){reader=p.pos();lang=p.lang();}
+        private final Integer level;
+        private double[] distances;
+        boolean more;
+        Point next;
+        Check(Pilgrim p,Integer level){
+            x=p.x();y=p.y();z=p.z();lang=p.lang();this.level=level;
+        }
         public final List<String> issues=new ArrayList<>();
         public final List<Point> highlight=new ArrayList<>();
         public Point spawn;
         public Map<String,Integer> cost=Collections.emptyMap();
         public boolean valid(){return issues.isEmpty();}
         public String status(){return valid()?lang.tr("Всё готово","Ready"):issues.get(0);}
-        void mark(Point p){if(highlight.size()<64&&reader.distanceSq(p)<289&&!highlight.contains(p))highlight.add(p);}
+        // Keep only the nearest 64 cells within the actual packet radius.
+        // Ties preserve the stable order of the plan. Filter the layer first.
+        void mark(Point p){
+            if(level!=null&&p.y!=level)return;
+            double distance=p.distanceSq(x,y,z);
+            if(distance>256)return;
+            int n=highlight.size();
+            if(n==Page.MAX_MARKS&&distance>distances[n-1]){more=true;return;}
+            if(highlight.contains(p))return;
+            if(distances==null)distances=new double[Page.MAX_MARKS];
+            if(n==Page.MAX_MARKS){
+                more=true;
+                if(distance>=distances[n-1])return;
+                highlight.remove(--n);
+            }
+            int i=n;
+            while(i>0&&distances[i-1]>distance){distances[i]=distances[i-1];i--;}
+            distances[i]=distance;
+            highlight.add(i,p);
+        }
         void add(String message){issues.add(message);}
     }
 
@@ -297,10 +322,13 @@ public final class Ritual {
     }
     /** The larger radius only permits read-only blueprints, never a remote start. */
     static Check preview(Pilgrim p,Site s,boolean fromBook){
-        return preview(p,s,fromBook,null);
+        return preview(p,s,fromBook,null,null);
     }
-    private static Check preview(Pilgrim p,Site s,boolean fromBook,String reservation){
-        Check check=new Check(p);
+    static Check layer(Pilgrim p,Site s,int offset){
+        return preview(p,s,true,null,s.pos.y+offset);
+    }
+    private static Check preview(Pilgrim p,Site s,boolean fromBook,String reservation,Integer level){
+        Check check=new Check(p,level);
         if(fromBook?!visible(p,s):!usable(p,s)){check.add(invalid(p));return check;}
         Realm w=p.world(); Rite r=s.rite();Blueprint bp=s.scheme();Point o=s.pos;
         check.cost=price(p,s);
@@ -377,25 +405,31 @@ public final class Ritual {
         }
         return count;
     }
+    // A drum's pitch and a gong's block state cannot tell a client whether
+    // somebody has already played the required beat.
+    static Cell instruction(Realm w,Site s){
+        Rite r=s.rite();
+        String role=r.has("runes")?"rune":r.has("statues")?"statue":r.has("drums")?"drums":"";
+        if(!role.isEmpty())return s.scheme().find(role,sequence(w,s,role));
+        if(s.number("sequence")<(r.has("gong")?3:1))return s.scheme().find("call",0);
+        return null;
+    }
     private static void puzzles(Pilgrim p,Site s,Check c){
         Rite r=s.rite();
         if(!sworn(p,s)||r.has("oath")&&!s.has("oath"))c.add(c.lang.tr("Примите одно условие Тюра.","Take one of Týr's oaths."));
-        String role=r.has("runes")?"rune":r.has("statues")?"statue":r.has("drums")?"drums":"";
-        if(!role.isEmpty()){
-            int next=sequence(p.world(),s,role),total=role.equals("drums")?3:4;
-            if(next<total){
-                Cell cell=s.scheme().find(role,next);
-                Point pos=cell.at(s.pos);
-                String marker=role.equals("drums")?cell.title(c.lang):
-                    role.equals("rune")?c.lang.rune(next):c.lang.dir(next);
-                c.add(c.lang.tr("Дальше • ","Next • ")+(next+1)+"/"+total+" • "+marker+" • "+pos.label());
-                c.mark(pos);
+        Cell step=instruction(p.world(),s);
+        if(step!=null){
+            c.next=step.at(s.pos);
+            c.mark(c.next);
+            if(step.role.equals("call")){
+                if(r.has("gong"))c.add(c.lang.tr("Ударьте молотом по гонгу • ","Hit the gong with the hammer • ")+s.number("sequence")+"/3");
+                else c.add(c.lang.tr("Сначала коснитесь • ","First touch • ")+step.title(c.lang));
+            }else{
+                int total=step.role.equals("drums")?3:4;
+                String marker=step.role.equals("drums")?step.title(c.lang):
+                    step.role.equals("rune")?c.lang.rune(step.index):c.lang.dir(step.index);
+                c.add(c.lang.tr("Дальше • ","Next • ")+(step.index+1)+"/"+total+" • "+marker+" • "+c.next.label());
             }
-        }
-        if(r.has("gong")&&s.number("sequence")<3)c.add(c.lang.tr("Трижды ударьте молотом по гонгу.","Hit the gong three times with the hammer."));
-        Cell call=s.scheme().find("call",0);
-        if(call!=null&&!r.has("gong")&&!s.has("sequence")){
-            c.add(c.lang.tr("Сначала коснитесь • ","First touch • ")+call.title(c.lang));
         }
         if(r.has("vessel")&&!s.has("confirm"))c.add(c.lang.tr("Подтвердите разбивание ритуального сосуда.","Confirm that you want to break the jar."));
         if(r.has("tomb")||r.has("sarcophagus")||r.has("sunjar")||r.has("veil")||r.has("riddle"))
@@ -420,21 +454,20 @@ public final class Ritual {
     static boolean markedBowl(String role){
         return role.equals("rice")||role.equals("scale")||role.equals("cup")||role.equals("obol");
     }
-    private static boolean empty(String name){
+    static boolean empty(String name){
         return name.equals("air")||name.equals("water")||name.equals("short_grass")
             ||name.equals("tall_grass")||name.equals("snow")||name.equals("fern");
     }
-    private static boolean safeFloor(Realm w,Point p,boolean stone){
+    // Identify the block that needs work. Under water this is the bottom,
+    // never a correct water cell one or two blocks above it.
+    static Point floorProblem(Blueprint.Terrain w,Point p,boolean stone){
         String id=w.at(p);
-        if(stone)return id.equals("stone")||id.equals("stone_bricks");
-        if(id.equals("water")){
-            for(int i=1;i<=2;i++){
-                Point q=p.plus(0,-i,0);
-                if(!w.at(q).equals("water"))return w.solid(q);
-            }
-            return false;
+        if(stone)return id.equals("stone")||id.equals("stone_bricks")?null:p;
+        for(int depth=0;depth<2&&id.equals("water");depth++){
+            p=p.plus(0,-1,0);id=w.at(p);
         }
-        return !id.equals("magma_block")&&!id.equals("cactus")&&!id.equals("campfire")&&w.solid(p);
+        return !id.equals("water")&&!id.equals("magma_block")&&!id.equals("cactus")&&
+            !id.equals("campfire")&&!id.equals("soul_campfire")&&w.solid(p)?null:p;
     }
     private static void floor(Realm w,Site s,Check c){
         // Bounded by 33×33 even for a chief. Only called for an explicit preview/commit.
@@ -446,9 +479,9 @@ public final class Ritual {
             if(!w.loaded(below)){
                 unloaded=true;
                 c.mark(below);
-            }else if(!safeFloor(w,below,r.finale())){
-                missing++;
-                c.mark(below);
+            }else{
+                Point problem=floorProblem(w,below,r.finale());
+                if(problem!=null){missing++;c.mark(problem);}
             }
             // Solid arena furniture is permitted. Each entrance needs clear headroom.
             if(r.finale()||r.mini()||Math.abs(x)<=2&&Math.abs(z)<=2){
@@ -463,7 +496,11 @@ public final class Ritual {
             }
         }
         if(unloaded)c.add(c.lang.tr("Часть арены не загружена.","Part of the arena is unloaded."));
-        if(missing>0)c.add((r.finale()?c.lang.tr("Нет каменного основания","Missing stone floor"):c.lang.tr("Небезопасный пол","Unsafe floor"))+" • "+missing+c.lang.tr(" бл. на Y="," blocks at Y=")+(origin.y-1));
+        if(missing>0){
+            String issue=r.finale()?c.lang.tr("Нет каменного основания","Missing stone floor"):c.lang.tr("Небезопасный пол","Unsafe floor");
+            c.add(issue+" • "+missing+c.lang.tr(" бл. на Y="," blocks at Y=")+(origin.y-1)+
+                (r.layout=='W'||r.has("pool")?c.lang.tr(". Проверьте и дно под водой.",". Check the bottom beneath the water too."):""));
+        }
         if(unsafe>0)c.add(c.lang.tr("Освободите три блока высоты • занято ","Clear three blocks of headroom • ")+unsafe+c.lang.tr(" мест."," obstructions."));
         if(r.finale()){c.spawn=origin;return;}
         int gap=(int)Math.ceil(r.kind.height);
@@ -501,7 +538,7 @@ public final class Ritual {
             // Revalidate the actual conditions at the commit point, without taking a second room.
             String changed=p.tr("Условия изменились. Подношение сохранено.","Conditions changed. You kept the offering.");
             if(p.world().archive()!=w.archive()||!key.toString().equals(s.get("active")))return changed;
-            Check finalCheck=preview(p,s,false,key.toString());
+            Check finalCheck=preview(p,s,false,key.toString(),null);
             if(!finalCheck.valid()||!checks.spawn.equals(finalCheck.spawn)||!checks.cost.equals(finalCheck.cost)
                     ||!p.pay(checks.cost))return changed;
             paid=true;
@@ -644,8 +681,7 @@ public final class Ritual {
         if(s.active())return null;
         if(role.equals("pool"))return mode==1?p.tr("Вода в чаше есть.","This bowl holds water."):p.tr("Наполните чашу ведром воды.","Fill the bowl with a water bucket.");
         if(markedBowl(role)){
-            String key=role.equals("rice")?"rice_drink":role.equals("scale")?(cell.index==0?"feather":"ritual_scarab"):
-                role.equals("obol")?"obol":"red_grain_drink";
+            String key=cell.offering();
             if(!p.hand().equals(key)&&!p.creative())return p.tr("Покажите чаше • ","Show the bowl • ")+p.lang().item(key);
             int bit=1<<cell.index;
             if(mode!=2&&(!w.place(q,id,2)||!cell.correct(w,q)||w.mode(q)!=2))

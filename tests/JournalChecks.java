@@ -118,20 +118,128 @@ public final class JournalChecks {
         Journal.open(p,"rite:thor",null);click(p,"недостающие блоки");
         check(p.page.hide&&p.page.marks.size()==8,"missing blueprint");
         Hints.receive(p.page);
-        check(Hints.blocks.size()==8,"hints missing");
+        check(Hints.frame.cells.size()==8,"hints missing");
         final int[] vertices={0};
-        Glyphs.blueprint((x,y,z,c)->vertices[0]++,Hints.blocks,p.x(),p.y(),p.z(),45);
+        Glyphs.blueprint((x,y,z,c)->vertices[0]++,Hints.frame,p.x(),p.y(),p.z(),45);
         check(vertices[0]>0&&vertices[0]%4==0,"invalid geometry");
-        for(int i=0;i<10;i++)Hints.tick((q,c,f)->c.index==0);
-        check(Hints.blocks.size()==7,"fixed cells not hidden");
-        for(int i=0;i<1190;i++)Hints.tick((q,c,f)->false);
-        check(Hints.blocks.isEmpty(),"overlay not timed out");
+        w.place(CENTER.offset(0,-3),"runestone",0);
+        for(int i=0;i<10;i++)if(Hints.due())Hints.scan(w);
+        check(Hints.frame.cells.size()==7,"fixed cells not hidden");
+        for(int i=0;i<1190;i++)if(Hints.due())Hints.scan(w);
+        check(Hints.frame.empty(),"overlay not timed out");
         p.position=CENTER.offset(0,2);Journal.block(p,CENTER);
         p.position=CENTER.offset(9,0);click(p,"Снять алтарь");
         check(w.at(CENTER).equals("runic_altar")&&p.count("runic_altar")==0,"remote packing");
         p.position=CENTER.offset(0,2);Journal.block(p,CENTER);p.denied=true;
         click(p,"Снять алтарь");check(w.at(CENTER).equals("runic_altar"),"protection bypass");
     }
+    private static void layer(Guest p,String id,int y){
+        Journal.open(p,"plan:"+id,null);
+        render(p.page);
+        int target=-1;
+        for(Row row:p.page.rows)if(row.kind==PLAN&&row.text.equals(Integer.toString(y)))target=row.button;
+        check(target>=0,"missing layer "+y);
+        BookView view=new BookView(p.page);
+        int found=0;
+        do{
+            view.draw(layout,320,240,240,80);
+            for(int i=46;i<196;i++){
+                check(view.click(153,i)!=target,"map itself consumed a click");
+                if(view.click(240,i)==target)found++;
+            }
+            if(view.scroll()==view.range())break;
+            view.turn(1);
+        }while(true);
+        check(found==16,"wrong Y control height "+found);
+        p.world.now++;
+        Journal.click(p,p.page.nonce,target);
+        Hints.receive(p.page);
+    }
+    static void pool(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        Archive.Site site=RitualChecks.prepare(w,p,"vodyanoy");
+        List<Point> water=new ArrayList<>();
+        for(Blueprint.Cell cell:site.scheme().cells)if(cell.block.equals("water")){
+            Point q=cell.at(CENTER);
+            w.place(q,"stone",0);water.add(q);
+        }
+        check(water.size()==134,"two levels of the pool");
+        p.position=CENTER.offset(6,-1);
+        for(int level:new int[]{-2,-1}){
+            List<Point> expected=new ArrayList<>();
+            for(Point q:water)if(q.y==CENTER.y+level)expected.add(q);
+            expected.sort(Comparator.comparingDouble(p::distance));
+            for(int n:new int[]{64,3}){
+                layer(p,"vodyanoy",level);
+                check(p.page.hide&&p.page.marks.equals(expected.subList(0,n)),"near cells, level "+level);
+                if(n==64)check(p.inbox.get(p.inbox.size()-1).contains("64"),"limit not announced");
+                Hints.scan(w);
+                check(Hints.frame.cells.size()==n,"lost pending water cells");
+                for(Point q:p.page.marks)w.place(q,"water",0);
+                Hints.scan(w);
+                check(Hints.frame.empty(),"placed water still highlighted");
+                expected.subList(0,n).clear();
+            }
+            layer(p,"vodyanoy",level);
+            check(!p.page.hide&&p.page.clear&&Hints.frame.empty(),"empty layer left old hints");
+        }
+        p.position=CENTER;
+        Point q=CENTER.plus(2,-3,1);
+        for(String bad:new String[]{"air","water","magma_block","cactus","campfire","soul_campfire"}){
+            w.place(q,bad,0);
+            Journal.open(p,"plan:vodyanoy",null);click(p,"недостающие блоки");Hints.receive(p.page);
+            Hints.scan(w);
+            check(p.page.hide&&Hints.frame.cells.equals(Collections.singletonList(q)),"wrong bottom "+bad);
+            w.place(q,"stone",0);Hints.scan(w);check(Hints.frame.empty(),"fixed bottom");
+        }
+        check(Ritual.preview(p,site).valid(),"pool failed after repair");
+    }
+    static void foundation(){
+        SandboxWorld w=new SandboxWorld();Guest p=w.guest();
+        RitualChecks.prepare(w,p,"nameless");p.position=CENTER;
+        Point bad=CENTER.plus(1,-1,1),block=CENTER.plus(1,2,-1);
+        w.place(bad,"sand",0);w.place(block,"stone",0);
+        Journal.open(p,"plan:nameless",null);click(p,"недостающие блоки");Hints.receive(p.page);
+        Hints.scan(w);check(Hints.frame.cells.equals(Arrays.asList(bad,block)),"gate floor and headroom");
+        w.place(block,"fern",0);Hints.scan(w);
+        check(Hints.frame.cells.equals(Collections.singletonList(bad)),"fern or sand mismatch");
+        w.place(bad,"stone_bricks",0);Hints.scan(w);check(Hints.frame.empty(),"stone brick mismatch");
+    }
+    static void guide(){
+        for(String id:new String[]{"loki","athena","raijin","mountain_troll","cyclops_smith"}){
+            SandboxWorld w=new SandboxWorld();Guest p=w.guest(),friend=w.guest();
+            Archive.Site s=RitualChecks.prepare(w,p,id);
+            s.set("sequence",0);Ritual.reset(w,s,false);p.position=CENTER;
+            String role=id.equals("loki")?"rune":id.equals("athena")?"statue":id.equals("raijin")?"drums":"call";
+            boolean gong=s.rite().has("gong");
+            int count=gong||role.equals("drums")?3:role.equals("call")?1:4;
+            if(gong)friend.hold("ritual_hammer");
+            layer(p,id,0);
+            check(p.page.hide&&p.page.step>=0&&p.state().guide!=null,"missing step "+id);
+            Hints.Guide guide=p.state().guide;
+            for(int i=0;i<count;i++){
+                Point q=s.scheme().find(role,gong?0:i).at(CENTER);
+                check(guide.tick(p)&&p.pointers.isEmpty(),id+" repeated update");
+                Hints.scan(w);
+                check(q.equals(Hints.frame.step)&&Hints.frame.cells.equals(Collections.singletonList(q)),id+" step "+i);
+                final double[] top={0};
+                Glyphs.blueprint((x,y,z,c)->top[0]=Math.max(top[0],y),Hints.frame,p.x(),p.y(),p.z(),0);
+                check(top[0]>q.y+1.35,"gold pointer hidden");
+                friend.position=q;Ritual.touch(friend,q);w.now+=10;
+                check(guide.tick(p)==(i+1<count),"guide lifetime "+id+" "+i);
+                if(gong&&i<2){check(p.pointers.isEmpty(),"duplicate gong updates");continue;}
+                check(p.pointers.size()==1,id+" partner progress");
+                byte[] data=p.pointers.remove(0);
+                check(data.length==6,id+" update size");
+                byte[] stale=data.clone();stale[1]^=1;Meter.receive(stale);Hints.scan(w);
+                check(q.equals(Hints.frame.step),"other page moved arrow");
+                Meter.receive(data);
+            }
+            Hints.scan(w);
+            check(Hints.frame.empty(),id+" guide still visible after last step");
+        }
+    }
+
     static void gallery(){
         SandboxWorld w=new SandboxWorld();
         Guest p=w.guest(),observer=w.guest();
@@ -197,7 +305,7 @@ public final class JournalChecks {
         check(view.scroll()==0,"resize undid user input");
     }
     public static void main(String[] args){
-        pages();buttons();gallery();backToItem();shopping();
+        pages();buttons();pool();foundation();guide();gallery();backToItem();shopping();
         System.out.println("Journal PASS "+pages+" pages × 4 viewports. Largest payload "+largest+" bytes.");
     }
 }

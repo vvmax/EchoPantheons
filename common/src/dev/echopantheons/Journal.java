@@ -246,7 +246,7 @@ public final class Journal {
                 return;
             case "equip":feedback=player.equip();return;
             case "remove":feedback=player.remove(false);return;
-            case "hide":page.clear=true;feedback=lang.tr("Подсветка выключена.","Highlights off.");return;
+            case "hide":d.effects.guide=null;page.clear=true;feedback=lang.tr("Подсветка выключена.","Highlights off.");return;
             case "parcel":feedback=d.collect(player,val)?lang.tr("Алтарь возвращён.","Altar recovered."):lang.tr("Нужно свободное место.","Clear one slot.");return;
             case "claim":
                 if(d.claim(player,val)>0){
@@ -285,13 +285,24 @@ public final class Journal {
                 return;
             }
             case "hint":{
-                s=hintSite(val);
+                String[] choice=val.split(":",2);
+                s=hintSite(choice[0]);
                 if(s==null){feedback=lang.tr("Подойдите на 16 блоков к посвящённому алтарю.","Move within 16 blocks of the dedicated altar.");return;}
-                Ritual.Check c=Ritual.preview(player,s,true);
+                boolean single=choice.length==2;
+                Ritual.Check c=single?Ritual.layer(player,s,Integer.parseInt(choice[1])):Ritual.preview(player,s,true);
+                page.clear=true;d.effects.guide=null;
+                if(c.highlight.isEmpty()){
+                    feedback=(single?"Y = "+choice[1]+" • ":"")+lang.tr("В радиусе 16 недостающих блоков нет.","No missing blocks within 16 blocks.");
+                    restoreLink="!"+code;return;
+                }
                 page.pattern=s.id();page.origin=s.pos;
-                for(Point pos:c.highlight)if(player.distance(pos)<=256)page.marks.add(pos);
-                if(page.marks.isEmpty()){feedback=lang.tr("В радиусе 16 недостающих блоков нет.","No missing blocks within 16 blocks.");return;}
-                close(lang.tr("Подсветка на минуту. Выключить можно в Летописи.","Highlighted for a minute. Disable in the Chronicle."));return;
+                page.marks.addAll(c.highlight);
+                if(c.next!=null)page.step=page.marks.indexOf(c.next);
+                if(page.step>=0)d.effects.guide=new Hints.Guide(s,page.nonce,c.next,player.now());
+                String label=(single?"Y = "+choice[1]+" • ":"")+(c.more?
+                    lang.tr("Показаны ближайшие 64. После установки обновите схему.","Showing the nearest 64. Refresh the plan as you build."):
+                    lang.tr("Подсветка на минуту. Выключить можно в Летописи.","Highlighted for a minute. Disable in the Chronicle."));
+                close(label);return;
             }
         }
         if(s==null){close(Ritual.invalid(player));return;}
@@ -723,13 +734,20 @@ public final class Journal {
             "Block the sky above the centre with an opaque block. Try 0, 6, 0."));
     }
 
+    private void layer(String id,int level,Site s){
+        String text=String.valueOf(level);
+        if(s==null)page.add(PLAN,id,text,-1);
+        else link(PLAN,id,text,"!hint:"+id+":"+text);
+    }
     private void plan(String id){
         Blueprint b=Blueprint.get(id);Rite r=b.rite;
         title(3,lang.tr("Схема • ","Plan • ")+lang.mob(r.kind),lang.tr("Центр 0, 0, 0    Пол Y = -1","Centre 0, 0, 0    Floor Y = -1"));
-        page.add(PLAN,id,"0",-1);
         Site s=hintSite(id);
+        layer(id,0,s);
         if(s!=null)link(BUTTON,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+id);
         else page.text(lang.tr("Осмотрите посвящённый алтарь, чтобы подсветить недостающие блоки на месте.","Visit a dedicated altar to highlight the missing blocks on site."));
+        if(s!=null)page.text(lang.tr("Нажмите «Этот слой» рядом со схемой, чтобы показать только её высоту. Золотая стрелка ведёт к следующему действию.",
+            "Choose “Layer” by a plan to highlight that height only. A gold arrow shows the next interaction."));
         page.head(lang.tr("Подготовка","Preparation"));
         page.text(lang.tr("Север сверху. Наведите на клетку для координат X, Y, Z. Включая центр, нужен сплошной пол ","North is up. Hover over a cell for X, Y, Z. The solid floor must include the centre and cover ")+
             (2*b.radius+1)+" x "+(2*b.radius+1)+lang.tr(". Над ним оставьте минимум 3 блока для прохода.",". Leave at least 3 blocks of headroom."));
@@ -768,11 +786,11 @@ public final class Journal {
             else page.text((key.equals("solid")?lang.tr("Твёрдый блок","Solid block"):key.equals("water")?lang.tr("Вода","Water"):key.equals("anvil")?lang.tr("Наковальня","Anvil"):lang.item(key))+" x"+n);
         });
         for(int level:levels){
-            if(level!=0)page.add(PLAN,id,String.valueOf(level),-1);
+            if(level!=0)layer(id,level,s);
             page.head(lang.tr("Координаты • Y = ","Coordinates • Y = ")+level);
             Map<String,StringJoiner> lines=new LinkedHashMap<>();
             for(Blueprint.Cell c:b.cells)if(c.offset.y==level)
-                lines.computeIfAbsent(c.title(lang),k->new StringJoiner("   ")).add("("+c.offset.x+", "+c.offset.z+")");
+                lines.computeIfAbsent(c.label(lang),k->new StringJoiner("   ")).add("("+c.offset.x+", "+c.offset.z+")");
             lines.forEach((name,positions)->page.text(name+" • "+positions));
         }
     }

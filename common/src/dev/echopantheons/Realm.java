@@ -3,7 +3,7 @@ package dev.echopantheons;
 import java.util.*;
 
 /** Services implemented by both server runtimes. World reads never force chunk generation. */
-public interface Realm extends Garden.Soil {
+public interface Realm extends Garden.Soil,Blueprint.Terrain {
     Archive archive();
     Rules rules();
     long now();

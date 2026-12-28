@@ -151,13 +151,16 @@ public final class Signs implements BossGauge.Canvas {
                 yaw,!client.gameSettings.language.startsWith("ru"));
         }else Lookout.CLIENT.tick(null,null,0,-1,0,0,0,0,false);
         if(client.theWorld==null||client.theWorld.provider.dimensionId!=0){Hints.reset();return;}
-        if(Hints.blocks.isEmpty())return;
+        if(!Hints.due())return;
         ForgeContent.Field field=new ForgeContent.Field(client.theWorld);
-        Hints.tick((p,c,floor)->{
-            if(!client.theWorld.blockExists(p.x,p.y,p.z))return true;
-            String id=field.block(p.x,p.y,p.z);
-            return Hints.same(id,field.mode(p.x,p.y,p.z),c,floor,
-                client.theWorld.isSideSolid(p.x,p.y,p.z,ForgeDirection.UP));
+        Hints.scan(new Blueprint.Terrain(){
+            public String at(Point p){return field.block(p.x,p.y,p.z);}
+            public int mode(Point p){return field.mode(p.x,p.y,p.z);}
+            public boolean solid(Point p){
+                if(!field.level.blockExists(p.x,p.y,p.z))return false;
+                Block block=field.level.getBlock(p.x,p.y,p.z);
+                return block.isSideSolid(field.level,p.x,p.y,p.z,ForgeDirection.UP)&&!block.getMaterial().isLiquid();
+            }
         });
     }
     @SubscribeEvent public void frame(RenderWorldLastEvent event){
@@ -172,7 +175,8 @@ public final class Signs implements BossGauge.Canvas {
             a.at(x,y,z,y+(e.isSneaking()?1.49:1.62),e.rotationYaw);
             return true;
         });
-        if(mc.theWorld==null||mc.renderViewEntity==null||Hints.blocks.isEmpty()&&frames.length==0&&effects.length==0)return;
+        Hints.Frame marks=Hints.frame;
+        if(mc.theWorld==null||mc.renderViewEntity==null||marks.empty()&&frames.length==0&&effects.length==0)return;
         Entity view=mc.renderViewEntity;
         double dt=event.partialTicks;
         double x=view.lastTickPosX+(view.posX-view.lastTickPosX)*dt;
@@ -205,7 +209,7 @@ public final class Signs implements BossGauge.Canvas {
                 t.addVertex(a-x,b-y,c-z);
             };
             Trails.draw(effects,out,age,x+ActiveRenderInfo.objectX,y+ActiveRenderInfo.objectY,z+ActiveRenderInfo.objectZ);
-            if(!Hints.blocks.isEmpty())Glyphs.blueprint(out,Hints.blocks,x,y,z,age);
+            if(!marks.empty())Glyphs.blueprint(out,marks,x,y,z,age);
             Traces.draw(frames,snapshot,out,x,y,z,age);
             t.draw();
         }finally{GL11.glPopAttrib();}

@@ -7,6 +7,7 @@ import static java.lang.Math.*;
 public final class Condition {
     final Channel channel=new Channel();
     Waystones.Route route;
+    Hints.Guide guide;
     Meter lastMeter;
     long nextMeter;
     final long[] times=new long[15];
@@ -117,6 +118,7 @@ public final class Condition {
         if(now==lastFrame)return;
         if(lastFrame<0||now%20==0)Passages.reconcile(p);
         lastFrame=now;
+        if(guide!=null&&now%10==0&&!guide.tick(p))guide=null;
         if(route!=null)route.tick(p);
         if(held>=0){
             if(!p.holdingGuard()||!guard.equals(p.hand())||!p.ready("shield"))release(p);

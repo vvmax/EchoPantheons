@@ -65,6 +65,7 @@ public final class BookView {
         }
     }
     public boolean slider(){return selected==SLIDER;}
+    private boolean layerButton(int y){return over(X+125,y+26,58,16);}
     public int click(int x,int y){
         mx=x-offsetX;my=y-offsetY;selected=PASS;
         if(!laidOut)return PASS;
@@ -83,6 +84,7 @@ public final class BookView {
         if(over(X,TOP,WIDTH,HEIGHT)){
             int a=my-TOP+scroll;
             for(Line line:lines)if(line.row.button>=0&&a>=line.top&&a<line.top+line.height-1){
+                if(line.row.kind==PLAN&&!layerButton(TOP+line.top-scroll))continue;
                 selected=line.row.button;break;
             }
         }
@@ -188,6 +190,7 @@ public final class BookView {
         Row e=f.row;
         int h=f.height;
         boolean hover=e.button>=0&&my>=TOP&&my<BOTTOM&&over(X,y,WIDTH,h-1);
+        if(e.kind==PLAN)hover=hover&&layerButton(y);
         if(hover)selected=e.button;
         int mid=y+(h-f.words.size()*11)/2+1;
         switch(e.kind){
@@ -251,27 +254,35 @@ public final class BookView {
         box(g,cx-edge/2-1,cy-edge/2-1,edge+1,edge+1,0xff344258);
         for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++){
             int a=cx+x*unit-unit/2,h=cy+z*unit-unit/2;
-            box(g,a,h,unit-1,unit-1,x==0||z==0?0xff4b6372:0xff27344a);
+            boolean over=my>=TOP&&my<BOTTOM&&over(a,h,unit,unit);
+            if(over)tooltip=x+","+level+","+z;
+            box(g,a,h,unit-1,unit-1,over?0xff697e91:x==0||z==0?0xff4b6372:0xff27344a);
         }
         for(Blueprint.Cell c:b.cells){
             if(c.offset.y!=level)continue;
             int a=cx+c.offset.x*unit-unit/2,h=cy+c.offset.z*unit-unit/2;
-            int color=c.role.equals("center")?0xffffae39:c.block.equals("water")?0xff3393d2:
-                c.block.equals("solid")?0xffac9782:c.role.equals("seal")?0xffcb9bff:c.block.contains("marker")||
-                c.block.equals("runestone")?0xffffedb1:0xff79e6cc;
+            int color=Blueprint.INKS[c.symbol()];
             boolean over=my>=TOP&&my<BOTTOM&&over(a,h,unit,unit);
             box(g,a,h,unit-1,unit-1,over?0xffffffff:color);
             if(unit>=7)box(g,a+1,h+1,unit-3,1,0x88ffffff);
-            if(over)tooltip=c.offset+"  "+c.title(Language.of(page.english));
+            if(over)tooltip=c.offset+"  "+c.label(Language.of(page.english));
         }
         int x=X+125;
-        text(g,page.english?"North ^":"Север ^",x,y+8,INK);
-        text(g,"Y = "+level,x,y+22,RUST);
+        text(g,page.english?"North ^":"Север ^",x,y+3,INK);
+        text(g,"Y = "+level,x,y+15,RUST);
+        if(row.button>=0){
+            boolean on=layerButton(y)&&my>=TOP&&my<BOTTOM;
+            box(g,x,y+26,58,16,on?0xff316a6e:0xff254956);
+            box(g,x,y+41,58,1,on?GOLD:INK);
+            String caption=page.english?"Layer":"Этот слой";
+            text(g,fit(g,caption,54),x+2,y+30,on?GOLD:PAPER);
+            if(on)tooltip=(page.english?"Highlight only Y = ":"Подсветить только Y = ")+level;
+        }
         String[] legend=page.english?new String[]{"Altar","Marker","Device","Seal","Block","Water"}:
             new String[]{"Алтарь","Знак","Обряд","Печать","Опора","Вода"};
-        int[] colors={0xffffae39,0xffffedb1,0xff79e6cc,0xffcb9bff,0xffac9782,0xff3393d2};
+        int[] colors=Blueprint.INKS;
         for(int i=0;i<6;i++){
-            int h=y+42+13*i;
+            int h=y+48+13*i;
             box(g,x,h,8,8,INK);box(g,x+1,h+1,6,6,colors[i]);text(g,legend[i],x+11,h,INK);
         }
     }

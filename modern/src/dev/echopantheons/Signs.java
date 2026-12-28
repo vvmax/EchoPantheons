@@ -13,7 +13,6 @@ import net.minecraft.client.resources.sounds.*;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 
 final class Signs implements BossGauge.Canvas {
@@ -104,21 +103,27 @@ final class Signs implements BossGauge.Canvas {
                 listener.getX(),listener.getY(),listener.getZ(),yaw,!client.options.languageCode.startsWith("ru"));
         }else Lookout.CLIENT.tick(null,null,0,-1,0,0,0,0,false);
         if(level==null||level.dimension()!=Level.OVERWORLD){Hints.reset();return;}
-        if(Hints.blocks.isEmpty())return;
-        Hints.tick((p,c,floor)->{
-            var at=FabricWorld.pos(p);
-            if(!level.hasChunkAt(at))return true;
-            var state=level.getBlockState(at);
-            String key=state.isAir()?"air":state.getBlock() instanceof FabricContent.ShrineBlock b?
-                b.def.id:BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-            if(key.startsWith("minecraft:"))key=key.substring(10);
-            return Hints.same(key,state.getValueOrElse(FabricContent.MODE,0),c,floor,state.isFaceSturdy(level,at,Direction.UP));
+        if(!Hints.due())return;
+        Hints.scan(new Blueprint.Terrain(){
+            public String at(Point p){
+                var pos=FabricWorld.pos(p);
+                if(level.isOutsideBuildHeight(pos)||!level.hasChunkAt(pos))return "unloaded";
+                return FabricContent.Field.blockName(level.getBlockState(pos));
+            }
+            public int mode(Point p){
+                var pos=FabricWorld.pos(p);
+                return level.hasChunkAt(pos)?level.getBlockState(pos).getValueOrElse(FabricContent.MODE,0):0;
+            }
+            public boolean solid(Point p){
+                var pos=FabricWorld.pos(p);
+                return level.hasChunkAt(pos)&&level.getBlockState(pos).isFaceSturdy(level,pos,Direction.UP);
+            }
         });
     }
     static void setup(){
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,EchoFabric.id("abilities"),new Signs()::draw);
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
-            List<Point> marks=Hints.blocks;
+            Hints.Frame marks=Hints.frame;
             Traces.Frame[] frames=Traces.CLIENT.view();
             Ground snapshot=terrain;
             var level=Minecraft.getInstance().level;
@@ -129,7 +134,7 @@ final class Signs implements BossGauge.Canvas {
                 a.left=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT;
                 return true;
             });
-            if(marks.isEmpty()&&frames.length==0&&effects.length==0)return;
+            if(marks.empty()&&frames.length==0&&effects.length==0)return;
             var camera=ctx.levelState().cameraRenderState.pos;
             double x=camera.x(),y=camera.y(),z=camera.z();
             double age=ctx.levelState().gameTime+(double)ctx.levelState().worldPartialTicks;
@@ -144,7 +149,7 @@ final class Signs implements BossGauge.Canvas {
             },age);
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,buffer)->{
                 Glyphs.Sink out=(a,b,c,color)->buffer.addVertex(pose,(float)(a-x),(float)(b-y),(float)(c-z)).setColor(color);
-                if(!marks.isEmpty())Glyphs.blueprint(out,marks,x,y,z,age);
+                if(!marks.empty())Glyphs.blueprint(out,marks,x,y,z,age);
                 Traces.draw(frames,snapshot,out,x,y,z,age);
                 Trails.draw(effects,out,age,x,y,z);
             });

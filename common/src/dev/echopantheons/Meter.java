@@ -84,6 +84,7 @@ public final class Meter {
     static void receive(byte[] data){
         if(data.length==0)return;
         if(data[0]==1)current=decode(data);
+        else if(data[0]==Hints.PACKET)Hints.advance(data);
         else if(data[0]==Honors.PACKET)Honors.receive(data);
         else if(data[0]==Chime.PACKET)Soundscape.CLIENT.confirm(Chime.decode(data));
         else{

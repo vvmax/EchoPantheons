@@ -19,6 +19,13 @@ public final class Blueprint {
     static {for(Rite r:Content.RITES.values())ALL.put(r.kind.id,new Blueprint(r));}
     public static Blueprint get(String id){return ALL.get(id);}
 
+    interface Terrain {
+        String at(Point p);
+        int mode(Point p);
+        boolean solid(Point p);
+    }
+    static final int CENTER=0,MARKER=1,DEVICE=2,SEAL=3,SUPPORT=4,WATER=5,CLEAR=6;
+    static final int[] INKS={0xffffae39,0xffffedb1,0xff79e6cc,0xffcb9bff,0xffac9782,0xff3393d2,0xffed766b};
     public static final class Cell {
         public final Point offset;
         public final String block,role;
@@ -27,13 +34,33 @@ public final class Blueprint {
             offset=new Point(x,y,z);this.block=block;this.mode=mode;this.role=role;this.index=index;
         }
         public Point at(Point origin){return origin.plus(offset.x,offset.y,offset.z);}
-        public boolean correct(Realm w,Point p){
+        public boolean correct(Terrain w,Point p){
             if(block.equals("solid"))return w.solid(p);
             return matches(w.at(p))&&(mode<0||w.mode(p)==mode);
         }
         boolean matches(String actual){
             return block.equals(actual)||block.equals("anvil")&&
                 (actual.equals("chipped_anvil")||actual.equals("damaged_anvil"));
+        }
+        int symbol(){
+            if(role.equals("center"))return CENTER;
+            if(block.equals("water"))return WATER;
+            if(block.equals("solid")||block.equals("oak_log"))return SUPPORT;
+            if(role.equals("seal"))return SEAL;
+            return block.endsWith("_marker")||block.equals("runestone")?MARKER:DEVICE;
+        }
+        String label(Language lang){
+            String name=title(lang);
+            if(role.equals("rune"))return name+" • "+(index+1)+" • "+lang.rune(index);
+            if(role.equals("statue"))return name+" • "+(index+1)+" • "+lang.dir(index);
+            if(role.equals("drums"))return name+" • "+(index+1)+"/3";
+            if(role.equals("mirror"))return name+" • "+lang.dir(mode);
+            if(Ritual.markedBowl(role))return name+" • "+lang.item(offering());
+            return name;
+        }
+        String offering(){
+            return role.equals("rice")?"rice_drink":role.equals("scale")?(index==0?"feather":"ritual_scarab"):
+                role.equals("obol")?"obol":"red_grain_drink";
         }
         String title(Language lang){
             if(block.equals("solid"))return lang.tr("Твёрдый блок","Solid block");

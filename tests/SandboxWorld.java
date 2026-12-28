@@ -100,8 +100,10 @@ class SandboxWorld implements Realm {
         void show(Flourish f){fx.add(f);}
         final List<Meter> updates=new ArrayList<>();
         final List<Chime> chimes=new ArrayList<>();
+        final List<byte[]> pointers=new ArrayList<>();
         void meter(byte[] message){
             if(message[0]==Chime.PACKET)chimes.add(Chime.decode(message));
+            else if(message[0]==Hints.PACKET)pointers.add(message);
             else updates.add(Meter.decode(message));
         }
         boolean cultivate(Point q){
