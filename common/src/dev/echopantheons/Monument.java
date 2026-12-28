@@ -371,19 +371,6 @@ public final class Monument {
                 post(s*4,w,0,eave-1,pillar);post(s*4,-w,0,eave-1,pillar);
             }
         }
-        if(school==2)torii(-w,3,0);
-        else if(school==3){
-            for(int d:new int[]{-1,1})post(d*3,-w,0,5,carved);
-            bar(-4,5,-w,4,5,-w,plain);sun(0,7,-w);
-        }else{
-            for(int d:new int[]{-1,1}){
-                if(school==4)column(d*4,-w,5);
-                else top(d*4,-w,6);
-                put(d*2,0,-w,base);put(d*2,1,-w,marker);
-            }
-            bar(-4,5,-w,4,5,-w,wood);
-            put(0,6,-w,carved);light(0,7,-w);
-        }
         for(int s:new int[]{-1,1}){
             put(a*s,0,5,carved);light(a*s,1,5);
             put(a*s,0,-5,carved);light(a*s,1,-5);
@@ -402,76 +389,8 @@ public final class Monument {
         put(x,height-1,z,"yellow_terracotta");put(x,height,z,"glowstone");
     }
 
-    /** Silhouette behind the altar varies by deity and does not obstruct the combat floor. */
     private void dedication(){
-        int z=-w-1;
-        switch(id){
-            case "thor":
-                for(int s:new int[]{-1,1}){
-                    int x=s*7;
-                    post(x,z,0,6,wood);bar(x-2,6,z,x+2,8,z+1,base);
-                    put(x,7,z+1,marker);put(x,9,z,carved);
-                }break;
-            case "odin":
-                for(int s:new int[]{-1,1}){
-                    for(int n=0;n<6;n++)bar(s*(n+2),6+n/2,z,s*(n+2),9+n,z,wood);
-                    put(3*s,8,z+1,carved);put(3*s,9,z+1,marker);light(3*s,10,z+1);
-                }
-                break;
-            case "loki":case "veles":case "medusa":
-                for(int s:new int[]{-1,1})for(int n=0;n<9;n++){
-                    int x=(int)round(1.6*sin(n*.88))*s+6*s;
-                    put(x,n,z,pillar);put(x+s,n,z,pillar);
-                    if(n==8){put(x,9,z,carved);put(x,n-1,z+1,carved);light(x,n,z+1);}
-                }
-                break;
-            case "perun":case "stribog":case "fujin":case "raijin":
-                for(int s:new int[]{-1,1}){
-                    post(s*7,z,0,10,pillar);
-                    for(int d=1;d<=4;d++)post(s*(7-d),z,6+(d&1),10,d%3==1?dye:"white_wool");
-                    put(s*7,11,z,marker);
-                }
-                break;
-            case "amaterasu":case "dazhbog":case "solar_scarab":case "ra":
-                for(int x=-5;x<=5;x++)for(int y=-5;y<=5;y++){
-                    double r=hypot(x,y);
-                    if(r<=4.2||r<=5.2&&(x==0||y==0||abs(x)==abs(y)))
-                        put(x,9+y,z,r<2.35?"orange_terracotta":r<3?"glowstone":"yellow_terracotta");
-                }
-                break;
-            case "tsukuyomi":
-                for(int x=-4;x<=4;x++)for(int y=-4;y<=4;y++)
-                    if(hypot(x,y)<=4.5&&hypot(x-2,y-1)>3.8)put(x,9+y,z,"quartz_block");
-                break;
-            case "ares":case "tyr":case "valkyrie_trial":case "athena":
-                for(int s:new int[]{-1,1}){
-                    int x=7*s;
-                    post(x,z,0,9,pillar);
-                    for(int a=-2;a<=2;a++)for(int b=-2;b<=2;b++)if(a*a+b*b<=5)
-                        put(x+a,6+b,z+1,a==0&&b==0?"glowstone":abs(a)+abs(b)>2?carved:dye);
-                }
-                break;
-            case "zeus":case "poseidon":case "susanoo":
-                for(int s:new int[]{-1,1}){
-                    int x=8*s;post(x,z,0,12,pillar);
-                    for(int d:new int[]{-1,1})post(x+2*d,z,6,10,plain);
-                    bar(x-2,6,z,x+2,6,z,dye);
-                }
-                break;
-            case "draugr_jarl":case "embalmed_guardian":case "anubis":case "hel":
-            case "mountain_troll":case "minotaur":case "cyclops_smith":case "hades":
-                for(int s:new int[]{-1,1})for(int n=3;n<=w;n++){
-                    int h=max(3,8-n/2+random.nextInt(3));
-                    post(n*s,z,0,h,base);post(n*s,z-1,0,h-1,carved);
-                    if(n%4==0)light(n*s,h+1,z);
-                }
-                break;
-            default:
-                for(int s:new int[]{-1,1})for(int i=0;i<3;i++){
-                    int x=(5+2*i)*s;int h=3+random.nextInt(3);
-                    post(x,z,0,h,pillar);put(x,h+1,z,marker);light(x,h+2,z);
-                }
-        }
+        new Frieze(this).build();
         if(layout.rite.has("oak")){
             post(5,2,0,4,"oak_log");
             for(int x=3;x<=7;x++)for(int k=0;k<=4;k++)if(abs(x-5)+abs(k-2)<4)

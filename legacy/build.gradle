@@ -74,7 +74,7 @@ if (project.hasProperty('serverSmoke') || studyOutput) {
                 return
             }
             ['WORKBENCH','CAMPAIGN_ARRIVAL','CAMPAIGN_PARTY','CAMPAIGN_RELICS','CAMPAIGN_PALETTE','CAMPAIGN_MOVES',
-             'CAMPAIGN_NAVIGATION','CAMPAIGN','CAMPAIGN_RELOAD','FORGE_DROP','FORGE_RECOVERY','FORGE_GUARD','FORGE_RELOCATION','FORGE'].each { stage ->
+             'CAMPAIGN_NAVIGATION','CAMPAIGN_DISTRICT','CAMPAIGN','CAMPAIGN_RELOAD','FORGE_DROP','FORGE_RECOVERY','FORGE_GUARD','FORGE_RELOCATION','FORGE'].each { stage ->
                 if (!text.contains("ECHO_${stage}_PASS")) {
                     throw new GradleException("Missing ECHO_${stage}_PASS. Check ${logs}")
                 }

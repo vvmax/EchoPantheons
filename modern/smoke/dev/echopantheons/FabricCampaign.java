@@ -70,6 +70,16 @@ final class FabricCampaign extends CampaignCheck {
         check(ring.isDone()&&!ring.isCompletedExceptionally()&&Observatory.ready(w,center),
               "unticked arena "+center);
     }
+    @Override void loadArea(Point center){load(root,center);}
+    @Override void stock(Point at,Monument plan){
+        var box=(net.minecraft.world.level.block.entity.ChestBlockEntity)base.getBlockEntity(FabricWorld.pos(at));
+        var found=new java.util.TreeMap<String,Integer>();
+        for(int i=0;i<box.getContainerSize();i++){
+            var stack=box.getItem(i);
+            if(!stack.isEmpty())found.merge(FabricContent.key(stack),stack.getCount(),Integer::sum);
+        }
+        check(found.equals(plan.supplies),"supplies "+found+" vs "+plan.supplies);
+    }
     @Override void time(long t){((ServerLevelData)base.getLevelData()).setGameTime(t);}
     private void clock(long t){
         var overworld=base.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).getOrThrow(WorldClocks.OVERWORLD);

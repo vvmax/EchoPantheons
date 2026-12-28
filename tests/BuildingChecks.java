@@ -45,7 +45,8 @@ public final class BuildingChecks {
             messages.add(archive.builds.command(this,"tester",action,key,8,8,messages::add));run();
         }
     }
-    // A campsite must work without breaking blocks, swimming or jumping.
+    // A dry two-block-high route must link the guide, supply chest, page,
+    // a point in reach of the altar and all four surveyed exits.
     static void walk(Monument p){
         Point start=new Point(0,0,p.radius);
         Set<Point> seen=new HashSet<>();
@@ -58,7 +59,13 @@ public final class BuildingChecks {
             if(below==null||below.id.equals("water")||p.at(a.x,0,a.z)!=null||p.at(a.x,1,a.z)!=null||!seen.add(a))continue;
             for(int[] d:Blueprint.CARDINAL)line.add(a.offset(d[0],d[1]));
         }
-        check(seen.contains(p.home)&&seen.contains(new Point(0,0,0)),p.id+" blocked host");
+        check(seen.contains(p.home),p.id+" blocked host "+p.home);
+        boolean near=false;
+        // At the two large ponds (±4,0) is on the bank, 3.5 blocks
+        // from the closest face of the focus above the water.
+        int maxDist=p.camp?0:p.layout.rite.has("pool")?16:9;
+        for(Point a:seen)if(a.x*a.x+a.z*a.z<=maxDist)near=true;
+        check(near,p.id+" no dry path to center");
         check(seen.contains(p.chest.offset(-1,0))&&p.at(p.chest.x,1,p.chest.z)==null,p.id+" inaccessible chest");
         check(seen.contains(p.slab.offset(1,0)),p.id+" inaccessible map");
         for(int[] d:Blueprint.CARDINAL){
@@ -110,8 +117,10 @@ public final class BuildingChecks {
             Monument p=new Monument(Monument.camp(i,j),9L);
             supported(p);walk(p);
         }
-        for(String id:Content.RITES.keySet())if(!id.equals("nameless"))for(long seed:new long[]{-81,0,9,719,17290})
-            supported(new Monument(id,seed));
+        for(String id:Content.RITES.keySet())if(!id.equals("nameless"))for(long seed:new long[]{-81,0,9,719,17290}){
+            Monument p=new Monument(id,seed);
+            supported(p);walk(p);
+        }
     }
 
     static void structure(String id){
@@ -184,6 +193,37 @@ public final class BuildingChecks {
         Regions.Bearing b=Regions.locate(p,school,true);
         check(b!=null&&b.certain&&b.pos.equals(slot.pos(70))&&w.reads==0,"map caused world reads");
     }
+    static void landings(){
+        String id="zeus";
+        int reach=new Monument(id,1L).radius+1;
+        Point n=CENTER.offset(0,-reach),s=CENTER.offset(0,reach);
+        Point e=CENTER.offset(reach,0),w=CENTER.offset(-reach,0);
+        TestLand land=new TestLand();
+        // Perfect interior, but a two-block drop, a lake and a wall on
+        // three sides. A survey must never touch these outside columns.
+        land.place(n.plus(0,-1,0),"air",0);
+        land.place(n.plus(0,-2,0),"air",0);
+        land.place(s.plus(0,-1,0),"water",0);
+        land.place(e,"stone",0);
+        land.place(e.plus(0,1,0),"stone",0);
+        land.command("preview",id);
+        check(land.messages.toString().contains("сухих выходов")&&land.blocks.size()==5,"false exits "+land.messages);
+        land.place(n.plus(0,-2,0),"dirt",0);
+        land.place(n.plus(0,1,0),"oak_log",0);
+        land.command("preview",id);
+        check(land.messages.toString().contains("сухих выходов"),"no headroom");
+        land.place(n.plus(0,1,0),"air",0);
+        land.place(w,"grass_block",0);
+        land.command("preview",id);
+        check(land.messages.toString().contains("/epstructure build"),"one step each way");
+        land.place(w.plus(0,1,0),"cactus",0);
+        Map<Point,String> before=new HashMap<>(land.blocks);
+        land.command("build",id);
+        check(land.messages.toString().contains("сухих выходов")&&before.equals(land.blocks),"changed exit ignored");
+        land.place(w.plus(0,1,0),"short_grass",0);
+        land.command("preview",id);land.command("build",id);
+        check(land.archive.site(CENTER)!=null&&land.at(w.plus(0,1,0)).equals("short_grass"),"safe steps blocked or changed");
+    }
     static void protection(){
         TestLand w=new TestLand();String id="zeus";
         w.command("preview",id);w.place(CENTER.plus(17,0,9),"brick",0);w.command("build",id);
@@ -196,7 +236,7 @@ public final class BuildingChecks {
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())if(!id.equals("nameless"))structure(id);
         for(int school=0;school<5;school++)for(int i=0;i<2;i++)structure(Monument.camp(school,i));
-        protection();regions();settlements();
+        protection();landings();regions();settlements();
         System.out.println("World PASS 40 playable sites + 10 camps. Peak per tick "+peak+" writes, "+peakReads+" reads.");
     }
 }

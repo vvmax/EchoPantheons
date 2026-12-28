@@ -66,6 +66,20 @@ final class ForgeCampaign extends CampaignCheck {
         for(int x=-16;x<=16;x+=16)for(int z=-16;z<=16;z+=16)
             ((ForgeWorld)w).level.getChunkFromBlockCoords(center.x+x,center.z+z);
     }
+    @Override void loadArea(Point center){
+        // Population needs the neighbour to the south and east in 1.7.
+        for(int x=-16;x<=32;x+=16)for(int z=-16;z<=32;z+=16)
+            base.getChunkFromBlockCoords(center.x+x,center.z+z);
+    }
+    @Override void stock(Point at,Monument plan){
+        net.minecraft.tileentity.TileEntityChest box=(net.minecraft.tileentity.TileEntityChest)base.getTileEntity(at.x,at.y,at.z);
+        java.util.Map<String,Integer> found=new java.util.TreeMap<>();
+        for(int i=0;i<box.getSizeInventory();i++){
+            net.minecraft.item.ItemStack stack=box.getStackInSlot(i);
+            if(stack!=null)found.merge(ForgeContent.key(stack),stack.stackSize,Integer::sum);
+        }
+        check(found.equals(plan.supplies),"supplies "+found+" vs "+plan.supplies);
+    }
     @Override void time(long t){base.getWorldInfo().incrementTotalWorldTime(t);}
     @Override void weather(Content.Rite r){
         base.setWorldTime(Ritual.start(r)+10);

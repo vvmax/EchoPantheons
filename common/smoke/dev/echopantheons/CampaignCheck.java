@@ -26,6 +26,8 @@ abstract class CampaignCheck {
         this.p=player;this.bench=bench;root=(Transit)p.world();
     }
     abstract void load(Transit w,Point center);
+    abstract void loadArea(Point center);
+    abstract void stock(Point chest,Monument plan);
     abstract void checkFitting(Point at,Monument.Block part);
     abstract void time(long tick);
     abstract void weather(Rite rite);
@@ -419,6 +421,7 @@ abstract class CampaignCheck {
         p.login();
         try{
             buildings();
+            new DistrictCheck(this).flat();
             new RelicCheck(this).run();
             exercises();
             for(Rite rite:Content.RITES.values()){

@@ -105,7 +105,7 @@ def phase(world, create):
                 until('ECHO_FABRIC_RECOVERY_PASS')
             if create:
                 data = log.read_text()
-                for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL', 'MOVES', 'NAVIGATION'):
+                for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL', 'MOVES', 'NAVIGATION', 'DISTRICT'):
                     if 'ECHO_CAMPAIGN_' + step + '_PASS' not in data:
                         raise RuntimeError('Missing campaign result for ' + step)
             send('forceload add 0 0 95 95')
