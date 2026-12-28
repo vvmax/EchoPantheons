@@ -395,14 +395,26 @@ final class FabricWorld extends FabricContent.Field implements Transit {
             player.getInventory().setItem(slot,stack);player.getInventory().setChanged();
             return true;
         }
-        @Override protected String encode(int slot){return pack(item(slot));}
+        @Override protected String encode(int slot){
+            try{
+                ItemStack original=item(slot).copy();
+                String data=pack(original);
+                return ItemStack.matches(original,unpack(data))
+                    &&ItemStack.matches(original,item(slot))?data:"";
+            }catch(RuntimeException invalid){return "";}
+        }
         @Override protected boolean restore(String data,int damage,String tag,boolean drop){
-            ItemStack s=unpack(data);
-            if(s.isEmpty())return false;
+            ItemStack s;
+            try{s=unpack(data);}
+            catch(RuntimeException invalid){return false;}
+            if(s.isEmpty()||s.getCount()!=1||!data().charm().equals(FabricContent.key(s)))return false;
             s.setDamageValue(damage);
             if(!tag.equals(FabricContent.tag(s)))FabricContent.tag(s,tag);
             if(drop&&Recovery.accepts(this))return store(s);
-            if(drop)return player.drop(s,true,Prediction.SERVER_ONLY)!=null;
+            if(drop){
+                var dropped=player.drop(s,true,Prediction.SERVER_ONLY);
+                return dropped!=null&&player.level().getEntity(dropped.getId())==dropped;
+            }
             return player.getInventory().getFreeSlot()>=0&&player.getInventory().add(s);
         }
     }

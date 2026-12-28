@@ -119,7 +119,8 @@ public final class Protection {
         p.show(new Flourish(key,Flourish.REBOUND,p.now(),8,x,y,z,x+p.lookX(),y,z+p.lookZ()));
     }
     public static boolean save(Hero p,boolean bypass){
-        if(bypass||p.creative()||p.observer()||!p.data().charm().equals("fate_amulet")
+        if(bypass||p.creative()||p.observer()||p.data().movingCharm||p.data().settlingDeath
+            ||!p.data().charm().equals("fate_amulet")
             ||!p.ready("fate_amulet")||p.data().get("mark").equals("spent"))return false;
         p.data().set("mark","spent");p.delay("fate_amulet",6000);p.delay("rescued",20);
         p.wearCharm(4);
@@ -128,8 +129,14 @@ public final class Protection {
         return true;
     }
     public static void died(Hero p){
-        p.data().endFlight();p.data().clearTool();p.data().clearStorm();
-        if(p.keep()||p.creative()||p.observer())return;
+        Profile d=p.data();
+        if(d.settlingDeath)return;
+        d.endFlight();d.clearTool();d.clearStorm();
+        if(p.keep()||p.creative()||p.observer()||d.movingCharm)return;
+        d.settlingDeath=true;
+        try{settle(p);}finally{d.settlingDeath=false;}
+    }
+    private static void settle(Hero p){
         if(p.data().charm().equals("funerary_amulet")){
             int points=p.xp()/2;
             if(points>0){
@@ -141,7 +148,7 @@ public final class Protection {
     }
     public static boolean claim(Hero p){
         int due=p.data().number("saved.xp");
-        if(due<=0||!p.alive()||p.observer())return false;
+        if(due<=0||!p.alive()||p.observer()||p.data().settlingDeath)return false;
         int now=p.xp();
         int n=(int)min(100000,min((long)due,Integer.MAX_VALUE-(long)now));
         if(n<1)return false;

@@ -465,14 +465,30 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             player.inventory.setInventorySlotContents(slot,stack);player.inventory.markDirty();
             return true;
         }
-        @Override protected String encode(int slot){return pack(item(slot));}
+        @Override protected String encode(int slot){
+            try{
+                ItemStack original=item(slot).copy();
+                String data=pack(original);
+                return ItemStack.areItemStacksEqual(original,unpack(data))
+                    &&ItemStack.areItemStacksEqual(original,item(slot))?data:"";
+            }catch(RuntimeException invalid){return "";}
+        }
         @Override protected boolean restore(String data,int damage,String tag,boolean drop){
-            ItemStack s=unpack(data);
-            if(s==null)return false;
+            ItemStack s;
+            try{s=unpack(data);}
+            catch(RuntimeException invalid){return false;}
+            if(s==null||s.stackSize!=1||!data().charm().equals(ForgeContent.key(s)))return false;
             s.setItemDamage(damage);
             if(!tag.equals(ForgeContent.tag(s)))ForgeContent.tag(s,tag);
             if(drop&&Recovery.accepts(this))return store(s);
-            if(drop)return player.dropPlayerItemWithRandomChoice(s,true)!=null;
+            if(drop){
+                net.minecraft.entity.item.EntityItem dropped=player.dropPlayerItemWithRandomChoice(s,true);
+                // The 1.7 drop helper also returns an EntityItem when a world
+                // join listener denied the spawn. A captured drop belongs to
+                // the collector, otherwise require the server's actual entity.
+                return dropped!=null&&(player.capturedDrops.contains(dropped)
+                    ||player.worldObj.getEntityByID(dropped.getEntityId())==dropped);
+            }
             return player.inventory.getFirstEmptyStack()>=0&&player.inventory.addItemStackToInventory(s);
         }
     }

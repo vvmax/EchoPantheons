@@ -100,7 +100,7 @@ public abstract class Hero extends Pilgrim {
         data().disconnect();
     }
     public final boolean activate(String id,int ticks,int wear,boolean slot){
-        if(!ready(id)||(slot?!id.equals(data().charm()):!id.equals(hand())))return false;
+        if(!ready(id)||(slot?data().movingCharm||!id.equals(data().charm()):!id.equals(hand())))return false;
         boolean ascended=!slot&&tag().equals("ascended");
         if(ticks>0)delay(id,ascended?(int)ceil(ticks*.9):ticks);
         if(slot)wearCharm(wear);

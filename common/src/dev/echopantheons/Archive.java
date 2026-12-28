@@ -113,7 +113,7 @@ public final class Archive {
     public static final class Profile extends Row {
         Profile(Runnable r){super(r);}
         Journal session;
-        boolean retrieving;
+        boolean retrieving,movingCharm,settlingDeath;
         Condition effects=new Condition();
         long lastClick=Long.MIN_VALUE;
         long toolPrepared;

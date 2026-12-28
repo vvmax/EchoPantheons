@@ -14,6 +14,52 @@ public final class WorldCheck {
     @cpw.mods.fml.common.eventhandler.SubscribeEvent public void protection(net.minecraftforge.event.world.BlockEvent.PlaceEvent event){
         if(reject&&event.placedBlock==ForgeContent.BLOCKS.get("pantheon_altar")){reached=true;event.setCanceled(true);}
     }
+    private ForgeWorld.Visitor transferring;
+    private net.minecraft.entity.item.EntityItem accepted;
+    private int drops;
+    @cpw.mods.fml.common.eventhandler.SubscribeEvent public void onDrop(net.minecraftforge.event.entity.EntityJoinWorldEvent e){
+        if(transferring==null||!(e.entity instanceof net.minecraft.entity.item.EntityItem))return;
+        net.minecraft.entity.item.EntityItem item=(net.minecraft.entity.item.EntityItem)e.entity;
+        if(!"burial_ward".equals(ForgeContent.key(item.getEntityItem())))return;
+        if(++drops==1){
+            e.setCanceled(true);
+            new ForgeWorld.Visitor(transferring.player).remove(false);
+        }else accepted=item;
+    }
+    private void dropCheck(WorldServer world){
+        net.minecraft.entity.player.EntityPlayerMP p=net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
+        ForgeWorld.Visitor self=new ForgeWorld.Visitor(p);
+        p.setLocationAndAngles(4.5,70,7.5,180,0);
+        int slot=p.inventory.currentItem;
+        net.minecraft.item.ItemStack stack=ForgeContent.stack("burial_ward",1);
+        ForgeContent.tag(stack,"keepsake");
+        stack.setStackDisplayName("Fixture");
+        stack.setItemDamage(17);
+        p.inventory.mainInventory[slot]=stack;
+        self.equip();
+        if(self.amount(slot)!=0||!"burial_ward".equals(self.data().charm()))throw new AssertionError("equip");
+        String before=self.data().blob("slot");
+        transferring=self;
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
+        try{
+            self.remove(true);
+            if(drops!=1||accepted!=null||self.amount(slot)!=0||before.isEmpty()||!before.equals(self.data().blob("slot")))
+                throw new AssertionError("Cancelled charm transfer");
+            self.logout();
+            self.remove(true);
+            if(drops!=2||accepted==null||world.getEntityByID(accepted.getEntityId())!=accepted
+                ||!self.data().charm().isEmpty()||!self.data().blob("slot").isEmpty()
+                ||!net.minecraft.item.ItemStack.areItemStacksEqual(stack,accepted.getEntityItem()))
+                throw new AssertionError("Expected one exact charm on the ground");
+            self.remove(true);
+            if(drops!=2)throw new AssertionError("Duplicate charm");
+            System.out.println("ECHO_FORGE_DROP_PASS cancellation, nested transfer and one accepted drop");
+        }finally{
+            transferring=null;
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(this);
+            if(accepted!=null)world.removeEntity(accepted);
+        }
+    }
     private void guard(WorldServer world){
         net.minecraft.entity.player.EntityPlayerMP p=net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
         ForgeWorld.Visitor v=new ForgeWorld.Visitor(p);
@@ -110,6 +156,7 @@ public final class WorldCheck {
             new ForgeWorkbench(w).run();
             relocation(w);
             guard(w);
+            dropCheck(w);
             new ForgeCampaign(w).verify();
             reload(w);
             int n=0;

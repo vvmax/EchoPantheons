@@ -97,35 +97,58 @@ public abstract class Pilgrim {
     }
 
     /** Charm keeps the native stack including enchantments, custom name and data components. */
+    private String unavailable(){
+        return tr("Сейчас нельзя сменить оберег.","You cannot change your charm right now.");
+    }
     public final String equip(){
         Profile p=data();
+        if(p.movingCharm||p.settlingDeath||!alive()||observer())return unavailable();
         if(!p.charm().isEmpty())return tr("Сначала снимите оберег.","Remove your current charm first.");
         if(p.busy(now()))return tr("После боя подождите 5 секунд.","Wait 5 seconds after combat.");
-        Content.Def d=Content.ITEMS.get(hand());
-        if(d==null||!d.charm()||amount(selected())!=1)return tr("Возьмите один оберег в основную руку.","Hold one charm in your main hand.");
-        String object=encode(selected());
-        if(object.isEmpty())return tr("Не удалось сохранить предмет.","Could not store this item.");
-        p.blob("slot",object);
-        p.set("amulet",d.id);p.set("wear",wear(selected()));p.set("mark",tag());
-        take(selected(),1);
-        return tr("Надет оберег «","Equipped «")+lang().item(d.id)+"».";
+        int slot=selected();
+        Content.Def d=Content.ITEMS.get(key(slot));
+        if(d==null||!d.charm()||amount(slot)!=1)return tr("Возьмите один оберег в основную руку.","Hold one charm in your main hand.");
+        p.movingCharm=true;
+        try{
+            String object=encode(slot);
+            if(object.isEmpty())return tr("Не удалось сохранить предмет.","Could not store this item.");
+            if(!alive()||observer()||selected()!=slot||!hand().equals(d.id)||amount(slot)!=1)return unavailable();
+            int wear=wear(slot);
+            String mark=tag(slot);
+            take(slot,1);
+            p.blob("slot",object);
+            p.set("amulet",d.id);p.set("wear",wear);p.set("mark",mark);
+            return tr("Надет оберег «","Equipped «")+lang().item(d.id)+"».";
+        }finally{p.movingCharm=false;}
     }
     public final String remove(boolean death){
         Profile p=data();
+        if(p.movingCharm||!death&&(p.settlingDeath||!alive()||observer()))return unavailable();
         if(p.charm().isEmpty())return tr("Оберег не надет.","No charm equipped.");
         if(!death&&p.busy(now()))return tr("После боя подождите 5 секунд.","Wait 5 seconds after combat.");
-        if(!restore(p.blob("slot"),p.number("wear"),p.get("mark"),death))
-            return tr("Освободите одно место в инвентаре.","Free up an inventory slot.");
-        clearCharm();
-        return tr("Оберег снят.","Charm removed.");
+        p.movingCharm=true;
+        try{
+            // A native inventory listener may call back into this method on
+            // another wrapper of the same player. Only the outer call commits.
+            if(!death){
+                int slot=0;
+                while(slot<36&&amount(slot)>0)slot++;
+                if(slot==36)return tr("Освободите одно место в инвентаре.","Free up an inventory slot.");
+            }
+            if(!restore(p.blob("slot"),p.number("wear"),p.get("mark"),death))
+                return tr("Не удалось передать оберег. Он остался надет.","Could not transfer the charm. It remains equipped.");
+            clearCharm();
+            return tr("Оберег снят.","Charm removed.");
+        }finally{p.movingCharm=false;}
     }
-    public final void clearCharm(){
+    private void clearCharm(){
         Profile p=data();
         p.blob("slot","");p.set("amulet","");p.set("wear",0);p.set("mark","");
     }
     public final void wearCharm(int cost){
         if(creative()||cost<=0)return;
         Profile p=data();
+        if(p.movingCharm)return;
         Content.Def d=Content.ITEMS.get(p.charm());
         if(d==null)return;
         p.add("wear",cost);

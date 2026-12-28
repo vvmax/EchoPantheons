@@ -34,7 +34,7 @@ legacy/gradlew build
 legacy/gradlew runServer -PserverSmoke
 ```
 
-Для серверного теста используйте свой файл принятого EULA в `legacy/build/check-world/eula.txt`. Смотрите строку `ECHO_FORGE_PASS 73 world spawns and NBT restores`. Тест выполняется в отдельном мире и останавливает сервер. Для установки берите JAR без суффикса dev из `legacy/build/libs`.
+Для серверного теста используйте свой файл принятого EULA в `legacy/build/check-world/eula.txt`. Смотрите строку `ECHO_FORGE_PASS 73 world spawns and NBT restores`. В проверке `ECHO_FORGE_DROP_PASS` тестовый обработчик отменяет появление оберега и пытается снять его ещё раз. При повторном разрешённом выпадении на земле должен оказаться один оберег с исходным названием, меткой и износом. Тест выполняется в отдельном мире и останавливает сервер. Для установки берите JAR без суффикса dev из `legacy/build/libs`.
 
 ## Fabric 26.4.1
 

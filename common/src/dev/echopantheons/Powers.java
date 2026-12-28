@@ -20,6 +20,7 @@ final class Powers {
         return true;
     }
     static void charm(Hero p){
+        if(p.data().movingCharm||p.data().settlingDeath)return;
         Def d=Content.ITEMS.get(p.data().charm());
         if(!active(d)){p.overlay(d==null?p.tr("§7Оберег можно надеть в Летописи","§7Equip a charm in the Chronicle"):"§7"+p.lang().item(d.id)+p.tr(" • действует пассивно"," • passive"));return;}
         start(p,d,null);
