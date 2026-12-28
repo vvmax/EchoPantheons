@@ -117,6 +117,29 @@ final class FabricCampaign extends CampaignCheck {
         if(reset)player.removeAllEffects();
         player.damageCooldownTime=reset?0:Math.max(0,player.damageCooldownTime-1);
     }
+    private void navigation(){
+        var actor=extra("draugr_warrior",ALTAR);
+        try{
+            actor.setOnGround(true);
+            var walk=actor.getGoalSelector().getAvailableGoals().stream()
+                .map(net.minecraft.world.entity.ai.goal.WrappedGoal::getGoal)
+                .filter(net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal.class::isInstance)
+                .findFirst().orElseThrow();
+            actor.getRandom().setSeed(710);
+            for(int i=0;i<2;i++){
+                for(int n=0;n<8192&&actor.getNavigation().isDone();n++)if(walk.canUse())walk.start();
+                check(!actor.getNavigation().isDone()&&walk.canContinueToUse(),"missing patrol path");
+                actor.still=1;
+                check(!walk.canContinueToUse(),"idle walk interrupted forced pause");
+                if(i==1)actor.walk(16.5,ALTAR.y,8.5,1.08);
+                walk.stop();
+                check(actor.getNavigation().isDone()==(i==0),"patrol erased wrong path "+i);
+                actor.still=0;
+            }
+            actor.halt();
+            System.out.println("ECHO_CAMPAIGN_NAVIGATION_PASS Fabric stopped idle path and kept replacement");
+        }finally{remove(actor);}
+    }
     @Override void exercises(){
         Hero saved=p;
         ServerPlayer previous=player;
@@ -129,6 +152,7 @@ final class FabricCampaign extends CampaignCheck {
         level.players().remove(previous);
         level.players().add(player);
         try{
+            navigation();
             new MoveCheck(this).run();
         }finally{
             level.players().remove(player);

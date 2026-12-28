@@ -46,10 +46,23 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
             @Override public boolean shouldExecute(){return (!kind.flying&&!kind.aquatic||handleLavaMovement())&&super.shouldExecute();}
         });
         tasks.addTask(6,new EntityAIWander(this,.65){
-            @Override public boolean shouldExecute(){return !kind.flying&&!instinct.wet()&&super.shouldExecute();}
+            @Override public boolean shouldExecute(){return strolling()&&super.shouldExecute();}
+            @Override public boolean continueExecuting(){return strolling()&&super.continueExecuting();}
+            @Override public void startExecuting(){super.startExecuting();wandering=true;}
+            @Override public void resetTask(){
+                if(wandering)halt();
+                wandering=false;
+                super.resetTask();
+            }
         });
-        tasks.addTask(7,new EntityAIWatchClosest(this,EntityPlayer.class,8));
+        tasks.addTask(7,new EntityAIWatchClosest(this,EntityPlayer.class,8){
+            @Override public boolean shouldExecute(){return watching()&&super.shouldExecute();}
+            @Override public boolean continueExecuting(){return watching()&&super.continueExecuting();}
+        });
     }
+    private boolean wandering;
+    private boolean strolling(){return instinct.stroll(this,battle,foe!=null,still);}
+    private boolean watching(){return instinct.freeLook(this,battle,foe!=null,still);}
     @Override protected boolean isAIEnabled(){return true;}
     @Override protected boolean canDespawn(){return false;}
     @Override protected void entityInit(){
@@ -117,17 +130,9 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         return !life.linked()&&life.master.isEmpty()||life.targetable(visitor(p));
     }
     private boolean distracted(EntityPlayer p){
-        if(p==null||kind.elite||lifetime>0)return false;
-        Hero v=hero(p);
-        if(v==null||!v.concealed())return false;
-        Condition s=v.state();
-        if(s.lure>v.now()){
-            if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,true,s.decoyX,s.decoyY,s.decoyZ);
-            else if(instinct.wet())instinct.swim(world(),this,battle,ticksExisted,true,false,s.decoyX,s.decoyY,s.decoyZ);
-            else if(ticksExisted%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
-        }else if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,false,0,0,0);
-        else halt();
-        return true;
+        if(p==null||kind.elite||life.helper()||lifetime>0)return false;
+        ForgeWorld w=world();
+        return instinct.distract(w,this,battle,ticksExisted,w.archive().profile(p.getUniqueID()).effects);
     }
     private boolean valid(EntityPlayer p){
         return p!=null&&p.worldObj==worldObj&&p.isEntityAlive()&&!p.capabilities.isCreativeMode&&getDistanceSqToEntity(p)<1024&&life.target(p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ);
@@ -215,6 +220,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
             if(kind.flying)instinct.flight(world(),this,battle,ticksExisted,false,0,0,0);
             return;
         }
+        if(instinct.followLure(world(),this,battle,ticksExisted)){battle.idle();return;}
         boolean busy=battle.busy(),stationed=life.attend(world(),this,busy);
         if(!busy&&foe!=null&&(stationed&&ticksExisted%10==0||!perceive(foe)))foe=null;
         if(!busy&&foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&ticksExisted%10==0){
@@ -226,7 +232,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
                 if(d<=best&&valid(candidate)&&perceive(candidate)){foe=candidate;best=d;}
             }
         }
-        if(!busy&&distracted(foe)){foe=null;instinct.forget();battle.idle();return;}
+        if(!busy&&distracted(foe)){foe=null;battle.idle();return;}
         boolean sees=!busy&&foe!=null;
         if(sees)instinct.spotted(foe.posX,foe.boundingBox.minY,foe.posZ,ticksExisted);
         boolean live=sees||!busy&&!stationed&&instinct.seek(world(),this,ticksExisted);
@@ -239,7 +245,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
             Footwork.Step step=instinct.feet.approach(world(),this,tx,ty,tz,sees,ticksExisted);
             if(step==Footwork.Step.RETREAT){battle.idle();return;}
             if(step==Footwork.Step.APPROACH)
-                instinct.feet.route(getNavigator().tryMoveToXYZ(tx,ty,tz,instinct.speed(kind,healthRatio())),ticksExisted);
+                instinct.feet.route(route(tx,ty,tz,instinct.speed(kind,healthRatio())),ticksExisted);
         }
         battle.tick(this,sees&&getDistanceSqToEntity(foe)<(kind.elite?784:400),live?tx:x(),live?tz:z());
         if(battle.busy()){
@@ -327,9 +333,12 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
     }
     @Override public void lead(Point destination){instinct.lead(destination);}
     @Override public void halt(){getNavigator().clearPathEntity();}
+    private boolean route(double a,double h,double b,double speed){
+        wandering=false;
+        return getNavigator().tryMoveToXYZ(a,h,b,speed);
+    }
     @Override public void walk(double a,double h,double b,double speed){
-        if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
-            getNavigator().tryMoveToXYZ(a,h,b,speed);
+        if(world().ready((int)Math.floor(a),(int)Math.floor(b)))route(a,h,b,speed);
     }
     @Override public void motionChanged(){state(battle.state());}
     @Override public boolean space(double u,double v,double w){

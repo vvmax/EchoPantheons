@@ -116,6 +116,31 @@ final class ForgeCampaign extends CampaignCheck {
             player.hurtResistantTime=0;
         }else player.onUpdate();
     }
+    private void navigation(){
+        EchoMob actor=extra("draugr_warrior",ALTAR);
+        try{
+            actor.onGround=true;
+            net.minecraft.entity.ai.EntityAIWander walk=null;
+            for(Object entry:actor.tasks.taskEntries){
+                net.minecraft.entity.ai.EntityAIBase goal=((net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry)entry).action;
+                if(goal instanceof net.minecraft.entity.ai.EntityAIWander)walk=(net.minecraft.entity.ai.EntityAIWander)goal;
+            }
+            check(walk!=null,"missing patrol goal");
+            actor.getRNG().setSeed(710);
+            for(int i=0;i<2;i++){
+                for(int n=0;n<8192&&actor.getNavigator().noPath();n++)if(walk.shouldExecute())walk.startExecuting();
+                check(!actor.getNavigator().noPath()&&walk.continueExecuting(),"missing patrol path");
+                actor.still=1;
+                check(!walk.continueExecuting(),"idle walk interrupted forced pause");
+                if(i==1)actor.walk(16.5,ALTAR.y,8.5,1.08);
+                walk.resetTask();
+                check(actor.getNavigator().noPath()==(i==0),"patrol erased wrong path "+i);
+                actor.still=0;
+            }
+            actor.halt();
+            System.out.println("ECHO_CAMPAIGN_NAVIGATION_PASS Forge stopped idle path and kept replacement");
+        }finally{remove(actor);}
+    }
     @SuppressWarnings("unchecked")
     @Override void exercises(){
         // Forge's FakePlayer always rejects damage. Use an ordinary server
@@ -134,6 +159,7 @@ final class ForgeCampaign extends CampaignCheck {
         try{
             move(ALTAR);
             for(int i=0;i<60;i++)player.onUpdate();
+            navigation();
             new MoveCheck(this).run();
         }finally{
             level.playerEntities.remove(player);

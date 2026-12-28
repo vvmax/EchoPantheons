@@ -127,6 +127,18 @@ public final class FlightChecks {
     }
     public static void main(String[] args){
         guide();pursuit();dive();
+        Bird lure=new Bird("harpy");
+        Instinct ai=lure.instinct;
+        ai.patrol(lure.world,lure,false,1);
+        Condition c=new Condition();
+        c.lure=lure.world.now+80;c.decoyX=16;c.decoyY=71;c.decoyZ=8.5;
+        check(ai.distract(lure.world,lure,lure.battle,1,c),"harpy takes the bait");
+        for(int tick=2;tick<=24;tick++){
+            lure.world.now++;
+            ai.patrol(lure.world,lure,false,tick);
+            lure.vx=0;
+            check(ai.followLure(lure.world,lure,lure.battle,tick)&&lure.vx>0,"fly to decoy "+tick);
+        }
         System.out.println("Flight PASS perching, guidance, take-off, landing, diving, hover, terrain and obstacle budgets");
     }
 }

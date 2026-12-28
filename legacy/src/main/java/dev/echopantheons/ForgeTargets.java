@@ -77,7 +77,8 @@ final class ForgeTargets extends Target {
         EntityPlayerMP p=v.player;Condition c=v.state();
         for(Object obj:p.worldObj.getEntitiesWithinAABB(EntityLiving.class,p.boundingBox.expand(22,22,22))){
             EntityLiving mob=(EntityLiving)obj;
-            if(!(mob instanceof IMob)||mob.getAttackTarget()!=p&&(!(mob instanceof EntityCreature)||
+            if(!(mob instanceof IMob)||mob instanceof net.minecraft.entity.boss.IBossDisplayData||!hostile(p,mob)||
+                    mob.getAttackTarget()!=p&&(!(mob instanceof EntityCreature)||
                     ((EntityCreature)mob).getEntityToAttack()!=p))continue;
             mob.setAttackTarget(null);
             if(mob instanceof EntityCreature)((EntityCreature)mob).setTarget(null);

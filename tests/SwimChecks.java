@@ -137,6 +137,18 @@ public final class SwimChecks {
         }
         strike("sobek",1);strike("kappa_elder",3);strike("nile_crocodile",1);
         clearance();
+        Water lure=new Water("kappa_scout",2);
+        Instinct ai=lure.instinct;
+        ai.patrol(lure.world,lure,false,1);
+        Condition c=new Condition();
+        c.lure=lure.world.now+80;c.decoyX=16;c.decoyY=69;c.decoyZ=8.5;
+        check(ai.distract(lure.world,lure,lure.battle,1,c)&&ai.wet()&&lure.vx>0,"kappa takes the bait");
+        for(int tick=2;tick<=24;tick++){
+            lure.world.now++;
+            ai.patrol(lure.world,lure,false,tick);
+            lure.vx=0;
+            check(ai.followLure(lure.world,lure,lure.battle,tick)&&lure.vx>0,"swim to decoy "+tick);
+        }
         Water guide=new Water("kappa_scout",1);
         guide.lead(CENTER.offset(7,0));
         guide.steps(58,false,0,0,0);

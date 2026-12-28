@@ -44,6 +44,41 @@ public final class Instinct {
         }
         return true;
     }
+    // Keep only the stationary decoy, never the player or their new position.
+    // Fliers and swimmers steer every tick. Land mobs reuse one short path.
+    private long lureUntil;
+    private double lureX,lureY,lureZ;
+    private int reroute;
+    boolean distract(Realm w,Local m,Battle battle,int tick,Condition c){
+        if(c==null||m.species().elite||m.life().helper()||m.life().linked()||battle.busy())return false;
+        long now=w.now();
+        if(c.cloak<=now&&c.lure<=now)return false;
+        forget();
+        if(c.lure>now){
+            lureUntil=c.lure;lureX=c.decoyX;lureY=c.decoyY;lureZ=c.decoyZ;reroute=tick;
+            return followLure(w,m,battle,tick);
+        }
+        m.halt();
+        if(m.species().flying)flight(w,m,battle,tick,false,0,0,0);
+        else if(wet())swim.hold(m);
+        return true;
+    }
+    boolean followLure(Realm w,Local m,Battle battle,int tick){
+        if(lureUntil==0||battle.busy())return false;
+        double dx=lureX-m.x(),dz=lureZ-m.z();
+        if(lureUntil<=w.now()||dx*dx+dz*dz>32*32||abs(lureY-m.y())>24
+                ||w instanceof Land&&!((Land)w).ready((int)floor(lureX),(int)floor(lureZ))){
+            lureUntil=0;m.halt();return false;
+        }
+        if(m.species().flying)flight(w,m,battle,tick,true,lureX,lureY,lureZ);
+        else if(wet())swim(w,m,battle,tick,true,false,lureX,lureY,lureZ);
+        else{
+            if(dx*dx+dz*dz>.04)m.face(dx,dz);
+            if(dx*dx+dz*dz<1.6&&abs(m.y()-lureY)<1.5)m.halt();
+            else if(tick-reroute>=0){m.walk(lureX,lureY,lureZ,1);reroute=tick+20;}
+        }
+        return true;
+    }
     final Footwork feet=new Footwork();
     private Flight flight;
     private Swim swim;
@@ -64,6 +99,7 @@ public final class Instinct {
         else flight.idle(w,m,nest,tick);
     }
     private int rest,travel,warn,huddle,returning,aggro;
+    private boolean hiding;
     private double awayX,awayZ;
     private long nextSeed;
     public boolean forage(Realm w,Market.Contact c){
@@ -113,6 +149,18 @@ public final class Instinct {
         }
     }
     public boolean territorial(){return aggro>0;}
+    /** A random walk cannot interrupt a cast, a march home or a player's guide.
+     * Native goals run before custom server AI and can replace its current path. */
+    boolean freeLook(Local m,Battle battle,boolean target,int still){
+        return !target&&still<=0&&!m.life().linked()&&!m.life().helper()&&!searching
+                &&!battle.busy()&&!battle.staggered()&&!battle.sealed()
+                &&huddle==0&&returning==0&&rest==0&&guide==null&&!hiding&&lureUntil==0;
+    }
+    boolean stroll(Local m,Battle battle,boolean target,int still){
+        Kind k=m.species();
+        return !k.flying&&!wet()&&freeLook(m,battle,target,still)
+                &&(m.life().home==null||tether(k)>4);
+    }
     public boolean inspect(Local m,Pilgrim p,int action){
         Kind k=m.species();
         if(!p.alive()||p.observer())return false;
@@ -161,10 +209,13 @@ public final class Instinct {
             }
         }
         if(busy){feet.reset();return false;}
-        if(k.id.equals("upyr")&&w.day()>0&&w.day()<12000&&w.sky(at(m))){
-            if(tick%20==0)seekShade(w,m);
+        boolean exposed=k.id.equals("upyr")&&w.day()>0&&w.day()<12000&&w.sky(at(m));
+        if(exposed){
+            if(!hiding||tick%20==0)seekShade(w,m);
+            hiding=true;
             return true;
         }
+        hiding=false;
         if(huddle>0){
             if(k.flying)flight.flee(m,awayX,awayZ);
             else if(huddle%24==0)Footwork.flee(w,m,awayX,awayZ,4);
@@ -180,7 +231,7 @@ public final class Instinct {
             if((k.flying?horizontal<.18&&abs(perch.y-m.y())<.38:horizontal<1.6)||travel==0){
                 if(k.flying)flight.land(m);
                 m.face(guide.x+.5-m.x(),guide.z+.5-m.z());
-                guide=null;rest=160;m.halt();m.call("thanks");return true;
+                guide=null;travel=0;rest=160;m.halt();m.call("thanks");return true;
             }
             if(k.flying)flight.toward(m,perch,true);
             else if(wet())swim.toward(m,guide);
@@ -198,6 +249,7 @@ public final class Instinct {
         double d=nest.distanceSq(m.x(),m.y(),m.z());
         int limit=tether(k);
         if(d>limit*limit||returning>0&&d>9){
+            lureUntil=0;
             if(k.flying)flight.toward(m,nest,false);
             else if(wet())swim.toward(m,nest);
             else if(returning%20==0&&w.loaded(nest))m.walk(nest.x+.5,nest.y,nest.z+.5,1.15);

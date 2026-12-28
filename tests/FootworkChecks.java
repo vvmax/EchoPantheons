@@ -33,6 +33,79 @@ public final class FootworkChecks {
             return ai.approach(world,this,x()+dx,y(),z(),sees,tick);
         }
     }
+    static void idleGoals(){
+        Runner a=new Runner("draugr_warrior");
+        Instinct ai=a.instinct;
+        Battle b=new Battle(a.kind);
+        check(ai.stroll(a,b,false,0)&&ai.freeLook(a,b,false,0),"free patrol");
+        check(!ai.stroll(a,b,true,0)&&!ai.freeLook(a,b,false,3),"target or forced pause");
+        ai.spotted(12,70,8,1);
+        check(!ai.stroll(a,b,false,0)&&!ai.freeLook(a,b,false,0),"keep tracking last position");
+        ai.forget();
+        a.body.master="one";
+        check(!ai.stroll(a,b,false,0)&&!ai.freeLook(a,b,false,0),"helper cannot turn to a spectator");
+        a.body.master="";a.body.token="two";
+        check(!ai.stroll(a,b,false,0)&&!ai.freeLook(a,b,false,0),"no random routes during a ritual");
+        a.body.token="";
+        ai.lead(CENTER);
+        check(!ai.stroll(a,b,false,0),"do not replace guide path");
+        ai.patrol(a.world,a,false,1);
+        for(int i=1;i<=160;i++){
+            check(!ai.stroll(a,b,false,0),"stop on arrival "+i);
+            ai.patrol(a.world,a,false,i+1);
+        }
+        check(ai.stroll(a,b,false,0),"resume after guide");
+        Runner keeper=new Runner("dvergr_smith");
+        keeper.body.home=CENTER;
+        Battle idle=new Battle(keeper.kind);
+        check(!keeper.instinct.stroll(keeper,idle,false,0)&&keeper.instinct.freeLook(keeper,idle,false,0),
+            "smith watches visitors without pathfinding away from the stall");
+        keeper.instinct.trade(keeper,keeper.world.guest());
+        check(!keeper.instinct.freeLook(keeper,idle,false,0),"face customer");
+    }
+    static void distraction(){
+        Runner a=new Runner("draugr_warrior");
+        Instinct ai=a.instinct;
+        Battle b=new Battle(a.kind);
+        SandboxWorld w=a.world;
+        Guest p=w.guest();
+        Condition c=p.state();
+        c.lure=w.now+80;c.decoyX=16.5;c.decoyY=70;c.decoyZ=9;
+        ai.spotted(9,70,7,5);
+        check(ai.distract(w,a,b,6,c)&&!ai.seek(w,a,7),"swap live target for lure");
+        p.position=CENTER.offset(-6,1);
+        c.decoyX=p.x();
+        for(int i=1;i<80;i++){
+            w.now++;
+            check(ai.followLure(w,a,b,6+i)&&!ai.stroll(a,b,false,0),"lure "+i);
+            check(a.toX==16.5&&a.toZ==9,"fixed image");
+        }
+        check(a.commands==4,"limited path requests on land");
+        w.now++;
+        check(!ai.followLure(w,a,b,86)&&ai.stroll(a,b,false,0)&&a.stops==1,"expire exactly at 4s");
+        c.cloak=w.now+100;
+        check(ai.distract(w,a,b,87,c)&&a.commands==4&&a.stops==2,"Hades breaks pursuit without a decoy");
+        p.attack();
+        check(!ai.distract(w,a,b,88,c),"attacking ends concealment");
+        c.lure=w.now+80;
+        a.body.master="leader";
+        check(!ai.distract(w,a,b,89,c),"summon cannot be lured");
+        Runner god=new Runner("thor");
+        check(!god.instinct.distract(w,god,new Battle(god.kind),89,c),"boss sees through illusion");
+        a.body.master="";
+        c.decoyX=125;
+        check(!ai.distract(w,a,b,90,c)&&a.commands==4,"distant decoy cannot load terrain");
+        c.decoyX=15;
+        BuildingChecks.TestLand land=new BuildingChecks.TestLand();land.unloaded=true;
+        check(!ai.distract(land,a,b,91,c)&&a.commands==4,"unloaded decoy");
+        Runner vampire=new Runner("upyr");
+        Instinct u=vampire.instinct;
+        Battle bite=new Battle(vampire.kind);
+        w.clock=4000;
+        check(u.patrol(w,vampire,false,1)&&!u.stroll(vampire,bite,false,0)&&vampire.commands==1,"seek cover at dawn");
+        w.roof=true;
+        check(!u.patrol(w,vampire,false,2)&&u.stroll(vampire,bite,false,0),"regain initiative in shade");
+    }
     static void routes(){
         Runner a=new Runner("draugr_warrior");
         int paths=0;
@@ -246,7 +319,7 @@ public final class FootworkChecks {
         check(second.life<20&&f.health==after,"at most one heal across two targets and save");
     }
     public static void main(String[] args){
-        routes();distance();perception();cover();suddenWall();lanes();rim();drain();
+        idleGoals();distraction();routes();distance();perception();cover();suddenWall();lanes();rim();drain();
         System.out.println("Footwork PASS route budgets, backsteps, line of sight, allied cover and group bites");
     }
 }

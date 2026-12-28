@@ -94,14 +94,28 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             fallDistance=0;
         }else super.travel(input);
     }
+    private boolean wandering;
+    private boolean strolling(){return kind!=null&&instinct.stroll(this,battle,foe!=null,still);}
+    private boolean watching(){return kind!=null&&instinct.freeLook(this,battle,foe!=null,still);}
     @Override protected void registerGoals(){
         goalSelector.addGoal(0,new FloatGoal(this){
             @Override public boolean canUse(){return (kind==null||!kind.flying&&!kind.aquatic||isInLava())&&super.canUse();}
         });
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.65){
-            @Override public boolean canUse(){return kind!=null&&!kind.flying&&!instinct.wet()&&super.canUse();}
+            @Override public boolean canUse(){return strolling()&&super.canUse();}
+            @Override public boolean canContinueToUse(){return strolling()&&super.canContinueToUse();}
+            @Override public void start(){super.start();wandering=true;}
+            @Override public void stop(){
+                // RandomStrollGoal.stop clears navigation, including a newer
+                // path selected by customServerAiStep on the preceding tick.
+                if(wandering)super.stop();
+                wandering=false;
+            }
         });
-        goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,8));
+        goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,8){
+            @Override public boolean canUse(){return watching()&&super.canUse();}
+            @Override public boolean canContinueToUse(){return watching()&&super.canContinueToUse();}
+        });
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data){super.defineSynchedData(data);data.define(MODE,0);data.define(GESTURE,0);data.define(ACTION,0);
         data.define(REPORT,0);data.define(FOCUS,-1);data.define(NOTICE,"");
@@ -146,17 +160,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         return !life.linked()&&life.master.isEmpty()||life.targetable(visitor(p));
     }
     private boolean distracted(Player p){
-        if(p==null||kind.elite||lifetime>0)return false;
-        Hero v=hero(p);
-        if(v==null||!v.concealed())return false;
-        Condition s=v.state();
-        if(s.lure>v.now()){
-            if(kind.flying)instinct.flight(world(),this,battle,tickCount,true,s.decoyX,s.decoyY,s.decoyZ);
-            else if(instinct.wet())instinct.swim(world(),this,battle,tickCount,true,false,s.decoyX,s.decoyY,s.decoyZ);
-            else if(tickCount%10==0)walk(s.decoyX,s.decoyY,s.decoyZ,1);
-        }else if(kind.flying)instinct.flight(world(),this,battle,tickCount,false,0,0,0);
-        else halt();
-        return true;
+        if(p==null||kind.elite||life.helper()||lifetime>0)return false;
+        FabricWorld w=world();
+        return instinct.distract(w,this,battle,tickCount,w.archive().profile(p.getUUID()).effects);
     }
     private boolean valid(Player p){return p!=null&&p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&distanceToSqr(p)<1024&&life.target(p.getUUID(),p.getX(),p.getY(),p.getZ());}
     @Override protected void customServerAiStep(ServerLevel world){
@@ -196,6 +202,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             if(kind.flying)instinct.flight(world(),this,battle,tickCount,false,0,0,0);
             return;
         }
+        if(instinct.followLure(world(),this,battle,tickCount)){battle.idle();return;}
         boolean busy=battle.busy(),stationed=life.attend(world(),this,busy);
         if(!busy&&foe!=null&&(stationed&&tickCount%10==0||!perceive(foe)))foe=null;
         if(!busy&&foe==null&&(life.linked()||kind.temper.equals("hostile")||lifetime>0)&&tickCount%10==0){
@@ -206,7 +213,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
                 if(d<=best&&valid(candidate)&&perceive(candidate)){foe=candidate;best=d;}
             }
         }
-        if(!busy&&distracted(foe)){foe=null;instinct.forget();battle.idle();return;}
+        if(!busy&&distracted(foe)){foe=null;battle.idle();return;}
         boolean sees=!busy&&foe!=null;
         if(sees)instinct.spotted(foe.getX(),foe.getY(),foe.getZ(),tickCount);
         boolean live=sees||!busy&&!stationed&&instinct.seek(world(),this,tickCount);
@@ -219,7 +226,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             Footwork.Step step=instinct.feet.approach(world(),this,tx,ty,tz,sees,tickCount);
             if(step==Footwork.Step.RETREAT){battle.idle();return;}
             if(step==Footwork.Step.APPROACH)
-                instinct.feet.route(getNavigation().moveTo(tx,ty,tz,instinct.speed(kind,healthRatio())),tickCount);
+                instinct.feet.route(route(tx,ty,tz,instinct.speed(kind,healthRatio())),tickCount);
         }
         battle.tick(this,sees&&distanceToSqr(foe)<(kind.elite?784:400),live?tx:x(),live?tz:z());
         if(battle.busy()){
@@ -301,9 +308,12 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
     }
     @Override public void lead(Point destination){instinct.lead(destination);}
     @Override public void halt(){getNavigation().stop();}
+    private boolean route(double a,double h,double b,double speed){
+        wandering=false;
+        return getNavigation().moveTo(a,h,b,speed);
+    }
     @Override public void walk(double a,double h,double b,double speed){
-        if(world().ready((int)Math.floor(a),(int)Math.floor(b)))
-            getNavigation().moveTo(a,h,b,speed);
+        if(world().ready((int)Math.floor(a),(int)Math.floor(b)))route(a,h,b,speed);
     }
     @Override public void motionChanged(){state(battle.state());}
     @Override public boolean space(double u,double v,double w){

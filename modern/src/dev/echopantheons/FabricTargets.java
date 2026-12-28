@@ -68,7 +68,11 @@ final class FabricTargets extends Target {
     static void misdirect(FabricWorld.Visitor v){
         var p=v.player;var c=v.state();
         for(Mob mob:p.level().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(22),
-                m->m instanceof Enemy&&m.getTarget()==p)){
+                m->m.getTarget()==p&&!(m instanceof net.minecraft.world.entity.boss.wither.WitherBoss)
+                    &&!(m instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)
+                    &&!(m instanceof net.minecraft.world.entity.monster.warden.Warden)
+                    &&!(m instanceof net.minecraft.world.entity.monster.ElderGuardian)
+                    &&m instanceof Enemy&&hostile(p,m))){
             mob.setTarget(null);
             if(c.lure>v.now())mob.getNavigation().moveTo(c.decoyX,c.decoyY,c.decoyZ,1);
             else mob.getNavigation().stop();
