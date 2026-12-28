@@ -18,8 +18,8 @@ final class ForgeCampaign extends CampaignCheck {
     private final WorldServer base;
     private WorldServer level;
     private FakePlayer player;
-    private static FakePlayer testPlayer(WorldServer w){
-        FakePlayer f=new FakePlayer(w,new GameProfile(UUID.randomUUID(),"EchoFixture"));
+    private static FakePlayer testPlayer(WorldServer w,String name){
+        FakePlayer f=new FakePlayer(w,new GameProfile(UUID.randomUUID(),name));
         // Vanilla 1.7 broadcasts entity tracking packets to players in the world list.
         new NetHandlerPlayServer(MinecraftServer.getServer(),new NetworkManager(false),f){
             @Override public void sendPacket(Packet packet){}
@@ -27,7 +27,7 @@ final class ForgeCampaign extends CampaignCheck {
         return f;
     }
     ForgeCampaign(WorldServer base){
-        super(new ForgeWorld.Visitor(testPlayer(base)),new ForgeWorkbench(base));
+        super(new ForgeWorld.Visitor(testPlayer(base,"EchoFixture")),new ForgeWorkbench(base));
         this.base=level=base;
         player=(FakePlayer)((ForgeWorld.Visitor)p).player;
     }
@@ -77,6 +77,20 @@ final class ForgeCampaign extends CampaignCheck {
             check(mob==null,"duplicate mob");mob=(EchoMob)obj;
         }
     }
+    @SuppressWarnings("unchecked")
+    @Override Hero invite(Point q){
+        FakePlayer guest=testPlayer(level,"EchoMedic");
+        guest.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,90,0);
+        guest.setSneaking(true);
+        level.playerEntities.add(guest);
+        return new ForgeWorld.Visitor(guest);
+    }
+    @Override void bandage(Hero from){
+        boolean handled=net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+            new net.minecraftforge.event.entity.player.EntityInteractEvent(((ForgeWorld.Visitor)from).player,player));
+        check(handled,"Forge ally interaction");
+    }
+    @Override void dismiss(Hero guest){level.playerEntities.remove(((ForgeWorld.Visitor)guest).player);}
     @Override void tickMob(){mob.ticksExisted++;mob.onUpdate();}
     @Override void hit(float damage){mob.attackEntityFrom(DamageSource.causePlayerDamage(player),damage);}
     @Override void cleanEntities(){

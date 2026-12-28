@@ -5,6 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -74,6 +78,19 @@ final class FabricCampaign extends CampaignCheck {
             check(mob==null,"duplicate mob");mob=boss;
         }
     }
+    @Override Hero invite(Point q){
+        var guest=FakePlayer.get(level,new GameProfile(UUID.randomUUID(),"EchoMedic"));
+        guest.snapTo(q.x+.5,q.y+.01,q.z+.5);
+        guest.setShiftKeyDown(true);
+        level.players().add(guest);
+        return new FabricWorld.Visitor(guest);
+    }
+    @Override void bandage(Hero from){
+        var result=UseEntityCallback.EVENT.invoker().interact(((FabricWorld.Visitor)from).player,level,
+            InteractionHand.MAIN_HAND,player,new EntityHitResult(player,player.position()));
+        check(result==InteractionResult.SUCCESS,"Fabric ally interaction");
+    }
+    @Override void dismiss(Hero guest){level.players().remove(((FabricWorld.Visitor)guest).player);}
     @Override void tickMob(){mob.tickCount++;mob.tick();}
     @Override void hit(float damage){mob.hurtServer(level,player.damageSources().playerAttack(player),damage);}
     @Override void cleanEntities(){

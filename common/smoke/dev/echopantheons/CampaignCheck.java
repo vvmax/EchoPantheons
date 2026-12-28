@@ -15,6 +15,7 @@ abstract class CampaignCheck {
     final Transit root;
     final WorkbenchCheck bench;
     Hero p;
+    private Hero medic;
     EchoMob mob;
     private static final String RECEIPT="check.campaign";
     private String current,token="";
@@ -32,6 +33,9 @@ abstract class CampaignCheck {
     abstract void select(int slot);
     abstract void signedBook(int slot);
     abstract void locate(String token);
+    abstract Hero invite(Point point);
+    abstract void bandage(Hero from);
+    abstract void dismiss(Hero guest);
     abstract void tickMob();
     abstract void hit(float damage);
     abstract void cleanEntities();
@@ -219,6 +223,66 @@ abstract class CampaignCheck {
         throw new AssertionError(current+" HP stuck at "+mob.healthRatio()+" expected "+ratio);
     }
 
+    /** A late join must rescale the existing fight and keep the wound.
+     * Exercise both game event buses, including the denied click after logout. */
+    private void joinMedic(){
+        Encounter e=mob.life.fight;
+        lowerTo(.85);
+        double wounded=mob.healthRatio(),solo=e.health();
+        check(wounded>.8&&wounded<.9&&e.people()==1,"solo damage");
+        move(ALTAR.offset(-1,2));
+        medic=invite(ALTAR.offset(1,2));
+        check(medic.eligible()&&!medic.id().equals(p.id()),"second player");
+        check(medic.give(Aid.ITEM,3,"")==3&&medic.hand().equals(Aid.ITEM),"bandages");
+        for(int i=0;i<12;i++)step();
+        check(e.accepts(medic.id())&&Encounter.forPlayer(medic)==e&&e.people()==2,"late join");
+        check(Math.abs(mob.healthRatio()-wounded)<.00001&&Math.abs(mob.life.displayMax()-solo*1.5)<.001,
+            "rescaled HP "+mob.healthRatio()+" of "+mob.life.displayMax());
+        move(ALTAR.offset(-1,2));
+        p.hp(12);
+        bandage(medic);
+        check(p.hp()==16&&medic.count(Aid.ITEM)==2&&!e.qualified(medic.id()),"first bandage");
+        long ready=root.now()+Aid.REST;
+        medic.logout();
+        for(int i=0;i<5;i++)step();
+        move(ALTAR.offset(-1,2));
+        p.hp(12);
+        bandage(medic);
+        check(p.hp()==12&&medic.count(Aid.ITEM)==2&&!e.qualified(medic.id()),"cooldown after logout");
+        for(int i=5;i<Aid.REST;i++)step();
+        check(root.now()==ready,"bandage timer");
+        move(ALTAR.offset(-1,2));
+        p.hp(12);
+        bandage(medic);
+        check(p.hp()==16&&medic.count(Aid.ITEM)==1&&e.qualified(medic.id()),"support credit");
+        medic.take(medic.selected(),1);
+        check(medic.give("iron_ingot",36*64,"")==36*64,"fill second inventory");
+    }
+    private void verifyMedic(Site s){
+        Profile d=medic.data();
+        check(!d.has("encounter")&&d.number("victory.thor")==1,"medic victory");
+        for(Map.Entry<String,Integer> item:s.rite().rewards.entrySet()){
+            String key=item.getKey();
+            check(medic.count(key)==0&&d.pending(key)==item.getValue(),"queued reward "+key);
+            check(d.claim(p,key)==0&&d.claim(medic,key)==0,"wrong owner or no room "+key);
+        }
+        // Free one slot. Leave the seal queued to check the disk round-trip.
+        String first="mjolnir_shard";
+        medic.take(0,64);
+        check(d.claim(medic,first)==1&&medic.count(first)==1&&d.claim(medic,first)==0,"partial claim");
+        check(d.claim(medic,"thor_seal")==0&&d.pending("thor_seal")==1,"pending seal");
+        root.archive().global(RECEIPT).set("medic",medic.id().toString());
+        System.out.println("ECHO_CAMPAIGN_PARTY_PASS late join, bandages and full inventory");
+        releaseMedic();
+    }
+    private void releaseMedic(){
+        if(medic!=null){
+            medic.logout();
+            dismiss(medic);
+            medic=null;
+        }
+    }
+
     private void fight(Site site){
         locate(site.get("active"));
         check(mob!=null&&mob.kind==site.rite().kind,"server entity");
@@ -231,6 +295,7 @@ abstract class CampaignCheck {
         awaitPhase(1);
         for(int phase=1;phase<=last;phase++){
             oneAttack();
+            if(phase==1&&current.equals("thor"))joinMedic();
             if(phase==last)break;
             double target=mob.kind.threshold(phase+1)/100.0-.005;
             lowerTo(target);
@@ -238,6 +303,7 @@ abstract class CampaignCheck {
         }
         lowerTo(0);
         check(!site.active(),"trial has not finished");
+        if(medic!=null)verifyMedic(site);
     }
 
     private void verify(Site site){
@@ -277,6 +343,7 @@ abstract class CampaignCheck {
             System.out.println("ECHO_CAMPAIGN_PASS "+wins+" encounters, "+crafted+" crafts, "+phases+
                 " phases, "+beats+" attacks, "+ticks+" simulated ticks");
         }finally{
+            releaseMedic();
             cleanEntities();
             clearSite();
         }
@@ -287,6 +354,10 @@ abstract class CampaignCheck {
         Row receipt=archive.existing(RECEIPT);
         if(receipt==null)throw new AssertionError("Campaign receipt missing");
         Profile saved=archive.profile(UUID.fromString(receipt.get("player")));
+        Profile healer=archive.profile(UUID.fromString(receipt.get("medic")));
+        if(healer==saved||healer.number("victory.thor")!=1||healer.pending("mjolnir_shard")!=0||
+           healer.pending("thor_seal")!=1||healer.has("encounter")||healer.has("heavens"))
+            throw new AssertionError("Medic record or partially claimed loot changed after save");
         int wins=0;
         for(Rite rite:Content.RITES.values()){
             String id=rite.kind.id;
