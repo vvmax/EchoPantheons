@@ -55,6 +55,41 @@ public final class NorthChecks {
         f.at(0,0);f.finish();
         check(f.hits==0&&f.x==startX&&c.broken!=0,"killed copy still worked");
     }
+    static void swapReload(){
+        for(boolean interrupt:new boolean[]{false,true}){
+            Duel f=new Duel("loki");f.start(1,1);f.finish();
+            Cue c=f.start(3,1);f.at(0,0);
+            Duel chosen=null;
+            for(Duel clone:f.summons)if(clone.identity()==c.special)chosen=clone;
+            check(chosen!=null&&chosen.wait==c.wind+1,"missing swap target");
+            double x=f.x,z=f.z,tx=chosen.x,tz=chosen.z;
+            f.skip(c.wind-3);chosen.wait-=c.wind-3;
+            for(int count=0;count<2;count++){
+                f.b.load(f.b.save(),0,0);c=f.b.cue();
+                check(c!=null&&c.wind==20&&c.resume==0,"swap warning");
+                for(int i=0;i<(count==0?8:c.wind);i++){
+                    f.next();
+                    for(Duel clone:f.summons)if(clone!=chosen)check(clone.wait==0,"froze an unmarked copy");
+                    check(f.x==x&&f.z==z&&f.hits==0,"swap during new warning");
+                    if(chosen.wait>0)chosen.wait--;else chosen.x+=.3;
+                }
+                check(chosen.x==tx&&chosen.z==tz&&chosen.wait>0,"copy left the marked spot");
+                if(count==0&&interrupt)chosen.release();
+                if(interrupt){
+                    f.b.load(f.b.save(),0,0);c=f.b.cue();f.finish();
+                    check(c.broken!=0&&f.x==x&&f.z==z&&f.hits==0&&f.children("loki").size()==2,"revived a lost copy");
+                    break;
+                }
+            }
+            if(interrupt)continue;
+            f.next();
+            check(f.x==tx&&f.z==tz&&chosen.x==x&&chosen.z==z,"exchange interrupted by reload");
+            chosen.wait=0;f.b.load(f.b.save(),0,0);
+            f.skip(20);check(chosen.wait==0&&f.hits==0,"second hold after swap");
+            f.finish();
+            check(f.x==tx&&f.z==tz&&chosen.x==x&&chosen.z==z&&f.hits==1,"repeated swap or missing blast");
+        }
+    }
     static void hel(){
         Duel f=new Duel("hel");
         f.at(1,3);
@@ -133,7 +168,7 @@ public final class NorthChecks {
         check(!f.b.guarding(),"shield break");
     }
     public static void main(String[] args){
-        thor();loki();hel();tyr();odin();trial();
+        thor();loki();swapReload();hel();tyr();odin();trial();
         System.out.println("North PASS ricochet, fair marks, transformations, oaths, crypt, charge and guards");
     }
 }

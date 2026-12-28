@@ -53,6 +53,29 @@ public final class EgyptChecks {
         f.at((int)c.u[b],(int)c.v[b]);f.next();
         check(c.special==2&&f.hits==1,"lost progress after leaving the plate");
     }
+    static void guardReload(){
+        for(int phase=1;phase<=2;phase++){
+            Duel f=ritual("anubis");
+            f.start(2,phase);f.finish();
+            f.at(4,0);Cue c=f.start(3,phase);f.at(0,0);
+            f.skip(c.wind+c.duration-4);
+            Duel guard=f.summons.get(0);
+            guard.wait-=c.wind+c.duration-4;
+            f.summons.get(1).release();
+            for(int count=0;count<2;count++){
+                f.b.load(f.b.save(),0,0);c=f.b.cue();
+                check(c!=null&&c.resume==c.duration-3,"lost remaining scales ticks");
+                for(int t=0;t<(count==0?9:c.wind);t++){
+                    f.next();
+                    check(guard.wait>0,"guard woke up in the scales warning");
+                    guard.wait--;
+                }
+            }
+            check(f.children("tomb_sentinel").size()==1,"guard resurrected");
+            f.next();
+            check(guard.wait==4,"incorrect remaining guard hold");
+        }
+    }
     static void waters(){
         Duel f=new Duel("sobek");Cue c=f.start(1,2);
         f.at(0,9);f.skip(16);check(abs(c.turn-PI*.5)<.01,"tracking");
@@ -198,7 +221,7 @@ public final class EgyptChecks {
         check(f.hits==2&&f.b.cue().wind==20&&f.b.cue().action==2,"bandage");
     }
     public static void main(String[] args){
-        scales();plateReload();waters();offerings();dunes();daylight();projectiles();acting();weaknesses();
+        scales();plateReload();guardReload();waters();offerings();dunes();daylight();projectiles();acting();weaknesses();
         System.out.println("Egypt PASS shared balance, channels, limited cups, sand, lamps, plates and landings");
     }
 }

@@ -98,7 +98,6 @@ final class Egypt {
                 anchor(f,c);
                 Objectives.fixtures(c,"judgement",3,0,0);
                 if(second)c.wind=60;
-                for(Fighter actor:f.children("tomb_sentinel"))actor.waitHere(c.wind+c.duration+1);
                 break;
             case "lunge":{
                 if(f.raid()!=null)c.floor=f.raid().center.y;
@@ -168,13 +167,16 @@ final class Egypt {
             c.breakAt(i);b.change();f.caption("Свет возвращён");
         }
     }
+    static void holdGuards(Fighter f,int remaining){
+        for(Fighter actor:f.children("tomb_sentinel"))actor.waitHere(remaining+1);
+    }
     void action(Battle b,Fighter f,Cue c,int t,UUID mark){
         switch(c.move.shape){
             case "lunge":lock(f,b,c,t,mark);break;
             case "scales":
                 if(t==1-c.wind)f.caption(sequence(c));
                 if(t==0||t==c.resume){
-                    for(Fighter actor:f.children("tomb_sentinel"))actor.waitHere(c.duration-t+1);
+                    holdGuards(f,c.duration-t);
                     f.caption(sequence(c));
                 }
                 break;

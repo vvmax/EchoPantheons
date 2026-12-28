@@ -431,11 +431,23 @@ public final class Battle {
         }
         if(action==Cue.MELEE)melee=kind.pace();
         if(action==Cue.KNIFE)sequence++;
-        if(kind.id.equals("loki")&&move.shape.equals("swap")&&c.marks>0)
-            for(Fighter actor:f.children("loki"))if(c.special==actor.identity())actor.waitHere(c.wind+1);
+        holdHelpers(f,c);
         touched.clear();contact.clear();
         blocked=false;reflected=false;hit.clear();exposure.clear();lastGaze.clear();
         f.face(dx,dz);f.signal(action,c.wind);dirty=true;
+    }
+    // A saved helper's own countdown can be shorter than the fresh
+    // warning after a restart. Renew the hold, never the summon or its
+    // lifetime. A swap that has already happened only has its blast left.
+    private void holdHelpers(Fighter f,Cue c){
+        if(c.resume==0&&kind.id.equals("loki")&&c.move.shape.equals("swap")&&c.marks>0){
+            for(Fighter actor:f.children("loki"))if(c.special==actor.identity()){
+                actor.waitHere(c.wind+1);
+                break;
+            }
+        }else if(c.move.shape.equals("scales")){
+            Egypt.holdGuards(f,c.wind+c.duration-c.resume);
+        }
     }
     private boolean coreWindow(){
         if(finale==null||phase!=4||++cursor<2)return false;
@@ -503,7 +515,8 @@ public final class Battle {
         if(!replaying())timers();
         if(stun>0)return;
         if(resuming){
-            resuming=false;dirty=true;f.face(dx,dz);f.signal(cast.action,cast.wind);
+            resuming=false;dirty=true;holdHelpers(f,cast);
+            f.face(dx,dz);f.signal(cast.action,cast.wind);
         }else if(!busy()){
             if(target&&kind.id.equals("medusa")&&f.realm()!=null){
                 for(Pilgrim p:f.realm().nearby(tx,tz,.51))if(p instanceof Hero&&hypot(p.x()-tx,p.z()-tz)<.51
