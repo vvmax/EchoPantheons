@@ -52,13 +52,16 @@ final class North {
                 return true;
             case "swap":
                 if(!id.equals("loki"))return false;
-                if(c.marks==0||c.broken!=0){out.ring(0,0,r,.12,GUIDE);return true;}
+                if(c.marks==0||c.broken!=0)return true;
                 out.disc(0,0,r,tick==16?IMPACT:tick<0?HAZARD:NEXT);
-                out.vertical(0,0,.62,0,tick<16?.32:3,HAZARD);
                 if(out.client){
-                    out.disc(c.u[0],c.v[0],.83,OBJECT);
-                    out.vertical(c.u[0],c.v[0],.58,0,3.8,OBJECT);
-                    out.arrow(0,0,hypot(c.u[0],c.v[0]),atan2(c.v[0],c.u[0]),GUIDE);
+                    out.vertical(0,0,.62,0,tick<16?.32:3,HAZARD);
+                    if(tick<0){
+                        out.disc(c.u[0],c.v[0],.83,OBJECT);
+                        out.vertical(c.u[0],c.v[0],.58,0,3.8,OBJECT);
+                        out.arrow(0,0,hypot(c.u[0],c.v[0]),atan2(c.v[0],c.u[0]),GUIDE);
+                    }
+                    out.exchange(c.u[0],c.v[0],r,time);
                 }
                 return true;
             case "dash":

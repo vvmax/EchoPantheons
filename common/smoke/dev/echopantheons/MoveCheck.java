@@ -191,6 +191,110 @@ final class MoveCheck {
         run.cleanEntities();run.mob=null;
     }
 
+    private EchoMob restoreActor(EchoMob m){
+        run.mob=m;
+        int identity=m.identity();
+        int flags=m.battle.state();
+        EchoMob copy=run.snapshot();
+        run.remove(m);
+        check(run.attach(copy),"failed to restore actor");
+        run.mob=copy;
+        check(copy.identity()==identity&&copy.battle.state()==flags,"identity or disguise lost");
+        return copy;
+    }
+
+    private void tickActor(EchoMob actor){
+        run.mob=actor;
+        run.tickMob();
+        check(actor.standing(),"unexpected death");
+    }
+
+    private void swap(int phase,int mode){
+        label="loki / phase "+phase+" scenario "+mode;
+        // First bring up real assistants. Each uses its own native save
+        // fields for its summoner, appearance, current order and TTL.
+        run.p.logout();
+        run.targetTick(true);
+        run.p.hp(20);
+        run.move(ALTAR.offset(0,4));
+        run.footing(true);
+        EchoMob boss=run.mob=run.extra("loki",ALTAR);
+        Battle b=boss.battle;
+        b.start(boss,1,phase,run.p.x(),run.p.z());
+        b.publish(boss);
+        for(int i=0;b.busy();i++){
+            check(i<80,"mirrors failed to settle");
+            run.advance();
+            tickActor(boss);
+        }
+        int total=phase==1?3:4;
+        check(boss.children("loki").size()==total,"mirror count");
+        double x=boss.x(),z=boss.z();
+        run.move(ALTAR.offset(1,0));
+        b.start(boss,3,phase,run.p.x(),run.p.z());
+        b.publish(boss);
+        Cue c=b.cue();
+        EchoMob chosen=null;
+        for(Battle.Fighter f:boss.children("loki"))if(c.special==f.identity())chosen=(EchoMob)f;
+        check(c.marks==1&&chosen!=null,"missing target");
+        double a=chosen.x(),d=chosen.z();
+        check(Math.hypot(a-x,d-z)>3,"copy too close");
+        // A rune standing between the actors must still stop walking
+        // and dashing, without cancelling the magical exchange.
+        Point pillar=new Point((int)Math.floor((x+a)*.5),ALTAR.y,(int)Math.floor((z+d)*.5));
+        if(mode==3){
+            for(int i=0;i<3;i++)check(run.root.place(pillar.plus(0,i,0),"stone",0),"pillar");
+            check(!boss.move(a,chosen.y(),d)&&boss.canBlink(a,chosen.y(),d),"not a real obstruction");
+        }
+        int hits=0,steps=0,reloads=0,warnings=0;
+        while(b.busy()){
+            check(++steps<135,"stalled exchange");
+            if(mode==1&&(reloads==0&&b.clock()==-3||reloads==1&&b.clock()==4)){
+                chosen=restoreActor(chosen);
+                boss=restoreActor(boss);
+                b=boss.battle;c=b.cue();
+                check(b.busy()&&b.clock()<=-20&&c.marks==1&&c.special==chosen.identity(),"lost marker");
+                check(boss.children("loki").size()==total,"lost ownership");
+                reloads++;
+            }
+            if(mode==2&&b.clock()==-6||mode==4&&b.clock()==6){
+                run.mob=chosen;
+                run.hit(1);
+                run.mob=boss;
+                check(!chosen.standing()&&boss.children("loki").size()==total-1,"did not shatter");
+                check((c.broken!=0)==(mode==2),"wrong cancellation time");
+                run.transmission(this);
+            }
+            run.advance();
+            run.p.hp(20);run.targetTick(false);
+            if(phase==2&&chosen.standing())tickActor(chosen);
+            tickActor(boss);
+            run.transmission(this);
+            int t=b.clock();
+            if(b.busy()&&t<0&&reloads>0)warnings++;
+            if(run.p.hp()<20){
+                check(t==16&&hits==0&&mode!=2,"early, repeated or cancelled blast");
+                hits++;
+            }
+            if(phase==1&&chosen.standing())tickActor(chosen);
+            run.mob=boss;
+            if(!b.busy())break;
+            if(t<0&&reloads<2||mode==2){
+                check(Math.hypot(boss.x()-x,boss.z()-z)<.1,"boss moved before release");
+                if(chosen.standing())check(Math.hypot(chosen.x()-a,chosen.z()-d)<.1,"copy moved before swap");
+            }else{
+                check(c.broken==0&&Math.hypot(boss.x()-a,boss.z()-d)<.1,"swap failed");
+                if(t==0)check(Math.hypot(chosen.x()-x,chosen.z()-z)<.1,"missing exchange");
+            }
+        }
+        check(mode==2?c.broken!=0&&hits==0:hits==1,"blast count "+hits);
+        if(mode==1)check(reloads==2&&warnings==40,"wrong warning duration "+warnings);
+        if(mode==3)for(int i=0;i<3;i++)check(run.root.place(pillar.plus(0,i,0),"air",0),"remove pillar");
+        run.hit(1);
+        check(b.staggered()&&boss.children("loki").isEmpty(),"revealed Loki kept assistants");
+        run.cleanEntities();run.mob=null;
+    }
+
     void run(){
         int moves=0,melee=0,changesOfPhase=0,copies=0,variants=0;
         for(Kind k:Roster.ALL.values()){
@@ -221,11 +325,12 @@ final class MoveCheck {
         run.check(moves==165&&variants==308&&melee==41&&changesOfPhase==48&&copies==2,"move coverage");
         run.check(walls==101&&piercing==6,"cover cases");
         reloadHammer();
+        for(int phase=1;phase<=2;phase++)for(int scenario=0;scenario<5;scenario++)swap(phase,scenario);
         run.p.hp(20);
         run.p.logout();
         System.out.println("ECHO_CAMPAIGN_MOVES_PASS "+moves+" moves in "+variants+" phase variants, "+melee+" melee, "+changesOfPhase+
             " transitions, "+copies+" extra attacks, "+frames+" tracked frames, "+changes+" patterns, "+
             longest+" max chars, "+snapshots+" native snapshots, "+wounds+" hits from "+damaging+" actions, "+
-            walls+" blocked, "+piercing+" piercing, "+helpers+" helpers, double reload in flight");
+            walls+" blocked, "+piercing+" piercing, "+helpers+" helpers, double reload in flight, 10 native swaps");
     }
 }

@@ -29,6 +29,7 @@ public abstract class Zones {
     void orb(double u,double v,double h,double radius,int kind){}
     void magic(){}
     void serpent(double range,double width,int sign,int style){}
+    void exchange(double u,double v,double radius,double time){}
     void shadow(double u,double v,double angle,double progress){}
     void hoplon(double u,double v,double angle,double scale){}
     void cloud(double u,double v,double height){}

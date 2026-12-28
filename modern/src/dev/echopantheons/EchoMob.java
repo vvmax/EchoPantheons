@@ -250,6 +250,12 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         Hero attacker=hero(source.getEntity());
         if(illusion){
             if(!life.shatter(world(),kind,this,attacker,amount))return false;
+            if(kind.id.equals("loki"))for(EchoMob parent:neighbors(32)){
+                if(parent.kind==kind&&parent.uid().equals(life.parent)){
+                    parent.battle.lostCopy(parent,identity());
+                    break;
+                }
+            }
             discard();return true;
         }
         if(!life.admit(world(),kind,this,attacker))return false;
@@ -417,9 +423,12 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
             &&child.life.parent.equals(owner))result.add(child);
         return result;
     }
+    public boolean canBlink(double a,double h,double b){
+        return world().ready((int)Math.floor(a),(int)Math.floor(b))
+            &&level().noCollision(this,getBoundingBox().move(a-x(),h-y(),b-z()));
+    }
     public boolean blink(double a,double h,double b){
-        if(!world().ready((int)Math.floor(a),(int)Math.floor(b)))return false;
-        if(!level().noCollision(this,getBoundingBox().move(a-x(),h-y(),b-z())))return false;
+        if(!canBlink(a,h,b))return false;
         snapTo(a,h,b);setDeltaMovement(Vec3.ZERO);
         return true;
     }

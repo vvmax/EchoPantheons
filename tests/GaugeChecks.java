@@ -76,6 +76,18 @@ public final class GaugeChecks {
             int next=tick<0?-tick:tick==48?0:16-tick%16;
             check(a.warn==next,"thunder beat "+tick);
         }
+        c=AudioChecks.move("loki",3,1);
+        c.point(4,-3);
+        a.cast=c;a.start=-c.wind;a.kind=c.kind;
+        a.update(-1,true);check(a.warn==1&&a.caption.contains("double"),"missing double");
+        a.update(0,false);check(a.warn==16&&a.caption.contains("круг"),"no escape window");
+        a.update(16,false);check(a.warn==0&&a.caption.isEmpty(),"late escape");
+        c.resume=6;
+        a.update(-10,true);check(a.caption.contains("circle"),"wrong resume counterplay");
+        a.update(0,true);check(a.warn==10,"lost resume time");
+        c.resume=0;c.broken=1;
+        a.update(-4,true);
+        check(a.warn==0&&a.caption.equals("Swap interrupted"),"lost interruption");
         c=AudioChecks.move("nameless",8,3);
         a.cast=c;a.start=-c.wind;a.kind=c.kind;
         a.update(59,true);check(a.school==2&&a.warn==45,"Japanese mirror");

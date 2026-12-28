@@ -162,7 +162,7 @@ public final class BookPackets {
                 ||e.useBlock==Event.Result.DENY)return;
         net.minecraft.block.Block block=e.world.getBlock(e.x,e.y,e.z);
         if(e.world.provider instanceof RiftSpace){
-            if(Journal.block(new ForgeWorld.Visitor((EntityPlayerMP)e.entityPlayer),new Point(e.x,e.y,e.z))){
+            if(new ForgeWorld.Visitor((EntityPlayerMP)e.entityPlayer).interactAt(new Point(e.x,e.y,e.z))){
                 e.useBlock=Event.Result.DENY;e.useItem=Event.Result.DENY;
             }else if(e.entityPlayer.getHeldItem()!=null){
                 net.minecraft.item.Item item=e.entityPlayer.getHeldItem().getItem();
@@ -172,7 +172,7 @@ public final class BookPackets {
             return;
         }
         if(block!=Blocks.anvil&&!(block instanceof ForgeContent.ShrineBlock))return;
-        if(Journal.block(new ForgeWorld.Visitor((EntityPlayerMP)e.entityPlayer),new Point(e.x,e.y,e.z))){
+        if(new ForgeWorld.Visitor((EntityPlayerMP)e.entityPlayer).interactAt(new Point(e.x,e.y,e.z))){
             e.useBlock=Event.Result.DENY;e.useItem=Event.Result.DENY;
         }
     }

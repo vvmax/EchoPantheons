@@ -11,11 +11,14 @@ public final class ClarityChecks {
     static final Object world=new Object();
     static final class Ink implements Glyphs.Sink {
         int n,hash,lines;
-        int widest;
+        int widest,glow,pips;double top;
         double u,v;
         @Override public void put(double x,double y,double z,int color){
             if(!Double.isFinite(x+y+z))throw new AssertionError("invalid point");
             int rgb=color&0xffffff;
+            top=max(top,y);
+            if(rgb==0xff7ac9)glow++;
+            if(rgb==0xffedb5)pips++;
             // The twelve strokes at the caster's feet still count down.
             if(rgb==0xd33cd7||rgb==0xff502c)hash=hash*31+color;
             if(rgb==0x0a0715||rgb==0x20182e){
@@ -50,6 +53,17 @@ public final class ClarityChecks {
         c=AudioChecks.move("yuki_onna",1,1);
         check(sample(c,-24,false,true,false).hash==sample(c,-23,false,true,false).hash,"pulse in steady mode");
         check(sample(c,-24,false,false,false).hash!=sample(c,-23,false,false,false).hash,"missing pulse");
+        c=AudioChecks.move("loki",3,1);
+        c.point(4,-2);
+        for(boolean plain:new boolean[]{false,true}){
+            Ink before=sample(c,-2,plain,true,false),after=sample(c,1,plain,true,false);
+            Ink last=sample(c,15,plain,true,false);
+            check(before.top>c.floor+3.6&&after.top<c.floor+1,"lingering decoy marker");
+            check(after.pips>last.pips&&last.pips==4,"missing fuse");
+            check(last.glow>40&&after.glow>40,"lost blast warning");
+        }
+        c.broken=1;
+        check(sample(c,-2,false,false,false).n==0&&sample(c,13,false,false,true).n==0,"shattered mirror got a warning");
         int moves=0;long lo=0,hi=0;
         for(Kind kind:Roster.ALL.values())for(int pos=0;pos<kind.moves.length;pos++){
             double hp=CombatChecks.ratio(kind,pos);
@@ -89,6 +103,14 @@ public final class ClarityChecks {
         Frame[] all=queue.view();
         check(all.length==3,"alive");
         Lookout view=new Lookout();
+        Cue stopped=AudioChecks.move("loki",3,1);
+        stopped.point(4,-2);
+        Frame[] swap={new Frame(6,stopped,5,stopped.encode())};
+        view.tick(world,swap,7,-1,0,0,0,0,true);
+        check(view.primary()==6,"missing incoming blast");
+        stopped.broken=1;
+        view.tick(world,swap,8,-1,0,0,0,0,true);
+        check(view.primary()==-1,"spurious alert after interruption");
         view.tick(world,all,7,-1,0,0,0,0,true);
         check(view.primary()==3&&view.secondary()==2,"threats before bystanders");
         view.tick(world,all,7,3,0,0,0,0,true);

@@ -120,6 +120,22 @@ public final class NorthChecks {
         for(Duel clone:f.summons)if(clone.identity()==c.special)clone.release();
         f.at(0,0);f.finish();
         check(f.hits==0&&f.x==startX&&c.broken!=0,"killed copy still worked");
+
+        f=new Duel("loki");f.start(1,1);f.finish();c=f.start(3,1);
+        f.at(0,0);
+        f.b.lostCopy(f,c.special^1);
+        check(c.broken==0,"wrong copy interrupted the swap");
+        f.b.lostCopy(f,c.special);
+        check(c.broken!=0&&BossGauge.deadline(c,-5)==0,"late cancellation");
+        f.b.load(f.b.save(),0,0);
+        f.finish();
+        check(f.hits==0&&f.x==startX,"interrupted swap restored");
+
+        f=new Duel("loki");f.start(1,1);f.finish();c=f.start(3,1);
+        f.at(0,0);
+        for(Duel clone:f.summons)if(clone.identity()==c.special)clone.path=false;
+        f.finish();
+        check(f.hits==0&&f.x==startX&&c.broken!=0,"return endpoint obstructed");
     }
     static void swapReload(){
         for(boolean interrupt:new boolean[]{false,true}){

@@ -287,6 +287,22 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         private static final UUID CONDITION=UUID.fromString("6b38b13b-fb97-4555-b6d8-b11b174ebc76");
         final EntityPlayerMP player;
         final ForgeWorld realm;
+        private boolean inventoryTouched;
+        private void changed(){
+            inventoryTouched=true;
+            player.inventory.markDirty();
+        }
+        // C08 suppresses slot packets while it refreshes the container and
+        // then sends only the held stack. Flush any secondary ingredients,
+        // returned containers and outputs before vanilla advances its cache.
+        boolean interactAt(Point at){
+            inventoryTouched=false;
+            try{return Journal.block(this,at);}
+            finally{
+                if(inventoryTouched&&BookPackets.participant(player)&&player.openContainer!=null)
+                    player.openContainer.detectAndSendChanges();
+            }
+        }
         Visitor(EntityPlayerMP p){this(p,new ForgeWorld(p.worldObj));}
         private Visitor(EntityPlayerMP p,ForgeWorld w){player=p;realm=w;}
         @Override public ForgeWorld world(){return realm;}
@@ -377,7 +393,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         @Override void show(Flourish fx){BookPackets.show(player,fx);}
         @Override void mend(int slot,int amount){
             ItemStack stack=item(slot);
-            stack.setItemDamage(Math.max(0,stack.getItemDamage()-amount));player.inventory.markDirty();
+            stack.setItemDamage(Math.max(0,stack.getItemDamage()-amount));changed();
         }
         @Override boolean cultivate(Point q){
             String key=realm.at(q);
@@ -410,7 +426,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         @Override public String key(int slot){return ForgeContent.key(item(slot));}
         @Override public String tag(int slot){return ForgeContent.tag(item(slot));}
         @Override public void tag(int slot,String value){
-            ForgeContent.tag(item(slot),value);player.inventory.markDirty();
+            ForgeContent.tag(item(slot),value);changed();
         }
         @Override public boolean precious(int slot){
             return ForgeContent.precious(item(slot));
@@ -422,9 +438,9 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             if(creative()||s==null||amount<=0)return;
             s.damageItem(amount,player);
             if(s.stackSize<=0)player.inventory.setInventorySlotContents(slot,null);
-            player.inventory.markDirty();
+            changed();
         }
-        @Override protected void take(int slot,int count){player.inventory.decrStackSize(slot,count);player.inventory.markDirty();}
+        @Override protected void take(int slot,int count){player.inventory.decrStackSize(slot,count);changed();}
         @Override public boolean roomFor(String id,int n,String tag){
             ItemStack s=ForgeContent.stack(id,1);
             if(!tag.isEmpty())ForgeContent.tag(s,tag);
@@ -450,7 +466,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
                     other.stackSize+=moved;left-=moved;
                 }
             }
-            if(left!=n)player.inventory.markDirty();
+            if(left!=n)changed();
             return n-left;
         }
         static String pack(ItemStack s){
@@ -488,7 +504,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             try{stack=unpack(data);}
             catch(RuntimeException ex){return false;}
             if(stack==null||stack.stackSize<=0)return false;
-            player.inventory.setInventorySlotContents(slot,stack);player.inventory.markDirty();
+            player.inventory.setInventorySlotContents(slot,stack);changed();
             return true;
         }
         @Override protected String encode(int slot){

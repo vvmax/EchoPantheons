@@ -32,6 +32,7 @@ public final class Battle {
         default void waitHere(int ticks){}
         default double alliedCover(Cue cue){return cue.move.reach;}
         default boolean day(){return false;}
+        default boolean canBlink(double x,double y,double z){return true;}
         default boolean blink(double x,double y,double z){return move(x,y,z);}
         default void crosswind(double x,double z,double radius){}
         default void state(int state){}
@@ -439,11 +440,39 @@ public final class Battle {
         blocked=false;reflected=false;hit.clear();exposure.clear();lastGaze.clear();
         f.face(dx,dz);f.signal(action,c.wind);dirty=true;
     }
+    // The chosen copy was struck. Only the warning is interruptible.
+    // Once the actors have changed places the blast is independent of them.
+    void lostCopy(Fighter f,int identity){
+        if(!busy()||!move.shape.equals("swap")||clock>=0||cast.resume>0||
+            cast.marks==0||cast.special!=identity||cast.broken!=0)return;
+        interruptSwap(f);
+        publish(f);
+    }
+    private void interruptSwap(Fighter f){
+        cast.broken=1;
+        dirty=true;
+        f.caption("Подмена сорвана");
+    }
+    private boolean swap(Fighter f){
+        if(cast.marks==0||cast.broken!=0)return false;
+        for(Fighter clone:f.children("loki")){
+            if(clone.identity()!=cast.special)continue;
+            double ax=clone.x(),ay=clone.y(),az=clone.z();
+            if(hypot(ax-cast.wx(cast.u[0],cast.v[0]),az-cast.wz(cast.u[0],cast.v[0]))>1.5)return false;
+            // Exchange the occupied endpoints. The straight segment may
+            // pass through the altar, runestones or walls of the temple.
+            if(!clone.canBlink(x,y,z)||!f.blink(ax,ay,az))return false;
+            if(clone.blink(x,y,z))return true;
+            f.blink(x,y,z);
+            return false;
+        }
+        return false;
+    }
     // A saved helper's own countdown can be shorter than the fresh
     // warning after a restart. Renew the hold, never the summon or its
     // lifetime. A swap that has already happened only has its blast left.
     private void holdHelpers(Fighter f,Cue c){
-        if(c.resume==0&&kind.id.equals("loki")&&c.move.shape.equals("swap")&&c.marks>0){
+        if(c.resume==0&&c.broken==0&&kind.id.equals("loki")&&c.move.shape.equals("swap")&&c.marks>0){
             for(Fighter actor:f.children("loki"))if(c.special==actor.identity()){
                 actor.waitHere(c.wind+1);
                 break;
@@ -602,17 +631,7 @@ public final class Battle {
             }
             if(s.equals("swap")){
                 if(kind.id.equals("loki")){
-                    boolean success=false;
-                    for(Fighter clone:f.children("loki")){
-                        if(clone.identity()!=cast.special||cast.marks==0)continue;
-                        double ax=clone.x(),ay=clone.y(),az=clone.z();
-                        if(hypot(ax-cast.wx(cast.u[0],cast.v[0]),az-cast.wz(cast.u[0],cast.v[0]))>1.5)break;
-                        if(!f.move(ax,ay,az))break;
-                        success=clone.move(x,y,z);
-                        if(!success)f.move(x,y,z);
-                        break;
-                    }
-                    if(!success){cast.broken=1;dirty=true;f.caption("Подмена сорвана");}
+                    if(cast.broken==0&&!swap(f))interruptSwap(f);
                 }else blocked=!f.move(x+dx*range,y,z+dz*range);
             }
         }

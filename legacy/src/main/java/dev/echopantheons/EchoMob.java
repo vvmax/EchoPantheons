@@ -270,6 +270,12 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         Hero attacker=hero(source.getEntity());
         if(illusion){
             if(!life.shatter(world(),kind,this,attacker,amount))return false;
+            if(kind.id.equals("loki"))for(EchoMob parent:neighbors(32)){
+                if(parent.kind==kind&&parent.uid().equals(life.parent)){
+                    parent.battle.lostCopy(parent,identity());
+                    break;
+                }
+            }
             setDead();return true;
         }
         if(!life.admit(world(),kind,this,attacker))return false;
@@ -448,9 +454,12 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
             &&child.life.parent.equals(owner))result.add(child);
         return result;
     }
+    public boolean canBlink(double a,double h,double b){
+        return world().ready((int)Math.floor(a),(int)Math.floor(b))
+            &&worldObj.getCollidingBoundingBoxes(this,boundingBox.getOffsetBoundingBox(a-x(),h-y(),b-z())).isEmpty();
+    }
     public boolean blink(double a,double h,double b){
-        if(!world().ready((int)Math.floor(a),(int)Math.floor(b)))return false;
-        if(!worldObj.getCollidingBoundingBoxes(this,boundingBox.getOffsetBoundingBox(a-x(),h-y(),b-z())).isEmpty())return false;
+        if(!canBlink(a,h,b))return false;
         setPositionAndUpdate(a,h,b);motionX=motionY=motionZ=0;
         return true;
     }

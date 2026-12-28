@@ -32,6 +32,8 @@ public final class PartyChecks {
         SandboxWorld w=t.world;
         Guest p=t.p,early=member(t);
         early.position=CENTER.offset(2,1);
+        early.language=Language.EN;
+        p.language=Language.RU;
         Guest observer=member(t),builder=member(t);
         observer.observer=true;builder.creative=true;
         for(int i=0;i<37;i++)check(t.step()==State.PREPARING,id+" opening");
@@ -39,6 +41,11 @@ public final class PartyChecks {
         double scale=rite.mini()?.35:.5;
         check(e.people()==2&&e.health()==rite.kind.hp*(1+scale),id+" second member");
         check(!e.accepts(observer.id())&&!e.accepts(builder.id()),id+" observer");
+        for(Guest member:new Guest[]{early,p}){
+            String expected=e.summary(member.lang());
+            String totals=expected.substring(expected.indexOf(" • "));
+            check(member.inbox.stream().filter(line->line.contains(totals)).count()==1,id+" stale party size "+member.inbox);
+        }
         t.hit(p,1000);check(t.hp==t.max,id+" damage during warning");
         t.life.saved();
         w.archive.read(w.archive.snapshot());

@@ -54,6 +54,31 @@ final class Sequence {
         return lateral*max(0,min(1,(time-16)/8));
     }
     static int run(Move move){return (int)ceil(move.reach/.85);}
+    // A warning may lead to movement or an object first and contact
+    // later. These beats drive the HUD and sound only, never reset hits.
+    static int contact(Cue c){
+        switch(c.move.shape){
+            case "swap":return c.marks>0&&c.broken==0?16:-1;
+            case "leap":return 12;
+            case "spindle":return c.gone(0)?-1:20;
+            case "rod":return c.gone(4)?c.phase>1?36:-1:0;
+            case "inhale":return 40;
+            case "river":return 80;
+            default:return 0;
+        }
+    }
+    static boolean signal(Cue c,int tick){
+        if(tick==0)return contact(c)==0;
+        if(tick==contact(c))return true;
+        switch(c.move.shape){
+            case "springs":return tick==10;
+            case "half":return c.phase>1&&tick==40;
+            case "eclipse":return tick==40;
+            case "drums":return (!c.gone(0)||!c.gone(1))&&trigger(c,tick);
+            case "ledge":if(c.gone(0))return false;
+        }
+        return trigger(c,tick);
+    }
     static boolean trigger(Cue c,int tick){
         switch(c.move.shape){
             case "phalanx":return Greek.thrust(c,tick)>=0;

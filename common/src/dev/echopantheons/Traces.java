@@ -369,6 +369,44 @@ public final class Traces {
             band(x,z,u-dz*s*.75,v+dx*s*.75,.11,.029,ink(style));
             band(x,z,u+dz*s*.75,v-dx*s*.75,.11,.029,ink(style));
         }
+        // The rune rises above the marked double's cap. The four slopes of
+        // each facet meet in a point, visible even at a glancing angle.
+        private void facet(double u,double v,double height,double radius,int tint,int shade){
+            for(int i=0;i<4;i++){
+                double a=(i==0?1:i==2?-1:0)*radius,b=(i==1?1:i==3?-1:0)*radius;
+                vertex(u+a,y+height,v+b,tint);
+                vertex(u,y+height+radius*.42,v,shade);
+                vertex(u-b,y+height,v+a,tint);
+                vertex(u,y+height-radius*1.14,v,shade);
+            }
+        }
+        @Override void exchange(double u,double v,double r,double local){
+            if(local<0){
+                double h=3.38+(steady?0:.092*sin(local*.27));
+                facet(u,v,h+.25,.45,col(0x16273d,254),col(0x132331,255));
+                facet(u,v,h+.28,.385,col(0x4abde8,255),col(0xc3ffff,255));
+                facet(u,v,h-.13,.31,col(0xdcffff,255),col(0x4bdfee,255));
+                return;
+            }
+            // Only the old circle can hurt. Draw a fuse inside its true
+            // boundary and keep the warning magenta until the last frame.
+            if(local>=16)return;
+            arc(0,0,r-.09,r,0,PI,HAZARD);
+            double fuse=r-.23;
+            int n=plain?8:16;
+            int count=(int)ceil(n*(16-local)/16);
+            for(int i=0;i<n;i++){
+                double start=i*TAU/n-.5*PI,stop=start+.74*TAU/n;
+                int color=i<count?col(0xffedb5,255):col(0x27142c,188);
+                band(fuse*cos(start),fuse*sin(start),fuse*cos(stop),fuse*sin(stop),.122,.048,color);
+            }
+            if(!plain&&!steady){
+                for(int i=0;i<6;i++){
+                    double a=i*PI/3+local*.087,d=(1-local/16)*fuse;
+                    orb(d*cos(a),d*sin(a),.21+.42*local/16,.09,HAZARD);
+                }
+            }
+        }
         @Override void vertical(double a,double b,double r,double bottom,double top,int style){
             int n=plain?3:r>.25?8:4;
             int base=col(tone(style),steady?123:time<0?112:191),dim=col(tone(style),5);
@@ -509,7 +547,7 @@ public final class Traces {
             Threads.cord(out,cue,time,u,v,x,z,y+height,cut);
         }
         void durationMark(){
-            if(cue.action==Cue.PHASE)return;
+            if(cue.action==Cue.PHASE||Sequence.contact(cue)<0)return;
             double ratio=1+time/cue.wind;
             if(time>0){
                 if(!Convergence.school(cue))return;

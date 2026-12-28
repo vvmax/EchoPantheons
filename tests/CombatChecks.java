@@ -10,6 +10,11 @@ public final class CombatChecks implements Battle.Fighter {
     public void petrified(Object p){turned++;}
     static final UUID PLAYER=new UUID(1,2);
     Battle b;
+    Duel doubleAt;
+    @Override public java.util.List<Battle.Fighter> children(String type){
+        if(doubleAt!=null&&type.equals("loki"))return java.util.Collections.singletonList(doubleAt);
+        return java.util.Collections.emptyList();
+    }
     public double x(){return x;}
     public double y(){return y;}
     public double z(){return z;}
@@ -53,6 +58,10 @@ public final class CombatChecks implements Battle.Fighter {
         boolean end=id.equals("nameless");
         int start=end&&index>=5?5:0;
         b.restore(index-start,end&&health<=.45?31:0);
+        if(id.equals("loki")&&b.kind.moves[index].shape.equals("swap")){
+            doubleAt=new Duel("loki");
+            doubleAt.x=6;doubleAt.y=0;doubleAt.z=-2;
+        }
         b.start(this,index+1,b.kind.phase(ratio),2,0);
         b.publish(this);
         check(action==index+1&&vertices>=4&&vertices%4==0,id+" missing warning "+index);

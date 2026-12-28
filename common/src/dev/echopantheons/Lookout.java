@@ -64,7 +64,7 @@ final class Lookout {
             if(f.entity==boss)continue;
             Cue c=f.cue;
             int t=f.time(now);
-            if(t< -c.wind-3||t>=c.duration||abs(c.floor-y)>8)continue;
+            if(t< -c.wind-3||t>=c.duration||abs(c.floor-y)>8||Sequence.contact(c)<0)continue;
             double dx=c.x-x,dz=c.z-z,d2=dx*dx+dz*dz;
             if(d2>(c.kind.elite?32*32:23*23))continue;
             boolean harm=c.move.damage>0;

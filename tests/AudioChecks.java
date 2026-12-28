@@ -122,6 +122,7 @@ public final class AudioChecks {
     static void timings(){
         for(Roster.Kind k:Roster.ALL.values())for(int i=1;i<=k.moves.length;i++){
             Cue c=move(k.id,i,1);
+            if(c.move.shape.equals("swap"))c.point(4,-2);
             Listener l=new Listener();
             for(int t=-c.wind;t<c.duration;t++){
                 l.on(t%3==0?Cue.decode(k,c.encode()):c,t);
@@ -160,6 +161,53 @@ public final class AudioChecks {
         c=move("nameless",8,3);l=new Listener();
         for(int t=-c.wind;t<c.duration;t++)l.on(c,t);
         check(l.count("entity.nameless.strike.sundial")==1&&l.count("entity.nameless.tell.sundial")==1,"borrowed sun");
+    }
+    static void delayed(){
+        for(Object[] test:new Object[][]{{"loki",3,16},{"mokosh",2,20},{"perun",2,36},{"runic_wolf",1,12},
+                {"oni_chieftain",2,12},{"fujin",2,40},{"sobek",3,80}}){
+            String id=(String)test[0];
+            int at=(int)test[2];
+            for(int gap=0;gap<=2;gap++){
+                Cue c=move(id,(int)test[1],2);
+                if(id.equals("loki")||id.equals("mokosh"))c.point(-6,3);
+                if(id.equals("perun")){
+                    for(int i=0;i<5;i++)c.point(i,0);
+                    c.breakAt(4);c.duration=60;
+                }
+                Listener l=new Listener();
+                String key=SoundKey.cast(c,false);
+                for(int t=-c.wind;t<at;t++){
+                    check((BossGauge.deadline(c,t)&65535)==(t<0?-t:at-t),id+" second clock "+t);
+                    if(t<at-gap)l.on(c,t);
+                    check(l.count(key)==0,id+" early impact "+t);
+                }
+                if(gap==0||at+1<c.duration)l.on(c,at);
+                else l.end(c,at+1-gap);
+                l.end(c,c.duration);
+                check(l.count(key)==1,id+" missing or repeated contact "+gap+" "+l.heard);
+                if(id.equals("loki"))check(l.count("combat.escape")==1,"missing swap");
+                if(id.equals("mokosh"))check(l.near<0,"knot sound follows actor");
+            }
+        }
+        for(String id:new String[]{"loki","mokosh"}){
+            Cue c=move(id,id.equals("loki")?3:2,2);
+            c.point(-8,0);
+            Listener l=new Listener();
+            l.on(c,-9);
+            c.breakAt(0);
+            for(int t=0;t<c.duration;t++){
+                check(BossGauge.deadline(c,t)==0,"cancelled countdown "+id);
+                l.on(c,t);
+            }
+            l.end(c,c.duration);
+            check(l.count(SoundKey.cast(c,false))==0,"cancelled strike "+id);
+        }
+        Cue c=move("loki",3,1);
+        c.point(4,4);c.resume=9;c.wind=20;
+        Listener l=new Listener();
+        for(int t=-20;t<=7;t++)l.voice.tick(c.kind,t,-20,c,0,0,0,0,-12,0,8);
+        l.flush();
+        check(l.near>0&&l.count("combat.escape")==0&&l.count(SoundKey.cast(c,false))==1,"resumed blast position");
     }
     static void missingFrame(){
         for(int lag=0;lag<=2;lag++)for(int phase=1;phase<=2;phase++){
@@ -203,6 +251,6 @@ public final class AudioChecks {
         System.out.println("Onsets, releases, locks, resumed casts and overload limits OK");
     }
     public static void main(String[] args)throws Exception{
-        resources();names();mapping();timings();missingFrame();budget();
+        resources();names();mapping();timings();delayed();missingFrame();budget();
     }
 }

@@ -175,6 +175,7 @@ public final class WorldCheck {
             new ForgeWorkbench(w).run();
             relocation(w);
             guard(w);
+            new ForgeSlotCheck().run(w);
             dropCheck(w);
             new ForgeCampaign(w).verify();
             ReturnCheck.die((WorldServer)((ForgeWorld)rift).level);

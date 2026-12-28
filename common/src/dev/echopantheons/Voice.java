@@ -20,16 +20,24 @@ final class Voice {
         idle=44+((seed>>>9)&127);
     }
     private void emit(String key,Bus bus,int weight,float level,float radius){
+        emit(key,bus,weight,level,radius,x,y,z);
+    }
+    private void emit(String key,Bus bus,int weight,float level,float radius,double a,double h,double b){
         seed=seed*1664525+1013904223;
         float pitch=1+(((seed>>>13)&31)-15)*.0034f;
-        out.submit(new Note(key,bus,weight,level,pitch,radius,x,y,z,!kind.temper.equals("hostile")&&!kind.elite));
+        out.submit(new Note(key,bus,weight,level,pitch,radius,a,h,b,!kind.temper.equals("hostile")&&!kind.elite));
     }
     private void tell(Cue c){
         emit(SoundKey.cast(c,true),Bus.TELL,elite?9:4,elite?.82f:.47f,elite?44:19);
     }
     private void strike(Cue c,boolean secondary){
         float gain=elite?.8f:.44f;
-        emit(SoundKey.cast(c,false),Bus.STRIKE,elite?7:3,secondary?gain*.86f:gain,elite?39:19);
+        boolean swap=c.move.shape.equals("swap"),spindle=c.move.shape.equals("spindle")&&c.marks>0;
+        // A swap moves the actor, but the blast stays at the old location.
+        double a=swap?c.x:spindle?c.wx(c.u[0],c.v[0]):x;
+        double b=swap?c.z:spindle?c.wz(c.u[0],c.v[0]):z;
+        emit(SoundKey.cast(c,false),Bus.STRIKE,elite?7:3,secondary?gain*.86f:gain,elite?39:19,
+            a,swap||spindle?c.floor+.6:y,b);
     }
     private void action(Cue c,int tick){
         if(tick<0){
@@ -49,10 +57,13 @@ final class Voice {
         }
         String shape=c.move.shape;
         if(tick==0&&shape.equals("leap")&&elite)emit("combat.sink",Bus.HIT,2,.48f,21);
-        if(tick==0&&shape.equals("swap"))emit("combat.escape",Bus.HIT,2,.53f,19);
+        if(tick==0&&Sequence.contact(c)>0){
+            if(shape.equals("swap"))emit("combat.escape",Bus.TELL,8,.53f,32,c.x,c.y+1,c.z);
+            else if(!shape.equals("leap"))emit("combat.lock",Bus.TELL,7,.54f,37);
+        }
         if(tick==c.duration/2&&shape.equals("eagle"))emit("combat.beak",Bus.STRIKE,7,.53f,37);
         if(tick>0&&Solar.beat(c,tick))emit("combat.sun",Bus.STRIKE,7,.63f,37);
-        if(tick==0||Sequence.trigger(c,tick))strike(c,tick!=0);
+        if(Sequence.signal(c,tick))strike(c,tick!=Sequence.contact(c));
         else if(c.move.shape.equals("half")&&c.phase>1&&tick==20)
             emit("combat.lock",Bus.TELL,9,.73f,38);
     }
@@ -64,7 +75,7 @@ final class Voice {
             // client sees the last live frame, including a combo finisher.
             if(active.action==Cue.PHASE&&clock>=-2&&through<0)strike(active,false);
             else if(through<last&&through>=last-4&&clock>=last-2&&clock<=last+3
-                    &&(last==0||Sequence.trigger(active,last)))strike(active,last!=0);
+                    &&Sequence.signal(active,last))strike(active,last!=Sequence.contact(active));
             else if(through>=0&&active.duration>=35)
                 emit("combat.faint",Bus.HIT,1,.29f,22);
             active=null;
@@ -83,7 +94,7 @@ final class Voice {
         active=c;
         if(!announced&&time>=-c.wind-3){
             announced=true;
-            if(time< -2)tell(c);
+            if(time< -2&&Sequence.contact(c)>=0)tell(c);
         }
         if(local<=through)return;
         // Never replay a backlog after a stall. Only consider the last

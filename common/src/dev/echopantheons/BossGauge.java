@@ -84,6 +84,11 @@ final class BossGauge {
                 caption=en?"Ward 80% • restore the signs":"Щит 80% • восстановите знаки";
             }else if(weak(report)&&kind.rank.equals("final")){
                 caption=(en?"Core • damage +":"Ядро • урон +")+(stage==4?25:20)+"%";
+            }else if(cast!=null&&cast.move.shape.equals("swap")){
+                if(Sequence.contact(cast)<0)caption=BattleWords.caption("Подмена сорвана",en);
+                else if(t<0&&cast.resume==0)caption=en?"Hit the marked double":"Ударьте отмеченную копию";
+                else if(t<16)caption=en?"Leave the first circle":"Покиньте первый круг";
+                else caption="";
             }else if(cast!=null&&t<lock(cast)&&lock(cast)!=0){
                 caption=en?"Tracking your position":"Цель движется";
             }else if(cast!=null&&(Solar.flash(cast)||Solar.harvest(cast))){
@@ -100,6 +105,7 @@ final class BossGauge {
     // Remaining ticks in the low word, total interval in the high word.
     // All cues are at most 1200 ticks. A zero result means no upcoming beat.
     static int deadline(Cue c,int t){
+        if(Sequence.contact(c)<0)return 0;
         if(t<0)return c.wind<<16|-t;
         if(t>=c.duration)return 0;
         int prev=0;
@@ -116,9 +122,7 @@ final class BossGauge {
             if(c.action==Convergence.GLASS_SUN)return tick==Convergence.NOON;
         }
         if(Solar.beat(c,tick))return true;
-        if(c.move.shape.equals("half")&&c.phase>1)return tick==40;
-        if(c.move.shape.equals("eclipse"))return tick==40;
-        return Sequence.trigger(c,tick);
+        return Sequence.signal(c,tick);
     }
     static String seconds(int ticks,boolean en){
         int n=(max(1,ticks)+1)/2;

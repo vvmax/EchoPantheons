@@ -108,7 +108,7 @@ public final class Encounter {
     int people(){return Math.min(127,team.size());}
     String summary(Language lang){
         return (warmup>0?lang.tr("Сбор ","Gathering ")+countdown()+lang.tr(" с • ","s • "):"")+
-            team.size()+lang.tr(" уч. • "," players • ")+Math.round(health())+" HP"+warning(record.time("beat"),lang);
+            team.size()+lang.tr(" уч. • ",team.size()==1?" player • ":" players • ")+Math.round(health())+" HP"+warning(record.time("beat"),lang);
     }
 
     /** All counters use fixed fractions of one HP. Contributions stay server authoritative. */
@@ -123,7 +123,25 @@ public final class Encounter {
                 value("heal")>=8000||value("shield")>=10000;
         }
     }
-    public boolean join(Pilgrim player){
+    public boolean join(Pilgrim player){return join(player,null);}
+    // A single scan can admit several people. All of them should see
+    // the same roster size and maximum HP, regardless of iteration order.
+    boolean gather(List<Pilgrim> group){
+        boolean found=false;
+        List<Pilgrim> arrivals=null;
+        for(Pilgrim p:group){
+            if(!team.containsKey(p.id())&&arrivals==null)arrivals=new ArrayList<>(4);
+            if(join(p,arrivals))found=true;
+        }
+        if(arrivals!=null)for(Pilgrim p:arrivals)welcome(p);
+        return found;
+    }
+    private void welcome(Pilgrim player){
+        if(warmup>0)Chime.START.send(player);
+        Language lang=player.lang();
+        player.notice("§6"+lang.mob(kind)+" §7• §f"+summary(lang));
+    }
+    private boolean join(Pilgrim player,List<Pilgrim> arrivals){
         if(!living()||!involved(player))return false;
         UUID id=player.id();
         if(!team.containsKey(id)){
@@ -132,8 +150,8 @@ public final class Encounter {
             record.set("uuid"+index,id.toString());record.add("count",1);
             team.put(id,new Credit(index));
             player.data().meet(kind.id);
-            if(warmup>0)Chime.START.send(player);
-            player.notice("§6"+player.lang().mob(kind)+" §7• §f"+summary(player.lang()));
+            if(arrivals==null)welcome(player);
+            else arrivals.add(player);
         }
         player.data().set("encounter",token);
         player.data().fight(player.now());
@@ -194,8 +212,7 @@ public final class Encounter {
         // Two participant scans per second, irrespective of how many clients track the entity.
         if(scan--<=0){
             scan=9;
-            boolean found=false;
-            for(Pilgrim p:w.nearby(center.x+.5,center.z+.5,radius()))if(join(p))found=true;
+            boolean found=gather(w.nearby(center.x+.5,center.z+.5,radius()));
             absence=found?0:absence+10;
             if(absence>=ABANDON){finish(w,false);return State.CLOSED;}
             record.set("beat",w.now());record.set("location",point(x,y,z).toString());
