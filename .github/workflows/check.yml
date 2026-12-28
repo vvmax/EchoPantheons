@@ -1,5 +1,9 @@
 name: Check both editions
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/encounters']
+    paths: ['.github/workflows/check.yml']
 permissions:
   contents: read
 concurrency:
@@ -7,6 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    # Single intentional validation of the 1.0.0 source snapshot.
+    if: github.event_name == 'workflow_dispatch' || (github.event.before == '3a203a8298fa41682fa9c31ad13d654102957453' && github.event.head_commit.message == 'Check both 1.0.0 candidates and the offline album')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -17,13 +23,62 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
-      - run: tools/test.sh
+      - name: Run common checks on JDK 8
+        run: tools/test.sh
+      - name: Profile the scripted encounters
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p build/study
+          javac -encoding UTF-8 -proc:none -d build/study common/src/dev/echopantheons/*.java tests/*.java tools/TrialStudy.java
+          study=(java -Xms384m -Xmx384m -cp build/study:common/resources dev.echopantheons.TrialStudy)
+          "${study[@]}" | tee build/ticks.csv
+          "${study[@]}" pace | tee build/pace.csv
+        shell: bash
       - uses: actions/setup-java@v4
+        if: ${{ !cancelled() }}
         with:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
+        if: ${{ !cancelled() }}
         with:
           gradle-version: '9.2.0'
-      - run: legacy/gradlew build -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64"
-      - run: python3 modern/build.py
+      - name: Build Forge and compile server tests
+        if: ${{ !cancelled() }}
+        run: legacy/gradlew build -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64"
+      - name: Build Fabric and compile server tests
+        if: ${{ !cancelled() }}
+        run: python3 modern/build.py --check-tests
+      - name: Check both mod jars
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_builds.py
+      - name: Check the ritual and crafting references
+        if: ${{ !cancelled() }}
+        run: python3 tools/economy.py --check
+      - name: Export and test the offline art album
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m venv build/album-venv
+          build/album-venv/bin/python -m pip install --only-binary=:all: Pillow==12.1.1
+          build/album-venv/bin/python tools/preview.py --folios
+          node tools/check_album.mjs
+      - name: Keep candidate builds and measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoPantheons-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            legacy/build/libs/EchoPantheons-*.jar
+            !legacy/build/libs/*-dev.jar
+            !legacy/build/libs/*-sources.jar
+            modern/build/EchoPantheons-*.jar
+            build/pace.csv
+            build/ticks.csv
+      - name: Keep the offline album
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoPantheons-album-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: build/art/
