@@ -2,7 +2,9 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import subprocess
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,6 +96,9 @@ def main():
     args = parser.parse_args()
     verify(args.forge, version, True)
     verify(args.fabric, version, False)
+    home = os.environ.get('JAVA25_HOME') or os.environ.get('JAVA_HOME')
+    java = str(Path(home) / 'bin/java') if home else 'java'
+    subprocess.run([java, str(ROOT / 'tools/CheckInterfaces.java'), str(args.forge), str(args.fabric)], check=True)
 
 
 if __name__ == '__main__':

@@ -166,3 +166,22 @@ tasks.register('checkStreams', JavaExec) {
     maxHeapSize = '384m'
 }
 tasks.named('check') { dependsOn tasks.named('checkStreams') }
+
+// Optional second mod for testing the packaged SRG build with an installed
+// Forge server. Keep both versions of the fixture out of the release folder.
+tasks.register('smokeJar', Jar) {
+    dependsOn tasks.named('smokeClasses')
+    from sourceSets.smoke.output
+    archiveBaseName = 'echo-world-test'
+    archiveClassifier = 'dev'
+    destinationDirectory = layout.buildDirectory.dir('packaged-test')
+}
+tasks.named('reobfSmokeJar') {
+    group = 'verification'
+    description = 'Build the standalone, non-distributable smoke mod for a production Forge test'
+    dependsOn tasks.named('reobfJar')
+    archiveBaseName = 'echo-world-test'
+    archiveClassifier = ''
+    destinationDirectory = layout.buildDirectory.dir('packaged-test')
+    referenceClasspath.from(sourceSets.main.output)
+}

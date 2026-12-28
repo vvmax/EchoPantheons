@@ -8,7 +8,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.entity.EntityList;
 
-@Mod(modid="echotest",name="Echo world test",version="1")
+@Mod(modid="echotest",name="Echo world test",version="1",dependencies="required-after:echopantheons")
 public final class WorldCheck {
     private boolean reject,reached;
     @cpw.mods.fml.common.eventhandler.SubscribeEvent public void protection(net.minecraftforge.event.world.BlockEvent.PlaceEvent event){

@@ -44,7 +44,10 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         }
         getEntityData().set(START,(int)level().getGameTime()-elapsed);
     }
-    public void baseHealth(double health){
+    @Override public float nativeHealth(){return getHealth();}
+    @Override public float nativeLimit(){return getMaxHealth();}
+    @Override public void applyHealth(float value){setHealth(value);}
+    @Override public void baseHealth(double health){
         getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(health);
     }
     public void recall(Point origin){

@@ -110,10 +110,10 @@ public final class TrialStudy {
             x=center.x+.5;y=center.y+1;z=center.z+.5;
             b.cancel(this);
         }
-        public float getHealth(){return hp;}
-        public float getMaxHealth(){return max;}
+        public float nativeHealth(){return hp;}
+        public float nativeLimit(){return max;}
         public void baseHealth(double h){max=(float)h;}
-        public void setHealth(float h){hp=h;}
+        public void applyHealth(float h){hp=h;}
         public double healthRatio(){return hp/max;}
         public void healSelf(float n){hp=min(max,hp+(float)(n*max/life.displayMax()));}
         public void strike(Object player,Roster.Move m,double a,double v,int power){

@@ -28,7 +28,10 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         if(receivingHit&&battle.finale!=null)next=Finale.clamp(life.fight,next,getMaxHealth());
         super.setHealth(next);
     }
-    public void baseHealth(double health){getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(health);}
+    @Override public float nativeHealth(){return getHealth();}
+    @Override public float nativeLimit(){return getMaxHealth();}
+    @Override public void applyHealth(float value){setHealth(value);}
+    @Override public void baseHealth(double health){getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(health);}
     public void recall(Point origin){
         if(!world().loaded(origin))return;
         setPositionAndUpdate(origin.x+.5,origin.y+1.05,origin.z+.5);motionX=motionY=motionZ=0;

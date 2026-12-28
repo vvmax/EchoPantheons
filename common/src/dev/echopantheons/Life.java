@@ -6,10 +6,13 @@ import java.util.*;
 /** Bridges native health and logical HP above the 1.7.10 attribute cap.
  * A fresh instance belongs to a single entity, never to its client replica. */
 public final class Life {
+    // Distinct names on both sides of the bridge. Forge renames the
+    // inherited Minecraft methods when writing the production JAR, but
+    // cannot rename a platform-independent interface along with them.
     public interface Body {
-        float getHealth();
-        float getMaxHealth();
-        void setHealth(float value);
+        float nativeHealth();
+        float nativeLimit();
+        void applyHealth(float value);
         void baseHealth(double max);
         double x();double y();double z();
         void recall(Point origin);
@@ -106,10 +109,10 @@ public final class Life {
         double hp=fight!=null?fight.health():kind.hp*world.rules().health(kind,world.difficulty());
         if(helper()&&kind.id.equals("spartoi_warrior"))hp*=.5;
         if(vitality==hp)return;
-        float fraction=b.getMaxHealth()<=0?1:b.getHealth()/b.getMaxHealth();
+        float fraction=b.nativeLimit()<=0?1:b.nativeHealth()/b.nativeLimit();
         vitality=hp;
         b.baseHealth(Math.min(1000,hp));
-        b.setHealth(fraction*b.getMaxHealth());
+        b.applyHealth(fraction*b.nativeLimit());
     }
     public State tick(Realm world,Roster.Kind kind,Body body){
         species=kind;
@@ -167,14 +170,14 @@ public final class Life {
         attacker=null;
         if(player!=null&&player.eligible())player.data().meet(battle.kind.id);
         update(world,battle.kind,body);
-        oldHP=body.getHealth();
+        oldHP=body.nativeHealth();
         if(player!=null&&player.eligible())attacker=player.id();
-        float nativeHit=(float)(amount*(body.getMaxHealth()/vitality));
+        float nativeHit=(float)(amount*(body.nativeLimit()/vitality));
         if(battle.egypt!=null&&body instanceof Battle.Fighter)
             nativeHit=battle.egypt.wound((Battle.Fighter)body,player,nativeHit);
         if(battle.greek!=null&&body instanceof Battle.Fighter)
             nativeHit=battle.greek.wound((Battle.Fighter)body,player,nativeHit,category);
-        float hit=battle.finale!=null&&fight==null?nativeHit:battle.incoming(oldHP,body.getMaxHealth(),nativeHit);
+        float hit=battle.finale!=null&&fight==null?nativeHit:battle.incoming(oldHP,body.nativeLimit(),nativeHit);
         bonusRatio=amount>0?hit/amount:0;
         return hit;
     }
@@ -182,8 +185,8 @@ public final class Life {
     public void applied(Body body){
         UUID who=attacker;
         attacker=null;bonusRatio=1;
-        if(who!=null&&fight!=null&&fight.living()&&body.getHealth()<oldHP)
-            fight.damage(who,(oldHP-Math.max(0,body.getHealth()))*vitality/body.getMaxHealth());
+        if(who!=null&&fight!=null&&fight.living()&&body.nativeHealth()<oldHP)
+            fight.damage(who,(oldHP-Math.max(0,body.nativeHealth()))*vitality/body.nativeLimit());
     }
     public void cancel(Realm world,Body body){
         if(fight==null&&linked()){

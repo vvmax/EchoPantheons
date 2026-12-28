@@ -20,10 +20,10 @@ public final class FinaleChecks {
             check(fight!=null&&!fight.preparing(),"warmup");
         }
         public void recall(Point origin){throw new AssertionError("outside");}
-        public float getHealth(){return hp;}
-        public float getMaxHealth(){return max;}
+        public float nativeHealth(){return hp;}
+        public float nativeLimit(){return max;}
         public void baseHealth(double h){max=(float)h;}
-        public void setHealth(float h){hp=h;}
+        public void applyHealth(float h){hp=h;}
         public double healthRatio(){return hp/max;}
         void hit(float damage,float extra){
             float n=life.impact(world,this,b,p,damage);
@@ -316,9 +316,9 @@ public final class FinaleChecks {
             p.position=leader.center.offset(1,2);
         }
         public void recall(Point origin){throw new AssertionError();}
-        public float getHealth(){return nativeHP;}
-        public float getMaxHealth(){return nativeMax;}
-        public void setHealth(float h){nativeHP=h;}
+        public float nativeHealth(){return nativeHP;}
+        public float nativeLimit(){return nativeMax;}
+        public void applyHealth(float h){nativeHP=h;}
         public void baseHealth(double h){nativeMax=(float)h;}
         boolean step(){
             check(life.tick(world,b.kind,this)==Encounter.State.READY,"servant connected");

@@ -27,9 +27,9 @@ public final class EncounterChecks implements Life.Body {
     public double x(){return CENTER.x+.5;}
     public double y(){return CENTER.y+1;}
     public double z(){return CENTER.z+.5;}
-    public float getHealth(){return hp;}
-    public void setHealth(float h){hp=h;}
-    public float getMaxHealth(){return max;}
+    public float nativeHealth(){return hp;}
+    public void applyHealth(float h){hp=h;}
+    public float nativeLimit(){return max;}
     public void baseHealth(double h){max=(float)h;}
     public void recall(Point origin){recalled=true;}
     void hit(Guest source,float logical){
@@ -84,9 +84,9 @@ public final class EncounterChecks implements Life.Body {
         check(f!=life.fight&&!f.living()&&s.active(),"stale fight");
         Life other=new Life();other.token=life.token;
         Life.Body impostor=new Life.Body(){
-            public float getHealth(){return 1;}
-            public float getMaxHealth(){return 1;}
-            public void setHealth(float h){throw new AssertionError("clone changed HP");}
+            public float nativeHealth(){return 1;}
+            public float nativeLimit(){return 1;}
+            public void applyHealth(float h){throw new AssertionError("clone changed HP");}
             public void baseHealth(double h){throw new AssertionError("clone attached");}
             public double x(){return CENTER.x+.5;}
             public double y(){return CENTER.y;}
