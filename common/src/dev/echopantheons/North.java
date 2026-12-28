@@ -63,17 +63,19 @@ final class North {
                 return true;
             case "dash":
                 if(!id.equals("loki")||c.phase<2)return false;
-                int run=Sequence.run(c.move);
+                r=c.limit;
+                int run=c.wolfTicks();
                 if(out.client){
                     for(int i=0;i<20;i++){
                         double t=i/20.;
-                        out.orb((1-t)*r,2.1*sin(t*PI),.9+2.35*sin(PI*t),.105,GUIDE);
+                        double lift=c.arc()*sin(t*PI);
+                        out.orb((1-t)*r,2.1*lift,.9+2.35*abs(lift),.105,GUIDE);
                     }
-                    if(tick<0){out.box(0,-w,r,w,PATH);out.arrow(0,0,2.6,0,HAZARD);}
+                    if(tick<0){out.box(0,-w,r,w,PATH);out.arrow(0,0,min(r,2.6),0,HAZARD);}
                 }
                 if(tick>=0&&tick<run){
                     double x=Motion.distance(c,time);
-                    out.box(x-1,-w,x+1,w,HAZARD);
+                    out.box(max(0,x-1),-w,min(r,x+1),w,HAZARD);
                 }
                 return true;
             case "twins":

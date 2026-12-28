@@ -98,6 +98,40 @@ public final class PartyChecks {
         }
         check(w.archive.existing("fight."+t.life.token)==null&&!p.data().has("encounter"),id+" lingering receipt");
     }
+    static void rematch(String id){
+        EncounterChecks t=new EncounterChecks(id);
+        SandboxWorld w=t.world;
+        t.warm();t.hit(t.p,100000);
+        check(t.s.number("clears")==1&&t.p.data().defeated(id),id+" first kill");
+        check(t.s.time("ready")==w.now+t.s.rite().cooldown(),id+" next call");
+        String old=t.life.token;
+        t.s=RitualChecks.repeat(w,t.p,t.s,old);
+        String current=t.s.get("active");
+        check(t.step()==State.CLOSED&&t.s.active()&&Encounter.resume(w,old)==null,id+" stale actor reopened trial");
+        Encounter second=Encounter.resume(w,current);
+        for(int i=0;i<Encounter.WARMUP;i++)check(second.step(w,t.x(),t.y(),t.z())==State.PREPARING,id+" fresh circle");
+        check(second.accepts(t.p.id())&&!second.qualified(t.p.id()),id+" old credit");
+        second.block(t.p.id(),6);
+        Guest player=t.p;
+        player.logout();w.players.remove(player);
+        for(int i=0;i<30;i++){
+            w.now++;
+            check(second.step(w,t.x(),t.y(),t.z())==State.READY,id+" absent");
+        }
+        second.persist();w.archive.read(w.archive.snapshot());
+        // A new connection has a different native object and the same UUID.
+        Guest returned=new Guest(w){public UUID id(){return player.id();}};
+        w.players.add(returned);returned.login();
+        Encounter saved=Encounter.forPlayer(returned);
+        check(saved!=null&&saved!=second&&saved.token.equals(current),id+" lost active battle");
+        check(saved.join(returned)&&saved.people()==1&&!saved.qualified(player.id()),id+" duplicated participant");
+        saved.block(returned.id(),4);
+        check(saved.qualified(returned.id())&&saved.finish(w,true),id+" lost partial contribution");
+        check(returned.data().number("victory."+id)==2&&w.archive.site(CENTER).number("clears")==2,id+" second win");
+        for(Map.Entry<String,Integer> reward:t.s.rite().rewards.entrySet())
+            check(returned.count(reward.getKey())==reward.getValue()&&returned.data().pending(reward.getKey())==0,id+" second loot");
+        check(!second.finish(w,true)&&!saved.finish(w,true),id+" paid twice");
+    }
     static void cancellations(String id){
         EncounterChecks t=new EncounterChecks(id);t.warm();t.hit(t.p,6);
         t.world.level=0;
@@ -249,7 +283,7 @@ public final class PartyChecks {
         neighbourhood();
         int count=0;
         for(Content.Rite r:Content.RITES.values())if(!r.finale()){
-            battle(r);cancellations(r.kind.id);count++;
+            battle(r);cancellations(r.kind.id);rematch(r.kind.id);count++;
         }
         check(count==40,"outdoor total");support();helpers();copies("loki");copies("leshy");finalParty();
         System.out.println("Party entry, scaling, saves, cancellation and personal rewards across 41 trials");

@@ -23,7 +23,7 @@ public final class Cue {
     int special;
     static final int PHASE=100,KNIFE=101,MELEE=102;
     static final int MAGIC=1,SKY=2,PIERCING=4,GAZE=8,LEAP=16,VEILED=32,FIELD=64;
-    static final int ECHO=128,ENRAGED=256,LOCKED=512;
+    static final int ECHO=128,ENRAGED=256,LOCKED=512,ARC=1024;
     /** Convert an arena offset to the local u,v basis without re-aiming. */
     double east(double x,double z){return centerU+x*dx+z*dz;}
     double south(double x,double z){return centerV+z*dx-x*dz;}
@@ -107,6 +107,8 @@ public final class Cue {
         for(int i=0;i<marks;i++)if(flyingShard(i,t)&&part--==0)return i;
         return -1;
     }
+    int wolfTicks(){return duration-(phase>1?20:0);}
+    double arc(){return has(ARC)?turn:1;}
     double hammer(double t){return min(limit,min(1+t,duration-t));}
     void point(double a,double b){
         if(marks>=u.length)return;
@@ -161,6 +163,8 @@ public final class Cue {
             if(c.move.shape.equals("night")||c.move.shape.equals("springs")||c.move.shape.equals("veil"))bound=3;
             if(c.special<0||c.special>=bound)throw new IOException("Invalid fixture");
         }
+        if(c.has(ARC)&&(!k.id.equals("loki")||!c.move.shape.equals("dash")||c.phase<2||
+                abs(c.turn)>1||c.wolfTicks()<1||c.wolfTicks()>Sequence.run(c.move)))throw new IOException("Invalid arc");
         if(c.marks>c.u.length||!Float.isFinite(c.centerU+c.centerV+c.turn+c.limit)||c.limit<0||c.limit>128||c.resume>=c.duration||c.wind<1||c.wind>1200||c.duration<1||c.duration>1200||c.range<0||c.range>128
             ||abs(hypot(c.dx,c.dz)-1)>.0001||!Double.isFinite(c.x+c.y+c.z+c.dx+c.dz+c.range+c.pitch+c.floor))
             throw new IOException("Invalid cue");

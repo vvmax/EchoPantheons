@@ -191,6 +191,29 @@ public final class InterworldChecks {
         check(Recovery.count(p.data())==0&&hammers==1,"single recovered hammer");
         check(p.data().claim(p,"star_shard")==4&&p.data().claim(p,"star_shard")==0,"single reward");
     }
+    static void rematch(){
+        Plane root=setup(),w=root.far;Guest p=root.guest();Site s=start(root,p);
+        Point c=origin(0);String previous="";
+        for(int run=1;run<=2;run++){
+            if(run==2)s=RitualChecks.repeat(root,p,s,previous);
+            String key=s.get("active");
+            check(!key.equals(previous)&&s.number("arena")==1,"stale hall");
+            previous=key;
+            root.waitForRoom(0);
+            for(int i=0;i<5;i++)check(w.mode(pillar(c,i))==i+1,"stale sign "+i);
+            Passages.enter(p,s);p.position=c.offset(0,2);
+            check(p.world==w&&Journal.block(p,c),"sign on return");
+            Encounter fight=Encounter.resume(w,key);
+            check(fight!=null&&fight.accepts(p.id())&&!fight.qualified(p.id()),"old final credit");
+            for(int i=0;i<5;i++)w.place(pillar(c,i),PYLON,6);
+            fight.objective(p.id());
+            check(fight.finish(w,true)&&!fight.finish(w,true),"final rematch reward");
+            check(s.time("ready")==root.now+s.rite().cooldown()&&p.data().has("heavens"),"final cooldown");
+            check(p.data().number("victory.nameless")==run&&p.count("star_shard")==4,"repeat prize");
+            p.position=pad(c);Journal.block(p,gate(c));root.tick(12);
+            check(p.world==root&&Passages.free(root)==0&&w.retired==run,"repeat exit");
+        }
+    }
     static void offline(){
         Plane root=setup(),w=root.far;Guest p=root.guest();Site s=start(root,p);
         root.waitForRoom(0);Passages.enter(p,s);w.players.remove(p);
@@ -202,5 +225,5 @@ public final class InterworldChecks {
         p.state().tick(p);
         check(!p.data().has("encounter"),"missing participation record on reconnect");
     }
-    public static void main(String[] args){map();cross();failure();offline();abandonedBattle();respawn();simultaneous();}
+    public static void main(String[] args){map();cross();rematch();failure();offline();abandonedBattle();respawn();simultaneous();}
 }

@@ -133,6 +133,53 @@ public final class FootworkChecks {
     static void wall(Duel f,String material){
         for(int j=0;j<3;j++)f.world.place(CENTER.plus(6,j,0),material,0);
     }
+    static void lanes(){
+        int moves=0,cases=0;
+        for(Content.Rite rite:Content.RITES.values())for(int i=0;i<rite.kind.moves.length;i++){
+            Roster.Move move=rite.kind.moves[i];
+            if(!move.shape.equals("lunge")&&!move.shape.equals("dash")&&!move.shape.equals("charge"))continue;
+            String id=rite.kind.id;
+            Duel d=EgyptChecks.ritual(id);
+            int radius=d.fight.radius();
+            moves++;
+            for(int stage=1;stage<=2;stage++){
+                for(int start:new int[]{0,radius-3,radius-1,-radius+1})for(int dz:new int[]{0,3,-3}){
+                    d.x=CENTER.x+.5+start;d.z=CENTER.z+.5;d.y=CENTER.y+1;
+                    d.at(start+2,dz);
+                    Cue c=d.start(i+1,stage);
+                    double initial=d.x;
+                    Cue received=Cue.decode(rite.kind,c.encode());
+                    check(received!=null&&received.limit==c.limit&&received.duration==c.duration,id+" lane sync");
+                    check(c.duration>=1&&c.limit>=0&&c.limit<=move.reach+(move.shape.equals("charge")?2:0),id+" length");
+                    if(start==radius-3&&dz==0)check(c.limit<=3+Motion.jaws(c),id+" long warning");
+                    if(id.equals("odin")&&start==-radius+1&&dz==0)
+                        check(c.limit==26&&c.duration==31,"full Sleipnir passage");
+                    if(id.equals("loki")&&stage==2)check(c.duration==c.wolfTicks()+20&&c.has(Cue.ARC),"wolf to kite");
+                    Motion projected=new Motion();
+                    for(int t=0;t<received.duration;t++){
+                        check(projected.project(received,t,d.y)&&d.fight.inside(projected.x,projected.y,projected.z),
+                            id+" past leash at "+t+" of "+received.duration+" from "+start);
+                    }
+                    if(id.equals("loki")&&stage==2)
+                        check(Math.abs(projected.x-initial)+Math.abs(projected.z-d.z)<1.e-4,"return arc");
+                    d.b.cancel(d);cases++;
+                }
+            }
+        }
+        check(moves>=10&&cases==moves*24,"rush coverage");
+        Duel d=EgyptChecks.ritual("sobek");
+        int radius=d.fight.radius();
+        d.x+=radius-3;d.at(radius-1,0);
+        Cue c=d.start(1,2);
+        check(c.limit<5,"short bank");
+        d.at(radius-10,0);d.skip(c.wind-14);
+        check(c.limit==12&&Math.cos(c.turn)<-.999,"retarget inward");
+        d.at(radius-1,0);
+        d.b.load(d.b.save(),0,0);c=d.b.cue();
+        d.skip(21);
+        check(c.limit==12&&Math.cos(c.turn)<-.999,"lost locked lane");
+        System.out.println("Arena lanes "+moves+" rushes, "+cases+" trajectories");
+    }
     static void drain(){
         Duel f=new Duel("upyr");
         f.health=.25;Cue c=f.start(1,1);f.health=.25;
@@ -145,7 +192,7 @@ public final class FootworkChecks {
         check(second.life<20&&f.health==after,"at most one heal across two targets and save");
     }
     public static void main(String[] args){
-        routes();distance();perception();cover();suddenWall();drain();
+        routes();distance();perception();cover();suddenWall();lanes();drain();
         System.out.println("Footwork PASS route budgets, backsteps, line of sight, allied cover and group bites");
     }
 }

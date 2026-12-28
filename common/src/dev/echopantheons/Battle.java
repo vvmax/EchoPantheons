@@ -159,10 +159,12 @@ public final class Battle {
         }
     }
     public boolean pause(Fighter f){
+        // Players can still attack during a repeated warning. Athena's
+        // resistance and the other visible armor states run in real ticks.
+        if(greek!=null&&greek.tick(this,f))return true;
         if(retiring){tick(f,false,0,0);return true;}
         if(replaying())return false;
         if(egypt!=null)egypt.tick(this,f);
-        if(greek!=null&&greek.tick(this,f))return true;
         if(immune>0&&--immune==0)f.state(state());
         if(stun==0&&immune==0&&!busy()&&kind.id.equals("kappa_elder")&&f.realm()!=null)bow(f);
         if(stun>0){
@@ -271,6 +273,8 @@ public final class Battle {
         }
         double x=f.x()+roomX,z=f.z()+roomZ;
         Point ground=new Point((int)floor(x),(int)floor(f.y()+.06)-1,(int)floor(z));
+        Encounter group=f.raid();
+        if(group!=null&&!group.inside(x,f.y(),z)){stepBack=0;return;}
         if(d>2.2||!w.loaded(ground)||!w.solid(ground)&&!(kind.aquatic&&Swim.water(w,ground.x,ground.y,ground.z))
             ||!f.move(x,f.y(),z)){stepBack=0;return;}
         stepBack--;
@@ -416,6 +420,7 @@ public final class Battle {
             if(action==follow&&(kind.id.equals("fujin")||kind.id.equals("amaterasu"))&&action==1)c.wind=20;
             if(action==follow&&kind.id.equals("daitengu"))c.flags|=Cue.ECHO;
         }
+        Tactics.lane(f,c);
         follow=0;
         resetPose(c);
         if(action<Cue.PHASE){

@@ -129,6 +129,11 @@ final class MotionBook {
     static float local(String id,int slot,int duration,float t){
         if(t<0)return t;
         if(slot==1&&id.equals("hades"))return max(0,t+61-duration);
+        if(slot==4&&id.equals("odin")&&duration<31){
+            // Preserve the dismount even on a shorter pass at the rim.
+            float scale=31f/max(1,duration);
+            return t>=duration?31+t-duration:t*scale;
+        }
         if(slot==1&&id.equals("thor")){
             if(t>=duration)return 36+t-duration;
             if(duration<13)return t*36/duration;

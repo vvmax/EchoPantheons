@@ -144,7 +144,11 @@ final class Egypt {
             if(p!=null&&Objectives.eligible(f,p)&&hypot(p.x()-c.x,p.z()-c.z)<20
                     &&Sight.clear(f.realm(),c.x,c.y+1.4,c.z,p.x(),p.y()+1,p.z(),false)){
                 float turn=(float)atan2(c.across(p.x(),p.z()),c.along(p.x(),p.z()));
-                if(abs(c.turn-turn)>.04||t==-14){c.turn=turn;b.change();}
+                if(abs(c.turn-turn)>.04||t==-14){
+                    c.turn=turn;
+                    if(c.move.shape.equals("lunge"))Tactics.lane(f,c);
+                    b.change();
+                }
             }
         }
         if(t==-14)f.caption("Бросок • направление закреплено");
@@ -354,10 +358,11 @@ final class Egypt {
                 }
                 break;
             case "lunge":{
+                r=c.limit;
                 double a=c.turn,front=Motion.distance(c,t);
                 if(time<0){
                     out.beam(0,0,r,a,w,HAZARD);
-                    out.arrow(0,0,3.8,a,tick< -14?NEXT:HAZARD);
+                    out.arrow(0,0,min(r,3.8),a,tick< -14?NEXT:HAZARD);
                 }else{
                     double x=max(0,front-.72);
                     out.beam(x*cos(a),x*sin(a),min(r-x,front+Motion.jaws(c)+.04-x),a,w,HAZARD);

@@ -12,9 +12,9 @@ final class Motion {
         return c.kind.id.equals("sobek")?1.75:c.kind.id.equals("nile_crocodile")?1.65:0;
     }
     static double distance(Cue c,double time){
-        double r=c.move.reach;
+        double r=c.move.shape.equals("lunge")||c.move.shape.equals("dash")?c.limit:c.move.reach;
         if(c.kind.id.equals("mountain_troll")&&c.action==1)return min(r,max(0,time*.85+1.80));
-        return min(r,max(0,time+1)*.85)*(1-jaws(c)/max(1,r));
+        return min(r,max(0,time+1)*.85)*max(0,1-jaws(c)/max(1,r));
     }
     static boolean breach(Cue c){
         return c.kind.aquatic&&c.floor>c.y+.01&&
@@ -46,10 +46,9 @@ final class Motion {
                 break;
             }
             case "dash":{
-                int run=Sequence.run(cue.move);
-                if(cue.kind.id.equals("loki")&&cue.phase>1&&time>=run-1){
-                    double t=min(1,(time-run+1)/20.),lift=sin(PI*t);
-                    u=(1-t)*cue.move.reach;v=lift*2.1;y=cue.y+lift*2.35;
+                if(cue.kind.id.equals("loki")&&cue.phase>1&&time>=cue.wolfTicks()-1){
+                    double t=min(1,(time-cue.wolfTicks()+1)/20.),lift=sin(PI*t);
+                    u=(1-t)*cue.limit;v=lift*2.1*cue.arc();y=cue.y+lift*2.35*abs(cue.arc());
                 }else{
                     u=distance(cue,time);
                     if(breach(cue))y=cue.floor;

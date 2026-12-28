@@ -77,9 +77,12 @@ public final class Encounter {
             &&Ritual.sworn(p,altar);
     }
     public boolean accepts(UUID player){return team.containsKey(player);}
-    boolean target(UUID player,double x,double y,double z){
+    boolean inside(double x,double y,double z){
         int r=radius();
-        return accepts(player)&&center.distanceSq(x,y,z)<=r*r&&living();
+        return center.distanceSq(x,y,z)<=r*r;
+    }
+    boolean target(UUID player,double x,double y,double z){
+        return accepts(player)&&inside(x,y,z)&&living();
     }
     public boolean furious(long now){return record.time("oath.end")>now;}
     public static boolean breach(Pilgrim p,int oath){
@@ -199,8 +202,7 @@ public final class Encounter {
             persist();
         }
         if(warmup>0){warmup--;if(warmup==0)persist();return State.PREPARING;}
-        int radius=radius();
-        return center.distanceSq(x,y,z)>radius*radius?State.RETURN:State.READY;
+        return inside(x,y,z)?State.READY:State.RETURN;
     }
     private static Point point(double x,double y,double z){
         return new Point((int)Math.floor(x),(int)Math.floor(y),(int)Math.floor(z));

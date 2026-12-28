@@ -13,7 +13,31 @@ public final class NorthChecks {
         f.world.place(wall.plus(0,-1,0),"glass",0);
         Cue c=f.start(1,1);
         check(c.limit<8&&c.duration==16,"glass stops hammer");
-        f.finish();check(f.hits==2,"return arm");
+        // At four blocks Thor's hammer first overlaps at t=2. At t=13
+        // it touches for the last time, only eleven ticks later.
+        f.skip(c.wind+1);check(f.hits==0,"early hammer");
+        f.next();check(f.hits==1,"missed outward arm");
+        f.skip(11);check(f.hits==1&&f.sample(c,13,4,0)==HAZARD,"short return ignored spacing");
+        f.finish();check(f.hits==1,"unearned second hit behind hammer");
+        // Moving the glass one block farther makes a gap of precisely
+        // twelve ticks possible. Check both directions after a reload too.
+        for(int cut:new int[]{-1,2,9,13}){
+            f=new Duel("thor");
+            f.world.place(wall.offset(1,0),"glass",0);
+            f.world.place(wall.plus(1,-1,0),"glass",0);
+            c=f.start(1,1);
+            check(c.limit<9&&c.duration==18,"second glass");
+            f.skip(c.wind+2);check(f.hits==1,"outward arm");
+            if(cut>=0){
+                f.skip(cut-2);
+                f.b.load(f.b.save(),0,0);f.skip(20);
+                check(f.hits==1,"second strike while reloading");
+            }
+            f.skip(13-(cut<0?2:cut));
+            check(f.b.clock()==(cut==13?-1:13)&&f.hits==1,"eleven tick return");
+            f.next();check(f.b.clock()==14&&f.hits==2&&f.pushedX<0,"return arm");
+            f.finish();check(f.hits==2,"repeated arm");
+        }
         f=new Duel("thor");
         for(int i=1;i<=7;i++){Guest next=f.world.guest();next.position=CENTER.offset(7,i);}
         Set<Double> marked=new HashSet<>();

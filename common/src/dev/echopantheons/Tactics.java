@@ -79,6 +79,44 @@ final class Tactics {
         else c.duration=max(tick+1,max(1,(int)ceil((c.limit-(c.kind.id.equals("mountain_troll")?.95:0))/.85)));
         return c.limit<before;
     }
+    /** Intersection of the announced lane with the leash sphere. Reserve
+     * vertical room for the body, even when it comes up from the water.
+     * Clipping is decided before release and travels in the normal Cue. */
+    private static double edge(double u,double v,double height,double radius){
+        return max(0,u+sqrt(max(0,radius*radius-height*height-v*v))-.125);
+    }
+    static void lane(Fighter f,Cue c){
+        Encounter fight=f.raid();
+        if(fight==null)return;
+        String shape=c.move.shape;
+        boolean lunge=shape.equals("lunge"),dash=shape.equals("dash");
+        if(!lunge&&!dash&&!shape.equals("charge"))return;
+        double height=max(abs(c.y-fight.center.y),abs(c.floor-fight.center.y));
+        double u=c.centerU,v=c.centerV;
+        if(lunge){
+            // Sobek tracks a player until lock. Recompute from the original
+            // length, never from the shorter lane of the previous heading.
+            double a=cos(c.turn),b=sin(c.turn);
+            u=c.centerU*a+c.centerV*b;v=c.centerV*a-c.centerU*b;
+            c.limit=(float)c.move.reach;
+        }
+        double room=edge(u,v,height,fight.radius());
+        double reach=min(c.limit,room+Motion.jaws(c));
+        c.limit=(float)reach;
+        c.duration=max(1,(int)ceil(c.limit/.85));
+        if(dash&&c.kind.id.equals("loki")&&c.phase>1){
+            c.duration+=20;
+            // Put the return arc on the side of the arena centre. At
+            // either end the remaining clearance limits its sideways lift.
+            double far=max(abs(u),abs(u-reach));
+            double gap=max(0,fight.radius()*fight.radius()-far*far-v*v-height*height-.01);
+            // The straight chord gains reach²*t*(1-t) of squared clearance.
+            // sin(pi*t) <= 4*t*(1-t), including between rendered frames.
+            double bend=min(1,(gap+reach*reach*.25)/(2.1*2.1+2.35*2.35+4.7*height));
+            c.turn=(float)copySign(bend,v==0?1:v);
+            c.flags|=Cue.ARC;
+        }
+    }
     static void prepare(Fighter f,Cue c,double tx,double tz,int cursor){
         Encounter fight=f.raid();
         if(fight!=null){

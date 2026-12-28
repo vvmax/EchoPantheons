@@ -458,7 +458,7 @@ final class Greek {
                 double d=min(c.limit,(t+1)*.85);
                 if(time<0){
                     out.beam(0,0,c.limit,0,w,PATH);
-                    out.arrow(.38,0,3,0,HAZARD);
+                    if(c.limit>.38)out.arrow(.38,0,min(3,c.limit-.38),0,HAZARD);
                 }else out.box(max(0,d-1),-w,min(c.limit,d+1),w,HAZARD);
                 for(int i=0;i<c.marks;i++)out.ring(c.u[i],c.v[i],1,.09,OBJECT);
                 break;

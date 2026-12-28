@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     # Single intentional validation of the 1.0.0 source snapshot.
-    if: github.event_name == 'workflow_dispatch' || (github.event.before == '3a203a8298fa41682fa9c31ad13d654102957453' && github.event.head_commit.message == 'Check both 1.0.0 candidates and the offline album')
+    if: github.event_name == 'workflow_dispatch' || (github.event.before == '4f3295e1663a3694b3715b134e553421dda472ef' && github.event.head_commit.message == 'Keep rushes inside arenas and verify repeat summons across all 41 battles')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -36,7 +36,7 @@ public final class RitualChecks {
         p.position=o.offset(1,1);
         if(r.has("oath"))Ritual.swear(p,s,1);
         if(!Ritual.confirmation(r).isEmpty())Ritual.confirm(p,s);
-        if(b.sockets.length>0){
+        if(b.sockets.length>0&&!s.attuned()){
             Map<String,Integer> seals=Ritual.sealPrice(s);
             check(!Ritual.preview(p,s).valid(),"attunement must be explicit");
             p.supply(seals);Ritual.attune(p,s);
@@ -77,6 +77,32 @@ public final class RitualChecks {
         if(!b.tool.isEmpty())p.hold(b.tool);
         p.data().flag("lore."+id,false);
         return s;
+    }
+
+    // Prepare the very same world again, without rebuilding the altar, issuing
+    // extra seals or skipping the interaction sequence. Recheck after a restart.
+    static Site repeat(SandboxWorld w,Guest p,Site old,String previous){
+        String id=old.id();
+        long next=old.time("ready");
+        check(next>w.now&&next<=w.now+old.rite().cooldown()&&!old.active(),id+" missing cooldown");
+        for(int i=0;i<36;i++)if(p.amount(i)>0)p.take(i,p.amount(i));
+        w.archive.read(w.archive.snapshot());
+        Site site=w.archive.site(old.pos);
+        check(site!=old&&!Ritual.usable(p,old)&&site.number("clears")==1,id+" stale altar");
+        check(site.number("seals")==site.scheme().sockets.length,id+" lost seals");
+        activate(w,p,site);
+        check(w.now<next,id+" renewal took too long");
+        w.now=next-1;
+        int[] counts=p.counts.clone();
+        int attempts=w.attempts;
+        Ritual.begin(p,site);
+        check(!site.active()&&w.attempts==attempts&&Arrays.equals(p.counts,counts),id+" started before cooldown");
+        for(String key:Ritual.sealPrice(site).keySet())check(p.count(key)==0,id+" repeat needs "+key);
+        w.now=next;
+        String answer=Ritual.begin(p,site);
+        check(site.active()&&!site.get("active").equals(previous),id+" repeat failed "+answer);
+        for(String key:site.rite().prices.get(0).keySet())check(p.count(key)==0,id+" free restart "+key);
+        return site;
     }
 
     static void attempt(String id){

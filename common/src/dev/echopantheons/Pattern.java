@@ -107,14 +107,13 @@ final class Pattern {
             }
             case "hammer":case "dash":case "bolt":{
                 boolean missile=move.shape.equals("bolt"),hammer=move.shape.equals("hammer");
-                if(hammer||missile)r=c.limit;
                 boolean dive=c.kind.flying&&move.shape.equals("dash");
                 double front=dive?Flight.TALONS+.05:max(1,Motion.jaws(c)+.04);
-                if(dive)r=min(r,c.limit+front);
+                r=dive?min(r,c.limit+front):c.limit;
                 double x=hammer?c.hammer(t):min(dive?c.limit:r,Motion.distance(c,t));
                 if(preview||hammer&&out.client){
                     out.box(0,-w,r,w,PATH);
-                    if(!c.returning(t))out.arrow(.38,0,min(3,r*.75),0,HAZARD);
+                    if(!c.returning(t)&&r>.38)out.arrow(.38,0,min(3,min(r-.38,r*.75)),0,HAZARD);
                     if(hammer)out.arrow(r-.25,0,2.5,PI,HAZARD);
                 }
                 if(!active)return;

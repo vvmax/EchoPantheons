@@ -587,8 +587,9 @@ public final class Mesh {
             if(shape.equals("eagle"))eagle=Olympus.Eagle.pass(strike,cue==null?18:cue.limit);
             drum=id.equals("raijin")?Japan.drum(shape,phase,cue,strike):-1;
             boolean change=id.equals("loki")&&shape.equals("dash")&&strike>=-9;
-            hound=change&&strike<15;
-            bird=change&&strike>=15;
+            float turn=change&&cue!=null?cue.wolfTicks():15;
+            hound=change&&strike<turn;
+            bird=change&&strike>=turn;
             mounted=id.equals("odin")&&shape.equals("dash")&&strike>=-24;
             float mount=mounted?min(1,max(0,min((strike+24)/11,(duration-strike)/7))):0;
             saddle=mount*mount*(3-2*mount);

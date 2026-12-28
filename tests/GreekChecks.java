@@ -31,6 +31,17 @@ public final class GreekChecks {
         f.at(-4,0);check(f.b.greek.wound(f,f.p,8,2)==8,"flank");
         f.at(4,0);f.skip(59);check(f.b.greek.wound(f,f.p,8,2)==4,"last protected tick");
         f.next();check(f.b.greek.wound(f,f.p,8,2)==8,"defense expires");
+        for(int category:new int[]{1,2}){
+            f=new Duel("athena");Cue attack=f.start(2,2);
+            f.skip(attack.wind);
+            for(int i=0;i<3;i++)f.b.wounded(f,f.p,category);
+            for(int t=0;t<60;t++){
+                if(t%13==0)f.b.load(f.b.save(),0,0);
+                check(f.b.greek.wound(f,f.p,8,category)==4&&f.b.greek.wound(f,f.p,8,3-category)==8,"wrong protection on reload");
+                f.next();
+            }
+            check(f.b.greek.wound(f,f.p,8,category)==8&&f.mode==0,"repeat warnings extended armor");
+        }
         f=new Duel("athena");f.at(4,0);f.start(1,1);f.finish();
         check(f.hits==1&&abs(f.p.vx)>.12,"wall has thickness");
         f=new Duel("medusa");f.p.lx=-1;f.p.lz=0;
