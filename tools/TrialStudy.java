@@ -212,8 +212,9 @@ public final class TrialStudy {
                     double dx=actor.x()-x,dz=actor.z()-z;
                     if(dx*dx+dz*dz>=1024||!life.target(actor.id(),actor.x(),actor.y(),actor.z()))continue;
                     Hero h=(Hero)actor;
-                    b.affect(this,h,h.id(),h.x(),h.y(),h.z(),h.lookX(),h.lookZ(),true);
+                    b.consider(this,h,h.id(),h.x(),h.y(),h.z(),h.lookX(),h.lookZ(),true);
                 }
+                b.resolveShots(this);
             }
             if(!measuring&&!working)challenge(gap);
             if(!measuring&&ticks%100==0)largestSave=max(largestSave,b.save().length());

@@ -10,6 +10,12 @@ public final class SuppliesChecks {
     /** Execute each recipe one batch at a time against the previous results. */
     static void craft(Guest p,Supplies list){
         p.supply(list.materials);
+        batches(p,list);
+        check(p.pay(list.build)&&p.pay(list.terrain)&&p.pay(list.equipment)&&p.pay(list.attune)&&p.pay(list.offering),"incomplete packing list");
+        check(p.pay(list.spare),"missing spare");
+        for(int count:p.counts)check(count==0,"unaccounted item");
+    }
+    private static void batches(Guest p,Supplies list){
         for(Map.Entry<Recipe,Integer> step:list.crafts.entrySet()){
             Recipe recipe=step.getKey();
             for(int i=0;i<step.getValue();i++){
@@ -17,9 +23,58 @@ public final class SuppliesChecks {
                 check(p.give(recipe.output,recipe.count,"")==recipe.count,"no space for "+recipe.output);
             }
         }
-        check(p.pay(list.build)&&p.pay(list.terrain)&&p.pay(list.equipment)&&p.pay(list.attune)&&p.pay(list.offering),"incomplete packing list");
-        check(p.pay(list.spare),"missing spare");
-        for(int count:p.counts)check(count==0,"unaccounted item");
+    }
+    /** Enumerate the order of the five pantheons. A single player stores
+     * unrelated goods between rituals and keeps every earned seal on hand.
+     * Only the recorded rewards may contribute seals to the next ritual. */
+    private static final class Traveler extends Guest {
+        int peak;
+        Traveler(){super(new SandboxWorld());}
+        @Override public int give(String id,int n,String tag){
+            int delivered=super.give(id,n,tag),used=0;
+            for(int count:counts)if(count>0)used++;
+            peak=Math.max(peak,used);
+            return delivered;
+        }
+        void visit(Rite rite,int variant){
+            String id=rite.kind.id;
+            for(int i=0;i<36;i++)if(amount(i)>0&&!key(i).endsWith("_seal"))take(i,amount(i));
+            Supplies list=new Supplies(Blueprint.get(id),variant==1&&rite.prices.size()>1?1:0);
+            for(Map.Entry<String,Integer> entry:list.materials.entrySet()){
+                String key=entry.getKey();
+                int n=entry.getValue();
+                if(key.endsWith("_seal"))check(count(key)==n,"unearned "+key+" before "+id);
+                else check(give(key,n,"")==n,"supplies "+id+" "+key);
+            }
+            batches(this,list);
+            check(pay(list.build)&&pay(list.terrain)&&pay(list.equipment)&&pay(list.attune)&&pay(list.offering),
+                "shortage in "+id);
+            for(Map.Entry<String,Integer> item:rite.rewards.entrySet()){
+                data().award(this,item.getKey(),item.getValue());
+                check(data().pending(item.getKey())==0,"no room for "+item.getKey());
+            }
+        }
+        void route(int[] order,int variant){
+            for(int school:order)for(Rite r:Content.RITES.values())
+                if(r.kind.group==school&&!(variant==2&&r.mini()))visit(r,variant);
+            visit(Content.RITES.get("nameless"),variant);
+            check(count("heart_of_legends")==1&&count("star_shard")==4&&count("blank_crown")==1,"final loot");
+            for(int i=0;i<36;i++)check(!key(i).endsWith("_seal"),"unspent "+key(i));
+        }
+    }
+    private static int routes,peak;
+    private static void orders(int[] order,int index,int used){
+        if(index==order.length){
+            for(int variant=0;variant<3;variant++){
+                Traveler p=new Traveler();
+                p.route(order,variant);
+                peak=Math.max(peak,p.peak);routes++;
+            }
+            return;
+        }
+        for(int i=0;i<5;i++)if((used&(1<<i))==0){
+            order[index]=i;orders(order,index+1,used|(1<<i));
+        }
     }
     static void plan(Blueprint b,int choice){
         String id=b.rite.kind.id;
@@ -112,6 +167,9 @@ public final class SuppliesChecks {
     public static void main(String[] args){
         for(Rite r:Content.RITES.values())for(int c=0;c<r.prices.size();c++)plan(Blueprint.get(r.kind.id),c);
         check(paths==42,"expected 41 rites plus alternate offering");
+        orders(new int[5],0,0);
+        check(routes==360&&peak<=36,"inventory routes");
+        System.out.println("ROUTES_PASS "+routes+" orders and variants, peak "+peak+" slots");
         terrain();guidance();pinRoad();
         System.out.println("SUPPLIES_PASS paths="+paths+" diagrams, inventories, pinned goals and waystones");
     }
