@@ -102,6 +102,9 @@ public final class Signs implements BossGauge.Canvas {
             int side=BossGauge.CLIENT.indicators(this,w,w<424?Math.max(7,top+3):7,Meter.gaze(),en);
             Lookout.CLIENT.draw(this,w,h,top,side);
             Meter.draw(this,mc.theWorld.getTotalWorldTime(),w,h,top,en);
+            if(occupied==0&&top==0&&mc.theWorld.provider.dimensionId==0&&mc.renderViewEntity==mc.thePlayer)
+                Compass.CLIENT.draw(this,w,en,mc.thePlayer.posX,mc.thePlayer.posZ,
+                    mc.thePlayer.rotationYaw+(mc.gameSettings.thirdPersonView==2?180:0));
             fills.flush();
         }finally{fills.discard();GL11.glPopAttrib();}
     }

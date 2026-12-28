@@ -109,7 +109,7 @@ class SandboxWorld implements Realm {
         final List<byte[]> pointers=new ArrayList<>();
         void meter(byte[] message){
             if(message[0]==Chime.PACKET)chimes.add(Chime.decode(message));
-            else if(message[0]==Hints.PACKET)pointers.add(message);
+            else if(message[0]==Hints.PACKET||message[0]==Directions.PACKET)pointers.add(message);
             else updates.add(Meter.decode(message));
         }
         boolean cultivate(Point q){

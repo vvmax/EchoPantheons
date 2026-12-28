@@ -38,6 +38,7 @@ final class BookScreen extends Screen implements BookView.Canvas {
         ClientPlayNetworking.registerGlobalReceiver(BookPackets.Glimpse.ID,(msg,ctx)->{
             var level=ctx.client().level;
             if(ctx.client().player==null||level==null||msg.data().length==0)return;
+            Trails.enter(level);
             if(msg.data()[0]==CombatClock.PACKET)
                 CombatClock.CLIENT.receive(level,(int)level.getGameTime(),System.nanoTime(),msg.data());
             else Meter.receive(msg.data());
@@ -50,7 +51,7 @@ final class BookScreen extends Screen implements BookView.Canvas {
             else if(ctx.client().gui.screen() instanceof BookScreen)ctx.client().gui.setScreen(null);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->{
-            Hints.reset();Honors.clear();
+            Trails.enter(null);Hints.reset();Honors.clear();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             Signs.tick(client);

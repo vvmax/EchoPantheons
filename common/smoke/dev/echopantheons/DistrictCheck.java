@@ -86,6 +86,20 @@ final class DistrictCheck {
         System.out.println("ECHO_TERRAIN_PASS "+loader+" seed "+level.seed()+" slots "+(4*n)+
             " temples "+counts[0]+" dens "+counts[1]+" camps "+counts[2]);
     }
+    private void findMarked(Point pt,String id){
+        Point saved=campaign.p.pos();
+        try{
+            campaign.move(pt.offset(0,5));
+            check(level.forecast(pt.offset(750,-470))!=null,"biome forecast");
+            Content.Rite rite=Content.RITES.get(id);
+            Regions.Search scan=new Regions.Search(campaign.p,rite.kind.group,true,rite);
+            Regions.Bearing b=scan.next(campaign.p);
+            check(b!=null&&b.certain&&b.pos.equals(pt)&&id.equals(b.title),"route to generated "+id);
+            check(!scan.pending(),"unnecessary forecast");
+            Regions.Bearing decoded=Directions.decode(Directions.encode(b));
+            check(decoded.pos.x==pt.x&&decoded.pos.z==pt.z&&id.equals(decoded.title),"marker coordinates");
+        }finally{campaign.move(saved);}
+    }
     void flat(){
         // A 1.7 flat world can also contain a vanilla village. Leave all
         // protected cells untouched and look for another suitable district.
@@ -99,10 +113,13 @@ final class DistrictCheck {
                 check(row!=null&&row.number("mask")==511,slot.key+" missing chunk events "+(row==null?"-":row.number("mask")));
                 frames+=drain();
                 String id=completed(slot,row);
-                if(!id.isEmpty())ids.add(id);
+                if(!id.isEmpty()){
+                    ids.add(id);
+                    if(slot.kind<2)findMarked(Point.parse(row.get("pos")),id);
+                }
             }
             if(ids.size()==4){
-                System.out.println("ECHO_CAMPAIGN_DISTRICT_PASS "+ids+" "+frames+" construction slices");
+                System.out.println("ECHO_CAMPAIGN_DISTRICT_PASS "+ids+" "+frames+" construction slices, targeted shrine and den search");
                 return;
             }
         }

@@ -204,20 +204,10 @@ public final class Journal {
                 }
                 feedback=shop.trade(n);return;
             }
-            case "locate":{
-                if(player.world().dimension()!=0){feedback=lang.tr("Поиск доступен в обычном мире.","Search is available in the Overworld.");return;}
-                if(d.delay("search",player.now())>0){feedback=lang.tr("Подождите немного перед новым поиском.","Wait a moment before searching again.");return;}
-                int group=Integer.parseInt(val);
-                if(!player.world().rules().school(group)){feedback=disabled();return;}
-                d.cooldown("search",player.now(),40);
-                Regions.Bearing result=Regions.locate(player,group,true);
-                if(result==null&&player.world().rules().frequency==0)
-                    feedback=lang.tr("Новых мест не возникает. Постройте святилище по схеме.","New sites are disabled. Build a shrine using the plan.");
-                else if(result==null)feedback=lang.tr("В проверенных районах пока нет следов. Повторите поиск дальше или постройте место вручную.","No signs nearby. Search farther afield or build the site yourself.");
-                else{
-                    d.set("track",result.pos.toString());d.set("trackName",result.title);d.flag("estimated",!result.certain);
-                    feedback=result.describe(player.pos(),lang);
-                }
+            case "locate":feedback=Directions.search(player,Integer.parseInt(val),null);return;
+            case "seek":{
+                Rite rite=Content.RITES.get(val);
+                feedback=Directions.search(player,rite.kind.group,rite);
                 return;
             }
             case "track":{
@@ -229,11 +219,16 @@ public final class Journal {
                 }
                 String label=post?"road"+slot:"pin";
                 if(!post)for(Camp camp:Camp.ALL)if(d.get(camp.location).equals(val)){label=camp.id;break;}
-                d.set("track",target.toString());d.set("trackName",label);d.flag("estimated",false);
+                if(label.equals("pin"))for(Rite rite:Content.RITES.values())
+                    if(d.get("last."+rite.kind.id).equals(val)){label=rite.kind.id;break;}
+                Directions.pin(player,new Regions.Bearing(target,label,true));
                 if(post)go("map");
                 feedback=post?"":direction();return;
             }
-            case "clearMap":d.set("track","");d.set("trackName","");d.flag("estimated",false);return;
+            case "farther":feedback=Directions.farther(player,val);return;
+            case "stopSearch":d.effects.directions.stop(player);return;
+            case "includeSkipped":d.effects.directions.resetSkipped();return;
+            case "clearMap":Directions.pin(player,null);return;
             case "recover":feedback=Recovery.retrieve(player,Long.parseLong(val));return;
             case "experience":
                 feedback=player instanceof Hero&&Protection.claim((Hero)player)?lang.tr("Опыт возвращён.","Experience recovered."):lang.tr("Нет доступного опыта.","No experience to collect.");
@@ -463,8 +458,8 @@ public final class Journal {
             break;
         }
         page.head(lang.tr("Поиск святилища","Find a shrine"));
-        page.text(lang.tr("Выберите пантеон в «Находках». X и Z указывают район поиска.",
-            "Choose a pantheon in Sites. X and Z show the area to search."));
+        page.text(lang.tr("Откройте «Ритуалы» и выберите «Найти это логово». Стрелка с ? ведёт к возможному месту.",
+            "Under Rites, select Find this lair. A ? next to the arrow marks a possible site."));
         page.text(lang.tr("Прочтите плиту у входа правой кнопкой мыши. Если она сломана, осмотрите алтарь. Копия для друга стоит один лист бумаги.",
             "Use the entrance inscription to learn the rite. If it is gone, inspect the altar. Make a copy for a friend with one sheet of paper."));
         link(LINK,"waystone",lang.tr("Найти руины","Locate ruins"),"map");
@@ -590,7 +585,10 @@ public final class Journal {
         page.head(k.temper.equals("passive")?lang.tr("Взаимодействие","Interaction"):lang.tr("Совет","Field note"));
         page.text(lore.advice);
         if(!enabled(id))page.status(false,disabled());
-        if(enabled(id)&&k.group<5)link(LINK,"waystone",lang.tr("Поиск следов • ","Search • ")+lang.region(k.group),"!locate:"+k.group);
+        if(enabled(id)&&k.group<5){
+            if(k.elite)seek(Content.RITES.get(id));
+            else link(LINK,"waystone",lang.tr("Поиск следов • ","Search • ")+lang.region(k.group),"!locate:"+k.group);
+        }
         if(k.moves.length>0){
             page.head(lang.tr("Приёмы","Moves"));
             if(k.elite&&(met||full)){
@@ -631,6 +629,10 @@ public final class Journal {
         }
         if(full&&k.elite)rewards(Content.RITES.get(id));
     }
+    private void seek(Rite r){
+        link(LINK,"waystone",r.mini()?lang.tr("Найти это логово","Find this lair"):
+            lang.tr("Найти это святилище","Find this shrine"),"!seek:"+r.kind.id);
+    }
     private void rite(String id){
         Rite r=Content.RITES.get(id);Blueprint b=Blueprint.get(id);Profile d=player.data();
         title(3,lang.mob(r.kind),lang.region(r.kind.group)+" • "+role(r.kind));
@@ -641,13 +643,14 @@ public final class Journal {
         Site s=hintSite(id);
         if(s!=null)link(LINK,"reflector",lang.tr("Показать недостающие блоки","Highlight missing blocks"),"!hint:"+id);
         link(LINK,"ritual_basket",lang.tr("Сборы с нуля • список и крафт","Materials and crafting order"),"supplies:"+id);
+        if(enabled(id)&&r.kind.group<5)seek(r);
         link(LINK,"@"+id,lang.tr("Поведение и тактика","Behaviour and tactics"),"creature:"+id);
         if(id.equals(d.get("goal")))link(lang.tr("Снять цель","Unpin goal"),"!unpin");
         else if(enabled(id))link(LINK,"pantheon_codex",lang.tr("Закрепить на главной","Pin to Overview"),"!goal:"+id);
         if(!enabled(id))page.status(false,disabled());
         String known=d.get("last."+id);
         if(!known.isEmpty())link(LINK,"waystone",lang.tr("Последняя встреча • ","Last visit • ")+known,"!track:"+known);
-        if(enabled(id)&&r.kind.group<5)link(LINK,"inscription",lang.tr("Поиск следов • ","Search • ")+lang.region(r.kind.group),"!locate:"+r.kind.group);
+        if(enabled(id)&&r.kind.group<5)link(LINK,"inscription",lang.tr("Любое место • ","Any site • ")+lang.region(r.kind.group),"!locate:"+r.kind.group);
         if(r.mini()&&d.has("hint."+id)&&!d.defeated(id))page.text(lang.tr("В бестиарии открыт совет к первому приёму.","The bestiary reveals a counter to the first move."));
         page.status(d.known(id),lang.tr("Рецепт известен","Recipe known"));
         page.status(d.seen(id),lang.tr("Встречено","Encountered"));
@@ -801,6 +804,7 @@ public final class Journal {
         page.head(lang.tr("Подготовка","Preparation"));
         preparation(lang,b,page::text,this::item);
         link(LINK,"ritual_basket",lang.tr("Сборы с нуля • список и крафт","Materials and crafting order"),"supplies:"+id);
+        if(enabled(id)&&r.kind.group<5)seek(r);
         page.head(lang.tr("Нужно построить","Building materials"));
         Map<String,Integer> costs=new LinkedHashMap<>();
         Set<Integer> levels=new TreeSet<>();
@@ -933,14 +937,8 @@ public final class Journal {
         Profile d=player.data();
         if(!d.has("track"))return "";
         if(player.world().dimension()!=0)return lang.tr("Указатель ведёт в обычный мир.","This marker leads to the Overworld.");
-        String token=d.get("trackName");
-        Point pos=Point.parse(d.get("track"));
-        if(token.startsWith("road")){
-            int slot=Waystones.index(d,pos);
-            if(slot<0||!Waystones.known(player,slot))return lang.tr("Путевой знак недоступен.","Waystone unavailable.");
-            token="road"+slot;
-        }
-        return new Regions.Bearing(pos,token,!d.has("estimated")).describe(player.pos(),lang);
+        Regions.Bearing target=Directions.read(player);
+        return target==null?lang.tr("Путевой знак недоступен.","Waystone unavailable."):target.describe(player.pos(),lang);
     }
     private void roads(boolean edit){
         Profile d=player.data();
@@ -1000,16 +998,23 @@ public final class Journal {
     }
     private void findings(){
         title(5,lang.tr("Карта находок","Map of discoveries"),lang.tr("Последние места • X, Y, Z","Last visits • X, Y, Z"));
-        if(player.data().has("track")){
-            page.text(direction());link(lang.tr("Снять указатель","Clear marker"),"!clearMap");
+        Profile d=player.data();
+        Directions route=d.effects.directions;
+        if(route.searching())link(lang.tr("Остановить поиск","Stop searching"),"!stopSearch");
+        if(d.has("track")){
+            page.text(direction());
+            if(d.has("trackLot")&&d.has("estimated")&&!route.searching()&&player.world().dimension()==0)
+                link(lang.tr("Пропустить и искать дальше","Skip and search farther"),"!farther:"+d.get("trackLot"));
+            link(lang.tr("Снять указатель","Clear marker"),"!clearMap");
         }
+        if(route.skipping())link(lang.tr("Учитывать пропущенные места","Include skipped sites"),"!includeSkipped");
         link(LINK,"waystone",lang.tr("Путевые знаки • ","Waystones • ")+Waystones.fuel(player.data())+lang.tr(" из "," of ")+Waystones.USES,"roads");
         page.head(lang.tr("Поиск следов • до 4096 м","Search for signs • up to 4096 m"));
         if(player.world().rules().frequency==0)page.text(lang.tr("Создание новых мест отключено. Поиск показывает только существующие.",
             "New sites are disabled. Search only shows existing ones."));
         for(int i=0;i<5;i++)if(player.world().rules().school(i))
             link(LINK,Content.SCHOOL[i]+"_sign",lang.region(i),"!locate:"+i);
-        page.text(lang.tr("Если место ещё не найдено, указатель ведёт к возможной площадке. Там может оказаться другой биом. Вернитесь к карте, чтобы обновить направление.","Until a site is found, the marker points to a likely area. The biome may differ. Reopen this map to update the bearing."));
+        page.text(lang.tr("Знак ? рядом со стрелкой означает разведку. Рельеф может не подойти. Ищете конкретного босса? Откройте его страницу в «Ритуалах».","A ? by the arrow marks a possible site. Terrain may prevent construction. For a specific boss, search from its Rites page."));
         page.head(lang.tr("Осмотренные места","Sites visited"));
         int found=0;
         Camp.migrate(player);

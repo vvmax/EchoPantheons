@@ -5,6 +5,7 @@ import static java.lang.Math.*;
 /** Short-lived state belongs to this login. The persistent profile owns the
  * expiration times for cooldowns, control immunity and earned rewards. */
 public final class Condition {
+    final Directions directions=new Directions();
     final Channel channel=new Channel();
     Waystones.Route route;
     Hints.Guide guide;
@@ -153,6 +154,7 @@ public final class Condition {
         }
         if(root>now||stone>now)value=-1;
         if(value!=speed){p.speed(value);speed=value;}
+        directions.tick(p,this,now);
         Meter.send(p);
     }
 }

@@ -222,9 +222,52 @@ def taiko():
                         d.point((u+7,v+7),fill='#2b1234')
         icon.save(OUT/('taiko_'+name+'.png'),optimize=True)
 
+def needles():
+    """Bronze astrolabe with a two-colour lodestone needle, sixteen stops."""
+    from math import pi, sin, cos
+    plate=Image.new("RGBA",(24,24))
+    d=ImageDraw.Draw(plate)
+    for radius,fill in ((11,'#101427'),(10,'#92543a'),(9,'#fed073'),(8,'#393450'),(7,'#16273c')):
+        d.ellipse((12-radius,12-radius,11+radius,11+radius),fill=fill)
+    for n in range(16):
+        a=n*pi/8
+        x=round(11.5+9*sin(a))
+        y=round(11.5-9*cos(a))
+        d.point((x,y),fill='#744134' if n%4 else '#ffe4ac')
+        if n%4==0:
+            x,y=((11,1),(21,11),(11,21),(1,11))[n//4]
+            d.rectangle((x,y,x+1,y+1),fill='#fff0c1')
+        elif n%2==0:
+            d.point((round(11.5+7*sin(a)),round(11.5-7*cos(a))),fill='#467284')
+    for n in range(17):
+        image=plate.copy()
+        d=ImageDraw.Draw(image)
+        if n==16:
+            d.polygon(((11,5),(18,11),(18,12),(12,18),(11,18),(5,12),(5,11),(11,5)),
+                      fill='#143438',outline='#72efd7')
+            d.line(((8,11),(10,13),(15,8)),fill='#fffcd6',width=2)
+        else:
+            a=n*pi/8
+            for y in range(3,21):
+                for x in range(3,21):
+                    u,v=x-11.5,y-11.5
+                    side=u*cos(a)+v*sin(a)
+                    tip=u*sin(a)-v*cos(a)
+                    if 0<=tip<8.4 and abs(side)<3.15-.31*tip:
+                        color='#fff9cd' if side<0 or tip>5.5 else '#ffba51'
+                    elif -6<tip<0 and abs(side)<2.1-.14*abs(tip):
+                        color='#3ab0bb' if side<0 else '#277280'
+                    else:
+                        continue
+                    d.point((x,y),fill=color)
+            d.rectangle((10,10,13,13),fill='#55263a')
+            d.rectangle((11,11,12,12),fill='#fff8c3')
+        image.save(OUT/('needle%d.png'%n),optimize=True)
+
 def paint():
     OUT.mkdir(exist_ok=True,parents=True)
     bearings()
+    needles()
     taiko()
     for key,(palette,rows) in BADGES.items():
         icon=Image.new("RGBA",(12,12))

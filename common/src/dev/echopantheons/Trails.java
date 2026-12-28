@@ -72,10 +72,13 @@ final class Trails {
         if(f.kind!=CANCEL)next.add(f);
         frames=next.toArray(EMPTY);
     }
+    // A snapshot can arrive during the first tick of a new level, before
+    // the end-of-tick callback. Install the level before consuming it.
+    static void enter(Object world){
+        if(world!=scene){scene=world;frames=EMPTY;Meter.reset();}
+    }
     static void tick(Object world,long age){
-        if(world!=scene){
-            scene=world;frames=EMPTY;Meter.reset();return;
-        }
+        enter(world);
         Flourish[] old=frames;
         for(Flourish f:old)if(!active(f,age)){
             ArrayList<Flourish> next=new ArrayList<>();

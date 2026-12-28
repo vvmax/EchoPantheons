@@ -17,6 +17,9 @@ public final class Archive {
     private final Map<Point,Site> sites=new HashMap<>();
     private final Map<String,Row> global=new HashMap<>();
     private final Map<Cell,List<Site>> regions=new HashMap<>();
+    // Only district records have an entry here. Their four lots are
+    // indexed once when loaded or created. No private altars are indexed.
+    private final Map<Cell,Row[]> districts=new HashMap<>();
     // Archives belong to the server thread. This lookup object never enters
     // the map. A census reads up to 81 columns per player, usually empty.
     private final Cell probe=new Cell(0,0);
@@ -76,8 +79,40 @@ public final class Archive {
     }
     public Row existing(String id){return global.get(id);}
     public Collection<Site> sites(){return sites.values();}
-    public Row global(String id){return global.computeIfAbsent(id,k->new Row(dirty));}
-    public void remove(String id){if(global.remove(id)!=null)dirty.run();}
+    public Row global(String id){
+        Row r=global.get(id);
+        if(r==null){
+            r=new Row(dirty);
+            global.put(id,r);
+            indexLot(id,r);
+        }
+        return r;
+    }
+    public void remove(String id){
+        if(global.remove(id)!=null){indexLot(id,null);dirty.run();}
+    }
+    private void indexLot(String id,Row row){
+        if(!id.startsWith("district."))return;
+        String[] parts=id.split("\\.",-1);
+        if(parts.length!=3&&parts.length!=4)return;
+        int x,z,kind;
+        try{
+            x=Integer.parseInt(parts[1]);z=Integer.parseInt(parts[2]);
+            kind=parts.length==3?4:Integer.parseInt(parts[3]);
+        }catch(NumberFormatException ignored){return;}
+        if(kind<0||kind>4||parts.length==4&&kind==4)return;
+        Cell cell=new Cell(x,z);
+        Row[] lots=districts.computeIfAbsent(cell,k->new Row[5]);
+        lots[kind]=row;
+        if(row==null){
+            for(Row r:lots)if(r!=null)return;
+            districts.remove(cell);
+        }
+    }
+    Row[] district(int x,int z){
+        probe.x=x;probe.z=z;
+        return districts.get(probe);
+    }
     public Map<String,String> snapshot(){
         Map<String,String> entries=new HashMap<>();
         people.forEach((id,p)->p.write(entries,"p/"+id+"/"));
@@ -86,7 +121,7 @@ public final class Archive {
         return entries;
     }
     public void read(Map<String,String> values){
-        people.clear();sites.clear();regions.clear();global.clear();gates.reset();watch.clear();ecology.reset();
+        people.clear();sites.clear();regions.clear();districts.clear();global.clear();gates.reset();watch.clear();ecology.reset();
         builds.reset();survey.reset();
         values.forEach((k,v)->{
             String[] parts=k.split("/",3);

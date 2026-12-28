@@ -143,10 +143,9 @@ public final class Market {
             Chime.TRADE.send(p);
             if(destination!=null){
                 c.lead(destination);
-                p.data().set("track",destination.toString());
-                p.data().set("trackName",c.species().id);
-                p.data().flag("estimated",false);
-                return new Regions.Bearing(destination,c.species().id,true).describe(p.pos(),p.lang());
+                Regions.Bearing route=new Regions.Bearing(destination,c.species().id,true);
+                Directions.pin(p,route);
+                return route.describe(p.pos(),p.lang());
             }
             return p.tr("Получено • ","Received • ")+o.label;
         }

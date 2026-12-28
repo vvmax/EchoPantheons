@@ -84,6 +84,7 @@ public final class Meter {
     static void receive(byte[] data){
         if(data.length==0)return;
         if(data[0]==1)current=decode(data);
+        else if(data[0]==Directions.PACKET)Compass.CLIENT.set(Directions.decode(data));
         else if(data[0]==Hints.PACKET)Hints.advance(data);
         else if(data[0]==Honors.PACKET)Honors.receive(data);
         else if(data[0]==Chime.PACKET)Soundscape.CLIENT.confirm(Chime.decode(data));
@@ -93,7 +94,7 @@ public final class Meter {
             Trails.add(effect);
         }
     }
-    static void reset(){current=NONE;}
+    static void reset(){current=NONE;Compass.CLIENT.set(null);}
     static float charge(String key,double now){
         Meter s=current;
         if(key.equals("perun_axe")&&s.ends[9]>now)return 1;

@@ -12,6 +12,7 @@ public final class EchoClient extends EchoForge.Proxy {
         net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
         mc.func_152344_a(()->{
             if(mc.thePlayer==null||mc.theWorld==null)return;
+            Trails.enter(mc.theWorld);
             // Scheduled callbacks run at the start of Minecraft.runTick.
             // Compare against the post-tick stamp used by the HUD and floor.
             if(data[0]==CombatClock.PACKET)

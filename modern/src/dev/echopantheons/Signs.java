@@ -58,7 +58,12 @@ final class Signs implements BossGauge.Canvas {
             int y=mc.player.getActiveEffects().isEmpty()?7:58;
             int side=BossGauge.CLIENT.indicators(this,w,w<424?Math.max(y,top+3):y,Meter.gaze(),en);
             Lookout.CLIENT.draw(this,w,h,top,side);
-            if(!mc.player.isSpectator())Meter.draw(this,mc.level.getGameTime(),w,h,top,en);
+            if(!mc.player.isSpectator()){
+                Meter.draw(this,mc.level.getGameTime(),w,h,top,en);
+                if(occupied==0&&top==0&&mc.level.dimension()==Level.OVERWORLD&&mc.getCameraEntity()==mc.player)
+                    Compass.CLIENT.draw(this,w,en,mc.player.getX(),mc.player.getZ(),
+                        mc.player.getYRot()+(mc.options.getCameraType().isMirrored()?180:0));
+            }
         }finally{hud=null;}
     }
     public int width(String text){return Minecraft.getInstance().font.width(text);}

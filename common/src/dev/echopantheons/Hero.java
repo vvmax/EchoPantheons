@@ -97,6 +97,7 @@ public abstract class Hero extends Pilgrim {
     }
     public final void logout(){
         state().release(this);
+        state().directions.stop(this);
         data().disconnect();
     }
     public final boolean activate(String id,int ticks,int wear,boolean slot){

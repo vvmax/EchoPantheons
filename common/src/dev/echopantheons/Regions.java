@@ -16,10 +16,16 @@ public final class Regions {
         final String key,area;
         final boolean enabled;
         Slot(long world,int ax,int az,int quadrant,int percent){
+            this(world,ax,az,quadrant,percent,false,new Random(0));
+        }
+        // Invert the quadrant rotation when following one particular kind.
+        // Consume the same random draws in exactly the generator's order.
+        private Slot(long world,int ax,int az,int index,int percent,boolean byKind,Random rng){
             this.ax=ax;this.az=az;
-            long region=(world+341873128712L*ax)^(132897987541L*az);
-            Random rng=new Random(region);
-            kind=(quadrant+rng.nextInt(4))%4;
+            rng.setSeed((world+341873128712L*ax)^(132897987541L*az));
+            int rotate=rng.nextInt(4);
+            int quadrant=byKind?(index-rotate)&3:index;
+            kind=(quadrant+rotate)&3;
             seed=rng.nextLong()+5717L*quadrant;
             rng.setSeed(seed);
             x=SCALE*ax+16*(7+16*(quadrant&1)+rng.nextInt(3))+8;
@@ -49,7 +55,9 @@ public final class Regions {
         return false;
     }
     static int chooseSchool(Land w,Slot slot,String biome){
-        int possible=climates(biome);
+        return school(w,slot,climates(biome));
+    }
+    private static int school(Land w,Slot slot,int possible){
         Row area=w.archive().existing(slot.area);
         if(area!=null&&area.has("school")){
             int group=area.number("school")-1;
@@ -109,8 +117,18 @@ public final class Regions {
         // Stable token so a saved marker still reads correctly after switching language.
         public final String title;
         public final boolean certain;
-        Bearing(Point p,String name,boolean confirmed){pos=p;title=name;certain=confirmed;}
-        private String label(Language lang){
+        final String lot;
+        Bearing(Point p,String name,boolean confirmed){this(p,name,confirmed,"");}
+        Bearing(Point p,String name,boolean confirmed,String lot){
+            pos=p;title=name;certain=confirmed;this.lot=lot;
+        }
+        int region(){
+            int i=title.length()-1;
+            if(i<=0||title.charAt(i)<'0'||title.charAt(i)>'4')return -1;
+            String base=title.substring(0,i);
+            return base.equals("known")||base.equals("estimated")?title.charAt(i)-'0':-1;
+        }
+        String label(Language lang){
             Roster.Kind k=Roster.ALL.get(title);
             if(k!=null)return lang.mob(k);
             Camp camp=Camp.find(title);
@@ -142,76 +160,187 @@ public final class Regions {
                 (certain?"\n"+pos.label():lang.tr("\nРайон поиска, X ","\nSearch area, X ")+pos.x+"  Z "+pos.z);
         }
     }
-    /** Limit biome work even if several players open the atlas together.
-     * Failed candidates are cached so subsequent searches move to the next ring. */
+    /** All players share this per-save probe budget. Cache the biome mask,
+     * not the district's school. Another site can reserve the district later. */
     static final class Survey {
+        static final int LIMIT=8;
         private final LinkedHashMap<String,Integer> guesses=new LinkedHashMap<>();
+        private final LinkedHashSet<Search> waiting=new LinkedHashSet<>();
         long tick=-1;
         int probes;
-        void reset(){guesses.clear();tick=-1;probes=0;}
-        int estimate(Land w,Slot slot){
-            if(w.now()!=tick){tick=w.now();probes=0;}
-            Integer g=guesses.get(slot.area);
-            if(g!=null)return g;
-            if(probes>=8)return -2;
-            probes++;
-            String biome=w.forecast(slot.pos(64));
-            int result=pickSchool(w,slot,climates(biome));
-            if(guesses.size()>=1024)guesses.remove(guesses.keySet().iterator().next());
-            guesses.put(slot.area,result);
-            return result;
-        }
-    }
-    public static Bearing locate(Pilgrim player,int school,boolean unvisited){
-        if(!(player.world() instanceof Land)||player.world().dimension()!=0)return null;
-        Land w=(Land)player.world();
-        if(school<0||school>=Content.SCHOOL.length||!w.rules().school(school))return null;
-        Archive a=w.archive();
-        Point start=player.pos();
-        Profile viewer=player.data();
-        int regionX=start.x>>9,regionZ=start.z>>9;
-        long nearest=4096L*4096,potential=nearest;
-        Bearing result=null,guess=null;
-        List<Slot> candidates=new ArrayList<>();
-        for(int x=regionX-8;x<=regionX+8;x++)for(int z=regionZ-8;z<=regionZ+8;z++){
-            String district="district."+x+"."+z;
-            Row region=a.existing(district);
-            int group=region==null?-1:region.number("school")-1;
-            if(group>=0&&group!=school)continue;
-            for(int i=0;i<4;i++){
-                Slot slot=new Slot(w.seed(),x,z,i,w.rules().frequency);
-                // Frequency changes affect new sites only. Existing locations remain on the map.
-                Row status=a.existing(slot.key);
-                Point dest=slot.pos(start.y);
-                long d=dest.distanceSq(start);
-                if(status!=null&&status.has("done")){
-                    if(!status.has("pos"))continue;
-                    dest=Point.parse(status.get("pos"));
-                    long dx=dest.x-start.x,dz=dest.z-start.z;
-                    d=dx*dx+dz*dz;
-                    if(d>nearest)continue;
-                    Site s=a.site(dest);
-                    if(s==null||!s.found()||s.number("school")!=school+1||s.named()&&!w.rules().enabled(s.id()))continue;
-                    if(viewer.has("visited."+dest)==unvisited)continue;
-                    nearest=d;
-                    Camp camp=Camp.at(s);
-                    result=new Bearing(dest,s.named()?s.id():camp!=null?camp.id:"camp"+school,true);
-                }else if(slot.enabled&&unvisited&&d<=potential&&slot.kind==0){
-                    if(group<0)candidates.add(slot);
-                    else{
-                        potential=d;guess=new Bearing(dest,"known"+school,false);
-                    }
-                }
+        private int reserved;
+        void reset(){guesses.clear();waiting.clear();tick=-1;probes=reserved=0;}
+        private void begin(long now){
+            if(now==tick)return;
+            tick=now;probes=reserved=0;
+            // Allocate the next slice in queue order. Tick order is usually
+            // stable, so "first player gets all 8" can starve late joiners.
+            // A disconnected player's unused grant expires with this tick.
+            int n=min(LIMIT,waiting.size());
+            if(n==0)return;
+            Iterator<Search> first=waiting.iterator();
+            for(int i=0;i<n;i++){
+                Search s=first.next();first.remove();
+                s.queued=false;
+                s.granted=now;
+                s.credit=LIMIT/n+(i<LIMIT%n?1:0);
+                reserved+=s.credit;
             }
         }
-        if(result!=null)return result;
-        if(guess!=null)return guess;
-        candidates.sort(Comparator.comparingLong(slot->slot.pos(start.y).distanceSq(start)));
-        for(Slot slot:candidates){
-            int estimate=a.survey.estimate(w,slot);
-            if(estimate==-2)break;
-            if(estimate==school)return new Bearing(slot.pos(start.y),"estimated"+school,false);
+        void cancel(Search s){
+            if(s.queued){waiting.remove(s);s.queued=false;}
+            if(s.granted==tick){reserved-=s.credit;s.credit=0;}
         }
-        return null;
+        int estimate(Land w,Slot slot){return estimate(w,slot,null);}
+        int estimate(Land w,Slot slot,Search s){
+            begin(w.now());
+            Integer g=guesses.get(slot.key);
+            if(g==null){
+                if(s!=null&&s.granted==tick&&s.credit>0){
+                    s.credit--;reserved--;
+                }else if(probes+reserved>=LIMIT){
+                    if(s!=null&&!s.queued){
+                        waiting.add(s);
+                        s.queued=true;
+                    }
+                    return -2;
+                }
+                probes++;
+                g=climates(w.forecast(slot.pos(64)));
+                if(guesses.size()>=1024)guesses.remove(guesses.keySet().iterator().next());
+                guesses.put(slot.key,g);
+            }
+            return school(w,slot,g);
+        }
+    }
+
+    public static Bearing locate(Pilgrim player,int school,boolean unvisited){
+        Search s=new Search(player,school,unvisited,null);
+        Bearing r=s.next(player);
+        if(s.queued)player.world().archive().survey.cancel(s);
+        return r;
+    }
+
+    /** The grid is examined once per request. A long search keeps only its
+     * candidates and cursor, never a world, connection or player reference. */
+    static final class Search {
+        final int school;
+        final Rite target;
+        private static final long RANGE_SQ=4096L*4096;
+        private final List<Slot> candidates=new ArrayList<>();
+        private final Point start;
+        private int cursor,credit;
+        private boolean queued;
+        private long granted=Long.MIN_VALUE;
+        private Bearing known;
+        Search(Pilgrim player,int school,boolean unvisited,Rite target){
+            this(player,school,unvisited,target,Collections.emptySet());
+        }
+        Search(Pilgrim player,int school,boolean unvisited,Rite target,Set<String> skipped){
+            this.school=school;this.target=target;
+            start=player.pos();
+            if(!(player.world() instanceof Land)||player.world().dimension()!=0)return;
+            Land w=(Land)player.world();
+            if(school<0||school>=5||!w.rules().school(school))return;
+            if(target!=null&&(target.finale()||target.kind.group!=school||!w.rules().enabled(target.kind.id)))return;
+            Archive a=w.archive();
+            Profile viewer=player.data();
+            int regionX=start.x>>9,regionZ=start.z>>9;
+            int kind=target!=null&&target.mini()?1:0;
+            long nearest=RANGE_SQ;
+            // Existing sites first. This pass never rolls a district, builds
+            // a key string, or examines sites outside the search rectangle.
+            for(int x=regionX-8;x<=regionX+8;x++)for(int z=regionZ-8;z<=regionZ+8;z++){
+                Row[] rows=a.district(x,z);
+                if(rows==null)continue;
+                for(int i=target==null?0:kind;i<(target==null?4:kind+1);i++){
+                    Row status=rows[i];
+                    if(status==null||!status.has("done")||!status.has("pos"))continue;
+                    Point dest=Point.parse(status.get("pos"));
+                    long d=distance(dest.x,dest.z);
+                    if(d>nearest||!accessible(w,dest))continue;
+                    Bearing match=completed(w,viewer,dest,unvisited);
+                    if(match!=null){nearest=d;known=match;}
+                }
+            }
+            if(known!=null||!unvisited||w.rules().frequency==0)return;
+            long seed=w.seed();
+            Random rng=new Random(0);
+            for(int x=regionX-8;x<=regionX+8;x++)for(int z=regionZ-8;z<=regionZ+8;z++){
+                Row[] rows=a.district(x,z);
+                if(rows!=null){
+                    Row region=rows[4],status=rows[kind];
+                    if(region!=null&&region.has("school")&&region.number("school")!=school+1)continue;
+                    if(status!=null&&status.has("done"))continue;
+                }
+                Slot slot=new Slot(seed,x,z,kind,w.rules().frequency,true,rng);
+                if(!slot.enabled||distance(slot.x,slot.z)>RANGE_SQ||skipped.contains(slot.key))continue;
+                if(accessible(w,slot.pos(64)))candidates.add(slot);
+            }
+            candidates.sort(Comparator.comparingLong(slot->distance(slot.x,slot.z)));
+        }
+        private long distance(int x,int z){
+            long dx=(long)x-start.x,dz=(long)z-start.z;
+            return dx*dx+dz*dz;
+        }
+        private boolean accessible(Land w,Point q){
+            return !(w instanceof Transit)||((Transit)w).border(q);
+        }
+        private Bearing completed(Land w,Profile viewer,Point dest,boolean unvisited){
+            Site s=w.archive().site(dest);
+            if(s==null||!s.found()||s.number("school")!=school+1||s.named()&&!w.rules().enabled(s.id()))return null;
+            if(target!=null&&!s.id().equals(target.kind.id))return null;
+            if(viewer.has("visited."+dest)==unvisited)return null;
+            Camp camp=Camp.at(s);
+            return new Bearing(dest,s.named()?s.id():camp!=null?camp.id:"camp"+school,true);
+        }
+        private boolean possible(Land w,Slot slot){
+            if(target==null)return true;
+            // Do not request terrain to inspect a shoreline. Reject this
+            // candidate only if neither legal draw yields the requested rite.
+            String id=target.kind.id;
+            return (!wet(target)&&id.equals(choose(w,slot,school,false)))||id.equals(choose(w,slot,school,true));
+        }
+        boolean pending(){return cursor<candidates.size();}
+        int progress(){return cursor;}
+        Bearing next(Pilgrim player){
+            if(player.world().dimension()!=0||!(player.world() instanceof Land))return null;
+            if(known!=null)return known;
+            Land w=(Land)player.world();
+            Archive a=w.archive();
+            // The biome budget is shared. Bound candidate work as well,
+            // including the case where every possible biome was cached.
+            for(int left=32;pending()&&left>0;left--){
+                Slot slot=candidates.get(cursor++);
+                Row r=a.existing(slot.key);
+                if(r!=null&&r.has("done")){
+                    if(!r.has("pos"))continue;
+                    Point dest=Point.parse(r.get("pos"));
+                    if(distance(dest.x,dest.z)>RANGE_SQ||!accessible(w,dest))continue;
+                    Bearing match=completed(w,player.data(),dest,true);
+                    if(match!=null)return found(match);
+                    continue;
+                }
+                boolean planned=r!=null&&r.has("plan");
+                if(planned){
+                    if(target!=null&&!r.get("plan").equals(target.kind.id))continue;
+                }else if(!possible(w,slot))continue;
+                Row district=a.existing(slot.area);
+                int group=district==null?-1:district.number("school")-1;
+                if(group>=0&&group!=school)continue;
+                if(!planned||group<0){
+                    int estimate=a.survey.estimate(w,slot,this);
+                    if(estimate==-2){cursor--;return null;}
+                    if(estimate!=school)continue;
+                }
+                String title=target!=null?target.kind.id:(group>=0?"known":"estimated")+school;
+                return found(new Bearing(slot.pos(start.y),title,false,slot.key));
+            }
+            return null;
+        }
+        private Bearing found(Bearing result){
+            cursor=candidates.size();
+            return known=result;
+        }
     }
 }
