@@ -22,6 +22,39 @@ public final class AtlasChecks {
         if(!(x*x+y*y+z*z>=1e-12))throw new AssertionError(id+" collapsed triangle");
     }
 
+    private static double radius(float[] v,int i){
+        return Math.sqrt(v[i]*v[i]+v[i+1]*v[i+1]+v[i+2]*v[i+2])*26/31;
+    }
+
+    private static boolean same(float[] v,int a,int b){
+        return v[a]==v[b]&&v[a+1]==v[b+1]&&v[a+2]==v[b+2];
+    }
+
+    // Every rim must share a reversed edge with its stone, then sink
+    // through the chord between the underlying plates. A detached top
+    // looks correct from above but floats in profile as the orb rolls.
+    private static void settings(Mesh.Bone ball){
+        float[] v=ball.vertices;
+        int stones=0;
+        for(int i=0;i<v.length;i+=20){
+            double base=radius(v,i)>19?18.92:18.41;
+            if(Math.abs(radius(v,i)-base-.46)>.005||Math.abs(radius(v,i+5)-base-.48)>.005||
+                Math.abs(radius(v,i+10)-base-.46)>.005||Math.abs(radius(v,i+15)-base-.48)>.005)continue;
+            stones++;
+            for(int n=0;n<4;n++){
+                int a=i+n*5,b=i+((n+1)%4)*5,matches=0;
+                for(int j=0;j<v.length;j+=20){
+                    if(!same(v,j,b)||!same(v,j+5,a))continue;
+                    if(radius(v,j+10)>base-1||radius(v,j+15)>base-1)
+                        throw new AssertionError("Shallow sun ball setting");
+                    matches++;
+                }
+                if(matches!=1)throw new AssertionError("Open sun ball setting at "+i/20+" edge "+n);
+            }
+        }
+        if(stones!=40)throw new AssertionError("Sun ball stones "+stones);
+    }
+
     // The scarab rolls a sphere with five raised hoops. The two sides of
     // each hoop face opposite directions, even where they meet at a seam.
     private static void hoops(Mesh.Bone ball){
@@ -53,7 +86,7 @@ public final class AtlasChecks {
         BitSet used=new BitSet(width*height);
         Set<Long> spans=new HashSet<>();
         for(Mesh.Bone b:m.bones){
-            if(b.name.equals("sun_ball"))hoops(b);
+            if(b.name.equals("sun_ball")){hoops(b);settings(b);}
             float[] v=b.vertices;
             for(int i=0;i<v.length;i+=20){
                 String id=m.key+"/"+b.name+"#"+i/20;

@@ -822,9 +822,16 @@ def sun_ball(m):
                     tile([xyz(a,t,p),xyz(a,u,p),xyz(a,u,q),xyz(a,t,q)],'bronze','rim',0)
             if i in (2,4,5,6,8) and j%2==(1 if i in (4,6) else 0):
                 k=(l+r)/2
-                tile([xyz(k-5,(t+u)*.5,base+.46),xyz(k,u-.057,base+.48),
-                      xyz(k+5,(t+u)*.5,base+.46),xyz(k,t+.057,base+.48)],
-                      'sun' if i in (5,8,2) else 'gilt','shine',0)
+                # Hammer the raised inlay into the band. A single floating
+                # diamond left daylight under its rim at grazing angles.
+                angles=[(k-5,(t+u)*.5),(k,u-.057),(k+5,(t+u)*.5),(k,t+.057)]
+                gem=[xyz(a,b,base+(.46 if n%2==0 else .48)) for n,(a,b) in enumerate(angles)]
+                tile(gem,'sun' if i in (5,8,2) else 'gilt','shine',0)
+                # Foot penetrates even the lowest chord of the sixteen
+                # segments. A slight flare gives the setting a gold bevel.
+                foot=[xyz(k+(a-k)*1.12,(t+u)*.5+(b-(t+u)*.5)*1.12,base-1.08) for a,b in angles]
+                for n in range(4):
+                    tile([gem[n],gem[n-1],foot[n-1],foot[n]],'gilt','rim',n%2-1)
     for s,_ in sides():
         m.box(orb,(s*17.67,0,0),(2.11,7.28,7.28),'bronze',(45,0,0),style='rim')
         m.box(orb,(s*18.72,0,0),(1.29,4.43,4.43),'sun',(45,0,0),style='shine')

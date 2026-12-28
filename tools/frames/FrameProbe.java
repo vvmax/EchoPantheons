@@ -42,11 +42,11 @@ abstract class FrameProbe {
     }
     void journal(int scene){throw new IllegalStateException("Use prepare.py --chronicle for this study");}
     boolean paired(){return false;}
-    boolean split(){return reading()&&paired();}
+    boolean split(){return paired();}
     int sampleOrder(){return split()?step/2:step;}
     // Reverse each pair in the next round. Entries keep the same actor,
     // map, clock rate and output size on both sides of the comparison.
-    boolean control(){return split()&&((step+scene+sampleOrder()/6)&1)==0;}
+    boolean control(){return step>=0&&split()&&((step+scene+sampleOrder()/6)&1)==0;}
     boolean reading(){return plan.equals("journal");}
     long painted,volume;
     int drawn;

@@ -24,6 +24,7 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
     private static final Map<String,ResourceLocation> textures=new HashMap<>();
     private final Map<String,ItemStack> icons=new HashMap<>();
     private final BookView book;
+    private final Panels fills=new Panels();
     private boolean scrollDrag;
     private int scaleFactor;
 
@@ -116,6 +117,7 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         }catch(java.io.IOException e){return null;}
     }
     public void draw(BookView.Picture data,int x,int y,int size){
+        fills.flush();
         int n=data.size;
         GL11.glColor4f(1,1,1,1);
         tiles.computeIfAbsent(n,Tile::new).bind(data);
@@ -175,12 +177,14 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_LIGHTING);
             book.draw(this,width,height,mouseX,mouseY);
-        }finally{GL11.glPopAttrib();}
+            fills.flush();
+        }finally{fills.discard();GL11.glPopAttrib();}
     }
     public int width(String text){return fontRendererObj.getStringWidth(text);}
-    public void box(int x,int y,int w,int h,int argb){drawRect(x,y,x+w,y+h,argb);}
-    public void text(String label,int x,int y,int argb){fontRendererObj.drawString(label,x,y,argb);}
+    public void box(int x,int y,int w,int h,int argb){fills.add(x,y,w,h,argb);}
+    public void text(String label,int x,int y,int argb){fills.flush();fontRendererObj.drawString(label,x,y,argb);}
     public void texture(String name,int x,int y,int w,int h){
+        fills.flush();
         ResourceLocation texture=textures.computeIfAbsent(name,v->new ResourceLocation(Roster.DOMAIN,
             "textures/"+(v.startsWith("item/")?"items/"+v.substring(5):"gui/"+v)+".png"));
         GL11.glColor4f(1,1,1,1);
@@ -202,6 +206,7 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         return ForgeContent.stack("return_cache",1);
     }
     public void item(String key,int x,int y){
+        fills.flush();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT);
         try{
             GL11.glColor4f(1,1,1,1);
@@ -213,8 +218,9 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         }finally{GL11.glPopAttrib();}
     }
     public void clip(int x,int y,int w,int h){
+        fills.flush();
         int f=scaleFactor;
         GL11.glEnable(GL11.GL_SCISSOR_TEST);GL11.glScissor(x*f,mc.displayHeight-(y+h)*f,w*f,h*f);
     }
-    public void unclip(){GL11.glDisable(GL11.GL_SCISSOR_TEST);}
+    public void unclip(){fills.flush();GL11.glDisable(GL11.GL_SCISSOR_TEST);}
 }

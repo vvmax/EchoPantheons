@@ -12,12 +12,44 @@ PROJECT = HERE.parents[1]
 
 def instrument_book(source, destination, name='BookScreen'):
     screen = source.read_text(encoding='utf-8').replace('BookScreen', name)
-    screen, n = re.subn(r'^( +)(book\.draw\(.*?\);)$',
+    screen, n = re.subn(r'^( +)(book\.draw\(.*?\);(?:\n +fills\.flush\(\);)?)$',
                         r'\1BookProbe.start(this);\n\1\2\n\1BookProbe.end(this,book,width,height);',
                         screen, flags=re.MULTILINE)
     if n != 1:
         raise ValueError(f'Cannot find book draw entry point in {source}')
     (destination / f'{name}.java').write_text(screen, encoding='utf-8')
+
+
+def instrument_renderer(client, probe, source, destination):
+    """Use one world and one GPU context for both versions of the Forge renderer."""
+    previous = source.read_text(encoding='utf-8').replace('EchoClient', 'PreviousClient')
+    signature = 'static class SpiritRenderer extends Render {'
+    marker = 'EchoMob.class,new SpiritRenderer()'
+    if previous.count(signature) != 1 or client.count(marker) != 1:
+        raise ValueError(f'Cannot locate the Forge rendering entry points in {source}')
+    previous = previous.replace(signature, signature + '\n        float radius(){return shadowSize;}')
+    (destination / 'PreviousClient.java').write_text(previous, encoding='utf-8')
+    client = client.replace(marker, 'EchoMob.class,new PairedRenderer()')
+    combined = """
+    static class PairedRenderer extends SpiritRenderer {
+        final PreviousClient.SpiritRenderer previous=new PreviousClient.SpiritRenderer();
+        @Override public void doRender(Entity actor,double x,double y,double z,float heading,float partial){
+            if(!Legacy.before){super.doRender(actor,x,y,z,heading,partial);return;}
+            previous.setRenderManager(renderManager);
+            previous.doRender(actor,x,y,z,heading,partial);
+            shadowSize=previous.radius();
+        }
+    }
+"""
+    client = client.replace(signature, combined + signature)
+    probe = probe.replace('    void align(', '''    static boolean before;
+    @Override boolean paired(){return !reading();}
+    @Override void set(int key,int tick,double x,double y,double z){
+        super.set(key,tick,x,y,z);
+        before=control();
+    }
+    void align(''')
+    return client, probe
 
 
 def prepare(args):
@@ -43,8 +75,19 @@ def prepare(args):
     target.mkdir(parents=True, exist_ok=False)
     extra = target / 'generated'
     extra.mkdir()
+    if args.compare_renderer:
+        client, probe = instrument_renderer(client, probe, args.compare_renderer, extra)
     (extra / original.name).write_text(client, encoding='utf-8')
     skip = {original}
+    if args.compare_hud:
+        hud = original.with_name('Signs.java')
+        source_hud = hud.read_text(encoding='utf-8')
+        marker = 'fills.add(x,y,w,h,color);'
+        if source_hud.count(marker) != 1:
+            raise ValueError(f'Cannot locate the HUD batch entry point in {hud}')
+        skip.add(hud)
+        (extra / hud.name).write_text(source_hud.replace(
+            marker, 'if(Legacy.before)Gui.drawRect(x,y,x+w,y+h,color);else ' + marker), encoding='utf-8')
     if args.chronicle:
         if args.alpha:
             raise ValueError('The alpha has no Chronicle')
@@ -59,7 +102,7 @@ def prepare(args):
             reader = reader.replace('BookScreen screen=new BookScreen(page);',
                                     base + ' screen=p.control()?new PreviousScreen(page):new BookScreen(page);')
             probe = probe.replace('    void align(',
-                                  '    @Override boolean paired(){return true;}\n    void align(')
+                                  '    @Override boolean paired(){return reading();}\n    void align(')
         (extra / 'BookProbe.java').write_text(reader, encoding='utf-8')
         get = 'mc.currentScreen' if legacy else 'mc.gui.screen()'
         setter = 'getMinecraft().displayGuiScreen' if legacy else 'getInstance().gui.setScreen'
@@ -81,6 +124,8 @@ def prepare(args):
     if legacy and not args.alpha and (source / 'dev/echopantheons/Surface.java').is_file():
         if 'class Pass' in (source / 'dev/echopantheons/Surface.java').read_text(encoding='utf-8'):
             files.append(HERE / 'LightCheck.java')
+            if root == PROJECT:
+                files.extend([HERE / 'FacingCheck.java', HERE / 'PanelCheck.java'])
     javac = args.javac
     if not javac:
         home = os.environ.get('JAVA8_HOME' if legacy else 'JAVA25_HOME')
@@ -102,11 +147,17 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path, help='new directory, outside the mod sources')
     parser.add_argument('--source', type=Path, default=PROJECT, help='checkout or unpacked source archive')
     parser.add_argument('--chronicle', action='store_true', help='include the local Chronicle frame comparison')
+    parser.add_argument('--compare-hud', action='store_true', help='also restore individual rectangles for controls')
+    parser.add_argument('--compare-renderer', type=Path, help='pair every Forge battle with this EchoClient.java')
     parser.add_argument('--compare-screen', type=Path, help='pair every Chronicle scene with this BookScreen.java')
     parser.add_argument('--alpha', action='store_true', help='target v0.3.0-alpha.1 without the new battle cues')
     parser.add_argument('--classpath', help='development runtime excluding the mod')
     parser.add_argument('--javac', help='absolute path to JDK 8 or 25 javac')
     options = parser.parse_args()
+    if options.compare_hud and not options.compare_renderer:
+        parser.error('--compare-hud requires --compare-renderer')
+    if options.compare_renderer and (options.compare_screen or options.alpha or options.loader != 'forge'):
+        parser.error('--compare-renderer requires a compatible Forge version and no --compare-screen')
     if options.compare_screen and not options.chronicle:
         parser.error('--compare-screen requires --chronicle')
     if options.loader == 'forge' and not options.classpath:

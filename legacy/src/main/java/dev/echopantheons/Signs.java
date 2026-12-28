@@ -22,6 +22,7 @@ import org.lwjgl.opengl.GL11;
 
 public final class Signs implements BossGauge.Canvas {
     private final Minecraft mc=Minecraft.getMinecraft();
+    private final Panels fills=new Panels();
     private final RenderItem renderer=new RenderItem();
     private static final Theme THEME=new Theme();
     private static Ground terrain;
@@ -71,6 +72,7 @@ public final class Signs implements BossGauge.Canvas {
     private final Map<String,Mesh.Bone> held=new HashMap<>();
     public int width(String text){return mc.fontRenderer.getStringWidth(text);}
     public void texture(String name,int x,int y,int w,int h){
+        fills.flush();
         ResourceLocation texture=textures.computeIfAbsent(name,k->new ResourceLocation(Roster.DOMAIN,"textures/gui/"+k+".png"));
         GL11.glColor4f(1,1,1,1);
         GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -78,14 +80,15 @@ public final class Signs implements BossGauge.Canvas {
         Gui.func_146110_a(x,y,0f,0f,w,h,w,h);
         GL11.glDisable(GL11.GL_BLEND);
     }
-    public void text(int x,int y,String line,int color){mc.fontRenderer.drawStringWithShadow(line,x,y,color);}
+    public void text(int x,int y,String line,int color){fills.flush();mc.fontRenderer.drawStringWithShadow(line,x,y,color);}
     public void icon(String key,int x,int y){
+        fills.flush();
         RenderHelper.enableGUIStandardItemLighting();
         renderer.renderItemAndEffectIntoGUI(mc.fontRenderer,mc.getTextureManager(),
             icons.computeIfAbsent(key,k->ForgeContent.stack(k,1)),x,y);
         RenderHelper.disableStandardItemLighting();
     }
-    public void box(int x,int y,int w,int h,int color){Gui.drawRect(x,y,x+w,y+h,color);}
+    public void box(int x,int y,int w,int h,int color){fills.add(x,y,w,h,color);}
     @SubscribeEvent public void meters(RenderGameOverlayEvent.Post event){
         if(event.type!=RenderGameOverlayEvent.ElementType.ALL||mc.theWorld==null||mc.thePlayer==null||
                 mc.currentScreen!=null||mc.gameSettings.showDebugInfo||mc.gameSettings.hideGUI)return;
@@ -99,7 +102,8 @@ public final class Signs implements BossGauge.Canvas {
             int side=BossGauge.CLIENT.indicators(this,w,w<424?Math.max(7,top+3):7,Meter.gaze(),en);
             Lookout.CLIENT.draw(this,w,h,top,side);
             Meter.draw(this,mc.theWorld.getTotalWorldTime(),w,h,top,en);
-        }finally{GL11.glPopAttrib();}
+            fills.flush();
+        }finally{fills.discard();GL11.glPopAttrib();}
     }
     @SubscribeEvent public void sand(EntityViewRenderEvent.RenderFogEvent event){
         if(mc.theWorld!=null&&Meter.dust(mc.theWorld.getTotalWorldTime())){

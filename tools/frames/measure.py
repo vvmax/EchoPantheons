@@ -53,13 +53,11 @@ if __name__ == '__main__':
     parser.add_argument('--compare', help='also read the paired control files using this label')
     parser.add_argument('--rounds', type=int, default=4)
     args = parser.parse_args()
-    if args.compare and not args.chronicle:
-        parser.error('--compare requires --chronicle')
     if args.rounds < 1:
         parser.error('expected at least one round')
     rows = list(summary(args.folder, args.loader, args.build, args.rounds, args.chronicle))
     if args.compare:
-        rows[:0] = summary(args.folder, args.loader, args.compare, args.rounds, True, 'control-')
+        rows[:0] = summary(args.folder, args.loader, args.compare, args.rounds, args.chronicle, 'control-')
     out = csv.writer(sys.stdout, lineterminator='\n')
     cols = ['mean_ms', 'median_ms', 'p95_ms', 'p99_ms', 'max_ms', 'thread_KiB_per_frame', 'thread_KiB_median']
     out.writerow(['loader', 'build', 'scene', 'round', 'frames'] + cols +

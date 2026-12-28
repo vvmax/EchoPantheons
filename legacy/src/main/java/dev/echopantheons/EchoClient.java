@@ -102,6 +102,9 @@ public final class EchoClient extends EchoForge.Proxy {
                     GL11.glPopMatrix();
                     GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
                 }
+                // The normal body and its projectile both flip two axes.
+                // Moon echoes above reverse winding, so stay two-sided.
+                GL11.glEnable(GL11.GL_CULL_FACE);
                 GL11.glTranslated(x,y,z);GL11.glRotatef(180-yaw,0,1,0);
                 if(pose.flight>0&&mesh.projectile!=null){
                     GL11.glPushMatrix();
@@ -129,7 +132,7 @@ public final class EchoClient extends EchoForge.Proxy {
             if(pitch!=0)GL11.glRotatef(pitch,1,0,0);
             if(b==mesh.projectile?pose.flight==0:!pose.hidden())
                 pass.draw(b,pose.reflection(b),pose.inlay(b));
-            for(Mesh.Bone child:b.children)draw(child,pose,mesh,pass);
+            for(int i=0;i<b.children.size();i++)draw(b.children.get(i),pose,mesh,pass);
             GL11.glPopMatrix();
         }
     }
