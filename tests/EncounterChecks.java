@@ -223,8 +223,24 @@ public final class EncounterChecks implements Life.Body {
         check(!d.collect(other,tag)&&d.collect(p,tag)&&!d.collect(p,tag),"parcel ownership");
         check(Collections.frequency(Arrays.asList(p.tags),tag)==1,"one parcel");
     }
+    private static void profiles(){
+        int[] writes={0};
+        Archive a=new Archive(()->writes[0]++);
+        UUID first=new UUID(4,4),other=new UUID(5,5); // same hash, different identities
+        Profile p=a.profile(first);
+        check(p!=a.profile(other)&&p==a.profile(new UUID(4,4)),"UUID profile identity");
+        check(writes[0]==0&&a.snapshot().isEmpty(),"reading an empty profile writes progress");
+        p.owe("iron_ingot",3);
+        check(writes[0]==1&&a.profile(other).pending("iron_ingot")==0,"cross-account debt");
+        Map<String,String> before=a.snapshot();
+        a.read(before);
+        check(a.profile(first)!=p&&a.profile(first).pending("iron_ingot")==3,"stale profile after reload");
+        check(a.snapshot().equals(before)&&writes[0]==1,"reload mutated a record");
+        a.read(Collections.emptyMap());
+        check(a.profile(first).pending("iron_ingot")==0,"forgotten debt survived");
+    }
     public static void main(String[] args){
-        delivery();watch();
+        profiles();delivery();watch();
         new EncounterChecks("thor").group();
         new EncounterChecks("draugr_jarl").failures();
         new EncounterChecks("zeus").abandonment();

@@ -19,7 +19,13 @@ public final class Archive {
     private final Map<Long,Set<Site>> regions=new HashMap<>();
 
     public Archive(Runnable dirty){this.dirty=dirty;}
-    public Profile profile(UUID id){return people.computeIfAbsent(id,k->new Profile(dirty));}
+    public Profile profile(UUID id){
+        // Hit many times per player and tick. A capturing mapping function
+        // allocated even on hits in both profiled JVMs.
+        Profile p=people.get(id);
+        if(p==null){p=new Profile(dirty);people.put(id,p);}
+        return p;
+    }
     public Site site(Point p){return sites.get(p);}
     private static long region(int x,int z){return ((long)x<<32)^(z&0xffffffffL);}
     public Site register(Point p){
