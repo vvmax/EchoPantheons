@@ -18,6 +18,13 @@ public final class WorldCheck implements ModInitializer {
                 study=new FabricStudy(server.overworld());
                 return;
             }
+            if(DistrictCheck.requested()){
+                if(!"echo-smoke".equals(server.getWorldData().getLevelName()))
+                    throw new AssertionError("Terrain checks require a disposable echo-smoke level");
+                new DistrictCheck(new FabricCampaign(server.overworld())).terrain("Fabric");
+                server.halt(false);
+                return;
+            }
             if(RestartCheck.requested()){
                 new FabricCampaign(server.overworld()).restart();
                 server.halt(false);

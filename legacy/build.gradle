@@ -23,7 +23,10 @@ sourceSets {
 }
 def studyPath = providers.gradleProperty('serverStudy').orNull
 def studyOutput = studyPath ? file(studyPath) : null
-if (project.hasProperty('serverSmoke') || studyOutput) {
+def terrainPath = providers.gradleProperty('serverTerrain').orNull
+def terrainOutput = terrainPath ? file(terrainPath) : null
+if (studyOutput && terrainOutput) throw new GradleException('Choose one server measurement at a time')
+if (project.hasProperty('serverSmoke') || studyOutput || terrainOutput) {
     tasks.named('runServer') {
         dependsOn tasks.named('smokeClasses')
         classpath += sourceSets.smoke.output
@@ -38,7 +41,19 @@ if (project.hasProperty('serverSmoke') || studyOutput) {
             maxHeapSize = '2500m'
             jvmArgs '-XX:ActiveProcessorCount=3'
         }
+        if (terrainOutput) {
+            systemProperty 'echopantheons.terrain', terrainOutput.absolutePath
+            systemProperty 'echopantheons.terrain.districts', providers.gradleProperty('districts').getOrElse('9')
+            maxHeapSize = '4G'
+            jvmArgs '-XX:ActiveProcessorCount=2'
+        }
+        def terrainSeed = providers.gradleProperty('terrainSeed').getOrElse('716243')
         doFirst {
+            if (terrainOutput) {
+                if (terrainOutput.exists() || !terrainSeed.isLong() || terrainSeed.toLong() == 0L)
+                    throw new GradleException("Select a new CSV file and a nonzero signed long seed")
+                terrainOutput.parentFile.mkdirs()
+            }
             if (studyOutput) {
                 if (studyOutput.exists()) throw new GradleException("Select a new CSV file for the study")
                 studyOutput.parentFile.mkdirs()
@@ -52,9 +67,10 @@ if (project.hasProperty('serverSmoke') || studyOutput) {
             Files.copy(eula.toPath(),new File(workingDir,'eula.txt').toPath())
             // This seed populates a viable shrine region while selecting
             // the initial spawn, before the overworld is registered.
-            def seed = studyOutput ? '716243' : '-4433418961973298188'
+            def seed = terrainOutput ? terrainSeed : (studyOutput ? '716243' : '-4433418961973298188')
             new File(workingDir,'server.properties').text =
-                'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\n' +
+                'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\n' +
+                (terrainOutput ? '' : 'level-type=FLAT\n') +
                 "level-seed=${seed}\nspawn-protection=0\nview-distance=3\n" + (studyOutput ? 'difficulty=2\n' : '')
         }
         doLast {
@@ -66,6 +82,11 @@ if (project.hasProperty('serverSmoke') || studyOutput) {
             }.join('\n')
             if (text.contains('FMLIndexedMessageCodec exception') || text.contains('SimpleChannelHandlerWrapper exception')) {
                 throw new GradleException("FML packet delivery failed. Check ${logs}")
+            }
+            if (terrainOutput) {
+                if (!text.contains("ECHO_TERRAIN_PASS Forge seed ${terrainSeed} ") || !terrainOutput.isFile())
+                    throw new GradleException("Incomplete terrain survey. Check ${logs}")
+                return
             }
             if (studyOutput) {
                 if (!text.contains('ECHO_STUDY_PASS') || !studyOutput.isFile()) {

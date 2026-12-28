@@ -7,7 +7,7 @@ import dev.echopantheons.Archive.Site;
 public final class BuildingChecks {
     static int peak,peakReads;
     static class TestLand extends SandboxWorld implements Land {
-        int writes;
+        int writes,surfaces;
         boolean unloaded;
         Set<Point> containers=new HashSet<>();
         Map<String,Integer> chest=new HashMap<>();
@@ -17,7 +17,8 @@ public final class BuildingChecks {
         public long seed(){return seed;}
         public String climate(Point p){return "plains";}
         static long key(int x,int z){return ((long)x<<32)^(z&0xffffffffL);}
-        public int surface(int x,int z){return unloaded?UNLOADED:heights.getOrDefault(key(x,z),70);}
+        public boolean ready(int x,int z){return !unloaded;}
+        public int surface(int x,int z){surfaces++;return unloaded?UNLOADED:heights.getOrDefault(key(x,z),70);}
         public boolean container(Point p){return containers.contains(p);}
         public boolean stock(Point p,Map<String,Integer> items){
             check(chest.isEmpty(),"duplicate chest");
@@ -33,9 +34,10 @@ public final class BuildingChecks {
         void run(){
             int budget=500;
             while(archive.builds.backlog()>0&&--budget>0){
-                writes=reads=0;now++;
+                writes=reads=surfaces=0;now++;
                 archive.builds.tick(this);
                 peak=Math.max(peak,writes);peakReads=Math.max(peakReads,reads);
+                check(surfaces<=32,"height probes "+surfaces);
                 check(writes<=128&&reads<2000,"generation spike "+writes+" "+reads);
             }
             check(budget>0,"generation never finishes");
@@ -70,7 +72,8 @@ public final class BuildingChecks {
         check(seen.contains(p.slab.offset(1,0)),p.id+" inaccessible map");
         for(int[] d:Blueprint.CARDINAL){
             Point edge=new Point(d[0]*p.radius,0,d[1]*p.radius);
-            check(seen.contains(edge),p.id+" blocked exit "+edge);
+            for(int i=-2;i<=2;i++)
+                check(seen.contains(edge.offset(i*d[1],i*d[0])),p.id+" blocked exit "+edge+" offset "+i);
         }
     }
 
@@ -193,6 +196,58 @@ public final class BuildingChecks {
         Regions.Bearing b=Regions.locate(p,school,true);
         check(b!=null&&b.certain&&b.pos.equals(slot.pos(70))&&w.reads==0,"map caused world reads");
     }
+    private static Regions.Slot lot(TestLand w,int kind){
+        for(int i=0;i<4;i++){
+            Regions.Slot slot=new Regions.Slot(w.seed(),-2,1,i,100);
+            if(slot.kind==kind)return slot;
+        }
+        throw new AssertionError("no slot of type "+kind);
+    }
+    private static void populate(TestLand w,Regions.Slot slot){
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+            Regions.chunk(w,(slot.x>>4)+i,(slot.z>>4)+j,true);
+    }
+    static void relocate(){
+        TestLand w=new TestLand();
+        Regions.Slot slot=lot(w,2);
+        // An existing container at the exact centre prevents the first
+        // placement. A shifted camp must leave it untouched.
+        Point original=slot.pos(70);
+        w.containers.add(original.plus(0,-1,0));
+        Point expected=original.offset(0,-14);
+        Guest guest=w.guest();
+        guest.position=expected.offset(0,-7);
+        populate(w,slot);
+        for(int i=0;i<90;i++){w.now++;w.archive.builds.tick(w);}
+        Archive.Row row=w.archive.existing(slot.key);
+        check(row!=null&&row.get("origin").equals(expected.toString()),"unexpected camp move");
+        check(w.blocks.isEmpty()&&!row.has("cursor"),"building on player after shift");
+        guest.position=CENTER;
+        for(int i=0;i<35&&w.blocks.isEmpty();i++){w.now++;w.archive.builds.tick(w);}
+        check(!w.blocks.isEmpty()&&row.number("cursor")>0&&w.chest.isEmpty(),"no stored cursor");
+        TestLand loaded=new TestLand();
+        loaded.archive.read(w.archive.snapshot());
+        loaded.blocks.putAll(w.blocks);loaded.states.putAll(w.states);loaded.heights.putAll(w.heights);
+        loaded.containers.addAll(w.containers);
+        loaded.archive.builds.command(loaded,"op","preview","camp_2_1",expected.x+14,expected.z,loaded.messages::add);
+        loaded.run();
+        check(loaded.messages.toString().contains("уже строится"),"unloaded natural lot was not reserved "+loaded.messages);
+        Regions.chunk(loaded,slot.x>>4,slot.z>>4,false);loaded.run();
+        Site site=loaded.archive.site(expected);
+        check(site!=null&&site.found()&&loaded.archive.sites().size()==1,"shift lost on disk");
+        check(!loaded.blocks.containsKey(original.plus(0,-1,0)),"damaged container");
+        for(Point placed:loaded.blocks.keySet())
+            check(slot.bit(placed.x>>4,placed.z>>4)!=0,"write outside new chunks");
+        Regions.Bearing b=Regions.locate(loaded.guest(),site.number("school")-1,true);
+        check(b!=null&&b.certain&&b.pos.equals(expected),"map uses stale lot centre");
+        // Even a completely blocked lot must leave the district unclaimed.
+        TestLand full=new TestLand();
+        for(int i=-22;i<=22;i++)for(int j=-22;j<=22;j++)
+            full.containers.add(original.plus(i,-1,j));
+        populate(full,slot);full.run();
+        check(full.blocks.isEmpty()&&full.archive.existing(slot.area)==null,"failed lot fixed the school");
+        check(Regions.reserve(full,slot,1)&&!Regions.reserve(full,slot,0),"parallel surveys changed schools");
+    }
     static void landings(){
         String id="zeus";
         int reach=new Monument(id,1L).radius+1;
@@ -206,8 +261,14 @@ public final class BuildingChecks {
         land.place(s.plus(0,-1,0),"water",0);
         land.place(e,"stone",0);
         land.place(e.plus(0,1,0),"stone",0);
+        for(int i=-2;i<=2;i++)if(i!=0){
+            land.place(n.offset(i,0),"oak_log",0);
+            land.place(s.offset(i,0),"oak_log",0);
+            land.place(e.offset(0,i),"oak_log",0);
+            land.place(w.offset(0,i),"oak_log",0);
+        }
         land.command("preview",id);
-        check(land.messages.toString().contains("сухих выходов")&&land.blocks.size()==5,"false exits "+land.messages);
+        check(land.messages.toString().contains("сухих выходов")&&land.blocks.size()==21,"false exits "+land.messages);
         land.place(n.plus(0,-2,0),"dirt",0);
         land.place(n.plus(0,1,0),"oak_log",0);
         land.command("preview",id);
@@ -224,8 +285,36 @@ public final class BuildingChecks {
         land.command("preview",id);land.command("build",id);
         check(land.archive.site(CENTER)!=null&&land.at(w.plus(0,1,0)).equals("short_grass"),"safe steps blocked or changed");
     }
+    static void simultaneous(){
+        // Two approvals may exist before either operator starts building.
+        // Neither the losing build nor its corners may write a single block.
+        TestLand w=new TestLand();
+        for(String verb:new String[]{"preview","build"}){
+            for(int i=0;i<2;i++){
+                String result=w.archive.builds.command(w,"op"+i,verb,"zeus",8+i*26,8+i*26,w.messages::add);
+                check(!result.startsWith("Сначала"),"missing preview "+w.messages);
+            }
+            w.run();
+        }
+        check(w.archive.sites().size()==1&&w.containers.size()==1,"competing construction "+w.messages);
+        Point center=w.archive.sites().iterator().next().pos;
+        int radius=new Monument("zeus",0).radius;
+        for(Point p:w.blocks.keySet())
+            check(Math.max(Math.abs(p.x-center.x),Math.abs(p.z-center.z))<=radius,"losing survey wrote "+p);
+        w.messages.clear();
+        w.archive.builds.command(w,"late","preview","zeus",42-center.x,42-center.z,w.messages::add);
+        w.run();
+        check(!w.messages.toString().contains("/epstructure build"),"diagonal overlap after completion");
+    }
     static void protection(){
         TestLand w=new TestLand();String id="zeus";
+        // Finding a nearby shore may touch 52 columns. Split that search
+        // over ticks, independently of the shape of the destination.
+        populate(w,lot(w,0));w.run();check(w.archive.sites().size()==1,"missing deity");
+        w=new TestLand();w.command("preview",id);
+        w.archive.read(w.archive.snapshot());w.command("build",id);
+        check(w.blocks.isEmpty(),"stale permit retained after reloading");
+        w=new TestLand();
         w.command("preview",id);w.place(CENTER.plus(17,0,9),"brick",0);w.command("build",id);
         check(w.blocks.size()==1&&w.archive.sites().isEmpty(),"changed footprint");
         w=new TestLand();w.containers.add(CENTER.plus(2,-1,4));w.command("preview",id);w.command("build",id);
@@ -236,7 +325,7 @@ public final class BuildingChecks {
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())if(!id.equals("nameless"))structure(id);
         for(int school=0;school<5;school++)for(int i=0;i<2;i++)structure(Monument.camp(school,i));
-        protection();landings();regions();settlements();
+        protection();simultaneous();landings();regions();relocate();settlements();
         System.out.println("World PASS 40 playable sites + 10 camps. Peak per tick "+peak+" writes, "+peakReads+" reads.");
     }
 }

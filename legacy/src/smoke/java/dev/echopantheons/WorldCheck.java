@@ -160,6 +160,10 @@ public final class WorldCheck {
             return;
         }
         try{
+            if(DistrictCheck.requested()){
+                new DistrictCheck(new ForgeCampaign(w)).terrain("Forge");
+                return;
+            }
             if(RestartCheck.requested()){
                 new ForgeCampaign(w).restart();
                 return;

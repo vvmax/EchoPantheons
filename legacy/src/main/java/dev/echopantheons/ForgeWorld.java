@@ -131,7 +131,13 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
                     if(mode<0)throw new IllegalArgumentException(id);
                 }
         }
-        return place(p,key,mode)||at(p).equals(id);
+        // A 1.7 replacement such as polished_andesite -> stone can be
+        // identical to the ground. setBlock reports false for that no-op.
+        if(!level.blockExists(p.x,p.y,p.z))return false;
+        Block target=resolve(key);
+        if(target==null)return false;
+        if(level.getBlock(p.x,p.y,p.z)==target&&level.getBlockMetadata(p.x,p.y,p.z)==mode)return true;
+        return level.setBlock(p.x,p.y,p.z,target,mode,2);
     }
     @Override public boolean stock(Point p,Map<String,Integer> items){
         if(!at(p).equals("air")||!place(p,"chest",0))return false;

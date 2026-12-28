@@ -88,6 +88,9 @@ abstract class CampaignCheck {
                     String key=part.id+" "+part.mode;
                     if(!palette.add(key))continue;
                     check(root.decorate(at,part.id,part.mode),id+" decoration "+key);
+                    // Both vanilla setters return false when the desired native
+                    // state is already present, including legacy aliases.
+                    check(root.decorate(at,part.id,part.mode),id+" identical decoration "+key);
                     String block=root.at(at);
                     check(!block.equals("air")&&!block.equals("unloaded"),id+" empty "+key);
                     if(part.id.endsWith("_stairs")||part.id.endsWith("_slab"))checkFitting(at,part);

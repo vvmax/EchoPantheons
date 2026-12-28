@@ -87,6 +87,7 @@ public final class Archive {
     }
     public void read(Map<String,String> values){
         people.clear();sites.clear();regions.clear();global.clear();gates.reset();watch.clear();ecology.reset();
+        builds.reset();survey.reset();
         values.forEach((k,v)->{
             String[] parts=k.split("/",3);
             if(parts.length!=3)return;

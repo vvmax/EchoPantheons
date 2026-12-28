@@ -277,12 +277,15 @@ public final class ForgeContent {
             return vanilla((String)Block.blockRegistry.getNameForObject(b));
         }
         @Override public int mode(int x,int y,int z){return level.blockExists(x,y,z)?level.getBlockMetadata(x,y,z):0;}
-        @Override public boolean set(int x,int y,int z,String id,int mode){
-            if(!level.blockExists(x,y,z))return false;
+        final Block resolve(String id){
             Block block=BLOCKS.get(id);
             if(block==null)block=(Block)Block.blockRegistry.getObject("minecraft:"+VANILLA.getOrDefault(id,id));
-            if(block==null||block==Blocks.air&&!id.equals("air"))return false;
-            return level.setBlock(x,y,z,block,mode,2);
+            return block==Blocks.air&&!id.equals("air")?null:block;
+        }
+        @Override public boolean set(int x,int y,int z,String id,int mode){
+            if(!level.blockExists(x,y,z))return false;
+            Block block=resolve(id);
+            return block!=null&&level.setBlock(x,y,z,block,mode,2);
         }
     }
     static class ShrineBlock extends Block {

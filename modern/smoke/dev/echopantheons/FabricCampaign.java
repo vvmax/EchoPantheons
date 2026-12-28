@@ -62,7 +62,7 @@ final class FabricCampaign extends CampaignCheck {
         // for terrain leaves the new dimension's entity sections hidden.
         ChunkPos middle=ChunkPos.containing(FabricWorld.pos(center));
         var ring=next.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL,middle,FabricWorld.ticketRadius(1));
-        long limit=System.nanoTime()+15_000_000_000L;
+        long limit=System.nanoTime()+(DistrictCheck.requested()?60_000_000_000L:15_000_000_000L);
         next.getServer().managedBlock(()->{
             next.getEntityManager().processPendingLoads();
             return ring.isDone()&&Observatory.ready(w,center)||System.nanoTime()>limit;

@@ -55,9 +55,14 @@ public final class Regions {
             int group=area.number("school")-1;
             return w.rules().school(group)&&(possible&(1<<group))!=0?group:-1;
         }
-        int choice=pickSchool(w,slot,possible);
-        if(choice>=0)w.archive().global(slot.area).set("school",choice+1);
-        return choice;
+        return pickSchool(w,slot,possible);
+    }
+    // A cliff, ocean or occupied lot must not lock all of the other
+    // quadrants to a school. Reserve only after the entire survey passes.
+    static boolean reserve(Land w,Slot slot,int group){
+        Row area=w.archive().global(slot.area);
+        if(!area.has("school"))area.set("school",group+1);
+        return area.number("school")==group+1;
     }
     static int pickSchool(Land w,Slot slot,int possible){
         List<Integer> list=new ArrayList<>(5);
@@ -143,6 +148,7 @@ public final class Regions {
         private final LinkedHashMap<String,Integer> guesses=new LinkedHashMap<>();
         long tick=-1;
         int probes;
+        void reset(){guesses.clear();tick=-1;probes=0;}
         int estimate(Land w,Slot slot){
             if(w.now()!=tick){tick=w.now();probes=0;}
             Integer g=guesses.get(slot.area);
@@ -179,8 +185,11 @@ public final class Regions {
                 Point dest=slot.pos(start.y);
                 long d=dest.distanceSq(start);
                 if(status!=null&&status.has("done")){
-                    if(!status.has("pos")||d>nearest)continue;
+                    if(!status.has("pos"))continue;
                     dest=Point.parse(status.get("pos"));
+                    long dx=dest.x-start.x,dz=dest.z-start.z;
+                    d=dx*dx+dz*dz;
+                    if(d>nearest)continue;
                     Site s=a.site(dest);
                     if(s==null||!s.found()||s.number("school")!=school+1||s.named()&&!w.rules().enabled(s.id()))continue;
                     if(viewer.has("visited."+dest)==unvisited)continue;

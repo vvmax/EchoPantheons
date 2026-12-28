@@ -23,10 +23,15 @@ public final class Construction {
     // Never pause in the middle of a column. Reserve space for its entire
     // vertical range and for the controller and chest in finish().
     private static final int COLUMNS=32,MAX_ROOF=24,MAX_FILL=5;
+    private static final int[][] SHIFTS={{0,0},{0,-1},{1,0},{0,1},{-1,0},{1,-1},{1,1},{-1,1},{-1,-1}};
+    private static final int[] LANDINGS={0,-1,1,-2,2};
     private static final int CHANGES=128-(MAX_ROOF+MAX_FILL+1)-2+1;
     private static final long NANOS=1600000;
     private final Map<String,Job> pending=new LinkedHashMap<>();
     private final Map<String,Preview> approvals=new HashMap<>();
+    // Only confirmed, active operator builds. Natural jobs use their
+    // persisted origin and are separated by the 16-chunk quadrant grid.
+    private final Set<Job> operators=new HashSet<>();
     private static boolean allowed(Rules rules,String id){
         if(id.matches("camp_[0-4]_[01]"))return rules.school(id.charAt(5)-'0');
         Blueprint layout=Blueprint.get(id);
@@ -41,6 +46,7 @@ public final class Construction {
         if(!pending.containsKey(slot.key))pending.put(slot.key,new Job(slot));
     }
     public int backlog(){return pending.size();}
+    void reset(){pending.clear();approvals.clear();operators.clear();}
     /** Both operator commands require level 2. A matching preview is local to
      * the requesting operator and can only be used once. */
     public String command(Land w,String user,String operation,String key,int x,int z,Consumer<String> report){
@@ -75,18 +81,20 @@ public final class Construction {
             Iterator<Job> it=pending.values().iterator();
             Job job=it.next();it.remove();
             if(!job.ready(w)){
+                operators.remove(job);
                 if(job.manual)job.message(job.lang.tr("Строительство прервано. Не все чанки загружены.","Construction interrupted. Some chunks have unloaded."));
                 // A fresh LOAD event will re-enqueue an unfinished natural site.
                 continue;
             }
             boolean finished=job.advance(w,this,until);
             if(!finished)pending.put(job.name,job);
+            else operators.remove(job);
             if(job.columns>0||job.writes>0||System.nanoTime()>=until)return;
         }
     }
 
     private static final class Job {
-        static final int SELECT=0,CHECK=1,BUILD=2;
+        static final int SELECT=0,CHECK=1,BUILD=2,SURVEY=3,WATER=4;
         final boolean manual,preview;
         final Regions.Slot slot;
         final String name,user;
@@ -97,7 +105,7 @@ public final class Construction {
         String id;
         Monument plan;
         Point origin,confirmed;
-        int stage,offset,columns,writes,changes;
+        int stage,offset,columns,writes,changes,candidate,waterProbe;
         long skipUntil;
         boolean water;
         String trouble;
@@ -112,7 +120,9 @@ public final class Construction {
             manual=true;slot=null;callback=report;
         }
         boolean ready(Land w){
-            int d=plan==null?21:plan.radius+1;
+            // A natural job uses exactly the 3 x 3 newly populated chunks
+            // surrounding its slot, including any off-centre landing.
+            int d=!manual||plan==null?21:plan.radius+1;
             for(int i=(x-d)>>4;i<=(x+d)>>4;i++)for(int j=(z-d)>>4;j<=(z+d)>>4;j++)
                 if(!w.ready((i<<4)+8,(j<<4)+8))return false;
             return true;
@@ -122,11 +132,12 @@ public final class Construction {
             if(!manual){
                 Row r=w.archive().global(name);
                 r.flag("done",true);r.set("cursor",0);
+                r.set("origin","");r.set("plan","");
             }
             message(reason);return true;
         }
-        int surface(Land w,int a,int b){
-            int y=w.surface(a,b);
+        int surface(Land w,int a,int b){return ground(w,a,b,w.surface(a,b));}
+        private int ground(Land w,int a,int b,int y){
             if(y==Land.UNLOADED)return y;
             int stop=max(w.bottom(),y-22);
             while(y>stop&&PLANTS.contains(w.block(a,y-1,b)))y--;
@@ -145,37 +156,117 @@ public final class Construction {
             int[] heights=new int[9];int i=0;
             for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)heights[i++]=surface(w,x+a*6,z+b*6);
             Arrays.sort(heights);
+            columns=heights.length;
             origin=new Point(x,heights[4],z);
             if(origin.y<w.bottom()+3||origin.y>w.ceiling()-Monument.HIGH-2){trouble=lang.tr("Мало места по высоте.","Not enough vertical space.");return false;}
             if(!manual){
-                int group=Regions.chooseSchool(w,slot,w.climate(origin));
-                if(group<0)return false;
-                if(slot.kind<2){
-                    for(int t=0;t<13&&!water;t++)for(int j=0;j<4;j++){
-                        int d=t*3-18,e=(t%3+1)*6;
-                        int a=x+(j%2==0?d:e*(j-2)),b=z+(j%2==0?e*(j-1):d);
-                        int top=surface(w,a,b);
-                        if(top!=Land.UNLOADED&&w.block(a,top-1,b).equals("water")){water=true;break;}
-                    }
-                }
-                id=Regions.choose(w,slot,group,water);
-                if(id.isEmpty())return false;
-            }else if(confirmed!=null&&!confirmed.equals(origin)){
+                if(Regions.climates(w.climate(origin))==0)return false;
+                stage=WATER;
+                return true;
+            }
+            if(confirmed!=null&&!confirmed.equals(origin)){
                 trouble=lang.tr("Рельеф изменился. Повторите осмотр.","Terrain changed. Survey the site again.");return false;
             }
             plan=new Monument(id,seed);
+            stage=CHECK;
+            return separated(w);
+        }
+        // The 52 possible shoreline samples share the column budget with
+        // the initial height survey. Camps skip them entirely.
+        private boolean waterfront(Land w,long deadline){
+            while(slot.kind<2&&waterProbe<52&&!water){
+                if(columns>=COLUMNS||columns>0&&System.nanoTime()>=deadline)return false;
+                int t=waterProbe/4,j=waterProbe%4;
+                int d=t*3-18,e=(t%3+1)*6;
+                int a=x+(j%2==0?d:e*(j-2)),b=z+(j%2==0?e*(j-1):d);
+                int top=surface(w,a,b);
+                water=top!=Land.UNLOADED&&w.block(a,top-1,b).equals("water");
+                columns++;waterProbe++;
+            }
+            int group=Regions.chooseSchool(w,slot,w.climate(origin));
+            id=Regions.choose(w,slot,group,water);
+            if(id.isEmpty())return reject(w,"school");
+            plan=new Monument(id,seed);
+            stage=SURVEY;
+            return false;
+        }
+        private boolean overlaps(Point other,int radius){
+            return abs(other.y-origin.y)<=MAX_ROOF+MAX_FILL
+                &&max(abs(other.x-origin.x),abs(other.z-origin.z))<=plan.radius+radius+1;
+        }
+        private boolean occupied(){
+            trouble=lang.tr("Здесь уже строится другое святилище или лагерь.","Another shrine or camp is being built here.");
+            return false;
+        }
+        private boolean separated(Land w){
+            if(w instanceof Transit){
+                int edge=plan.radius+1;
+                Transit world=(Transit)w;
+                if(!world.border(origin.offset(-edge,-edge))||!world.border(origin.offset(edge,edge))){
+                    trouble=lang.tr("Часть площадки за границей мира.","Part of this site is outside the world border.");return false;
+                }
+            }
+            for(Job other:w.archive().builds.operators)
+                if(other!=this&&overlaps(other.origin,other.plan.radius))return occupied();
+            if(manual){
+                // Even when paused or unloaded, a half-built natural site
+                // owns this area. A footprint can reach only its own quadrant.
+                Regions.Slot lot=new Regions.Slot(w.seed(),x>>9,z>>9,(x>>8&1)+2*(z>>8&1),100);
+                Row placed=w.archive().existing(lot.key);
+                if(placed!=null&&placed.has("origin")){
+                    Blueprint b=Blueprint.get(placed.get("plan"));
+                    if(overlaps(Point.parse(placed.get("origin")),b==null?8:b.rite.size/2+4))return occupied();
+                }
+            }
             int separation=plan.camp?44:plan.layout.rite.mini()?96:192;
-            for(Site other:w.archive().near(origin,separation)){
+            for(Site other:w.archive().near(origin,max(72,separation))){
                 if(other.has("trail"))continue;
                 int otherRadius=other.named()?other.scheme().radius:6;
                 int safe=otherRadius+plan.radius+6;
                 if(!manual&&other.found())safe=max(safe,separation);
-                if(origin.distanceSq(other.pos)<safe*safe){
+                int radius=other.found()?(other.named()?other.rite().size/2+4:8):otherRadius;
+                if(overlaps(other.pos,radius)||origin.distanceSq(other.pos)<safe*safe){
                     trouble=lang.tr("Рядом уже находится другое святилище или лагерь.","Another shrine or camp is too close.");return false;
                 }
             }
-            stage=CHECK;
             return true;
+        }
+
+        // The centre of a slot is local (8,8). The nine known chunks extend
+        // from -24 to +23. Leave one extra block to test outside the border.
+        private boolean survey(Land w){
+            int[] shift=SHIFTS[candidate++];
+            int reach=22-plan.radius;
+            int a=x+shift[0]*reach,b=z+shift[1]*reach;
+            int[] heights=new int[25];
+            int i=0;
+            for(int u=-2;u<=2;u++)for(int v=-2;v<=2;v++){
+                int dx=u*plan.radius/2,dz=v*plan.radius/2;
+                if(plan.at(dx,-1,dz)!=null)heights[i++]=surface(w,a+dx,b+dz);
+            }
+            columns=i;
+            Arrays.sort(heights,0,i);
+            int bottom=max(w.bottom()+3,heights[i-1]-4),top=min(w.ceiling()-Monument.HIGH-2,heights[0]+MAX_FILL);
+            if(bottom>top)return false;
+            int middle=max(bottom,min(top,heights[i/2]));
+            for(int v=0;v<=4;v++){
+                int y=middle+(v%2==0?v/2:-(v+1)/2);
+                if(y<bottom||y>top)continue;
+                origin=new Point(a,y,b);
+                if(!exits(w))continue;
+                if((Regions.climates(w.climate(origin))&(1<<plan.school))==0)return false;
+                if(!separated(w))return false;
+                stage=CHECK;
+                return true;
+            }
+            return false;
+        }
+        private boolean unsuitable(Land w){
+            if(!manual&&stage!=BUILD&&candidate<SHIFTS.length){
+                stage=SURVEY;offset=changes=0;trouble=null;
+                return false;
+            }
+            return reject(w,trouble);
         }
         boolean advance(Land w,Construction owner,long deadline){
             columns=writes=0;
@@ -187,8 +278,13 @@ public final class Construction {
                 if(saved!=null&&saved.has("origin")&&!allowed(w.rules(),saved.get("plan")))return true;
             }
             if(stage==SELECT&&!select(w))return reject(w,trouble==null?lang.tr("Здесь нельзя поставить строение.","Cannot build on this site."):trouble);
+            if(stage==WATER)return waterfront(w,deadline);
+            if(stage==SURVEY){
+                if(survey(w))return false;
+                return unsuitable(w);
+            }
             if(stage==BUILD){
-                for(Pilgrim p:w.nearby(x+.5,z+.5,plan.radius+1))if(!p.observer()
+                for(Pilgrim p:w.nearby(origin.x+.5,origin.z+.5,plan.radius+1))if(!p.observer()
                     &&p.y()>=origin.y-6&&p.y()<=origin.y+Monument.HIGH){
                     if(manual&&offset==0)return reject(w,lang.tr("Внутри площадки стоит игрок. Освободите её и повторите осмотр.","A player is inside the site. Clear it and survey again."));
                     skipUntil=w.now()+20;return false;
@@ -196,17 +292,19 @@ public final class Construction {
             }
             // A player can stand on a site for a long time while a job is
             // pending. Recheck the landings before the very first write.
-            if(stage==BUILD&&offset==0&&!exits(w))return reject(w,trouble);
+            if(stage==BUILD&&offset==0&&(!exits(w)||!separated(w)))return reject(w,trouble);
             int end=plan.side*plan.side;
             do{
                 int a=offset%plan.side-plan.radius,b=offset/plan.side-plan.radius;
-                if(plan.at(a,-1,b)!=null&&!column(w,a,b,stage==BUILD))return reject(w,trouble);
+                if(plan.at(a,-1,b)!=null&&!column(w,a,b,stage==BUILD))return unsuitable(w);
                 offset++;columns++;
             }while(offset<end&&columns<COLUMNS&&writes<CHANGES&&System.nanoTime()<deadline);
             if(!manual&&stage==BUILD)w.archive().global(name).set("cursor",offset);
             if(offset<end)return false;
             if(stage==BUILD)return finish(w);
-            if(!exits(w))return reject(w,trouble);
+            // Two surveys can finish on adjacent ticks, after both passed
+            // their initial checks. Commit the winning footprint atomically.
+            if(!exits(w)||!separated(w))return unsuitable(w);
             if(preview){
                 Preview permit=new Preview();
                 permit.id=id;permit.name=name;permit.origin=origin;permit.expires=w.now()+1200;
@@ -216,7 +314,9 @@ public final class Construction {
                 return true;
             }
             offset=0;stage=BUILD;
-            if(!manual){
+            if(manual)owner.operators.add(this);
+            else{
+                if(!Regions.reserve(w,slot,plan.school))return reject(w,"school");
                 Row r=w.archive().global(name);
                 r.set("plan",id);r.set("origin",origin.toString());
             }
@@ -226,11 +326,11 @@ public final class Construction {
             return PLANTS.contains(id)&&!id.endsWith("_log")&&!id.endsWith("_leaves")
                 &&!id.equals("cactus")&&!id.equals("seagrass")&&!id.equals("tall_seagrass");
         }
-        // Each template has a connected, dry route to its four edge midpoints.
+        // Each template has a dry five-block landing at the middle of every edge.
         // Test the actual landing OUTSIDE the footprint. Heights on the last
         // inside column say nothing about the path once it has been levelled.
-        private boolean landing(Land w,int dx,int dz){
-            int d=plan.radius+1,x=origin.x+d*dx,z=origin.z+d*dz;
+        private boolean landing(Land w,int dx,int dz,int lateral){
+            int d=plan.radius+1,x=origin.x+d*dx+lateral*dz,z=origin.z+d*dz+lateral*dx;
             for(int y=origin.y;y>=origin.y-2;y--){
                 String id=w.block(x,y,z);
                 if(clear(id))continue;
@@ -244,21 +344,27 @@ public final class Construction {
         }
         private boolean exits(Land w){
             int safe=0;
-            for(int[] d:Blueprint.CARDINAL)if(landing(w,d[0],d[1])&&++safe>=2)return true;
+            for(int[] d:Blueprint.CARDINAL){
+                for(int offset:LANDINGS)if(landing(w,d[0],d[1],offset)){
+                    if(++safe>=2)return true;
+                    break;
+                }
+            }
             trouble=lang.tr("Нет двух сухих выходов. Проверьте землю за краями площадки.",
                 "Two dry exits required. Check the ground just outside the site.");
             return false;
         }
         private boolean column(Land w,int dx,int dz,boolean building){
-            int a=x+dx,b=z+dz,y=origin.y;
-            int top=surface(w,a,b);
+            int a=origin.x+dx,b=origin.z+dz,y=origin.y;
+            int raw=w.surface(a,b);
+            int top=ground(w,a,b,raw);
             if(top==Land.UNLOADED||top-y>4||y-top>MAX_FILL){
                 trouble=lang.tr("Перепад высоты у ","Slope at ")+a+" "+b+lang.tr(" слишком большой."," is too steep.");return false;
             }
             int start=min(-1,top-y);
             for(int v=Monument.LOW;v<-1;v++)if(plan.at(dx,v,dz)!=null)start=min(start,v);
             start=min(start,-2);
-            int roof=w.surface(a,b)-y;
+            int roof=raw-y;
             if(roof>MAX_ROOF){trouble=lang.tr("Над площадкой уже есть постройка.","An existing structure covers the site.");return false;}
             int maxY=max(roof,Monument.HIGH);
             for(int v=maxY;v>=start;v--){

@@ -1,4 +1,4 @@
-"""Run campaign, restart or tick tests on loopback-only Fabric servers in a temporary world."""
+"""Run campaign, restart, terrain or tick tests on loopback-only Fabric servers in a temporary world."""
 import argparse
 import json
 import os
@@ -15,9 +15,14 @@ parser.add_argument('eula', type=Path, help='Your existing server EULA file')
 modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--restart', action='store_true', help='Exercise an interrupted ritual across four JVM launches')
 modes.add_argument('--study', type=Path, help='Run the optional real-tick study into a new CSV instead of the campaign')
+modes.add_argument('--terrain', type=Path, help='Survey natural generation on normal terrain into a new CSV')
+parser.add_argument('--terrain-seed', type=int, default=716243)
+parser.add_argument('--districts', type=int, default=9, choices=range(1, 17))
 parser.add_argument('--rounds', type=int, default=4, choices=range(1, 5))
 parser.add_argument('--ticks', type=int, default=400, help='Measured ticks per scene, 160 to 2400')
 args = parser.parse_args()
+if args.terrain and (args.terrain.exists() or not -(2**63) <= args.terrain_seed < 2**63 or args.terrain_seed == 0):
+    parser.error('Choose an unused terrain CSV and a nonzero signed long seed')
 if args.study and (args.study.exists() or not 160 <= args.ticks <= 2400):
     parser.error('Choose an unused study filename and 160 to 2400 ticks')
 java = os.getenv('JAVA25_HOME') or os.getenv('JAVA_HOME')
@@ -41,6 +46,23 @@ def install_checks(world):
         'depends': {'echopantheons': '*'}
     }))
     subprocess.run([binary('jar'), 'cf', world / 'mods/echotest.jar', '-C', classes, '.'], check=True)
+
+def terrain(world):
+    output = args.terrain.resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    launch = cmd[:1] + ['-Xmx4G', '-XX:ActiveProcessorCount=2', '-Dechopantheons.terrain=' + str(output),
+                        '-Dechopantheons.terrain.districts=' + str(args.districts)] + cmd[2:]
+    log = world / 'server.log'
+    with log.open('w') as stream:
+        process = subprocess.run(launch, cwd=world, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
+                                 timeout=250 + args.districts * 55)
+    data = log.read_text()
+    tag = 'ECHO_TERRAIN_PASS Fabric seed %d ' % args.terrain_seed
+    if process.returncode or tag not in data or not output.is_file() or 'Encountered an unexpected exception' in data:
+        pos = data.find('Encountered an unexpected exception')
+        raise RuntimeError(data[pos:pos+4200] if pos >= 0 else data[-3600:])
+    print(next(line[line.index(tag):] for line in data.splitlines() if tag in line), flush=True)
+
 
 def study(world):
     output = args.study.resolve()
@@ -165,7 +187,12 @@ with tempfile.TemporaryDirectory(prefix='echopantheons-') as tmp:
     (world / 'server.properties').write_text('server-ip=127.0.0.1\nserver-port=0\nwhite-list=true\n'
         'level-type=minecraft:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":62},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\nview-distance=3\nspawn-protection=0\n')
     install_checks(world)
-    if args.study or args.restart:
+    if args.terrain:
+        (world / 'server.properties').write_text('server-ip=127.0.0.1\nserver-port=0\nlevel-name=echo-smoke\n'
+            'online-mode=false\nspawn-protection=0\nview-distance=3\nsimulation-distance=3\n'
+            'pause-when-empty-seconds=-1\nmax-tick-time=600000\nlevel-seed=%d\n' % args.terrain_seed)
+        terrain(world)
+    elif args.study or args.restart:
         with (world / 'server.properties').open('a') as props:
             props.write('level-name=echo-smoke\nlevel-seed=716243\ndifficulty=normal\nonline-mode=false\n'
                         'simulation-distance=3\npause-when-empty-seconds=-1\n')
