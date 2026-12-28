@@ -31,7 +31,7 @@ def rows():
 def frames(where,data,full):
     common=ROOT/'common/src/dev/echopantheons'
     java=sorted(str(p) for p in common.glob('*.java'))+[str(ROOT/'tools/FrameStudy.java')]
-    if full:java.append(str(ROOT/'tools/ModelLibrary.java'))
+    if full:java.extend(str(ROOT/'tools'/name) for name in ('ModelLibrary.java','ArenaLibrary.java'))
     subprocess.run(['javac','-encoding','UTF-8','-d',str(where),*java],check=True)
     requests=[]
     run=['java','-Djava.awt.headless=true','-Xmx768m','-cp',

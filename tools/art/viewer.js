@@ -157,7 +157,7 @@
     const $ = id => document.getElementById(id);
     const canvas = $('stage'), step = $('scrub'), pose = $('pose');
     const points = new Map(), camera = {};
-    let scene, click, tiles;
+    let scene, click, tiles, fight, duel, cursor;
     const construction = window.echoCatalog.construction;
     function inspect(event) {
         const p = camera.projection;
@@ -191,6 +191,7 @@
         stamp = now;
         const t = Math.min(clip.length-1, time);
         engine.draw(model,clip,t,camera);
+        if (fight) fight.draw(Math.floor(t));
         step.value = Math.floor(t);
         const delta = Math.floor(t) - clip.lead;
         const label = clip.lead ? (delta > 0 ? '+' : '') + delta : String(delta);
@@ -206,6 +207,7 @@
         stamp = 0;
         playing = value && clip && clip.length > 1;
         $('play').textContent = playing ? 'Пауза' : 'Пуск';
+        if (duel) duel.replace();
         redraw();
     }
     function seek(value) {
@@ -226,8 +228,7 @@
         // An arrow may travel 20 blocks. Do not shrink the archer to a
         // dot on every release. Offer a second, stable view of the full path.
         const wide = $('extent').getAttribute('aria-pressed') === 'true';
-        const rest = model.clips[0];
-        camera.box = wide || outfit ? clip.box : rest.box;
+        camera.box = wide || !clip.focus ? clip.box : clip.focus;
         camera.zoom = 1;
         camera.offsetX = camera.offsetY = 0;
         redraw();
@@ -236,7 +237,7 @@
         clip = model.clips[index];
         if (!clip.box) clip.box = bounds(model,clip);
         time = 0;
-        pose.selectedIndex = index;
+        pose.value = String(index);
         step.max = clip.length-1;
         step.style.setProperty('--impact', (clip.lead / Math.max(1,clip.length-1))*100 + '%');
         $('track').classList.toggle('marked',clip.lead>0);
@@ -255,7 +256,8 @@
         cancelAnimationFrame(raf);
         raf = 0;
         playing = false;
-        model = item = clip = outfit = scene = camera.projection = click = null;
+        if (fight) fight.close();
+        model = item = clip = outfit = scene = camera.projection = click = fight = duel = cursor = null;
         points.clear();
         $('animation').hidden = $('controls').hidden = $('tip').hidden = canvas.hidden = true;
         $('load').hidden = true;
@@ -276,7 +278,7 @@
         await tiles.decode();
         return {model:window.echoConstruction.build(construction,nextScene),texture:tiles};
     }
-    async function open(entry, initial = 0, gear = null, nextScene = null) {
+    async function open(entry, initial = 0, gear = null, nextScene = null, tactics = null) {
         const preserve = gear && outfit || nextScene && scene && nextScene.id === scene.id;
         const keep = preserve && clip ? {yaw:camera.yaw,pitch:camera.pitch,zoom:camera.zoom,
             offsetX:camera.offsetX,offsetY:camera.offsetY,time,playing} : null;
@@ -297,9 +299,17 @@
             next.clips[0].box = bounds(next,next.clips[0]);
             engine.set(next,texture);
             model = next;
+            const sections=new Map();
             for (const [i,c] of model.clips.entries()) {
+                const title=c.title.split(' · ');
+                const prefix=c.slot>100 ? 2 : 1;
+                const name=c.arena ? title.slice(0,prefix).join(' · ') : c.slot>=110 ? 'Жесты' : 'Движение';
+                if (!sections.has(name)) {
+                    const set=document.createElement('optgroup');
+                    set.label=name;sections.set(name,set);pose.append(set);
+                }
                 const label = c.title + (c.lead ? '  ·  ' + (c.lead/20).toLocaleString('ru') + ' с' : '');
-                pose.add(new Option(label,i));
+                sections.get(name).append(new Option(label,i));
             }
             $('load').hidden = true;
             $('animation').hidden = model.clips.length === 1;
@@ -307,7 +317,28 @@
             canvas.setAttribute('aria-label','Повернуть модель • ' + item.name);
             $('extent').setAttribute('aria-pressed','false');
             reset();
-            choose(clamp(initial,0,model.clips.length-1), keep ? keep.playing : !reduced.matches);
+            if (tactics) {
+                fight=window.echoArena.controls({
+                    select:(c,animate)=>choose(model.clips.indexOf(c),animate && !reduced.matches),
+                    seek,tick:()=>Math.floor(time),toggle:()=>play(!playing),redraw,replace:tactics.replace
+                });
+                fight.open(model.clips,tactics.saved);
+                duel=tactics;
+                if(tactics.take) {
+                    const {angle,time:tick,playing:resume}=tactics.take;
+                    Object.assign(camera,angle);
+                    time=clamp(tick,0,clip.length-1);
+                    play(resume);
+                }
+                duel.replace();
+            } else if (initial?.clip) {
+                const index=model.clips.findIndex(c=>c.slot===initial.clip.slot &&
+                    c.arena?.phase===initial.clip.phase && c.arena?.variant===initial.clip.variant);
+                choose(Math.max(0,index),initial.playing);
+                time=clamp(initial.time,0,clip.length-1);
+                Object.assign(camera,initial.angle);
+                cursor=initial.cursor;
+            } else choose(clamp(initial,0,model.clips.length-1), keep ? keep.playing : !reduced.matches);
             if (keep) {
                 const {time:was,playing:_,...view} = keep;
                 Object.assign(camera,view);
@@ -321,7 +352,7 @@
         }
     }
 
-    pose.onchange = () => choose(pose.selectedIndex,!reduced.matches);
+    pose.onchange = () => {cursor=null;choose(Number(pose.value),!reduced.matches);};
     $('play').onclick = () => play(!playing);
     $('prevTick').onclick = () => seek(Math.min(clip.length-1,Math.floor(time))-1);
     $('nextTick').onclick = () => seek(Math.floor(time)+1);
@@ -407,9 +438,20 @@
         $('load').hidden = false;
     });
     canvas.addEventListener('webglcontextrestored', () => {
-        if (item) open(item,pose.selectedIndex,outfit,scene);
+        if (item) open(item,Number(pose.value),outfit,scene,duel ? {...duel,saved:suffix().slice(1).split('/')} : null);
     });
     document.addEventListener('visibilitychange', () => { stamp=0; redraw(); });
     new ResizeObserver(redraw).observe(canvas);
-    window.echoViewer = {open,close,angle};
+    function suffix() {return fight ? fight.suffix(time,playing) : '';}
+    function position(){
+        if(!clip?.arena)return null;
+        const {yaw,pitch}=camera;
+        const {phase,variant}=clip.arena;
+        const take={slot:clip.slot,phase,variant};
+        const t=Math.min(time,clip.length-1);
+        const point=fight?suffix().split('/').slice(5):cursor||[];
+        return {clip:take,time:t,playing,angle:{yaw,pitch},cursor:point,
+                saved:[take.slot,phase,variant,playing?'-':Math.floor(t),...point]};
+    }
+    window.echoViewer = {open,close,angle,suffix,position};
 })();

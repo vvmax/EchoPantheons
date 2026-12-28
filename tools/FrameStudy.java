@@ -32,7 +32,7 @@ public final class FrameStudy {
             if(pose.frame==null)throw new IllegalArgumentException(key+" missing clip "+action+" at "+frame);
         }
         Transform view=new Transform(0,0,0,pitch,0,0).apply(new Transform(0,0,0,0,yaw,0));
-        walk(mesh,pose,view,this::surface);
+        new RigView().walk(mesh,pose,view,this::surface);
         paint(key,mesh.scale);
     }
     private void paint(String key,double size){

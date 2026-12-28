@@ -5,7 +5,7 @@
     const byId = new Map(all.map(i => [i.id,i]));
     const $ = id => document.getElementById(id);
     const nav = $('catalog'), search = $('query'), group = $('group'), family = $('family');
-    const choices = ['rig','stand','motion','outfit','icon','plan','hall'];
+    const choices = ['rig','duel','stand','motion','outfit','icon','plan','hall'];
     const normalize = s => s.toLowerCase().replaceAll('ё','е').normalize('NFD')
                          .replace(/[\u0300-\u036f]/g,'').replace(/[_-]/g,' ');
     const categories = {
@@ -277,6 +277,8 @@
         if (q.bottom > p.bottom) nav.scrollTop += q.bottom-p.bottom;
     }
     function show(item, forced, saved) {
+        const swap = current===item && !saved && ((mode==='duel' && forced==='rig') || (mode==='rig' && forced==='duel'));
+        const take = swap ? window.echoViewer?.position() : null;
         if (current) navLinks.get(current.id).removeAttribute('aria-current');
         window.echoViewer?.close();
         current = item;
@@ -288,10 +290,10 @@
         const actor = item.cat === 'mob';
         $('icon').textContent = item.form && item.cat!=='seed' ? 'Миниатюра' : 'В инвентаре';
         const rig = item.model && !!window.echoViewer;
-        const possible = {rig, stand:actor, motion:actor, icon:!actor,
+        const possible = {rig, duel:rig && item.combat && !!window.echoArena, stand:actor, motion:actor, icon:!actor,
             outfit:rig && !actor && !item.form && !!window.echoWardrobe,
             plan:rig && !!item.plan, hall:rig && item.id==='nameless'};
-        const preference = forced || (family.value==='plans'?'plan':family.value==='3d'||item.form?'rig':actor?mobView:objectView);
+        const preference = forced || (family.value==='plans'?'plan':family.value==='duel'?'duel':family.value==='3d'||item.form?'rig':actor?mobView:objectView);
         mode = possible[preference] ? preference : actor ? rig?'rig':'stand' : 'icon';
         if (forced && actor && !['plan','hall'].includes(mode)) mobView = mode;
         if (forced && !actor && item.model && !item.form) objectView = mode;
@@ -307,7 +309,7 @@
         $('subtitle').textContent = [sections[item.part],item.role,actor?item.health+' HP':item.en].join('   /   ');
         document.title = item.name + ' · Эхо пантеонов';
         $('id').textContent = item.cat === 'honor' ? 'heavens · награда профиля' : 'echopantheons:' + item.id;
-        $('save').hidden = ['rig','outfit','plan','hall'].includes(mode);
+        $('save').hidden = ['rig','duel','outfit','plan','hall'].includes(mode);
         const sheet = actor ? item.stem + (mode==='motion'?'-motion':'') + '.png' : item.icon;
         $('save').href = sheet;
         if (site() || mode==='rig' && item.form) {
@@ -317,11 +319,17 @@
             $('help').textContent = 'Примерка на деревянном манекене. Можно менять оружие, комплект и венец, поворачивать модель и разбирать шаг по кадрам. Стойки специально подобраны для осмотра доспехов.';
             setOutfit(item,saved);
             preview();
+        } else if (mode === 'duel') {
+            $('viewer').hidden=false;
+            $('help').textContent='Схема показывает вид сверху, север наверху. Выберите точку мышью, касанием или стрелками. '+
+                'Линия под временем отмечает интервалы опасности для этой точки. Кнопка «К цели» возвращает исходную позицию. '+
+                'Отдельно в окне 3D можно разглядеть замах. Положение цели в записи фиксировано. В бою учитываются также высота, укрытия, направление взгляда и предыдущие попадания.';
+            window.echoViewer.open(item,0,null,null,{saved:saved||take?.saved||[],take,replace});
         } else if (mode === 'rig') {
             $('viewer').hidden = false;
             $('help').textContent = 'Потяните, чтобы повернуть. Колесо меняет масштаб, Shift с перетаскиванием сдвигает вид. ' +
                   (actor ? 'Ноль — начало приёма. Режим «Весь приём» показывает и полёт снаряда. Здесь видна работа самой модели без перемещений по арене и наземных меток.' : '');
-            window.echoViewer.open(item);
+            window.echoViewer.open(item,take||0);
         } else if (mode === 'icon') {
             $('pixel').hidden = false;
             $('sprite').src = item.icon;
@@ -351,7 +359,7 @@
             const a = navLinks.get(item.id);
             a.hidden = (group.value !== '' && group.value !== String(item.part))
                 || (family.value==='plans' ? !item.plan : family.value==='blocks' ? !item.form :
-                    family.value==='3d' ? !item.model : family.value && family.value!==a.dataset.section)
+                    family.value==='3d' ? !item.model : family.value==='duel' ? !item.combat : family.value && family.value!==a.dataset.section)
                 || !terms.every(word=>item.search.includes(word));
             return !a.hidden;
         });
@@ -359,7 +367,7 @@
         $('next').disabled = $('back').disabled = available.length < 2;
         if (keep) return;
         if (!available.includes(current) || (family.value==='3d' && mode!=='rig' && mode!=='outfit')
-            || family.value==='plans' && mode!=='plan' || family.value==='blocks' && mode!=='rig') {
+            || family.value==='duel' && mode!=='duel' || family.value==='plans' && mode!=='plan' || family.value==='blocks' && mode!=='rig') {
             show(available.includes(current)?current:available[0]);
             replace();
         } else reveal(navLinks.get(current.id));
@@ -368,6 +376,7 @@
         let extra = mode==='outfit' && current ? '/'+armour.value+'/'+(wield.value||'none')+'/'+Number(crown.checked) : '';
         if (current && (site() || current.form && mode==='rig')) extra='/'+layer.value;
         if (site()?.choices.length>1) extra+='/'+$('offering').selectedIndex;
+        if (mode==='duel') extra=window.echoViewer?.suffix() || '';
         const suffix = current ? '#'+current.id+'/'+mode+extra : '#';
         try { history.replaceState(null,'',suffix); } catch { /* local browser may deny history edits */ }
     }

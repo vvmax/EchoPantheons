@@ -29,6 +29,8 @@ final class Portrait {
     private final float[] quad=new float[20];
     private final Box body=new Box(),all=new Box();
     private final RigView.Visitor painter=this::surface;
+    private final RigView rig=new RigView();
+    private final Transform jointView=new Transform();
     private final Transform origin=new Transform(0,0,0,0,0,0);
     private final RigView.Visitor framing=this::include;
     private Rehearsal record;
@@ -68,7 +70,7 @@ final class Portrait {
     }
     // Exclude only pieces that actually leave the body. Masking vertices
     // by distance cuts through the sun, the scales and the tips of weapons.
-    private boolean remote(Mesh.Bone bone){
+    static boolean remote(Mesh mesh,Mesh.Pose measured,Mesh.Bone bone){
         if(measured==null)return false;
         for(Mesh.Bone b=bone;b!=null;b=b.parent){
             if(b==mesh.projectile&&measured.flight>0&&mesh.key.equals("thor"))return true;
@@ -80,7 +82,7 @@ final class Portrait {
         return false;
     }
     private void include(Mesh.Bone bone,Transform transform){
-        boolean local=!remote(bone);
+        boolean local=!remote(mesh,measured,bone);
         float[] p=bone.vertices;
         for(int k=0;k<p.length;k+=5){
             double x=p[k],y=p[k+1],z=p[k+2];
@@ -92,7 +94,7 @@ final class Portrait {
     private void measure(Rehearsal a){
         all.reset();body.reset();
         measured=null;
-        RigView.walk(mesh,new Mesh.Pose(a.kind,0,0,0,0),origin,framing);
+        rig.walk(mesh,new Mesh.Pose(a.kind,0,0,0,0),origin,framing);
         int n=a.frames.size();
         // Fixed framing across the take. Include both sides of the release
         // and endpoints even when the attack lasts only a single tick.
@@ -100,7 +102,7 @@ final class Portrait {
         for(int tick=0;tick<n;tick++){
             if(tick%(1+n/20)==0||tick>=a.wind-1&&tick<=a.wind+1||tick==n-1){
                 measured=a.pose(tick,play);
-                RigView.walk(mesh,measured,origin,framing);
+                rig.walk(mesh,measured,origin,framing);
             }
         }
         record=a;measured=null;
@@ -129,7 +131,7 @@ final class Portrait {
             pose=a.pose(tick,new Performance());
         }
         clear();
-        if(!pose.hidden())RigView.walk(mesh,pose,view,painter);
+        if(!pose.hidden())rig.walk(mesh,pose,view,painter);
         return !pose.hidden();
     }
     private void clear(){
@@ -154,11 +156,11 @@ final class Portrait {
     }
     void model(Mesh model,Skin atlas,Mesh.Pose p){
         pose=p;skin=atlas;
-        RigView.walk(model,p,view,view==origin?framing:painter);
+        rig.walk(model,p,view,view==origin?framing:painter);
     }
     void mounted(Mesh.Bone part,Skin atlas,Transform joint){
         if(view==origin)include(part,joint);
-        else{pose=null;skin=atlas;surface(part,view.apply(joint));}
+        else{pose=null;skin=atlas;surface(part,view.apply(joint,jointView));}
     }
     private void surface(Mesh.Bone bone,Transform t){
         float[] p=bone.vertices,normal=bone.normals;

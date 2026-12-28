@@ -39,7 +39,7 @@ def encoded(blob):
 def packed(path,key,model,from_dir):
     assert re.fullmatch('[a-z0-9_]+',key)
     source=(from_dir/(model+'.epv')).read_bytes()
-    assert source[:4]==b'EPV1',model
+    assert source[:4]==b'EPV2',model
     image=(ASSET/'textures/entity'/(model+'.png')).read_bytes()
     # file:// fetch is not portable. A classic script includes just the active
     # rig and its texture, namespaced so rapid navigation cannot swap skins.
@@ -80,7 +80,7 @@ def render(path,source,rows,labels,palette,titles):
         shutil.copyfile(ASSET/'textures/gui/bestiary'/(k+'.png'),path/'faces'/(k+'.png'))
         assert len(names[k])-1==len(advice[k])-3, k
         data[k]=dict(name=title,en=names[k][0],id=k,part=int(g),cat='mob',num=i,
-                     role=labels[temp if role=='mob' else role],health=int(hp),icon='faces/'+k+'.png',
+                     combat=bool(moves),role=labels[temp if role=='mob' else role],health=int(hp),icon='faces/'+k+'.png',
                      model=True,body=ART_NOTES[k][2],tip=ART_NOTES[k][3],tips=advice[k][3:],
                      stem=f'{i:02}-{k}',tags=names[k][1:]+[s.split(' ',7)[7] for s in moves.split(';') if s],
                      rewards=[item for item in sources if k in sources[item]])
@@ -125,7 +125,7 @@ def render(path,source,rows,labels,palette,titles):
     plans=compile_plans(source,table('forms'),data,ru)
     assert all(v.get('form',False)==(v['id'] in plans['shapes']) for v in data.values())
     assert all(item in data for v in data.values() for item in v.get('rewards',[]))
-    for k in ('album.css','pose.js','wardrobe.js','construction.js','viewer.js','album.js'):
+    for k in ('album.css','pose.js','arena.js','wardrobe.js','construction.js','viewer.js','album.js'):
         shutil.copyfile(HERE/k,path/k)
     titles=(*titles,'Общие предметы')
     archive=dict(all=list(data.values()),construction=plans,names=ru,colors=(*palette,'#bfd0dc'),sections=titles)

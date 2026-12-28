@@ -1,50 +1,69 @@
 package dev.echopantheons;
 
+import java.util.ArrayList;
 import static java.lang.Math.*;
 
 /** The same animated joints feed the Chronicle, offline album and pose checks.
  * Matrices are row-major 3x4. The character looks down the negative Z axis. */
 final class RigView {
-    private RigView(){}
     static final class Transform {
-        final double[] m;
+        final double[] m=new double[12];
+        Transform(){}
         Transform(double x,double y,double z,double pitch,double yaw,double roll){
+            set(x,y,z,pitch,yaw,roll);
+        }
+        Transform set(double x,double y,double z,double pitch,double yaw,double roll){
             double a=cos(toRadians(pitch)),b=sin(toRadians(pitch)),c=cos(toRadians(yaw)),d=sin(toRadians(yaw));
             double e=cos(toRadians(roll)),f=sin(toRadians(roll));
-            m=new double[]{c*e,b*d*e-a*f,a*d*e+b*f,x,c*f,b*d*f+a*e,a*d*f-b*e,y,-d,b*c,a*c,z};
+            m[0]=c*e;m[1]=b*d*e-a*f;m[2]=a*d*e+b*f;m[3]=x;
+            m[4]=c*f;m[5]=b*d*f+a*e;m[6]=a*d*f-b*e;m[7]=y;
+            m[8]=-d;m[9]=b*c;m[10]=a*c;m[11]=z;
+            return this;
         }
-        Transform(double[] v){m=v;}
-        Transform apply(Transform child){
-            double[] v=new double[12];
+        Transform apply(Transform child){return apply(child,new Transform());}
+        Transform apply(Transform child,Transform out){
+            if(out==this||out==child)throw new IllegalArgumentException("Aliased transform");
             for(int i=0;i<12;i+=4)for(int j=0;j<4;j++)
-                v[i+j]=m[i]*child.m[j]+m[i+1]*child.m[j+4]+m[i+2]*child.m[j+8]+(j==3?m[i+3]:0);
-            return new Transform(v);
+                out.m[i+j]=m[i]*child.m[j]+m[i+1]*child.m[j+4]+m[i+2]*child.m[j+8]+(j==3?m[i+3]:0);
+            return out;
         }
         double x(double x,double y,double z){return m[0]*x+m[1]*y+m[2]*z+m[3];}
         double y(double x,double y,double z){return m[4]*x+m[5]*y+m[6]*z+m[7];}
         double z(double x,double y,double z){return m[8]*x+m[9]*y+m[10]*z+m[11];}
     }
+
+    /** Joint transforms are distinct and remain valid until the next walk
+     * on this instance. Each portrait owns its own workspace. */
     interface Visitor { void visit(Mesh.Bone part,Transform world); }
-    static void walk(Mesh mesh,Mesh.Pose pose,Transform view,Visitor visitor){
-        for(Mesh.Bone root:mesh.roots)gather(root,view,mesh,pose,visitor);
+    private final Transform local=new Transform();
+    private final ArrayList<Transform> joints=new ArrayList<>();
+    private int used;
+    private Transform next(){
+        if(used==joints.size())joints.add(new Transform());
+        return joints.get(used++);
+    }
+
+    void walk(Mesh mesh,Mesh.Pose pose,Transform view,Visitor visitor){
+        used=0;
+        for(int i=0;i<mesh.roots.size();i++)gather(mesh.roots.get(i),view,mesh,pose,visitor);
         if(pose!=null&&pose.flight>0&&mesh.projectile!=null){
-            Transform spin=new Transform(pose.flightX/mesh.scale,24-pose.flightY/mesh.scale,-pose.flight/mesh.scale,
-                pose.spin,0,0);
-            Transform center=new Transform(0,mesh.key.equals("thor")?-8.34:0,0,0,0,0);
-            visitor.visit(mesh.projectile,view.apply(spin).apply(center));
+            local.set(pose.flightX/mesh.scale,24-pose.flightY/mesh.scale,-pose.flight/mesh.scale,pose.spin,0,0);
+            Transform spin=view.apply(local,next());
+            local.set(0,mesh.key.equals("thor")?-8.34:0,0,0,0,0);
+            visitor.visit(mesh.projectile,spin.apply(local,next()));
         }
     }
-    private static void gather(Mesh.Bone b,Transform parent,Mesh mesh,Mesh.Pose pose,Visitor visitor){
+    private void gather(Mesh.Bone b,Transform parent,Mesh mesh,Mesh.Pose pose,Visitor visitor){
         if(!b.visible(pose))return;
         if(pose!=null&&pose.flight>0&&b==mesh.projectile)return;
-        Transform shift=new Transform(b.lateral(pose),b.height(pose),b.depth(pose),pose==null?b.pitch:b.pitch(pose),
+        local.set(b.lateral(pose),b.height(pose),b.depth(pose),pose==null?b.pitch:b.pitch(pose),
             pose==null?b.yaw:b.yaw(pose),pose==null?b.roll:b.roll(pose));
         if(pose!=null){
             float scale=b.size(pose);
-            if(scale!=1)for(int i=0;i<12;i++)if(i%4!=3)shift.m[i]*=scale;
+            if(scale!=1)for(int i=0;i<12;i++)if(i%4!=3)local.m[i]*=scale;
         }
-        Transform world=parent.apply(shift);
-        for(Mesh.Bone child:b.children)gather(child,world,mesh,pose,visitor);
+        Transform world=parent.apply(local,next());
+        for(int i=0;i<b.children.size();i++)gather(b.children.get(i),world,mesh,pose,visitor);
         visitor.visit(b,world);
     }
 }

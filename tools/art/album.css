@@ -165,3 +165,70 @@ noscript a{color:var(--accent)}
   .counter{margin:0}
   #views button,#views #save{padding:.37rem .49rem;font-size:.8rem}
 }
+
+/* The map and the model share a clock, but keep separate cameras. */
+#enlarge{display:none}
+#space.tactics{flex-basis:clamp(19rem,min(47vw - 9rem,47svh),39rem);min-height:17rem;
+  background:radial-gradient(ellipse at 75% 46%,#2d4556,#182637 48%,#111b29)}
+#field{position:absolute;inset:0 auto 0 0;width:51%;border-right:1px solid var(--line);background:#101b28;overflow:hidden}
+#floor{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);cursor:crosshair;touch-action:none}
+#floor:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tactics #stage{left:51%;width:49%;bottom:3.1rem;height:calc(100% - 3.1rem)}
+#veil{position:absolute;top:46%;left:75%;transform:translate(-50%,-50%);pointer-events:none;color:var(--muted)}
+#viewer:has(.tactics){gap:.58rem}
+#viewer:has(.tactics) #pose{display:none}
+#viewer:has(.tactics) #animation{display:flex;gap:.45rem;align-items:center}
+#viewer:has(.tactics) .transport{flex:1}
+#viewer:has(.tactics) #impact{padding:.32rem .62rem}
+#viewer:has(.tactics) #rate{padding-block:.32rem}
+#lineup,#result,#key{display:flex;align-items:center;gap:.42rem}
+#lineup select{padding-block:.45rem;min-width:0;max-width:45%;text-overflow:ellipsis}
+#lineup #move{flex:1;width:0;max-width:100%}
+#result{font-size:.9rem;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#result button{padding:.34rem .68rem;font-size:.86rem}
+#contact{font-size:.9rem;padding:.1rem .5rem;border-left:3px solid currentColor}
+#point{margin-right:auto;white-space:nowrap;color:var(--muted);font-size:.82rem}
+#key{font-size:.8rem;flex-wrap:wrap;color:var(--muted);gap:.16rem 1rem}
+#key span{display:inline-flex;align-items:center;gap:.37rem}
+#key span::before{content:'';display:inline-block;width:.65rem;height:.65rem;border:1px solid currentColor}
+#key .warning::before{background:repeating-linear-gradient(45deg,#533926 0 3px,#c28048 3px 4px)}
+#key .danger::before{background:#a63d47}
+#key .safe::before{background:#166a61}
+#key .object::before{background:#7d5429}
+.warning{color:#ffbf7e}.danger{color:#ff8881}.safe{color:#77f3c9}.object{color:#ffe49e}
+#order{margin-left:auto;color:var(--accent)}
+#exposure{position:absolute;bottom:.22rem;left:8px;right:8px;height:.33rem;pointer-events:none;
+  background:#284258;border-radius:2px;overflow:hidden}
+#exposure i{position:absolute;height:100%;min-width:1px;background:currentColor}
+@media(min-width:851px) and (max-width:1130px),(max-width:770px){
+  #viewer:has(.tactics) #animation{flex-direction:column;align-items:stretch}
+  #viewer:has(.tactics) .row:first-child{justify-content:flex-end}
+  #viewer:has(.tactics) #rate{margin-left:auto}
+  #space.tactics{flex-basis:clamp(15.5rem,47vw,22rem)}
+}
+@media (max-width:530px){
+  #space.tactics{flex:0 0 calc((100vw - 1.36rem - 2px) * .68 + 2px);min-height:0}
+  .tactics :is(#field,#stage){bottom:auto}
+  #field{width:68%;height:100%}
+  .tactics #stage{left:68%;top:6%;width:32%;height:70%}
+  .tactics #veil{left:84%;top:41%;font-size:.8rem}
+  .tactics #controls{display:none}
+  .tactics #enlarge{display:flex;align-items:center;justify-content:center;gap:.2rem;position:absolute;
+    left:69%;bottom:.44rem;width:30%;padding:.32rem .15rem;font-size:.76rem;line-height:1.26;min-height:2.2rem}
+  #enlarge span:first-child{font-size:1.14rem}
+  #space.tactics.large{background:radial-gradient(ellipse at 30% 46%,#2d4556,#182637 48%,#111b29)}
+  .tactics.large #field{width:32%;height:70%;left:68%;top:6%;border:0;background:transparent}
+  .tactics.large #stage{left:0;top:0;width:68%;height:calc(100% - 2.4rem)}
+  .tactics.large #veil{left:34%}
+  .tactics.large #controls{display:flex;left:34%;right:auto;transform:translateX(-50%);bottom:.42rem}
+  .tactics.large #controls button{padding:.32rem .42rem;font-size:.77rem;white-space:nowrap;min-width:1.78rem}
+  #lineup{flex-wrap:wrap;gap:.35rem}
+  #lineup select{max-width:75%;font-size:.82rem;padding:.41rem}
+  #lineup #move{flex-basis:100%}
+  #lineup #pattern{flex:1;width:0}
+  #result{gap:.34rem}
+  #result button,#contact{padding:.29rem .46rem;font-size:.81rem}
+  #point{font-size:.77rem}
+  #key{font-size:.75rem;gap:.12rem .59rem}
+  #order{margin-left:0}
+}

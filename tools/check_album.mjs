@@ -36,9 +36,10 @@ for (const item of all) {
 // Only import our local code modules. Treat the generated catalog and
 // binary models as data, and exercise the same decoders used by the browser.
 await import(pathToFileURL(file('pose.js')));
+await import(pathToFileURL(file('arena.js')));
 await import(pathToFileURL(file('wardrobe.js')));
 await import(pathToFileURL(file('construction.js')));
-const {decode,sample,bounds} = globalThis.echoFrames;
+const {decode,sample,bounds,paintFloor} = globalThis.echoFrames;
 const {assemble} = globalThis.echoWardrobe;
 const assets = new Map();
 let takes=0, frames=0, faces=0;
@@ -54,8 +55,56 @@ function checkGeometry(model) {
         assert(Number.isInteger(vertices[i+8])&&vertices[i+8]>=0&&vertices[i+8]<parts);
     }
 }
+const {contact,inspect,screen,danger}=globalThis.echoArena;
+const recorded=new Set();
+let actionFrames=0, actionSamples=0;
+function checkArena(key,clip) {
+    const {arena,lead,length,slot}=clip;
+    if (!arena) {
+        assert.equal(lead,0);
+        return;
+    }
+    const id=[key,slot,arena.phase,arena.variant].join('/');
+    assert(!recorded.has(id),id);
+    recorded.add(id);
+    assert(arena.frames.length>lead && arena.frames.length<=length,id);
+    const test=inspect(clip,0,arena.target), map=screen(arena);
+    if (key==='thor' && slot===1 && arena.phase===1) {
+        assert.deepEqual(test.contacts,[lead+4,lead+29],id);
+        assert.deepEqual(inspect(clip,.86,6).contacts,[]);
+    }
+    for (const [t,f] of arena.frames.entries()) {
+        actionFrames++;
+        assert(Number.isFinite(f.x+f.y+f.z+f.yaw),id);
+        assert(map.x(f.x)>0 && map.x(f.x)<1 && map.z(f.z)>0 && map.z(f.z)<1,id);
+        const [x,z]=map.world(map.x(f.x),map.z(f.z));
+        assert(Math.abs(f.x-x)+Math.abs(f.z-z)<1e-10,id);
+        paintFloor(f,(type,ink,p)=>{
+            assert(type<3 && ink<=8 && p.every(Number.isFinite),id);
+        });
+        for (const s of f.hit) assert(s.p.every(Number.isFinite),id);
+        for (const s of f.hit) assert(s.type<2 && [0,1,4,7].includes(s.ink) && t>=lead,id);
+        assert.equal(test.marks[t],f.reference[0],id+' @ '+t+' target');
+        assert.equal(contact(f,0,0),f.reference[1],id+' @ '+t+' origin');
+        for (let i=1;i<=16;i++) {
+            const x=((t*89+i*53)%401-200)/13, z=((t*179+i*67)%401-200)/13;
+            assert.equal(contact(f,x,z),f.reference[i+1],id+' @ '+t+' / '+x+', '+z);
+        }
+        actionSamples+=18;
+    }
+    for (const t of test.contacts) assert(t>=lead && danger(test.marks[t]) && !danger(test.marks[t-1]),id);
+    for (let t=arena.frames.length;t<length;t++) assert.equal(test.marks[t],9,id);
+}
 function checkClip(model,clip) {
-    bounds(model,clip);
+    const wide=bounds(model,clip);
+    if (clip.arena) {
+        const near=clip.focus;
+        assert(near && near.every(Number.isFinite));
+        for (let d=0;d<3;d++) {
+            assert(near[d]<near[d+3],clip.title);
+            assert(wide[d] <= near[d]+.08 && wide[d+3] >= near[d+3]-.08,clip.title);
+        }
+    }
     const rows = new Float32Array(8*model.parts);
     for (let i=0; i<clip.length; i++) {
         sample(model,clip,Math.min(i+.5,clip.length-1),rows);
@@ -77,11 +126,15 @@ for (const item of all.filter(i=>i.model&&!i.form)) {
     checkGeometry(model);
     for (const clip of model.clips) {
         checkClip(model,clip);
+        checkArena(key,clip);
         takes++; frames+=clip.length;
     }
     faces+=model.vertices.length/40;
     if (item.cat!=='mob') assets.set(key,{model,texture});
 }
+assert.equal(recorded.size,525);
+assert.equal(actionFrames,35463);
+console.log('Replays',recorded.size,'frames',actionFrames,'contact samples',actionSamples);
 console.log('Models',123,'quads',faces,'clips',takes,'frames',frames);
 
 function planCheck(data,assert,checkGeometry) {

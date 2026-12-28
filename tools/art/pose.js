@@ -1,9 +1,31 @@
 /* Offline album pose format, shared by the renderer and the archive checks. */
 (() => {
     'use strict';
+    // Keep decorative floor markers packed. Some orbits have hundreds of
+    // thousands of moving beads. Expand just the visible frame, reusing one
+    // scratch vector. Precise collisions are read eagerly for the timeline.
+    const sizes=[40,48,32,5];
+    function paintFloor(frame,visit,early) {
+        const view=frame.floor, p=new Float64Array(6);
+        for(let i=0;i<view.byteLength;){
+            const code=view.getUint8(i++),type=code>>4,ink=code&15;
+            if(type===3){
+                p[0]=view.getInt16(i)/256;p[1]=view.getInt16(i+2)/256;p[2]=0;
+                p[3]=view.getUint8(i+4)/512;p[4]=0;p[5]=Math.PI;
+                visit(1,ink,p,early);
+            }else{
+                for(let j=0;j<sizes[type];j+=8)p[j/8]=view.getFloat64(i+j);
+                visit(type,ink,p,early);
+            }
+            i+=sizes[type];
+        }
+    }
+
     function decode(data) {
         const view = new DataView(data);
         let cursor = 0;
+        function byte() { return view.getUint8(cursor++); }
+        function real() { cursor+=8; return view.getFloat64(cursor-8); }
         function i16() { cursor += 2; return view.getInt16(cursor - 2); }
         function u16() { cursor += 2; return view.getUint16(cursor - 2); }
         function i32() { cursor += 4; return view.getInt32(cursor - 4); }
@@ -13,7 +35,45 @@
             cursor += size;
             return decoder.decode(new Uint8Array(data, cursor - size, size));
         }
-        if (i32() !== 0x45505631) throw new Error('Незнакомый формат модели');
+        function floor() {
+            const count=u16(), start=cursor;
+            for(let i=0;i<count;i++){
+                const code=byte(),type=code>>4,ink=code&15;
+                if(type>3||ink>8||(type===3&&ink!==5&&ink!==6)) throw new Error('Неизвестный знак');
+                cursor+=sizes[type];
+            }
+            return new DataView(data,start,cursor-start);
+        }
+        function shapes() {
+            const count = u16(), list = [];
+            for (let i=0;i<count;i++) {
+                const code=byte(), type=code>>4, ink=code&15;
+                if (type>1 || ![0,1,4,7].includes(ink)) throw new Error('Неизвестная зона');
+                const n=sizes[type]/8;
+                const p=new Float64Array(n);
+                for (let j=0;j<n;j++) p[j]=real();
+                list.push({type,ink,p});
+            }
+            return list;
+        }
+        function recording(length,lead) {
+            const phase=byte();
+            if (!phase) return null;
+            const variant=byte(), follow=!!byte(), order=string(), label=string();
+            const x=real(), z=real(), side=real(), target=real(), count=u16(), frames=[];
+            if (count<=lead || count>length || count>512 || side<1 || !Number.isFinite(side))
+                throw new Error('Повреждённая запись');
+            for (let i=0;i<count;i++) {
+                const frame={x:real(),y:real(),z:real(),yaw:real(),
+                    cx:real(),cz:real(),dx:real(),dz:real(),floor:floor(),hit:shapes()};
+                if (i<lead && frame.hit.length) throw new Error('Удар до окончания замаха');
+                frame.reference = new Uint8Array(data, cursor, 18);
+                cursor+=18;
+                frames.push(frame);
+            }
+            return {phase,variant,follow,order,label,x,z,side,target,frames};
+        }
+        if (i32() !== 0x45505632) throw new Error('Незнакомый формат модели');
         const parts = u16(), vertices = [], indices = [], boxes = [];
         for (let bone = 0; bone < parts; ++bone) {
             const faces = u16(), glowStart = u16();
@@ -51,7 +111,8 @@
                 for (let j = 4; j < 8; j++) transforms[i+j] = i16() / 32767;
             }
             if (!length || lead >= length) throw new Error('Пустой приём');
-            clips.push({title, slot, lead, length, transforms});
+            const focus=lead?Array.from({length:6},()=>i32()/1024):null;
+            clips.push({title, slot, lead, length, transforms, focus, arena:recording(length,lead)});
         }
         if (cursor !== data.byteLength || !count || !parts) throw new Error('Повреждённые данные');
         return {parts, boxes, clips, vertices:new Float32Array(vertices), indices:new Uint32Array(indices)};
@@ -110,5 +171,5 @@
         return extents;
     }
 
-    globalThis.echoFrames = {decode,sample,bounds};
+    globalThis.echoFrames = {decode,sample,bounds,paintFloor};
 })();

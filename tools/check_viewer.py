@@ -160,9 +160,66 @@ def exercise(browser, url, args):
     page.fill('#query', 'мьелЬнир')
     assert page.is_visible('#catalog a[href="#thor"]')
     page.click('#clear')
-    for section, total in [('3d', 156), ('blocks', 33), ('mob', 73), ('plans', 41), ('', 308)]:
+    for section, total in [('3d', 156), ('blocks', 33), ('mob', 73), ('duel', 68), ('plans', 41), ('', 308)]:
         page.select_option('#family', section)
         assert page.inner_text('#count') == f'{total} из 308'
+    visit('thor/duel')
+    page.wait_for_selector('#floor')
+    assert page.input_value('#move') == '1'
+    assert page.locator('#exposure .danger').count() == 2
+    for tick in (4, 29):
+        page.click('#risk')
+        page.wait_for_function('t=>document.getElementById("clock").textContent==="+"+t+" т."', arg=tick)
+        assert page.inner_text('#contact') == 'В зоне удара'
+    snap('return')
+    page.evaluate('()=>{const r=document.getElementById("risk");r.click();r.click()}')
+    assert page.evaluate("()=>location.hash.endsWith('/59')")
+    page.locator('#floor').press('ArrowRight')
+    page.locator('#floor').press('ArrowRight')
+    page.wait_for_function('()=>document.getElementById("contact").textContent==="Вне зоны"')
+    assert not page.is_enabled('#risk')
+    page.click('#target')
+    page.wait_for_function('()=>document.getElementById("contact").textContent==="В зоне удара"')
+    assert page.is_enabled('#risk')
+    page.select_option('#move', '102')
+    assert page.input_value('#move') == '102'
+    visit('raijin/duel/2/2/0/40')
+    page.wait_for_selector('#floor')
+    assert page.locator('#pattern option').count() == 8
+    orders = set()
+    for i in range(8):
+        page.select_option('#pattern',str(i))
+        orders.add(page.inner_text('#order'))
+    assert len(orders) == 8
+    page.click('#impact')
+    page.wait_for_function('()=>document.getElementById("clock").textContent==="0 т."')
+    snap('rhythm')
+    visit('anubis/duel/3/2/4/61')
+    assert page.locator('#pattern option').count() == 6
+    assert page.input_value('#phase') == '2'
+    assert page.input_value('#pattern') == '4'
+    assert page.inner_text('#clock') == '+1 т.', page.inner_text('#clock')
+    snap('balance')
+    page.locator('#floor').press('ArrowLeft')
+    saved = page.evaluate('()=>location.hash')
+    assert saved.startswith('#anubis/duel/3/2/4/61/-0.500/'), saved
+    page.click('#rig')
+    page.wait_for_function("""()=>document.querySelector('#pose option:checked')?.textContent.includes('Рисунок 5')""")
+    page.wait_for_function("""()=>document.getElementById("clock").textContent==="+1 т." """)
+    page.click('#duel')
+    page.wait_for_selector('#floor')
+    page.wait_for_function("saved=>location.hash===saved", arg=saved)
+    assert page.input_value('#phase') == '2'
+    assert page.input_value('#pattern') == '4'
+    visit('nameless/duel/7/3/0/32')
+    snap('duo')
+    visit('loki/duel/101/1/0/4')
+    assert page.input_value('#move') == '101'
+    visit('kappa_elder/duel/999/6/52/500/Infinity/NaN')
+    assert page.input_value('#phase') == '1'
+    assert 'NaN' not in page.inner_text('#point')
+    assert 'Infinity' not in page.inner_text('#point')
+    print('Combat playback, contacts, phase selection, eight rhythms, six orders and saved position passed',flush=True)
     visit('tengu_fan/outfit/2/tengu_fan/1')
     assert page.is_checked('#crown')
     snap('japan')
@@ -187,32 +244,57 @@ def exercise(browser, url, args):
     assert page.input_value('#layer') != 'all'
     print('Playback, filters, outfit, altar, block picking and shopping passed', flush=True)
 
-    assets = page.evaluate("()=>echoCatalog.all.map(x=>[x.id,!!x.model,!!x.plan])")
+    assets = page.evaluate("()=>echoCatalog.all.map(x=>[x.id,!!x.model,!!x.plan,!!x.combat])")
     if not args.quick:
-        for i, (name, model, plan) in enumerate(assets):
+        for i, (name, model, plan, combat) in enumerate(assets):
             if model:
                 visit(name+'/rig')
             else:
                 visit(name+'/icon', False)
                 page.evaluate("()=>document.getElementById('sprite').decode()")
+            if combat:
+                visit(name+'/duel')
+                assert page.is_visible('#floor')
             if plan:
                 visit(name+'/plan')
             if (i+1) % 70 == 0:
                 print(i+1, 'cards tested, issues', failures[-3:], flush=True)
         assert len(assets) == 308
 
+    visit('thor/duel')
     page.select_option('#rate', '1')
     for width in [320, 365, 390, 530, 768, 851, 1100, 1440]:
         change(width, 820 if width <= 530 else 768)
-        for key in ['hel/rig', 'raijin/rig', 'ritual_axe/icon', 'greek_marker/rig/4', 'nameless/hall/floor',
+        for key in ['hel/rig', 'raijin/rig', 'raijin/duel/2/2/0/40', 'zeus/duel/3/2/0/34', 'ritual_axe/icon', 'greek_marker/rig/4', 'nameless/hall/floor',
                     'tengu_fan/outfit/2/tengu_fan/1', 'kappa_elder/plan/all/1', 'vodyanoy/plan/-2']:
             visit(key, not key.endswith('/icon'))
-            if width == 365 and key in ('hel/rig','vodyanoy/plan/-2'):
+            if '/duel' in key:
+                if width <= 530:
+                    assert page.is_visible('#enlarge')
+                    before = page.evaluate('()=>[location.hash,document.getElementById("clock").textContent]')
+                    for active in (True, False):
+                        page.click('#enlarge')
+                        page.wait_for_function("""on=>{
+                            const box=id=>document.getElementById(id).getBoundingClientRect();
+                            const m=box('stage'),f=box('floor'),s=box('space');
+                            return on ? m.right<=f.left+1 && m.width>f.width && f.right<=s.right :
+                                        f.right<=m.left+1 && m.width<f.width && m.right<=s.right;
+                        }""",arg=active)
+                        check_layout(key+'/focus/'+str(active))
+                        if width == 365 and active and key.startswith('raijin'):
+                            snap('mobile-focus')
+                    assert page.evaluate('()=>[location.hash,document.getElementById("clock").textContent]') == before
+                else:
+                    assert not page.is_visible('#enlarge')
+            if width == 365 and key in ('hel/rig','vodyanoy/plan/-2','raijin/duel/2/2/0/40'):
                 snap('mobile-'+key.split('/')[0])
     if not args.quick:
         change(320, 700)
-        for name, model, plan in assets:
+        for name, model, plan, combat in assets:
             visit(name+'/rig' if model else name+'/icon', model)
+            if combat:
+                visit(name+'/duel')
+                assert page.is_visible('#floor')
             if plan:
                 visit(name+'/plan')
                 page.evaluate("()=>document.querySelectorAll('#instructions details').forEach(e=>e.open=true)")

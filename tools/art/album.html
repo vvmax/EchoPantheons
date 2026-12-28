@@ -14,7 +14,7 @@
     <input type="search" id="query" aria-label="Имя, код или приём" placeholder="Имя, код или приём" autocomplete="off">
     <select id="group" aria-label="Пантеон"><option value="">Все пантеоны</option>$sections</select>
     <select id="family" aria-label="Раздел">
-      <option value="">Все разделы</option><option value="mob">Существа</option>
+      <option value="">Все разделы</option><option value="mob">Существа</option><option value="duel">Бой</option>
       <option value="plans">Схемы обрядов</option><option value="blocks">Блоки и растения</option>
       <option value="gear">Оружие и щиты</option><option value="wear">Доспехи</option>
       <option value="loot">Печати и трофеи</option><option value="magic">Реликвии и обереги</option>
@@ -31,7 +31,7 @@
     <button id="back" aria-label="Предыдущая карточка">←</button><button id="next" aria-label="Следующая карточка">→</button>
   </header>
   <section id="views" aria-label="Режим просмотра">
-    <button id="rig">3D</button><button id="stand">Модель</button><button id="motion">Движение</button>
+    <button id="rig">3D</button><button id="duel">Бой</button><button id="stand">Модель</button><button id="motion">Движение</button>
     <button id="plan">Схема</button><button id="hall">Междумирье</button>
     <button id="outfit">Примерка</button><button id="icon">В инвентаре</button>
     <a id="save" download>PNG ↓</a>
@@ -52,7 +52,17 @@
       <button id="angle">Под углом</button>
       <small id="dimension"></small>
     </div>
-    <div class="space">
+    <div id="lineup" hidden>
+      <select id="move" aria-label="Приём"></select>
+      <select id="phase" aria-label="Фаза"></select>
+      <select id="pattern" aria-label="Рисунок атаки"></select>
+    </div>
+    <div class="space" id="space">
+      <div id="field" hidden>
+        <canvas id="floor" tabindex="0" role="application" aria-label="Схема боя. Щёлкните на полу или перемещайте прицел стрелками"></canvas>
+      </div>
+      <button id="enlarge" aria-pressed="false" aria-label="Увеличить модель" title="Поочерёдно увеличивать схему боя и модель"><span aria-hidden="true">⇄</span> <span id="focusText">Крупнее</span></button>
+      <div id="veil" hidden>В тени</div>
       <div id="load" role="status" hidden></div>
       <canvas id="stage" tabindex="0" hidden></canvas>
       <div id="controls" hidden>
@@ -61,6 +71,11 @@
         <button id="reset" title="Сбросить камеру" aria-label="Сбросить камеру">↺</button>
         <button id="extent" aria-pressed="false" title="Включить в кадр траекторию и выносные детали">Весь приём</button>
       </div>
+    </div>
+    <div id="result" hidden>
+      <strong id="contact"></strong><span id="point"></span>
+      <button id="target" title="Вернуться к исходной цели">К цели</button>
+      <button id="risk" title="Перейти к следующему опасному моменту">До угрозы</button>
     </div>
     <output id="coords" hidden></output>
     <div id="animation" hidden>
@@ -74,9 +89,13 @@
       <div class="row transport">
         <button id="play">Пуск</button>
         <button id="prevTick" aria-label="На один тик назад">‹</button><button id="nextTick" aria-label="На один тик вперёд">›</button>
-        <div id="track"><input type="range" min="0" max="60" value="0" step="1" id="scrub" aria-label="Тик анимации"></div>
+        <div id="track"><div id="exposure" hidden></div><input type="range" min="0" max="60" value="0" step="1" id="scrub" aria-label="Тик анимации"></div>
         <span id="clock">0 т.</span>
       </div>
+    </div>
+    <div id="key" hidden>
+      <span class="warning">Замах</span><span class="danger">Угроза</span><span class="safe">Защита</span>
+      <span class="object">Знак</span><strong id="order"></strong>
     </div>
     <p id="tip" hidden></p>
   </div>
@@ -90,6 +109,7 @@
 </main>
 <script src="catalog.js"></script>
 <script src="pose.js"></script>
+<script src="arena.js"></script>
 <script src="wardrobe.js"></script>
 <script src="construction.js"></script>
 <script src="viewer.js"></script>

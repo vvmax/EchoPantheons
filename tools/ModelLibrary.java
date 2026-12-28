@@ -22,9 +22,9 @@ public final class ModelLibrary {
     private static class Clip {
         final String title;
         final int slot,frames,mode;
-        final Cue cue;
-        Clip(String title,int slot,int frames,int mode,Cue cue){
-            this.title=title;this.slot=slot;this.frames=frames;this.mode=mode;this.cue=cue;
+        final Rehearsal record;
+        Clip(String title,int slot,int frames,int mode,Rehearsal record){
+            this.title=title;this.slot=slot;this.frames=frames;this.mode=mode;this.record=record;
         }
     }
 
@@ -42,7 +42,7 @@ public final class ModelLibrary {
         if(kind.aquatic)ambient("В воде",Swim.WATER);
         for(int i=1;i<=kind.moves.length;i++)attacks(i);
         for(int slot:new int[]{Cue.MELEE,Cue.KNIFE})
-            if(MotionBook.take(mesh.key,slot)!=null)attacks(slot);
+            if(Rehearsal.available(kind,slot,1))attacks(slot);
         switch(kind.id){
             case "ra":ambient("На земле",Egypt.LANDED);break;
             case "kappa_elder":ambient("Поклон",Battle.BOW|Battle.DAZED);break;
@@ -63,49 +63,31 @@ public final class ModelLibrary {
     private static int last(MotionBook.Take clip){return (int)ceil(clip.time[clip.time.length-1]);}
 
     private void attacks(int slot){
-        Set<Integer> seen=new HashSet<>();
-        boolean rhythm=slot==2&&kind.id.equals("raijin");
-        boolean opposite=slot==3&&kind.id.equals("hel")||slot==2&&kind.id.equals("stribog");
-        int phases=kind.elite&&slot<=kind.moves.length?2:1;
-        for(int phase=1;phase<=phases;phase++){
-            for(int direction=0;direction<(rhythm?8:opposite?2:1);direction++){
-                int level=kind.id.equals("nameless")&&slot>=6&&slot<=8?3:
-                    kind.id.equals("odin")&&slot==4?3:phase;
-                Cue c=new Cue(kind,slot,level,direction,0,0,0,0,1,8);
-                if(kind.id.equals("nameless")&&slot<=5)c.wind+=Convergence.PROMPT;
-                if(kind.id.equals("solar_scarab")&&c.move.shape.equals("boulder"))SunBall.prepare(null,c);
-                if(rhythm)c.special=direction/2;
-                if(opposite)c.turn=(float)(PI/2);
-                int variant=MotionBook.choose(c,slot);
-                // Loki's second dash has an extra bird form on the same take.
-                int distinct=kind.id.equals("loki")&&slot==2&&phase==2?-1:variant;
-                if(!seen.add(distinct))continue;
-                MotionBook.Take motion=MotionBook.take(mesh.key,variant);
-                if(motion==null)throw new IllegalStateException(mesh.key+" / "+variant);
+        for(int phase=1;phase<=kind.phase(0);phase++){
+            if(!Rehearsal.available(kind,slot,phase))continue;
+            int n=Rehearsal.directions(kind,slot,phase);
+            for(int direction=0;direction<n;direction++){
+                Rehearsal a=new Rehearsal(kind,slot,phase,direction);
+                Cue c=a.first.cue;
+                MotionBook.Take motion=MotionBook.take(mesh.key,MotionBook.choose(c,slot));
+                if(motion==null)throw new IllegalStateException(mesh.key+" / "+slot);
                 String title=(slot==Cue.MELEE?"Вблизи · ":slot==Cue.KNIFE?"Двойник · ":"")+c.move.name;
-                if(phase==2)title+=" · II";
-                if(rhythm)title+=" · "+new String[]{"С","В","Ю","З"}[c.special]+((direction&1)==0?" ↻":" ↺");
-                else if(direction==1)title+=" · Обратно";
-                int tail=max(last(motion),c.duration+(c.move.shape.equals("eagle")?22:5));
-                int mode=kind.flying&&c.move.shape.equals("dash")?Flight.AIR:0;
-                clips.add(new Clip(title,slot,1+c.wind+tail,mode,c));
+                if(kind.elite)title+=" · "+new String[]{"","I","II","III","IV"}[phase];
+                String label=a.label(Language.RU);
+                if(!label.isEmpty())title+=" · "+label;
+                int tail=max(last(motion),a.duration+(c.move.shape.equals("eagle")?22:5));
+                clips.add(new Clip(title,slot,1+a.wind+tail,0,a));
             }
         }
     }
 
     private Mesh.Pose sample(Clip clip,Performance play,int t){
         if(kind==null)return null;
-        Cue c=clip.cue;
-        boolean active=c!=null&&t<c.wind+c.duration;
-        int action=active?c.action:0;
-        int flags=clip.mode;
-        if(flags==Flight.AIR&&c!=null&&!active)flags=0;
-        float speed=clip.slot<0||flags==Flight.AIR||flags==Swim.WATER?.23f:0;
-        play.tick(kind,0,t,active?c:null);
-        Mesh.Pose p=new Mesh.Pose(kind,42+t,speed,action,t,active?c:null).with(flags);
+        if(clip.record!=null)return clip.record.pose(t,play);
+        float speed=clip.slot<0||clip.mode==Flight.AIR||clip.mode==Swim.WATER?.23f:0;
+        Mesh.Pose p=new Mesh.Pose(kind,42+t,speed,0,t).with(clip.mode);
         int gesture=clip.slot>Performance.DEFEAT?Performance.signal(0,clip.slot):0;
-        play.apply(p,action,t,0,gesture,0,clip.slot==Performance.DEFEAT?t:0);
-        play.recall(p,0,0,0,0,t,0);
+        play.apply(p,0,t,0,gesture,0,clip.slot==Performance.DEFEAT?t:0);
         return p;
     }
 
@@ -151,11 +133,25 @@ public final class ModelLibrary {
         out.writeShort(quantize(z,32767));out.writeShort(quantize(w,32767));
     }
 
+    // Close framing follows the same attached parts as the Chronicle.
+    // Include the end of the animation too, e.g. a weapon returning to hand.
+    private void measure(double[] box,Mesh.Pose pose,Mesh.Bone part,Transform tr){
+        if(tr==null||Portrait.remote(mesh,pose,part))return;
+        float[] p=part.vertices;
+        for(int i=0;i<p.length;i+=5){
+            double x=p[i],y=p[i+1],z=p[i+2];
+            double a=tr.x(x,y,z),b=tr.y(x,y,z),c=tr.z(x,y,z);
+            box[0]=min(a,box[0]);box[3]=max(a,box[3]);
+            box[1]=min(b,box[1]);box[4]=max(b,box[4]);
+            box[2]=min(c,box[2]);box[5]=max(c,box[5]);
+        }
+    }
+
     private void write(File root)throws IOException{
         File file=new File(root,mesh.key+".epv");
         if(!file.getParentFile().isDirectory()&&!file.getParentFile().mkdirs())throw new IOException(file.toString());
         try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(file)))){
-            out.writeInt(0x45505631); // EPV1
+            out.writeInt(0x45505632); // EPV2
             out.writeShort(parts.size());
             for(Mesh.Bone b:parts){
                 out.writeShort(b.vertices.length/20);
@@ -163,18 +159,28 @@ public final class ModelLibrary {
                 for(int j=0;j<b.vertices.length;j++)out.writeShort(quantize(b.vertices[j],j%5<3?512:16384));
             }
             out.writeShort(clips.size());
+            RigView rig=new RigView();
             Map<Mesh.Bone,Transform> world=new IdentityHashMap<>();
             for(Clip clip:clips){
                 out.writeUTF(clip.title);
                 out.writeShort(clip.slot);
-                out.writeShort(clip.cue==null?0:clip.cue.wind);
+                out.writeShort(clip.record==null?0:clip.record.wind);
                 out.writeShort(clip.frames);
                 Performance play=new Performance();
+                double inf=Double.POSITIVE_INFINITY;
+                double[] body={inf,inf,inf,-inf,-inf,-inf};
                 for(int i=0;i<clip.frames;i++){
                     world.clear();
-                    RigView.walk(mesh,sample(clip,play,i),ORIGIN,world::put);
-                    for(Mesh.Bone b:parts)writePose(out,world.get(b));
+                    Mesh.Pose p=sample(clip,play,i);
+                    if(p==null||!p.hidden())rig.walk(mesh,p,ORIGIN,world::put);
+                    for(Mesh.Bone b:parts){
+                        Transform joint=world.get(b);
+                        writePose(out,joint);
+                        if(clip.record!=null)measure(body,p,b,joint);
+                    }
                 }
+                if(clip.record!=null)for(double limit:body)out.writeInt(quantize(limit,1024));
+                ArenaLibrary.write(out,clip.record);
             }
         }
     }

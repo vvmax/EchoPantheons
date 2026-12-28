@@ -8,6 +8,9 @@ import static java.lang.Math.*;
  * expressed in sixteenths of a block, including the grip within the fist. */
 final class Fitting {
     private static final String[] SLOTS={"helmet","chestplate","leggings","boots"};
+    private final Transform head=new Transform(),arm=new Transform(),body=new Transform(),
+        offArm=new Transform(),leg=new Transform(),offLeg=new Transform();
+    private final Transform local=new Transform(),turn=new Transform(),pivot=new Transform(),offset=new Transform();
     private final Map<String,Transform> joints=new HashMap<>();
     private final List<Layer> layers=new ArrayList<>();
     private final String hand,helmet;
@@ -24,6 +27,12 @@ final class Fitting {
 
     Fitting(BookView.Canvas g,int school,String held,boolean diadem,List<Layer> keep){
         hand=held;crown=diadem;
+        joints.put("head",head);
+        joints.put("body",body);
+        joints.put("right_arm",arm);
+        joints.put("left_arm",offArm);
+        joints.put("right_leg",leg);
+        joints.put("left_leg",offLeg);
         String grip=Content.HELD.get(hand);
         shield="shield".equals(grip);
         longHaft="polearm".equals(grip)||"staff".equals(grip);
@@ -61,35 +70,36 @@ final class Fitting {
         boolean armed=!hand.isEmpty();
         double swing=armed?stride*.24:stride;
         double pitch=(shield?-54:drum?-62:armed?-41:-7)-inspect*17+swing;
-        Transform arm=new Transform(-5,2+base,0,pitch,drum?32:armed?20:0,armed?(bolt?32:broad?31:23):8);
-        Transform head=new Transform(0,base,0,1+inspect*12,6+inspect*21+sin(t)*2,0);
-        joints.put("head",head);
-        joints.put("body",new Transform(0,base,0,0,0,0));
-        joints.put("right_arm",arm);
-        joints.put("left_arm",new Transform(5,2+base,0,-7-stride,0,-8));
-        joints.put("right_leg",new Transform(-1.9,12+base,0,-4-stride,0,3));
-        joints.put("left_leg",new Transform(1.9,12+base,0,4+stride,0,-3));
+        arm.set(-5,2+base,0,pitch,drum?32:armed?20:0,armed?(bolt?32:broad?31:23):8);
+        head.set(0,base,0,1+inspect*12,6+inspect*21+sin(t)*2,0);
+        body.set(0,base,0,0,0,0);
+        offArm.set(5,2+base,0,-7-stride,0,-8);
+        leg.set(-1.9,12+base,0,-4-stride,0,3);
+        offLeg.set(1.9,12+base,0,4+stride,0,-3);
         for(Layer l:layers){
             Mesh model=l.model;
             Mesh.Bone root=model.roots.get(0);
             if(model.key.startsWith("held/")){
-                stage.mounted(root,l.skin,grip(arm,inspect,swing));
+                stage.mounted(root,l.skin,grip(inspect,swing));
             }else if(model.key.equals("worn/heavens")){
                 if(!crown)continue;
                 double rise=Honors.lift(helmet,(float)(t/.075));
-                stage.mounted(root.children.get(0),l.skin,head.apply(new Transform(0,-rise,0,0,0,0)));
+                stage.mounted(root.children.get(0),l.skin,head.apply(local.set(0,-rise,0,0,0,0),offset));
             }else{
-                for(Mesh.Bone b:root.children)stage.mounted(b,l.skin,joints.get(b.name));
+                for(int i=0;i<root.children.size();i++){
+                    Mesh.Bone b=root.children.get(i);
+                    stage.mounted(b,l.skin,joints.get(b.name));
+                }
             }
         }
     }
-    private Transform grip(Transform arm,double inspect,double swing){
+    private Transform grip(double inspect,double swing){
         double x=arm.x(-1,8.13,-.32),y=arm.y(-1,8.13,-.32),z=arm.z(-1,8.13,-.32);
         double pitch=(shield?1:longHaft?36:drum?33:broad?19:31)+swing*.4-inspect*12;
         double yaw=(shield?14:-9)+inspect*(shield?-21:54);
         double roll=shield?5:bolt?1:longHaft?-7:drum?-42:broad?-26:-14;
         // Twist around the haft, not around the player's vertical axis.
-        Transform pivot=new Transform(x,y,z,pitch,0,roll).apply(new Transform(0,0,0,0,yaw,0));
-        return shield?pivot.apply(new Transform(0,0,-3.22,0,0,0)):pivot;
+        local.set(x,y,z,pitch,0,roll).apply(turn.set(0,0,0,0,yaw,0),pivot);
+        return shield?pivot.apply(local.set(0,0,-3.22,0,0,0),offset):pivot;
     }
 }
