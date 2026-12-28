@@ -810,7 +810,9 @@ def sun_ball(m):
             tile([xyz(l,t,base),xyz(l,u,base),xyz(r,u,base),xyz(r,t,base)],mat,
                  'rim' if ring else 'scale',j%3-1)
             if ring:
-                for a,p,q in ((l,base,R),(r,R,base)):
+                # Wind the risers toward the recessed plates. Their normals
+                # point away from the equator of the raised band.
+                for a,p,q in ((l,R,base),(r,base,R)):
                     tile([xyz(a,t,p),xyz(a,u,p),xyz(a,u,q),xyz(a,t,q)],'bronze','rim',0)
             if i in (2,4,5,6,8) and j%2==(1 if i in (4,6) else 0):
                 k=(l+r)/2

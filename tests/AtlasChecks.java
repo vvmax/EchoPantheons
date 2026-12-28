@@ -22,6 +22,26 @@ public final class AtlasChecks {
         if(!(x*x+y*y+z*z>=1e-12))throw new AssertionError(id+" collapsed triangle");
     }
 
+    // The scarab rolls a sphere with five raised hoops. The two sides of
+    // each hoop face opposite directions, even where they meet at a seam.
+    private static void hoops(Mesh.Bone ball){
+        int[] edges={-59,-49,-31,-25,-7,7,25,31,49,59};
+        int[] sides=new int[edges.length];
+        for(int i=0;i<ball.vertices.length;i+=20){
+            float[] v=ball.vertices;
+            double near=Math.sqrt(v[i]*v[i]+v[i+1]*v[i+1]+v[i+2]*v[i+2]);
+            double far=Math.sqrt(v[i+15]*v[i+15]+v[i+16]*v[i+16]+v[i+17]*v[i+17]);
+            if(Math.abs(Math.abs(far-near)-.51*31/26)>.005)continue;
+            double latitude=Math.toDegrees(Math.asin(v[i]/near));
+            for(int j=0;j<edges.length;j++)if(Math.abs(latitude-edges[j])<.05){
+                if(ball.normals[i/20*3]*(j%2==0?-1:1)<.45f)
+                    throw new AssertionError("Inward face on sun ball at "+edges[j]);
+                sides[j]++;
+            }
+        }
+        for(int n:sides)if(n!=16)throw new AssertionError("Sun ball hoop missing a plate");
+    }
+
     private void verify(Mesh m)throws Exception{
         BufferedImage atlas;
         try(InputStream png=Roster.resource("textures/entity/"+m.key+".png")){
@@ -33,6 +53,7 @@ public final class AtlasChecks {
         BitSet used=new BitSet(width*height);
         Set<Long> spans=new HashSet<>();
         for(Mesh.Bone b:m.bones){
+            if(b.name.equals("sun_ball"))hoops(b);
             float[] v=b.vertices;
             for(int i=0;i<v.length;i+=20){
                 String id=m.key+"/"+b.name+"#"+i/20;
