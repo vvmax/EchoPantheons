@@ -234,8 +234,33 @@ public final class DenChecks {
         w.archive.register(CENTER).flag("trail",true);
         check(w.archive.snapshot().isEmpty(),"temporary spawn point persisted");
     }
+    static void spatial(){
+        Archive a=new Archive(()->{});
+        List<Point> points=new ArrayList<>();
+        int[] coords={-29999721,-4096,-257,-33,-32,-31,-1,0,1,31,32,33,237,4096,29999714};
+        for(int x:coords)for(int z:coords)for(int h=0;h<2;h++){
+            Point p=new Point(x,70+17*h,z);
+            points.add(p);a.register(p).set("type","thor");
+        }
+        // Different cells with identical hash codes must not share entries.
+        for(int z:new int[]{0,-239,-478}){
+            Point p=new Point((-z/239)*32+9,70,z*32+4);
+            points.add(p);a.register(p).set("type","loki");
+        }
+        for(int phase=0;phase<3;phase++){
+            for(Point p:points)for(int r:new int[]{0,9,13,28,32,56,84,128,152}){
+                Set<Site> expected=new HashSet<>();
+                for(Site s:a.sites())if(s.pos.distanceSq(p)<=(long)r*r)expected.add(s);
+                List<Site> found=a.near(p,r);
+                if(expected.size()!=found.size()||!expected.containsAll(found)||!found.containsAll(expected))
+                    throw new AssertionError("Mismatched neighborhood "+p+" radius "+r);
+            }
+            if(phase==0)for(int i=1;i<points.size();i+=3)a.forget(points.get(i));
+            else if(phase==1)a.read(a.snapshot());
+        }
+    }
     public static void main(String[] args)throws Exception{
-        camps();crowdedWorld();trails();deals();guide();regionalAtlas();
+        spatial();camps();crowdedWorld();trails();deals();guide();regionalAtlas();
         System.out.println("Den PASS 10 camps, 300 districts, temporary camps, reload, spawn budgets, stock, guiding, home, crops");
     }
 }

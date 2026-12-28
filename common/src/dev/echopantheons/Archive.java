@@ -16,7 +16,18 @@ public final class Archive {
     private final Map<UUID,Profile> people=new HashMap<>();
     private final Map<Point,Site> sites=new HashMap<>();
     private final Map<String,Row> global=new HashMap<>();
-    private final Map<Long,Set<Site>> regions=new HashMap<>();
+    private final Map<Cell,List<Site>> regions=new HashMap<>();
+    // Archives belong to the server thread. This lookup object never enters
+    // the map. A census reads up to 81 columns per player, usually empty.
+    private final Cell probe=new Cell(0,0);
+    private static final class Cell {
+        int x,z;
+        Cell(int x,int z){this.x=x;this.z=z;}
+        @Override public int hashCode(){return x*239+z;}
+        @Override public boolean equals(Object other){
+            return other instanceof Cell&&((Cell)other).x==x&&((Cell)other).z==z;
+        }
+    }
 
     public Archive(Runnable dirty){this.dirty=dirty;}
     public Profile profile(UUID id){
@@ -27,19 +38,20 @@ public final class Archive {
         return p;
     }
     public Site site(Point p){return sites.get(p);}
-    private static long region(int x,int z){return ((long)x<<32)^(z&0xffffffffL);}
     public Site register(Point p){
         return sites.computeIfAbsent(p,k->{
             Site s=new Site(k,dirty);
-            regions.computeIfAbsent(region(k.x>>5,k.z>>5),t->new LinkedHashSet<>()).add(s);
+            // sites.computeIfAbsent already deduplicates positions. Most
+            // populated cells have only one shrine.
+            regions.computeIfAbsent(new Cell(k.x>>5,k.z>>5),t->new ArrayList<>(1)).add(s);
             return s;
         });
     }
     public void forget(Point p){
         Site site=sites.remove(p);
         if(site==null)return;
-        long key=region(p.x>>5,p.z>>5);
-        Set<Site> cell=regions.get(key);
+        Cell key=new Cell(p.x>>5,p.z>>5);
+        List<Site> cell=regions.get(key);
         cell.remove(site);
         if(cell.isEmpty())regions.remove(key);
         dirty.run();
@@ -48,11 +60,18 @@ public final class Archive {
     public List<Site> near(Point p,int radius){
         ArrayList<Site> found=new ArrayList<>();
         long r2=(long)radius*radius;
-        for(int x=(p.x-radius)>>5;x<=(p.x+radius)>>5;x++)
+        for(int x=(p.x-radius)>>5;x<=(p.x+radius)>>5;x++){
+            probe.x=x;
             for(int z=(p.z-radius)>>5;z<=(p.z+radius)>>5;z++){
-                Set<Site> bucket=regions.get(region(x,z));
-                if(bucket!=null)for(Site s:bucket)if(s.pos.distanceSq(p)<=r2)found.add(s);
+                probe.z=z;
+                List<Site> bucket=regions.get(probe);
+                if(bucket==null)continue;
+                for(int i=0;i<bucket.size();i++){
+                    Site s=bucket.get(i);
+                    if(s.pos.distanceSq(p)<=r2)found.add(s);
+                }
             }
+        }
         return found;
     }
     public Row existing(String id){return global.get(id);}

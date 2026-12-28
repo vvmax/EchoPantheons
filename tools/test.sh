@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 dest=$(mktemp -d)
 trap 'rm -rf "$dest"' EXIT
-javac -encoding UTF-8 -proc:none -d "$dest" common/src/dev/echopantheons/*.java tests/*.java tools/{TrialStudy,FrameStudy,ModelLibrary,ArenaLibrary}.java
+javac -encoding UTF-8 -proc:none -d "$dest" common/src/dev/echopantheons/*.java tests/*.java tools/{TrialStudy,FrameStudy,ModelLibrary,ArenaLibrary,NearbyStudy}.java tools/frames/BookStudy.java
 failures=()
 for file in tests/*Checks.java; do
     name=${file##*/}
