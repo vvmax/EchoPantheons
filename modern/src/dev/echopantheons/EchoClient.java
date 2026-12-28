@@ -50,6 +50,8 @@ public final class EchoClient implements ClientModInitializer {
             state.pose.blinkOffset=entity.getId()&127;
             entity.performance.apply(state.pose,action,entity.level().getGameTime(),partial,
                 entity.getEntityData().get(EchoMob.GESTURE),entity.hurtTime,entity.deathTime);
+            Performance.enter(state.pose,action,entity.getEntityData().get(EchoMob.REPORT),
+                ((int)entity.level().getGameTime()-start)+partial);
             if(state.pose.project(state.path,state.x,state.y,state.z)){
                 state.x=state.path.x;state.y=state.path.y;state.z=state.path.z;
             }

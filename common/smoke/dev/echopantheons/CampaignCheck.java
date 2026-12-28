@@ -44,6 +44,9 @@ abstract class CampaignCheck {
     abstract void bandage(Hero from);
     abstract void dismiss(Hero guest);
     abstract void tickMob();
+    abstract int gatheringReport();
+    abstract int gatheringTime();
+    abstract float gatheringAim();
     abstract void exercises();
     abstract void targetTick(boolean reset);
     abstract void transmission(MoveCheck check);
@@ -366,15 +369,30 @@ abstract class CampaignCheck {
         }
     }
 
+    private void gather(){
+        float aim=gatheringAim();
+        double direct=Math.toDegrees(Math.atan2(mob.x()-p.x(),p.z()-mob.z()));
+        check(Float.isFinite(aim)&&Math.abs(Math.IEEEremainder(aim-direct,360))<.1,"summoner bearing");
+        for(int i=0;i<=Encounter.WARMUP;i++){
+            if(i>0)step();
+            int report=gatheringReport();
+            check(BattleReport.linked(report)&&BattleReport.warmup(report)==(Encounter.WARMUP-i+19)/20,
+                  "gathering report at "+i);
+            check(gatheringTime()==i&&gatheringAim()==aim,"entrance clock or bearing at "+i);
+            check(!mob.battle.busy(),"attack during gathering");
+            if(i==1){
+                check(mob.life.fight!=null&&mob.life.fight.accepts(p.id()),"player not admitted");
+                hit(10000);
+                check(mob.healthRatio()>.9999,"damage during gathering");
+            }
+        }
+    }
+
     private void fight(Site site){
         locate(site.get("active"));
         check(mob!=null&&mob.kind==site.rite().kind,"server entity");
         int last=mob.kind.phase(0);
-        step();
-        check(mob.life.fight!=null&&mob.life.fight.accepts(p.id()),"player not admitted");
-        hit(10000);
-        check(mob.healthRatio()>.9999,"damage during gathering");
-        for(int i=1;i<Encounter.WARMUP;i++)step();
+        gather();
         awaitPhase(1);
         for(int phase=1;phase<=last;phase++){
             oneAttack();
@@ -511,7 +529,7 @@ abstract class CampaignCheck {
         check(hall.has("battle"),"heart: "+message);
         locate(s.get("active"));
         check(mob!=null&&mob.kind==s.rite().kind,"final spawn");
-        for(int i=0;i<Encounter.WARMUP;i++)step();
+        gather();
         awaitPhase(1);
         oneAttack();
         lowerTo(.74);

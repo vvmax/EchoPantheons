@@ -50,15 +50,17 @@ public final class SettingChecks {
         Path config=root.resolve("config/echopantheons-client.properties");
         try{
             ClientPrefs prefs=new ClientPrefs();prefs.open(root.toFile());
+            check(prefs.entrances(),"missing gathering default");
+            new PreferencePage(prefs).click(275,174);
             prefs.adjust(MUSIC,-1);prefs.adjust(CONTRAST,1);
             prefs=new ClientPrefs();prefs.open(root.toFile());
-            check(prefs.contrast()&&prefs.value(MUSIC)==30&&prefs.captions(),"save on client");
+            check(prefs.contrast()&&prefs.value(MUSIC)==30&&prefs.captions()&&!prefs.entrances(),"save on client");
             prefs.refresh(true,true);check(prefs.steady()&&prefs.simple(),"fast graphics");
             prefs.adjust(DETAIL,-1);check(!prefs.simple(),"full graphics");
             Files.write(config,Arrays.asList("warnings=-9","music=a","effects=101","steady=0"));
             prefs.open(root.toFile());
             check(prefs.value(MUSIC)==35&&prefs.value(WARNINGS)==0&&prefs.value(EFFECTS)==100,"clamp");
-            check(prefs.steady()&&!prefs.contrast(),"inherited hint");
+            check(prefs.steady()&&!prefs.contrast()&&prefs.entrances(),"inherited hint");
         }finally{
             Files.deleteIfExists(config);Files.deleteIfExists(root.resolve("config"));Files.deleteIfExists(root);
         }

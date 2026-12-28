@@ -153,6 +153,9 @@ final class ForgeCampaign extends CampaignCheck {
     }
     @Override void dismiss(Hero guest){level.playerEntities.remove(((ForgeWorld.Visitor)guest).player);}
     @Override void tickMob(){mob.ticksExisted++;mob.onUpdate();}
+    @Override int gatheringReport(){return mob.getDataWatcher().getWatchableObjectInt(29);}
+    @Override int gatheringTime(){return (int)mob.worldObj.getTotalWorldTime()-mob.getDataWatcher().getWatchableObjectInt(22);}
+    @Override float gatheringAim(){return mob.getDataWatcher().getWatchableObjectFloat(23);}
     @Override void targetTick(boolean reset){
         if(reset){
             player.clearActivePotions();

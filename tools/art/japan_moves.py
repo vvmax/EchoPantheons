@@ -10,18 +10,20 @@ def moves(m):
     return {'amaterasu':sunlight,'oni_chieftain':fort,'daitengu':mountain,
             'karasu_tengu':mountain,'kappa_elder':pool,'kappa_scout':pool}.get(m.id,spirits)(m)
 
+def hold_sack(m,c,h,bag):
+    p=stance(m,c,h)
+    p.joints['bag']=bag
+    joint,origin=p.world('bag')
+    for side in ('left','right'):
+        knot=side+'_knot'
+        goal=origin+joint@(p.pivot(knot)-p.pivot('bag'))*bag[-1]
+        # Start the IK elbow near the raised rest arm.
+        pole=p.world(side+'_elbow')[1]
+        p.arm(side+'_handle',goal,pole,near=True)
+    return p
+
 def winds(m):
-    def carry(c,h,bag):
-        p=stance(m,c,h)
-        p.joints['bag']=bag
-        joint,origin=p.world('bag')
-        for side in ('left','right'):
-            knot=side+'_knot'
-            goal=origin+joint@(p.pivot(knot)-p.pivot('bag'))*bag[-1]
-            # Start the IK elbow near the raised rest arm.
-            pole=p.world(side+'_elbow')[1]
-            p.arm(side+'_handle',goal,pole,near=True)
-        return p
+    def carry(c,h,bag):return hold_sack(m,c,h,bag)
     inflate=carry((-4,11,-5),(-23,6,9),(-9,0,1,0,1,-5,1.14))
     billow=carry((-9,-17,6),(-16,3,7),(-11,-1,3,-.51,1,-7.2,1.195))
     bend=carry((22,3,-4),(14,2,-7),(18,1,0,0,-1,1,.91))

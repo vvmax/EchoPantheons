@@ -161,7 +161,7 @@ def studies(i,r,entries,render):
     for n,act in enumerate(entries):
         y=182+n*stride
         d.rectangle((48,y,1680,y+358),fill=PAPER)
-        label={101:'КОПИЯ',102:'БЛИЖНИЙ БОЙ',110:'КОНЕЦ БОЯ'}.get(act.slot,
+        label={101:'КОПИЯ',102:'БЛИЖНИЙ БОЙ',110:'КОНЕЦ БОЯ',114:'НАЧАЛО БОЯ'}.get(act.slot,
                   'ЖЕСТ' if not act.lead else f'ПРИЁМ   {act.slot:02}')
         type_at(d,(76,y+55),label,17,accent,bold=True)
         words=act.title.split()

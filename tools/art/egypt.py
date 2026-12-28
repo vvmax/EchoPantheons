@@ -218,6 +218,8 @@ def sobek():
         m.link(H,[(s*4,40.72,2.41,2.77,3.12),(s*10.48,42.66,1.64,2.16,2.38),
             (s*13.19,46.16,1.21,.21,.23)],'gilt')
     rivet(m,H,(0,43.91,6.83),4.72,'gilt','ember')
+    from .start_egypt import river
+    river(m)
     return m
 
 def sundisk(m,B,p,r,uraeus=False):
@@ -356,6 +358,8 @@ def set():
     m.link(T,[(1,16,-4,2.44,2.42),(6,12,-12,1.87,1.79),(12,17,-16,1.53,1.57),
               (14,24,-17,1.22,1.28)],'ink')
     for s,_ in sides():m.beam(T,(14,23.77,-17),(14+3*s,28,-19),1.74,1.82,'wine',top=.09)
+    from .start_egypt import mirage
+    mirage(m)
     return m
 
 def barge(m):
@@ -649,6 +653,8 @@ def solar_scarab():
             m.link(E,[(k,13,z+(1-j)*5.11,3.51,4.01),(k+s*4.43,5.33,z+(1-j)*7.28,2.63,3.14),
                   (k+s*5.06,1.53,z+(1-j)*9.47,1.19,1.57)],'pitch')
             m.sole(E,(k+s*5.06,1.53,z+(1-j)*9.47),(0,1.01,1.02),(2.91,2.02,5.67),'bronze',yaw=s*18,top=.66)
+    from .start_egypt import veil
+    veil(m)
     return m
 
 def scarab_cluster():

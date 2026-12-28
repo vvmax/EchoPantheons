@@ -10,6 +10,11 @@ final class BattleReport {
     // Use spare bit 30 for HP bit 16. The normal layout and packet size stay intact.
     private static final int LOW_HP=0xffff, HIGH_HP=1<<16;
     private BattleReport(){}
+    // Initial spawn packet can precede the first AI tick. Avoid a frame
+    // of idle stance before the gathering scene and the actual party count.
+    static int gathering(Roster.Kind k){
+        return pack(k.hp,1,0,Encounter.WARMUP/20,true,false);
+    }
     static int info(Life life,Battle battle){
         Encounter fight=life.fight;
         int warm=fight==null?0:fight.countdown();

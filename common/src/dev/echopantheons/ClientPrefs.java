@@ -9,7 +9,7 @@ import static java.nio.file.StandardCopyOption.*;
 /** Local presentation settings. No network traffic or changes to combat. */
 final class ClientPrefs {
     enum Choice {
-        WARNINGS(90),EFFECTS(85),MUSIC(35),CAPTIONS(true),CONTRAST(false),STEADY(false),DETAIL(0,2);
+        WARNINGS(90),EFFECTS(85),MUSIC(35),CAPTIONS(true),CONTRAST(false),STEADY(false),DETAIL(0,2),ENTRANCES(true);
         final int initial,limit;
         Choice(int number,int limit){initial=number;this.limit=limit;}
         Choice(int n){this(n,100);}
@@ -21,7 +21,7 @@ final class ClientPrefs {
     private final int[] values=new int[CHOICES.length];
     private Path file;
     private boolean fast,flashes;
-    private volatile boolean simple,contrast,steady,captions;
+    private volatile boolean simple,contrast,steady,captions,entrances;
     private volatile float music;
     boolean failed;
     ClientPrefs(){reset();apply();}
@@ -53,6 +53,7 @@ final class ClientPrefs {
         contrast=value(Choice.CONTRAST)!=0;
         steady=value(Choice.STEADY)!=0||flashes;
         captions=value(Choice.CAPTIONS)!=0;
+        entrances=value(Choice.ENTRANCES)!=0;
         music=value(Choice.MUSIC)*.01f;
         if(this==LOCAL){
             Soundscape.CLIENT.warnings=value(Choice.WARNINGS)*.01f;
@@ -64,6 +65,7 @@ final class ClientPrefs {
     boolean steady(){return steady;}
     boolean inherited(){return flashes;}
     boolean captions(){return captions;}
+    boolean entrances(){return entrances;}
     float music(){return music;}
     void save(){
         apply();

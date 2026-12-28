@@ -175,6 +175,8 @@ def mokosh():
             x,y,z=links(m,H,(s*(5.17+1.11*j),43.37+j*1.52,4.13-j*1.62),7+j*2,.94,'pearl',s*.1,-.02)
             b(H,(x,y,z),(1.73,2.45,1.57),'jade' if j==0 else 'gilt',bottom=.22)
         ribbon(m,H,(s*5.76,41,-3.78),20.01,4.82,'scarlet',s*13,hem='gilt',lean=-2.72)
+    from .start_slavic import silk
+    silk(m)
     return m
 
 def stribog():
@@ -414,6 +416,8 @@ def perun():
         for j in range(3):
             b(H,(s*(4.97+j*.79),41.33-j*.55,-1.69-j),(3.43,6.12,8.82),'snow',
               (19,17*s,s*(23-j*23)),bottom=(.67,.43),style='hair',v=j%2+1)
+    from .start_slavic import grove
+    grove(m)
     return m
 
 def toadstool(m,b,loc,size,tilt=0,mat='rust'):
@@ -577,6 +581,8 @@ def vodyanoy():
         b(H,(-3+sin(a)*1.78,37.32,.93+cos(a)*1.79),(2.62,1.91,2.78),'blush',(0,72*j,0),top=.48,v=2)
     b(H,(-3,37.97,1),(2.26,1.86,2.71),'sun',top=.64)
     links(m,C,(-12,25,-1),7,1.86,'iron',.28,-1)
+    from .start_slavic import reed
+    reed(m)
     return m
 
 def poludnitsa():
@@ -622,6 +628,8 @@ def poludnitsa():
             wheat(m,H,s*(1.17+i*1.64),43,4.66-i,9.57-i*.7,husk='linen',angle=s*(13+i*19))
             b(H,(s*(1.11+i*2.14),43-i*.41,5-i*.43),(2.38,2.3,1.94),'scarlet' if i==1 else 'snow',(0,0,45),v=i%2)
     harvest_moon(m)
+    from .start_slavic import field
+    field(m)
     return m
 
 def sedge(m,b,pivot,n=3):

@@ -54,6 +54,8 @@ public final class EchoClient extends EchoForge.Proxy {
                 frame==null?null:frame.cue).with(e.mode()).motionBlend(e.motionBlend(dt));
             pose.blinkOffset=e.getEntityId()&127;
             e.performance.apply(pose,action,e.worldObj.getTotalWorldTime(),dt,e.getDataWatcher().getWatchableObjectInt(28),e.hurtTime,e.deathTime);
+            Performance.enter(pose,action,e.getDataWatcher().getWatchableObjectInt(29),
+                ((int)e.worldObj.getTotalWorldTime()-start)+dt);
             if(pose.hidden())shadowSize=0;
             float aim=e.getDataWatcher().getWatchableObjectFloat(23);
             yaw=action>0?aim:pose.facing(yaw,aim);

@@ -267,6 +267,8 @@ def poseidon():
             m.link(H,[(s*4.81,46.17-k*2.41,3.69,2.31,2.31),(x,y,.77,1.81,1.81),
                       (x+s*.76,y+2.67,-.36,1.14,1.14)],'coral')
     wreath(m,H,(0,42.66,7.23),6.74,'gilt','storm')
+    from .start_greek import rollers
+    rollers(m)
     return m
 
 def shades(m):
@@ -389,6 +391,8 @@ def hades():
         b(H,(s*3.31,35.04,7.13),(4.07,1.37,1.77),'pitch',(0,0,-s*23),style='hair')
     rivet(m,H,(0,41.36,8.11),3.37,'steel','spirit')
     shades(m)
+    from .start_greek import bargain
+    bargain(m)
     return m
 
 def olympian_eagle(m):
@@ -656,6 +660,8 @@ def cyclops_smith():
             for k in range(3):
                 b(A,(s*(14.41+k*.67),32.33-k*2.17,0),(11.41,4.33,13.01),'pitch' if k!=1 else 'copper',
                   (0,0,-s*14),top=.78,style='rivet')
+    from .start_greek import anvil
+    anvil(m)
     return m
 
 def earth_sown(is_bow):

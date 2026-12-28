@@ -84,7 +84,7 @@ public final class GalleryChecks {
             int initial=g.render(v,"mob-"+k.id);
             check(unique.add(initial),"repeated "+k.id);
             int poses=2+(k.aquatic?1:0)+(k.flying?1:0);
-            for(int i=Performance.HELLO;i<=Performance.GUIDE;i++)if(MotionBook.take(k.id,i)!=null)poses++;
+            for(int i=Performance.HELLO;i<=Performance.ARRIVE;i++)if(MotionBook.take(k.id,i)!=null)poses++;
             for(int i=0;i<poses;i++){
                 v.seek(11);g.render(v,"move-"+k.id+"-"+i);
                 v.click(53,138);

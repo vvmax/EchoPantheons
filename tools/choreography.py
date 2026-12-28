@@ -8,6 +8,7 @@ from art.missiles import charge
 from art.social import answer
 from art import north_moves, slavic_moves, japan_moves, egypt_moves, greek_moves, rift_moves
 from art.farewell import farewell
+from art.arrival import entrance
 
 def assemble():
     actors=[]
@@ -23,6 +24,8 @@ def assemble():
         if panel=='greek':actions.update(greek_moves.moves(model))
         if panel=='rift':actions.update(rift_moves.moves(model))
         charge(model,actions)
+        scene=entrance(model,actions)
+        if scene is not None:actions[114]=scene
         if actions:actors.append((model,actions))
     return actors
 

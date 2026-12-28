@@ -5,7 +5,8 @@ import static java.lang.Math.*;
 /** Local playback state. A hit stops being dangerous before a sword arm
  * settles. Keep only the release time and the slot, never a target or cue. */
 final class Performance {
-    static final int DEFEAT=110,HELLO=111,ACCEPT=112,GUIDE=113;
+    static final int DEFEAT=110,HELLO=111,ACCEPT=112,GUIDE=113,ARRIVE=114;
+    static final int ARRIVAL_TICKS=80;
     private Roster.Kind kind;
     private int action,release,duration;
     private Olympus.Return landing;
@@ -73,6 +74,24 @@ final class Performance {
             if(time>=0&&time<=40)p.frame=MotionBook.sample(p.id,DEFEAT+occasion,0,time);
         }
         return p;
+    }
+    // The ritual already has a five-second gathering period. Only its
+    // first four seconds are animated. An interrupted or unlinked creature
+    // must never start a second entrance while moving or preparing a hit.
+    static void enter(Mesh.Pose p,int action,int report,float elapsed){
+        if(!p.elite||(p.mode&Battle.SHADE)!=0||action!=0||!BattleReport.linked(report)||BattleReport.warmup(report)==0||
+           p.fallen>0||p.hit!=0||!ClientPrefs.LOCAL.entrances())return;
+        arrival(p,max(0,elapsed));
+    }
+    static void arrival(Mesh.Pose p,float time){
+        if(time<0||time>ARRIVAL_TICKS)return;
+        MotionBook.Frame entry=MotionBook.sample(p.id,ARRIVE,0,time);
+        if(entry==null)return;
+        p.entry=time;
+        p.frame=entry;
+        float left=min(1,(ARRIVAL_TICKS-time)/12);
+        p.still=left*left*(3-2*left);
+        p.idleWeight=1-p.still;
     }
     static float hit(int hurt,float dt){
         if(hurt<=0)return 0;

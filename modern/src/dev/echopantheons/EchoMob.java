@@ -31,6 +31,19 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(receivingHit&&battle.finale!=null)next=Finale.clamp(life.fight,next,getMaxHealth());
         super.setHealth(next);
     }
+    private boolean oriented;
+    void gather(Pilgrim caller){
+        face(caller.x()-x(),caller.z()-z());
+        getEntityData().set(REPORT,BattleReport.gathering(kind));
+        gathering(0);
+    }
+    private void gathering(int elapsed){
+        if(!oriented){
+            oriented=true;
+            getEntityData().set(AIM,getYRot());
+        }
+        getEntityData().set(START,(int)level().getGameTime()-elapsed);
+    }
     public void baseHealth(double health){
         getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(health);
     }
@@ -171,6 +184,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(lifetime>0&&--lifetime==0){discard();return;}
         Encounter.State state=life.tick(world(),kind,this);
         if(state==Encounter.State.CLOSED){discard();return;}
+        if(state==Encounter.State.PREPARING)gathering(life.fight.openingTick());
         if(battle.finale!=null&&state==Encounter.State.READY){
             int stage=battle.finale.pulse(battle,this);
             if(stage!=0){

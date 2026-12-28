@@ -408,6 +408,8 @@ def amaterasu():
                'scarlet' if j%2 else 'bone',(0,0,45),v=2)
         b(H,(s*5.81,38.09,3.73),(.61,5.12,.64),'gilt')
         bead(m,H,(s*5.81,35.61,3.71),.61)
+    from .arrival import grotto
+    grotto(m)
     return m
 
 def stripe(im,side):

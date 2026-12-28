@@ -115,6 +115,7 @@ function checkClip(model,clip) {
         }
     }
 }
+const entrances=new Set();
 for (const item of all.filter(i=>i.model&&!i.form)) {
     const [key,source,image] = payload('models/'+item.id+'.js','window.echoPose(...',');');
     assert.equal(key,item.id);
@@ -125,6 +126,12 @@ for (const item of all.filter(i=>i.model&&!i.form)) {
     const model = decode(binary.buffer.slice(binary.byteOffset,binary.byteOffset+binary.byteLength));
     checkGeometry(model);
     for (const clip of model.clips) {
+        if (clip.title==='Выход к алтарю') {
+            assert.equal(clip.length,81,key);
+            assert.equal(item.cat,'mob',key);
+            assert(!entrances.has(key),key);
+            entrances.add(key);
+        }
         checkClip(model,clip);
         checkArena(key,clip);
         takes++; frames+=clip.length;
@@ -132,6 +139,7 @@ for (const item of all.filter(i=>i.model&&!i.form)) {
     faces+=model.vertices.length/40;
     if (item.cat!=='mob') assets.set(key,{model,texture});
 }
+assert.equal(entrances.size,41);
 assert.equal(recorded.size,525);
 assert.equal(actionFrames,35463);
 console.log('Replays',recorded.size,'frames',actionFrames,'contact samples',actionSamples);

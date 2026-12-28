@@ -276,6 +276,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         EchoMob mob=new EchoMob(level,altar.rite().kind);
         mob.life.token=encounter.toString();
         mob.setLocationAndAngles(spawn.x+.5,spawn.y+.04,spawn.z+.5,0,0);
+        mob.gather(owner);
         if(!level.getCollidingBoundingBoxes(mob,mob.boundingBox).isEmpty()
             ||!level.checkNoEntityCollision(mob.boundingBox)||!level.spawnEntityInWorld(mob)||mob.isDead)return null;
         return new Arrival(){

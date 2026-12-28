@@ -104,6 +104,7 @@ public final class Encounter {
         return " • "+lang.oath(altar.number("oath")-1)+
             (furious(now)?" • ⚔ +20% "+((record.time("oath.end")-now+19)/20)+lang.tr(" с","s"):"");
     }
+    int openingTick(){return WARMUP-warmup;}
     int countdown(){return (warmup+19)/20;}
     int people(){return Math.min(127,team.size());}
     String summary(Language lang){

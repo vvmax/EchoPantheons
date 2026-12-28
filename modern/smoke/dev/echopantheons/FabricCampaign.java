@@ -149,6 +149,9 @@ final class FabricCampaign extends CampaignCheck {
     }
     @Override void dismiss(Hero guest){level.players().remove(((FabricWorld.Visitor)guest).player);}
     @Override void tickMob(){mob.tickCount++;mob.tick();}
+    @Override int gatheringReport(){return mob.getEntityData().get(EchoMob.REPORT);}
+    @Override int gatheringTime(){return (int)mob.level().getGameTime()-mob.getEntityData().get(EchoMob.START);}
+    @Override float gatheringAim(){return mob.getEntityData().get(EchoMob.AIM);}
     @Override void targetTick(boolean reset){
         if(reset)player.removeAllEffects();
         player.damageCooldownTime=reset?0:Math.max(0,player.damageCooldownTime-1);

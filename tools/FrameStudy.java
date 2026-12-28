@@ -25,9 +25,10 @@ public final class FrameStudy {
         out=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
         depth=new double[w*h];
         Arrays.fill(depth,Double.POSITIVE_INFINITY);
-        pose=age<0?null:new Mesh.Pose(kind,age,speed,action,frame).with(Integer.getInteger("echo.mode",0));
+        pose=age<0?null:new Mesh.Pose(kind,age,speed,action==Performance.ARRIVE?0:action,frame).with(Integer.getInteger("echo.mode",0));
         if(pose!=null&&action>=Performance.DEFEAT){
-            pose.frame=MotionBook.sample(key,action,0,frame);
+            if(action==Performance.ARRIVE)Performance.arrival(pose,frame);
+            else pose.frame=MotionBook.sample(key,action,0,frame);
             if(action==Performance.DEFEAT)pose.fallen=frame;
             if(pose.frame==null)throw new IllegalArgumentException(key+" missing clip "+action+" at "+frame);
         }
@@ -144,7 +145,7 @@ public final class FrameStudy {
     public static void main(String[] args)throws Exception{
         if(args.length>0&&args[0].equals("--gestures")){
             for(Roster.Kind k:Roster.ALL.values()){
-                for(int slot:new int[]{Cue.MELEE,Cue.KNIFE,Performance.HELLO,Performance.ACCEPT,Performance.GUIDE,Performance.DEFEAT}){
+                for(int slot:new int[]{Cue.MELEE,Cue.KNIFE,Performance.HELLO,Performance.ACCEPT,Performance.GUIDE,Performance.ARRIVE,Performance.DEFEAT}){
                     MotionBook.Take clip=MotionBook.take(k.id,slot);
                     if(clip==null)continue;
                     Roster.Move hit=slot<Performance.DEFEAT?Cue.resolve(k,slot,1):null;

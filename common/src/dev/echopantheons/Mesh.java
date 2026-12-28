@@ -119,7 +119,7 @@ public final class Mesh {
             if(name.equals("loosed"))return p!=null&&(p.projected>0||keyed(p)&&p.frame.read(index,6)>.01f);
             if(name.equals("knife"))return p==null||!p.dart||p.strike<0;
             if(name.equals("glare"))return p!=null&&p.shape.equals("gaze")&&p.draw>.6f;
-            if(name.equals("balance"))return p!=null&&p.shape.equals("scales");
+            if(name.equals("balance"))return p!=null&&(p.shape.equals("scales")||p.entry>=0&&keyed(p)&&size(p)>.01f);
             if(name.equals("wanderer"))return p==null||!p.hound&&!p.bird;
             if(name.equals("sapling"))return p==null||(p.mode&Battle.BEAST)==0;
             if(name.equals("herd"))return p!=null&&(p.mode&Battle.BEAST)!=0;
@@ -132,7 +132,7 @@ public final class Mesh {
             if(name.equals("sleipnir"))return p!=null&&p.mounted;
             if(pit>=0)return p!=null&&p.heads!=null&&p.heads[pit].poolSize>.01f;
             if(hound>=0)return p!=null&&p.heads!=null&&p.heads[hound].size>.01f;
-            if(name.startsWith("orochi_"))return p!=null&&p.shape.equals("eight")&&size(p)>.01f;
+            if(name.startsWith("orochi_"))return p!=null&&(p.shape.equals("eight")||p.entry>=0&&keyed(p))&&size(p)>.01f;
             if(name.startsWith("surge_"))return p!=null&&p.shape.equals("eight")&&p.bite(name)>=-19&&p.bite(name)<=0;
             return true;
         }
@@ -206,7 +206,13 @@ public final class Mesh {
             if(chip>=0&&p!=null&&p.shards!=null&&p.shards[chip]!=null)return p.shards[chip].y;
             if(pit>=0&&p!=null&&p.heads!=null)return p.heads[pit].poolY;
             if(hound>=0&&p!=null&&p.heads!=null&&name.startsWith("cerberus_"))return p.heads[hound].y;
-            if(keyed(p))return y+p.frame.read(index,4);
+            if(keyed(p)){
+                float h=y+p.frame.read(index,4);
+                return p.idleWeight==0?h:h+p.idleWeight*(heightBase(p)-y);
+            }
+            return heightBase(p);
+        }
+        private float heightBase(Pose p){
             if(p!=null&&p.ball!=null&&name.equals("sun_ball"))return p.ball.height;
             if(wyrm>=0&&p!=null&&p.serpent!=null)return p.serpent.y[wyrm];
             if(scout>=0&&p!=null&&p.ravens!=null)return p.ravens[scout].y;
@@ -245,6 +251,9 @@ public final class Mesh {
             if(name.equals("loosed"))return p.stone?53+p.strike*27:p.dart?-90+(p.id.equals("loki")?40*p.strike:p.aim*min(1,p.strike*.5f)):p.aim;
             if(name.equals("sight_line"))return p.aim*max(0,min(1,min((p.strike+19)/13,(14-p.strike)/10)));
             float angle=keyed(p)?p.frame.read(index,0):pitchBase(p);
+            // The ending key is the bind pose. Restore breathing, head
+            // tracking and secondary motion over the last twelve ticks.
+            if(p.idleWeight!=0&&keyed(p))angle+=p.idleWeight*(pitchBase(p)-pitch);
             if(p.hit!=0)angle+=Performance.flinch(name,p);
             return p.swim==null||p.immersion==0||p.fallen>0?angle:p.swim.pitch(this,p,sign,angle);
         }
@@ -351,6 +360,7 @@ public final class Mesh {
             if(name.equals("loosed")&&p.stone)return -18-p.strike*13;
             if(name.equals("coin"))return (keyed(p)?p.frame.read(index,1):yaw)+p.age*8;
             float angle=keyed(p)?p.frame.read(index,1):yawBase(p);
+            if(p.idleWeight!=0&&keyed(p))angle+=p.idleWeight*(yawBase(p)-yaw);
             return p.swim==null||p.immersion==0||p.fallen>0?angle:p.swim.yaw(this,p,sign,angle);
         }
         private float yawBase(Pose p){
@@ -387,6 +397,10 @@ public final class Mesh {
             if(name.equals("munin_left_wing")||name.equals("munin_right_wing"))
                 return roll+sign*(float)sin(p.age*.57)*46;
             float angle=keyed(p)?p.frame.read(index,2):rollBase(p);
+            // The five emblems move inward while the wheel turns. Preserve
+            // their counter-rotation up to the handoff to ambient motion.
+            if(p.entry>=0&&p.rift!=null&&keyed(p)&&name.startsWith("coronet_"))angle-=p.orbit;
+            else if(p.idleWeight!=0&&keyed(p))angle+=p.idleWeight*(rollBase(p)-roll);
             if(p.hit!=0&&name.equals("head"))angle+=7*p.hit;
             return p.swim==null||p.immersion==0||p.fallen>0?angle:p.swim.roll(this,p,sign,angle);
         }
@@ -442,13 +456,14 @@ public final class Mesh {
         final Smith[] shards;
         final float projected,elevation,aim;
         MotionBook.Frame frame;
-        float hit,fallen,still;
+        float hit,fallen,still,idleWeight,entry=-1;
         /** Inlays gather light during the tell. A little of that light
          * reaches the grip, forearms, face, then shoulders of the caster. */
         int runeLight(){
             if((mode&Battle.PETRIFIED)!=0)return 0;
             if(fallen>0)return max(0,round(10*(1-fallen/20)));
             if(ClientPrefs.LOCAL.steady())return cue!=null?10:id.equals("hitodama")?13:7;
+            if(entry>=0)return round(8+7*max(0,1-abs(entry-41)/31));
             if(frame!=null&&frame.trail!=null)return 15;
             if(cue!=null)return round(10+5*min(1,max(0,1+strike/20)));
             if(rift!=null)return 12;
@@ -457,6 +472,7 @@ public final class Mesh {
         int weaponLight(){
             if(fallen>0||(mode&Battle.PETRIFIED)!=0)return 0;
             if(ClientPrefs.LOCAL.steady())return cue!=null||rift!=null?4:0;
+            if(entry>=0)return round(11*max(0,1-abs(entry-41)/28));
             if(frame!=null&&frame.trail!=null)return 10;
             if(cue!=null)return round(4+5*min(1,max(0,1+strike/16)));
             if(rift!=null)return 7;
@@ -529,7 +545,8 @@ public final class Mesh {
         // locally, out of combat, at slightly different times per actor.
         int blinkOffset;
         int expression(){
-            if(fallen>=6||hit>.48f)return 2;
+            if(fallen>=6||hit>.48f||entry>=0&&entry<16)return 2;
+            if(entry>=32&&entry<56)return 1;
             if(!shape.isEmpty())return strike>=-12?1:0;
             int at=((int)age+blinkOffset)%193;
             return at>=71&&at<=73||at>=168&&at<=169?2:0;

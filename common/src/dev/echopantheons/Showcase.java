@@ -54,7 +54,7 @@ final class Showcase extends BookView.Panel {
             poses.add(0);poses.add(RUN);
             if(kind.flying)poses.add(Flight.AIR);
             if(kind.aquatic)poses.add(Swim.WATER);
-            for(int i=Performance.HELLO;i<=Performance.GUIDE;i++)if(MotionBook.take(key,i)!=null)poses.add(i);
+            for(int i=Performance.HELLO;i<=Performance.ARRIVE;i++)if(MotionBook.take(key,i)!=null)poses.add(i);
         }
         running=kind!=null&&!ClientPrefs.LOCAL.steady();
         reset();
@@ -116,7 +116,8 @@ final class Showcase extends BookView.Panel {
             int action=gesture();
             float speed=slot==RUN||flags!=0?.23f:0;
             pose=new Mesh.Pose(kind,42+at,speed,0,at).with(flags);
-            player.apply(pose,0,at,0,action,0,0);
+            if(slot==Performance.ARRIVE)Performance.arrival(pose,at);
+            else player.apply(pose,0,at,0,action,0,0);
         }
         stage.model(original.model,original.skin,pose);
     }
@@ -138,7 +139,7 @@ final class Showcase extends BookView.Panel {
         if(!running||flat)return;
         // Wingbeats, breathing and the rotating crown do not share a
         // period. Run their native clock without a cut every six seconds.
-        if(kind!=null&&gesture()==0)tick++;
+        if(kind!=null&&!scripted())tick++;
         else if(fitting||kind!=null)tick=tick==end()?0:tick+1;
         else angle=(angle+2)%360;
         dirty=true;
@@ -152,18 +153,19 @@ final class Showcase extends BookView.Panel {
     void adjust(int by){
         if(flat)return;
         if(by==0){running=!running;return;}
-        if(kind!=null&&gesture()==0){
+        if(kind!=null&&!scripted()){
             tick=max(0,tick+by);running=false;dirty=true;
         }else if(fitting||kind!=null)seek(tick+by);
         else{running=false;angle=(angle+by*5)%360;dirty=true;}
     }
+    private boolean scripted(){return poses.get(mode)>=Performance.HELLO&&poses.get(mode)<=Performance.ARRIVE;}
     private int gesture(){
         int slot=poses.get(mode);
         return slot>=Performance.HELLO&&slot<=Performance.GUIDE?Performance.signal(0,slot):0;
     }
     int end(){
         if(fitting)return mode==1?27:75;
-        return kind==null?179:gesture()!=0?45:119;
+        return kind==null?179:poses.get(mode)==Performance.ARRIVE?Performance.ARRIVAL_TICKS:gesture()!=0?45:119;
     }
     boolean dragging(){return drag;}
     void drag(int x,int y){
@@ -254,6 +256,7 @@ final class Showcase extends BookView.Panel {
                 case Performance.HELLO:return lang.tr("Приветствие","Greeting");
                 case Performance.ACCEPT:return lang.tr("Обмен","Trade");
                 case Performance.GUIDE:return lang.tr("Указание","Pointing");
+                case Performance.ARRIVE:return lang.tr("Выход","Entrance");
             }
         }
         return lang.tr("Стойка","Idle");

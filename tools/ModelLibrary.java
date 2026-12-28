@@ -50,8 +50,8 @@ public final class ModelLibrary {
             case "bronze_automaton":ambient("Открытое ядро",Greek.EXPOSED);break;
             case "nameless":ambient("Открытое ядро",Finale.OPEN);break;
         }
-        String[] gestures={"Поражение","Приветствие","Обмен","Направление"};
-        for(int slot:new int[]{Performance.HELLO,Performance.ACCEPT,Performance.GUIDE,Performance.DEFEAT}){
+        String[] gestures={"Поражение","Приветствие","Обмен","Направление","Выход к алтарю"};
+        for(int slot:new int[]{Performance.HELLO,Performance.ACCEPT,Performance.GUIDE,Performance.ARRIVE,Performance.DEFEAT}){
             MotionBook.Take clip=MotionBook.take(mesh.key,slot);
             if(clip!=null)clips.add(new Clip(gestures[slot-Performance.DEFEAT],slot,1+last(clip),0,null));
         }
@@ -86,6 +86,10 @@ public final class ModelLibrary {
         if(clip.record!=null)return clip.record.pose(t,play);
         float speed=clip.slot<0||clip.mode==Flight.AIR||clip.mode==Swim.WATER?.23f:0;
         Mesh.Pose p=new Mesh.Pose(kind,42+t,speed,0,t).with(clip.mode);
+        if(clip.slot==Performance.ARRIVE){
+            Performance.arrival(p,t);
+            return p;
+        }
         int gesture=clip.slot>Performance.DEFEAT?Performance.signal(0,clip.slot):0;
         play.apply(p,0,t,0,gesture,0,clip.slot==Performance.DEFEAT?t:0);
         return p;

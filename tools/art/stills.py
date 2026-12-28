@@ -63,7 +63,7 @@ PICK={
     'ares':(2,0),'athena':(1,0),'poseidon':(1,1),'hades':(1,1),'zeus':(1,1),
     'medusa':(3,1),'minotaur':(1,1),'cyclops_smith':(2,1),'nameless':(1,1)
 }
-GESTURES={111:'Приветствие',112:'Обмен',113:'Направление',110:'Поражение'}
+GESTURES={111:'Приветствие',112:'Обмен',113:'Направление',110:'Поражение',114:'Выход к алтарю'}
 
 class Study(NamedTuple):
     slot:int
@@ -87,6 +87,8 @@ def movement(row,gestures):
     for slot,lead,title in gestures:
         if slot==110:
             yield Study(slot,GESTURES[slot],-35,(3,10,18),0)
+        elif slot==114:
+            yield Study(slot,GESTURES[slot],12,(7,32,55),0)
         elif slot in GESTURES:
             yield Study(slot,GESTURES[slot],(-25,31,-38)[slot-111],(2,6,11),0)
         else:

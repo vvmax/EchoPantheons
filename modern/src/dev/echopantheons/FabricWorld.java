@@ -230,6 +230,7 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         if(mob==null)return null;
         mob.life.token=encounter.toString();
         mob.snapTo(spawn.x+.5,spawn.y+.04,spawn.z+.5);
+        mob.gather(owner);
         if(!level.noCollision(mob)||!level.isUnobstructed(mob)||!level.addFreshEntity(mob)||mob.isRemoved())return null;
         return new Arrival(){
             public void cancel(){mob.discard();}

@@ -305,6 +305,8 @@ def hel():
         b(H,(j*2.33,43.58+length*.42,4.69-abs(j)*.42),(2.36,length,1.61),
           'ice' if j<=0 else 'pearl',(-7,0,-j*11),top=(.14,.42))
     rivet(m,H,(0,43.79,5.55),2.95,'steel','storm')
+    from .start_north import threshold
+    threshold(m)
     return m
 
 def tyr():

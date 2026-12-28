@@ -60,7 +60,20 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
             @Override public boolean continueExecuting(){return watching()&&super.continueExecuting();}
         });
     }
-    private boolean wandering;
+    private boolean wandering,oriented;
+    void gather(Pilgrim caller){
+        face(caller.x()-x(),caller.z()-z());
+        dataWatcher.updateObject(29,BattleReport.gathering(kind));
+        gathering(0);
+    }
+    private void gathering(int elapsed){
+        if(!oriented){
+            oriented=true;
+            dataWatcher.updateObject(23,rotationYaw);
+        }
+        // Keep START frozen unless the entity's own ticks were suspended.
+        dataWatcher.updateObject(22,(int)worldObj.getTotalWorldTime()-elapsed);
+    }
     private boolean strolling(){return instinct.stroll(this,battle,foe!=null,still);}
     private boolean watching(){return instinct.freeLook(this,battle,foe!=null,still);}
     @Override protected boolean isAIEnabled(){return true;}
@@ -185,6 +198,7 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         if(lifetime>0&&--lifetime==0){setDead();return;}
         Encounter.State state=life.tick(world(),kind,this);
         if(state==Encounter.State.CLOSED){setDead();return;}
+        if(state==Encounter.State.PREPARING)gathering(life.fight.openingTick());
         if(battle.finale!=null&&state==Encounter.State.READY){
             int stage=battle.finale.pulse(battle,this);
             if(stage!=0){

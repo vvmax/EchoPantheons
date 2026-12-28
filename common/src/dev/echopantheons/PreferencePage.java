@@ -8,20 +8,20 @@ import static java.lang.Math.*;
  * position and live ritual state are preserved. No server click is issued. */
 final class PreferencePage {
     private static final String[][] TITLES={
-        {"Предупреждения","Звуки мода","Музыка битв","Подписи атак","Контраст зон","Без вспышек","Детали эффектов"},
-        {"Attack warnings","Other sounds","Battle music","Attack captions","Zone contrast","Reduce flashes","Effect detail"}
+        {"Предупреждения","Звуки мода","Музыка битв","Подписи атак","Контраст зон","Без вспышек","Детали эффектов","Выход босса"},
+        {"Attack warnings","Other sounds","Battle music","Attack captions","Zone contrast","Reduce flashes","Effect detail","Boss entrances"}
     };
     private static final String[][] ABOUT={
         {"Подготовка, фиксация и удар","Голоса, обряды и реликвии","Встречи у алтаря и в Междумирье",
          "Атаки рядом, даже без звука","Усиленные границы и штрихи","Спокойное свечение без мигания",
-         "Авто следует настройкам игры"},
+         "Авто следует настройкам игры","Сцена при сборе группы"},
         {"Tells, locks and strikes","Creatures, rituals and relics","Rituals and the Interworld",
          "Nearby attacks, even on mute","Bolder outlines and hatching","Steady light on floor marks",
-         "Auto follows game settings"}
+         "Auto follows game settings","Scene during party assembly"}
     };
     private static final int PAPER=0xffffe8b4,MAROON=0xff843721,INK=0xff3a2631,
         HOVER=0x44a36339,ACTIVE=0xff214f47,PALE=0x17905232;
-    private static final int X=106,W=188,Y=36,STEP=21;
+    private static final int X=106,W=188,Y=35,STEP=19;
     private int row;
     private final ClientPrefs prefs;
     PreferencePage(ClientPrefs prefs){this.prefs=prefs;}
@@ -56,8 +56,8 @@ final class PreferencePage {
             Choice c=CHOICES[i];
             int b=Y+i*STEP,a=y+b,v=prefs.value(c);
             boolean on=hover==i;
-            g.box(x+X,a,W,19,on?HOVER:PALE);
-            g.box(x+X,a,2,19,on?MAROON:0x4498633b);
+            g.box(x+X,a,W,18,on?HOVER:PALE);
+            g.box(x+X,a,2,18,on?MAROON:0x4498633b);
             text(g,TITLES[l][i],x+X+6,a+5,95,INK);
             int color=v==0?MAROON:ACTIVE;
             if(c.limit==100){
@@ -69,7 +69,7 @@ final class PreferencePage {
             for(int j=0;j<2;j++){
                 int mark=209+j*66;
                 boolean focus=on&&my>=b&&my<b+19&&mx>=mark&&mx<mark+18;
-                g.box(x+mark,a+1,18,17,focus?MAROON:0x338a512b);
+                g.box(x+mark,a+1,18,16,focus?MAROON:0x338a512b);
                 String arrow=c.limit==100?(j==0?"-":"+"):(j==0?"<":">");
                 g.text(arrow,x+mark+9-g.width(arrow)/2,a+5,focus?PAPER:INK);
             }
