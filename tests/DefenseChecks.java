@@ -87,6 +87,44 @@ public final class DefenseChecks {
             }
         }
     }
+    static void boundaries(){
+        // On this edge the negative X step finishes *before* the positive Z step.
+        // At the endpoint the ray enters (1,70,2), never (0,70,2).
+        SandboxWorld w=new SandboxWorld();
+        w.set(0,70,2,"unloaded",0);
+        check(Sight.clear(w,2,70.5,1,1,70.5,2,false),"read past mixed-sign edge");
+        w.set(1,70,2,"stone",0);
+        check(!Sight.clear(w,2,70.5,1,1,70.5,2,false),"missed last cell on mixed-sign edge");
+        w.set(15,71,0,"glass",0);
+        check(!Sight.clear(w,-49.6,71.25,.25,15,71.25,.25,false),"reconstructed endpoint rounded down");
+        check(Sight.clear(w,-49.6,71.25,.25,15,71.25,.25,true),"endpoint gaze");
+        check(!Sight.clear(w,Double.NaN,71,.5,2,71,.5,false),"invalid origin");
+        check(!Sight.clear(w,0,71,.5,128.01,71,.5,false),"range cap");
+        // Positive and negative grid faces, rays starting on corners, axis-aligned
+        // and diagonal rays. Every distinct destination must be checked last.
+        class Count extends SandboxWorld {
+            Point wanted,last;
+            int visited;
+            boolean stop;
+            @Override public boolean blocksRay(int x,int y,int z,boolean gaze){
+                Point q=new Point(x,y,z);
+                check(!q.equals(last)&&!wanted.equals(last),"duplicate step or past destination");
+                visited++;last=q;
+                return stop&&q.equals(wanted);
+            }
+        }
+        Count test=new Count();
+        for(int x=-4;x<=4;x++)for(int y=-4;y<=4;y++)for(int z=-4;z<=4;z++){
+            if(x==0&&y==0&&z==0)continue;
+            test.wanted=new Point(x,y,z);
+            for(double offset:new double[]{0,.25,.5})for(int flag=0;flag<2;flag++){
+                test.last=null;test.visited=0;test.stop=flag==1;
+                boolean open=Sight.clear(test,offset,offset,offset,x,y,z,false);
+                check(open!=test.stop&&test.wanted.equals(test.last),"missed "+test.wanted);
+                check(test.visited<=Math.abs(x)+Math.abs(y)+Math.abs(z),"distance budget");
+            }
+        }
+    }
     static void sight(){
         SandboxWorld w=new SandboxWorld();
         w.set(-3,71,-3,"glass",0);
@@ -98,12 +136,17 @@ public final class DefenseChecks {
         check(!Sight.clear(w,0,71,0,0,73,0,true),"vertical ray into unloaded");
         Guest p=w.guest();w.roof=true;Point top=p.pos().plus(0,3,0);
         w.place(top,"oak_leaves",0);check(!Sight.shelter(p),"leaves unreliable");
+        w.place(top.plus(0,36,0),"ice",0);
+        w.place(top.plus(0,17,0),"stained_glass",0);
+        check(!Sight.shelter(p),"transparent canopy");
+        w.place(top.plus(0,11,0),"stone",0);check(Sight.shelter(p),"stone among leaves");
+        w.place(top.plus(0,11,0),"air",0);check(!Sight.shelter(p),"stale cover after removal");
         w.place(top,"stone",0);check(Sight.shelter(p),"shelter");
         p.state().heat=p.now()+81;p.state().lastHeat=p.now();p.tick(20);
         check(p.state().heat==0&&p.hp()==20,"cool off");
     }
     public static void main(String[] args){
-        block();control();death();sight();
+        block();control();death();sight();boundaries();
         System.out.println("Guard, control immunity, line of sight, fate and XP verified");
     }
 }

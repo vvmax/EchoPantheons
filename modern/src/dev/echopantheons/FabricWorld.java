@@ -111,13 +111,29 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         BlockPos at=pos(p);
         return level.hasChunkAt(at)&&level.getBlockState(at).isFaceSturdy(level,at,Direction.UP);
     }
+    @Override public boolean covered(Point at){
+        var chunk=level.getChunkSource().getChunkNow(at.x>>4,at.z>>4);
+        if(chunk==null)return false;
+        int top=chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,at.x&15,at.z&15);
+        var pos=new BlockPos.MutableBlockPos();
+        for(int y=at.y;y<=top;y++){
+            var state=chunk.getBlockState(pos.set(at.x,y,at.z));
+            if(!state.isAir()&&state.isFaceSturdy(level,pos,Direction.UP)&&Sight.shade(blockName(state)))return true;
+        }
+        return false;
+    }
     @Override public boolean barrier(Point p,boolean gaze){
-        BlockPos at=pos(p);
-        if(!level.hasChunkAt(at))return true;
-        var state=level.getBlockState(at);
+        return blocksRay(p.x,p.y,p.z,gaze);
+    }
+    @Override public boolean blocksRay(int x,int y,int z,boolean gaze){
+        if(y<bottom()||y>ceiling())return true;
+        var chunk=level.getChunkSource().getChunkNow(x>>4,z>>4);
+        if(chunk==null)return true;
+        BlockPos at=new BlockPos(x,y,z);
+        var state=chunk.getBlockState(at);
         if(state.getCollisionShape(level,at).isEmpty())return false;
         if(!gaze)return true;
-        String id=at(p);
+        String id=blockName(state);
         return !id.contains("glass")&&!id.equals("ice");
     }
     @Override public List<Pilgrim> players(){

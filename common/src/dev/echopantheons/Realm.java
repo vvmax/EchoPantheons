@@ -26,10 +26,25 @@ public interface Realm extends Garden.Soil {
     static boolean inside(double px,double pz,double x,double z,double reach){
         return Math.abs(px-x)<=reach&&Math.abs(pz-z)<=reach;
     }
+    /** Stop before reading a block in an absent chunk. Native adapters can
+     * check the coordinates and use the same chunk for collision. */
+    default boolean blocksRay(int x,int y,int z,boolean gaze){
+        Point p=new Point(x,y,z);
+        return !loaded(p)||barrier(p,gaze);
+    }
     default boolean barrier(Point p,boolean gaze){
         if(!solid(p))return false;
         String id=at(p);
         return !gaze||!id.contains("glass")&&!id.equals("ice");
+    }
+    /** Called with an already loaded cell above the player's head. */
+    default boolean covered(Point at){
+        int top=this instanceof Land?((Land)this).ceiling():255;
+        for(int y=at.y;y<=top;y++){
+            Point q=new Point(at.x,y,at.z);
+            if(solid(q)&&Sight.shade(at(q)))return true;
+        }
+        return false;
     }
     default boolean desert(Point p){return false;}
     /** Only tested after the block was identified as water. */

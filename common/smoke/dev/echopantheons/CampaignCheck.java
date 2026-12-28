@@ -58,6 +58,48 @@ abstract class CampaignCheck {
         }
         check(root.solid(ALTAR.plus(0,-1,0))&&root.sky(ALTAR),"test floor");
     }
+    private void buildings(){
+        // All 50 plans share a small palette. Exercise each distinct block
+        // and mode through the same native writer as a real construction job.
+        Set<String> plans=new LinkedHashSet<>(),palette=new LinkedHashSet<>();
+        for(Rite r:Content.RITES.values())if(!r.finale())plans.add(r.kind.id);
+        for(int i=0;i<5;i++)for(int j=0;j<2;j++)plans.add(Monument.camp(i,j));
+        check(plans.size()==50,"structure count");
+        Point at=ALTAR.offset(2,0);
+        for(String id:plans){
+            Monument plan=new Monument(id,135);
+            for(int x=-plan.radius;x<=plan.radius;x++)for(int z=-plan.radius;z<=plan.radius;z++)
+                for(int y=Monument.LOW;y<=Monument.HIGH;y++){
+                    Monument.Block part=plan.at(x,y,z);
+                    if(part==null||part.id.equals("chest")||part.id.equals("air"))continue;
+                    String key=part.id+" "+part.mode;
+                    if(!palette.add(key))continue;
+                    check(root.decorate(at,part.id,part.mode),id+" decoration "+key);
+                    String block=root.at(at);
+                    check(!block.equals("air")&&!block.equals("unloaded"),id+" empty "+key);
+                    if(Content.ITEMS.containsKey(part.id))
+                        check(block.equals(part.id)&&root.mode(at)==part.mode,id+" fixture "+key);
+                    if(part.id.equals("oak_leaves")||part.id.equals("grass_block")||part.id.endsWith("_log"))
+                        check(block.equals(part.id),id+" foliage "+key);
+                    check(root.place(at,"air",0),"clear "+key);
+                }
+        }
+        check(palette.contains("oak_leaves 0")&&palette.contains("grass_block 0"),"missing vegetation");
+        move(ALTAR);
+        Point low=ALTAR.plus(0,3,0),high=ALTAR.plus(0,20,0),head=ALTAR.plus(0,2,0);
+        check(root.decorate(high,"oak_leaves",0),"canopy");
+        place(low,"glass");
+        check(!root.covered(head),"leaves and glass counted as shade");
+        check(!Sight.clear(root,8.5,118.5,8.5,8.5,121.5,8.5,false)
+            &&Sight.clear(root,8.5,118.5,8.5,8.5,121.5,8.5,true),"glass and gaze");
+        place(low,"stone");
+        check(root.covered(head),"roof beneath canopy");
+        place(low,"air");
+        check(!root.covered(head),"stale cover");
+        place(high,"air");
+        clearSite();
+        System.out.println("ECHO_CAMPAIGN_PALETTE_PASS "+plans.size()+" plans, "+palette.size()+" block states");
+    }
     private void place(Point q,String block){
         placed.add(q);
         if(!root.at(q).equals(block))root.place(q,block,0);
@@ -325,6 +367,7 @@ abstract class CampaignCheck {
         terrain();
         p.login();
         try{
+            buildings();
             for(Rite rite:Content.RITES.values()){
                 current=rite.kind.id;
                 Blueprint b=Blueprint.get(current);

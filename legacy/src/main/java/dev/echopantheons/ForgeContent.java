@@ -260,7 +260,9 @@ public final class ForgeContent {
         Field(World w){level=w;}
         @Override public String block(int x,int y,int z){
             if(!level.blockExists(x,y,z))return "unloaded";
-            Block b=level.getBlock(x,y,z);
+            return blockName(level.getBlock(x,y,z),x,y,z);
+        }
+        final String blockName(Block b,int x,int y,int z){
             if(b==Blocks.air)return "air";
             if(b instanceof ShrineBlock)return ((ShrineBlock)b).def.id;
             if(b==Blocks.log||b==Blocks.leaves||b==Blocks.leaves2||b==Blocks.log2){

@@ -100,7 +100,8 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
     @Override public boolean decorate(Point p,String id,int mode){
         String key=id;
         switch(id){
-            case "oak_leaves":mode=4;break;
+            case "oak_leaves":key="leaves";mode=4;break;
+            case "grass_block":key="grass";break;
             case "spruce_log":key="log";mode=1;break;
             case "dark_oak_log":key="log2";mode=1;break;
             case "spruce_planks":key="planks";mode=1;break;
@@ -175,12 +176,33 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         Block b=level.getBlock(p.x,p.y,p.z);
         return b.isSideSolid(level,p.x,p.y,p.z,ForgeDirection.UP)&&!b.getMaterial().isLiquid();
     }
+    @Override public boolean covered(Point at){
+        // The 1.7 light heightmap can omit non-opaque, solid blocks. Inspect
+        // allocated sections only, retaining the exact block and metadata rules.
+        int x=at.x,z=at.z;
+        if(at.y<0||!ready(x,z))return false;
+        net.minecraft.world.chunk.Chunk chunk=level.getChunkFromChunkCoords(x>>4,z>>4);
+        net.minecraft.world.chunk.storage.ExtendedBlockStorage[] sections=chunk.getBlockStorageArray();
+        for(int s=at.y>>4;s<sections.length;s++){
+            if(sections[s]==null||sections[s].isEmpty())continue;
+            for(int y=Math.max(at.y,s<<4);y<((s+1)<<4);y++){
+                Block b=chunk.getBlock(x&15,y,z&15);
+                if(b==net.minecraft.init.Blocks.air)continue;
+                if(b.isSideSolid(level,x,y,z,ForgeDirection.UP)&&!b.getMaterial().isLiquid()
+                        &&Sight.shade(blockName(b,x,y,z)))return true;
+            }
+        }
+        return false;
+    }
     @Override public boolean barrier(Point p,boolean gaze){
-        if(!level.blockExists(p.x,p.y,p.z))return true;
-        Block block=level.getBlock(p.x,p.y,p.z);
+        return blocksRay(p.x,p.y,p.z,gaze);
+    }
+    @Override public boolean blocksRay(int x,int y,int z,boolean gaze){
+        if(!level.blockExists(x,y,z))return true;
+        Block block=level.getBlock(x,y,z);
         if(gaze&&(block.getMaterial()==net.minecraft.block.material.Material.glass
             ||block.getMaterial()==net.minecraft.block.material.Material.ice))return false;
-        return block.getCollisionBoundingBoxFromPool(level,p.x,p.y,p.z)!=null;
+        return block.getCollisionBoundingBoxFromPool(level,x,y,z)!=null;
     }
     @Override public List<Pilgrim> players(){
         return nearby(0,0,Double.POSITIVE_INFINITY);

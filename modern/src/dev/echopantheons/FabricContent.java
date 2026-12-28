@@ -170,7 +170,9 @@ final class FabricContent {
         @Override public String block(int x,int y,int z){
             BlockPos p=new BlockPos(x,y,z);
             if(!level.hasChunkAt(p)||level.isOutsideBuildHeight(p))return "unloaded";
-            BlockState b=level.getBlockState(p);
+            return blockName(level.getBlockState(p));
+        }
+        final String blockName(BlockState b){
             if(b.isAir())return "air";
             if(b.getBlock() instanceof ShrineBlock sb)return sb.def.id;
             Identifier id=BuiltInRegistries.BLOCK.getKey(b.getBlock());
