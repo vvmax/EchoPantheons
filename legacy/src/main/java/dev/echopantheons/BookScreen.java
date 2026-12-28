@@ -10,7 +10,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -79,23 +79,27 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
     private static void send(int nonce,int index){BookPackets.NET.sendToServer(new BookPackets.Click(nonce,index));}
     BookScreen(Page page){book=new BookView(page);}
     private static final class Tile {
-        final DynamicTexture image;
+        // The picture already owns an ARGB raster. Send it directly, keeping
+        // just one GPU texture per size for the lifetime of the screen.
+        final int texture=TextureUtil.glGenTextures();
         BookView.Picture uploaded;
         int revision;
-        Tile(int n){image=new DynamicTexture(n,n);}
+        Tile(int n){TextureUtil.allocateTexture(texture,n,n);}
         void bind(BookView.Picture data){
             if(data!=uploaded||data.revision!=revision){
-                System.arraycopy(data.pixels,0,image.getTextureData(),0,data.pixels.length);
-                image.updateDynamicTexture();
+                TextureUtil.uploadTexture(texture,data.pixels,data.size,data.size);
                 uploaded=data;revision=data.revision;
             }
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D,image.getGlTextureId());
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
+        }
+        void close(){
+            TextureUtil.deleteTexture(texture);
         }
     }
     private final Map<Integer,Tile> tiles=new HashMap<>();
     @Override public void updateScreen(){book.tick();}
     @Override public void onGuiClosed(){
-        for(Tile tile:tiles.values())tile.image.deleteGlTexture();
+        for(Tile tile:tiles.values())tile.close();
         tiles.clear();super.onGuiClosed();
     }
     public Portrait.Skin loadSkin(String kind){

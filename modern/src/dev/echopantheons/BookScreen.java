@@ -69,7 +69,7 @@ final class BookScreen extends Screen implements BookView.Canvas {
             if(data==uploaded&&data.revision==revision)return;
             int n=data.size;
             for(int j=0;j<n;j++)for(int i=0;i<n;i++)image.setPixel(i,j,data.pixels[j*n+i]);
-            if(texture==null)texture=TextureResources.from2dImage(()->"EchoPantheons attack",image);
+            if(texture==null)texture=TextureResources.from2dImage(()->"EchoPantheons Chronicle",image);
             else image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(),texture.texture());
             uploaded=data;revision=data.revision;
         }
@@ -96,6 +96,9 @@ final class BookScreen extends Screen implements BookView.Canvas {
         var tex=tile.texture;
         gui.blit(tex.textureView(),tex.sampler(),x,y,x+size,y+size,0,1,0,1);
     }
+    // The Chronicle is a live overlay like the inventory. Use the
+    // in-world gradient, keeping the surroundings visible during combat.
+    @Override public boolean isInGameUi(){return true;}
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean keyPressed(KeyEvent key){
         if(book.panel()){
@@ -136,7 +139,6 @@ final class BookScreen extends Screen implements BookView.Canvas {
     @Override public boolean mouseReleased(MouseButtonEvent e){scrollDrag=false;return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor graphics){
         gui=graphics;
-        gui.fill(0,0,width,height,0x55202a3f);
         book.draw(this,width,height,graphics.mouseX(),graphics.mouseY());
     }
     public int width(String text){return font.width(text);}

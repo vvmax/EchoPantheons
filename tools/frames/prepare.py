@@ -10,6 +10,16 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
 
+def instrument_book(source, destination, name='BookScreen'):
+    screen = source.read_text(encoding='utf-8').replace('BookScreen', name)
+    screen, n = re.subn(r'^( +)(book\.draw\(.*?\);)$',
+                        r'\1BookProbe.start(this);\n\1\2\n\1BookProbe.end(this,book,width,height);',
+                        screen, flags=re.MULTILINE)
+    if n != 1:
+        raise ValueError(f'Cannot find book draw entry point in {source}')
+    (destination / f'{name}.java').write_text(screen, encoding='utf-8')
+
+
 def prepare(args):
     legacy = args.loader == 'forge'
     root = args.source.resolve()
@@ -34,6 +44,29 @@ def prepare(args):
     extra = target / 'generated'
     extra.mkdir()
     (extra / original.name).write_text(client, encoding='utf-8')
+    skip = {original}
+    if args.chronicle:
+        if args.alpha:
+            raise ValueError('The alpha has no Chronicle')
+        file = original.with_name('BookScreen.java')
+        skip.add(file)
+        instrument_book(file, extra)
+        reader = (HERE / 'BookProbe.java').read_text(encoding='utf-8')
+        if args.compare_screen:
+            instrument_book(args.compare_screen, extra, 'PreviousScreen')
+            base = 'net.minecraft.client.gui.GuiScreen' if legacy else 'net.minecraft.client.gui.screens.Screen'
+            reader = reader.replace('BookScreen create(', base + ' create(')
+            reader = reader.replace('BookScreen screen=new BookScreen(page);',
+                                    base + ' screen=p.control()?new PreviousScreen(page):new BookScreen(page);')
+            probe = probe.replace('    void align(',
+                                  '    @Override boolean paired(){return true;}\n    void align(')
+        (extra / 'BookProbe.java').write_text(reader, encoding='utf-8')
+        get = 'mc.currentScreen' if legacy else 'mc.gui.screen()'
+        setter = 'getMinecraft().displayGuiScreen' if legacy else 'getInstance().gui.setScreen'
+        probe = probe.replace(f'{get}!=null', f'{get}!=null&&!BookProbe.active({get})')
+        probe = probe.replace('    void align(',
+                              '    @Override void journal(int scene){ Minecraft.' + setter +
+                              '(BookProbe.create(this,scene)); }\n    void align(')
     (extra / f'{name}.java').write_text(probe, encoding='utf-8')
     dest = target / 'classes'
     for folder in (common, adapter):
@@ -43,7 +76,7 @@ def prepare(args):
             path = dest / 'assets/echopantheons/textures' / directory
             if path.exists():
                 shutil.copytree(path, path.with_name(directory + 's'), dirs_exist_ok=True)
-    files = [p for d in (common / 'src', source, extra) for p in d.rglob('*.java') if p != original]
+    files = [p for d in (common / 'src', source, extra) for p in d.rglob('*.java') if p not in skip]
     files.append(HERE / 'FrameProbe.java')
     if legacy and not args.alpha and (source / 'dev/echopantheons/Surface.java').is_file():
         if 'class Pass' in (source / 'dev/echopantheons/Surface.java').read_text(encoding='utf-8'):
@@ -68,10 +101,14 @@ if __name__ == '__main__':
     parser.add_argument('loader', choices=('forge', 'fabric'))
     parser.add_argument('output', type=Path, help='new directory, outside the mod sources')
     parser.add_argument('--source', type=Path, default=PROJECT, help='checkout or unpacked source archive')
+    parser.add_argument('--chronicle', action='store_true', help='include the local Chronicle frame comparison')
+    parser.add_argument('--compare-screen', type=Path, help='pair every Chronicle scene with this BookScreen.java')
     parser.add_argument('--alpha', action='store_true', help='target v0.3.0-alpha.1 without the new battle cues')
     parser.add_argument('--classpath', help='development runtime excluding the mod')
     parser.add_argument('--javac', help='absolute path to JDK 8 or 25 javac')
     options = parser.parse_args()
+    if options.compare_screen and not options.chronicle:
+        parser.error('--compare-screen requires --chronicle')
     if options.loader == 'forge' and not options.classpath:
         parser.error('Forge requires --classpath from the RFG development environment')
     prepare(options)

@@ -13,6 +13,7 @@ abstract class FrameProbe {
     final com.sun.management.ThreadMXBean threads=(com.sun.management.ThreadMXBean)ManagementFactory.getThreadMXBean();
     final String[] rosters={"", "loki", "loki loki loki loki loki", "loki loki loki loki loki",
                 "hel frost_wight frost_wight frost_wight","ares spartoi_warrior spartoi_warrior spartoi_warrior"};
+    final String[] pages={"page","map","attack","paused","model","fitting"};
     final String[] scenes={"platform","one","four","assault","frost","phalanx"};
     static final int[][] ORDER={{0,1,2,3,4,5},{5,4,3,2,1,0},{2,4,1,5,3,0},{0,3,5,1,4,2}};
     final EchoMob[] bodies=new EchoMob[8];
@@ -25,7 +26,7 @@ abstract class FrameProbe {
     final int rounds=Integer.getInteger("echo.cycles",4);
     long prev,bytes,t0;
     int sample,step=-1,clock,actors,missing,frames,scene;
-    boolean measuring;
+    boolean measuring,pagesOpen;
     String last="",plan="";
     abstract EchoMob add(int id,Roster.Kind k,double x,double y,double z,float heading);
     abstract void remove(int id);
@@ -39,14 +40,30 @@ abstract class FrameProbe {
             throw new IllegalStateException("FrameProbe requires HotSpot thread allocation counters");
         if(rounds<=0||window<=0||settle<=0)throw new IllegalArgumentException("Invalid measurement window");
     }
+    void journal(int scene){throw new IllegalStateException("Use prepare.py --chronicle for this study");}
+    boolean paired(){return false;}
+    boolean split(){return reading()&&paired();}
+    int sampleOrder(){return split()?step/2:step;}
+    // Reverse each pair in the next round. Entries keep the same actor,
+    // map, clock rate and output size on both sides of the comparison.
+    boolean control(){return split()&&((step+scene+sampleOrder()/6)&1)==0;}
+    boolean reading(){return plan.equals("journal");}
+    long painted,volume;
+    int drawn;
+    final long[] drawNs=new long[dt.length],drawBytes=new long[dt.length];
     void frame(){
         long now=System.nanoTime();
         long allocated=threads.getThreadAllocatedBytes(Thread.currentThread().getId());
         if(measuring&&sample<dt.length){
             heap[sample]=allocated-bytes;
+            if(reading()){
+                if(drawn!=1)missing++;
+                drawNs[sample]=painted;
+                drawBytes[sample]=volume;
+            }
             dt[sample++]=now-prev;
         }
-        frames++;prev=now;bytes=allocated;
+        drawn=0;frames++;prev=now;bytes=allocated;
     }
     void run(int gameTime,double x,double y,double z) throws Exception {
         if(++clock%5==1){
@@ -58,7 +75,8 @@ abstract class FrameProbe {
                     sample=0;measuring=false;step=-1;
                     String[] args=s.split(" ");
                     plan=args[0];
-                    if(args[0].equals("bench")){
+                    if(!reading()&&pagesOpen)journal(-1);
+                    if(args[0].equals("bench")||reading()){
                         start(0,gameTime,x,y,z);
                     }else if(args[0].equals("show")){
                         String[] line=s.split(" ",6);
@@ -96,17 +114,21 @@ abstract class FrameProbe {
     }
     void start(int which,int tick,double x,double y,double z) throws IOException {
         step=which;
-        if(which>=rounds*6){
+        int entry=sampleOrder();
+        if(entry>=rounds*6){
             step=-1;
             report("finished "+last);
             return;
         }
-        set(ORDER[(step/6)%ORDER.length][step%6],tick,x,y,z);
+        set(ORDER[(entry/6)%ORDER.length][entry%6],tick,x,y,z);
         t0=System.nanoTime();
     }
     void set(int key,int tick,double x,double y,double z){
         scene=key;
-        stage(rosters[key],8,2.25,4,0,x,y,z,tick);
+        if(reading()){
+            stage("",8,2.25,4,0,x,y,z,tick);
+            journal(key);
+        }else stage(rosters[key],8,2.25,4,0,x,y,z,tick);
     }
     void stage(String names,double range,double gap,float pitch,float turn,double x,double y,double z,int tick){
         for(int i=0;i<actors;i++)remove(first+i);
@@ -135,10 +157,10 @@ abstract class FrameProbe {
     }
     void save() throws IOException {
         if(sample<=0||sample==dt.length||missing!=0)throw new IOException("Incomplete frame sample "+step);
-        String tag=(step/6)+"-"+scenes[scene];
+        String tag=(control()?"control-":"")+(sampleOrder()/6)+"-"+(reading()?pages:scenes)[scene];
         try(PrintWriter out=new PrintWriter(root.resolve(tag+".csv").toFile(),"UTF-8")){
-            out.println("ns,allocated");
-            for(int i=0;i<sample;i++)out.println(dt[i]+","+heap[i]);
+            out.println(reading()?"ns,allocated,book_ns,book_allocated":"ns,allocated");
+            for(int i=0;i<sample;i++)out.println(dt[i]+","+heap[i]+(reading()?","+drawNs[i]+","+drawBytes[i]:""));
             if(out.checkError())throw new IOException("Could not save frame sample "+step);
         }
         report(tag+" n="+sample+" missing="+missing+" frames="+frames);
