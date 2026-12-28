@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эхо пантеонов • Альбом</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="album.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="sigil" aria-hidden="true">✦</div><div><h1>Эхо пантеонов</h1><small>Полевой атлас</small></div></div>
+  <form role="search" id="search">
+    <input type="search" id="query" aria-label="Имя, код или приём" placeholder="Имя, код или приём" autocomplete="off">
+    <select id="group" aria-label="Пантеон"><option value="">Все пантеоны</option>$sections</select>
+    <select id="family" aria-label="Раздел">
+      <option value="">Все разделы</option><option value="mob">Существа</option><option value="duel">Бой</option>
+      <option value="plans">Схемы обрядов</option><option value="blocks">Блоки и растения</option>
+      <option value="gear">Оружие и щиты</option><option value="wear">Доспехи</option>
+      <option value="loot">Печати и трофеи</option><option value="magic">Реликвии и обереги</option>
+      <option value="stock">Припасы и дары</option><option value="3d">Все модели 3D</option>
+    </select>
+  </form>
+  <div class="counter"><output id="count" aria-live="polite"></output><button id="clear" class="plain">Сбросить</button></div>
+  <nav aria-label="Каталог" id="catalog"></nav>
+</aside>
+<main>
+  <noscript>Для просмотра в объёме включите JavaScript. Иллюстрации открываются отдельно.<br>$entries</noscript>
+  <header id="head">
+    <div id="hero"><small id="subtitle"></small><h2 id="title"></h2></div>
+    <button id="back" aria-label="Предыдущая карточка">←</button><button id="next" aria-label="Следующая карточка">→</button>
+  </header>
+  <section id="views" aria-label="Режим просмотра">
+    <button id="rig">3D</button><button id="duel">Бой</button><button id="stand">Модель</button><button id="motion">Движение</button>
+    <button id="plan">Схема</button><button id="hall">Междумирье</button>
+    <button id="outfit">Примерка</button><button id="icon">В инвентаре</button>
+    <a id="save" download>PNG ↓</a>
+  </section>
+  <section id="empty" hidden><h2>Нет совпадений</h2><p>Попробуйте другое имя, приём или раздел.</p><button id="showAll">Показать весь атлас</button></section>
+  <figure id="paper" hidden>
+    <a id="sheet" title="Открыть в полном размере" target="_blank" rel="noopener"><img id="image" alt=""></a>
+  </figure>
+  <div id="viewer" hidden>
+    <div id="wardrobe" role="group" aria-label="Примерка доспехов" hidden>
+      <label>Доспехи<select id="armour"></select></label>
+      <label>В руке<select id="wield"><option value="">Пустая рука</option></select></label>
+      <label class="crown"><input id="crown" type="checkbox"> Венец</label>
+    </div>
+    <div id="construction" role="group" aria-label="Обзор постройки" hidden>
+      <select id="layer" aria-label="Слой или вариант"></select>
+      <button id="overhead" title="Север сверху, восток справа">Сверху</button>
+      <button id="angle">Под углом</button>
+      <small id="dimension"></small>
+    </div>
+    <div id="lineup" hidden>
+      <select id="move" aria-label="Приём"></select>
+      <select id="phase" aria-label="Фаза"></select>
+      <select id="pattern" aria-label="Рисунок атаки"></select>
+    </div>
+    <div class="space" id="space">
+      <div id="field" hidden>
+        <canvas id="floor" tabindex="0" role="application" aria-label="Схема боя. Щёлкните на полу или перемещайте прицел стрелками"></canvas>
+      </div>
+      <button id="enlarge" aria-pressed="false" aria-label="Увеличить модель" title="Поочерёдно увеличивать схему боя и модель"><span aria-hidden="true">⇄</span> <span id="focusText">Крупнее</span></button>
+      <div id="veil" hidden>В тени</div>
+      <div id="load" role="status" hidden></div>
+      <canvas id="stage" tabindex="0" hidden></canvas>
+      <div id="controls" hidden>
+        <button id="closer" aria-label="Приблизить">+</button>
+        <button id="farther" aria-label="Отдалить">−</button>
+        <button id="reset" title="Сбросить камеру" aria-label="Сбросить камеру">↺</button>
+        <button id="extent" aria-pressed="false" title="Включить в кадр траекторию и выносные детали">Весь приём</button>
+      </div>
+    </div>
+    <div id="result" hidden>
+      <strong id="contact"></strong><span id="point"></span>
+      <button id="target" title="Вернуться к исходной цели">К цели</button>
+      <button id="risk" title="Перейти к следующему опасному моменту">До угрозы</button>
+    </div>
+    <output id="coords" hidden></output>
+    <div id="animation" hidden>
+      <div class="row">
+        <select id="pose" aria-label="Поза или приём"></select>
+        <select id="rate" aria-label="Скорость воспроизведения">
+          <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+        <button id="impact">К удару</button>
+      </div>
+      <div class="row transport">
+        <button id="play">Пуск</button>
+        <button id="prevTick" aria-label="На один тик назад">‹</button><button id="nextTick" aria-label="На один тик вперёд">›</button>
+        <div id="track"><div id="exposure" hidden></div><input type="range" min="0" max="60" value="0" step="1" id="scrub" aria-label="Тик анимации"></div>
+        <span id="clock">0 т.</span>
+      </div>
+    </div>
+    <div id="key" hidden>
+      <span class="warning">Замах</span><span class="danger">Угроза</span><span class="safe">Защита</span>
+      <span class="object">Знак</span><strong id="order"></strong>
+    </div>
+    <p id="tip" hidden></p>
+  </div>
+  <div id="pixel" hidden><img id="sprite" alt=""><div><h3 id="itemName"></h3><div id="spec"></div><p id="ability"></p></div></div>
+  <section id="instructions" hidden aria-label="Подготовка и материалы"></section>
+  <footer id="footer">
+    <small id="help"></small>
+    <div id="related"></div>
+    <div class="signature"><code id="id"></code><small>Forge 1.7.10 · Fabric 26.4.1</small></div>
+  </footer>
+</main>
+<script src="catalog.js"></script>
+<script src="pose.js"></script>
+<script src="arena.js"></script>
+<script src="wardrobe.js"></script>
+<script src="construction.js"></script>
+<script src="viewer.js"></script>
+<script src="album.js"></script>
+</body>
+</html>

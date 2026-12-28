@@ -17,13 +17,73 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
-      - run: tools/test.sh
+      - name: Run common checks on JDK 8
+        run: tools/test.sh
+      - name: Time the route queue on JDK 8
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p build/atlas
+          javac -encoding UTF-8 -proc:none -d build/atlas common/src/dev/echopantheons/*.java tests/*.java tools/FrameStudy.java tools/AtlasStudy.java
+          java -Xms320m -Xmx320m -cp build/atlas:common/resources dev.echopantheons.AtlasStudy | tee build/routes.csv
+        shell: bash
+      - name: Profile the scripted encounters
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p build/study
+          javac -encoding UTF-8 -proc:none -d build/study common/src/dev/echopantheons/*.java tests/*.java tools/TrialStudy.java
+          study=(java -Xms384m -Xmx384m -cp build/study:common/resources dev.echopantheons.TrialStudy)
+          "${study[@]}" | tee build/ticks.csv
+          "${study[@]}" pace | tee build/pace.csv
+        shell: bash
       - uses: actions/setup-java@v4
+        if: ${{ !cancelled() }}
         with:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
+        if: ${{ !cancelled() }}
         with:
           gradle-version: '9.2.0'
-      - run: legacy/gradlew build -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64"
-      - run: python3 modern/build.py
+      - name: Build Forge and compile server tests
+        if: ${{ !cancelled() }}
+        run: legacy/gradlew build -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64"
+      - name: Build Fabric and compile server tests
+        if: ${{ !cancelled() }}
+        run: python3 modern/build.py --check-tests
+      - name: Check both mod jars
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_builds.py
+      - name: Check the attack, ritual and crafting references
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/guide.py --check
+          python3 tools/economy.py --check
+      - name: Export and test the offline art album
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m venv build/album-venv
+          build/album-venv/bin/python -m pip install --only-binary=:all: Pillow==12.1.1 playwright==1.58.0
+          build/album-venv/bin/python tools/preview.py --folios
+          node tools/check_album.mjs
+          build/album-venv/bin/python tools/check_viewer.py
+      - name: Keep candidate builds and measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoPantheons-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            legacy/build/libs/EchoPantheons-*.jar
+            !legacy/build/libs/*-dev.jar
+            !legacy/build/libs/*-sources.jar
+            modern/build/EchoPantheons-*.jar
+            build/pace.csv
+            build/ticks.csv
+            build/routes.csv
+      - name: Keep the offline album
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoPantheons-album-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: build/art/

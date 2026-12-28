@@ -1,0 +1,192 @@
+pantheon_codex	1	0	book lapis_lazuli
+runestone	4	1	. stone_bricks . stone_bricks lapis_lazuli stone_bricks . stone_bricks .
+runic_altar	1	1	iron_ingot runestone iron_ingot . stone_bricks . stone_bricks stone_bricks stone_bricks
+ritual_hammer	1	1	iron_ingot iron_ingot iron_ingot iron_ingot stick iron_ingot . stick .
+ritual_axe	1	0	iron_axe paper lapis_lazuli
+ritual_horn	1	0	bone bone iron_ingot iron_ingot leather
+iron_spear	1	0	iron_ingot iron_ingot stick stick string
+ritual_trident	1	0	iron_ingot iron_ingot iron_ingot stick stick lapis_lazuli
+blank_shield	1	0	oak_planks oak_planks oak_planks oak_planks oak_planks oak_planks iron_ingot iron_ingot leather
+honey_offering	1	0	glass_bottle sugar wheat gold_nugget
+woven_cloth	1	0	flax flax flax flax
+linen_strip	4	0	string string string string wheat
+norse_sign	1	0	paper lapis_lazuli iron_ingot
+slavic_sign	1	0	paper lapis_lazuli oak_sapling
+japanese_sign	1	0	paper lapis_lazuli string
+egyptian_sign	1	0	paper lapis_lazuli sand
+greek_sign	1	0	paper lapis_lazuli gold_nugget
+slavic_marker	4	0	stone_bricks stone_bricks stone_bricks stone_bricks oak_log lapis_lazuli
+japanese_marker	4	0	stone_bricks stone_bricks stone_bricks stone_bricks paper gold_nugget
+egyptian_marker	4	0	sandstone sandstone sandstone sandstone lapis_lazuli gold_nugget
+greek_marker	4	0	stone_bricks stone_bricks stone_bricks stone_bricks bone_meal gold_nugget
+pantheon_altar	1	0	stone_bricks stone_bricks stone_bricks stone_bricks iron_ingot iron_ingot runestone norse_sign
+pantheon_altar	1	0	stone_bricks stone_bricks stone_bricks stone_bricks iron_ingot iron_ingot slavic_marker slavic_sign
+pantheon_altar	1	0	stone_bricks stone_bricks stone_bricks stone_bricks iron_ingot iron_ingot japanese_marker japanese_sign
+pantheon_altar	1	0	stone_bricks stone_bricks stone_bricks stone_bricks iron_ingot iron_ingot egyptian_marker egyptian_sign
+pantheon_altar	1	0	stone_bricks stone_bricks stone_bricks stone_bricks iron_ingot iron_ingot greek_marker greek_sign
+dedication_tablet	1	0	clay_ball paper lapis_lazuli norse_sign
+dedication_tablet	1	0	clay_ball paper lapis_lazuli slavic_sign
+dedication_tablet	1	0	clay_ball paper lapis_lazuli japanese_sign
+dedication_tablet	1	0	clay_ball paper lapis_lazuli egyptian_sign
+dedication_tablet	1	0	clay_ball paper lapis_lazuli greek_sign
+inscription	1	0	stone_bricks stone_bricks paper norse_sign
+inscription	1	0	stone_bricks stone_bricks paper slavic_sign
+inscription	1	0	stone_bricks stone_bricks paper japanese_sign
+inscription	1	0	stone_bricks stone_bricks paper egyptian_sign
+inscription	1	0	stone_bricks stone_bricks paper greek_sign
+seal_pedestal	1	0	stone_bricks stone_bricks stone_bricks stone_bricks gold_ingot runestone
+seal_pedestal	1	0	stone_bricks stone_bricks stone_bricks stone_bricks gold_ingot slavic_marker
+seal_pedestal	1	0	stone_bricks stone_bricks stone_bricks stone_bricks gold_ingot japanese_marker
+seal_pedestal	1	0	stone_bricks stone_bricks stone_bricks stone_bricks gold_ingot egyptian_marker
+seal_pedestal	1	0	stone_bricks stone_bricks stone_bricks stone_bricks gold_ingot greek_marker
+reflector	1	0	glass glass glass glass iron_ingot iron_ingot gold_ingot
+water_bowl	1	0	stone_bricks stone_bricks stone_bricks clay_ball clay_ball
+ritual_lamp	2	0	stone_bricks stone_bricks stone_bricks coal gold_nugget norse_sign
+ritual_lamp	2	0	stone_bricks stone_bricks stone_bricks coal gold_nugget slavic_sign
+ritual_lamp	2	0	stone_bricks stone_bricks stone_bricks coal gold_nugget japanese_sign
+ritual_lamp	2	0	stone_bricks stone_bricks stone_bricks coal gold_nugget egyptian_sign
+ritual_lamp	2	0	stone_bricks stone_bricks stone_bricks coal gold_nugget greek_sign
+wind_banner	2	0	white_wool white_wool white_wool stick stick norse_sign
+wind_banner	2	0	white_wool white_wool white_wool stick stick slavic_sign
+wind_banner	2	0	white_wool white_wool white_wool stick stick japanese_sign
+wind_banner	2	0	white_wool white_wool white_wool stick stick egyptian_sign
+wind_banner	2	0	white_wool white_wool white_wool stick stick greek_sign
+war_banner	1	0	woven_cloth woven_cloth stick stick red_dye greek_sign
+trial_banner	1	0	woven_cloth woven_cloth stick stick iron_ingot norse_sign
+ritual_gong	1	0	iron_ingot iron_ingot iron_ingot oak_planks oak_planks norse_sign
+ritual_gong	1	0	iron_ingot iron_ingot iron_ingot oak_planks oak_planks slavic_sign
+ritual_gong	1	0	iron_ingot iron_ingot iron_ingot oak_planks oak_planks japanese_sign
+ritual_gong	1	0	iron_ingot iron_ingot iron_ingot oak_planks oak_planks egyptian_sign
+ritual_gong	1	0	iron_ingot iron_ingot iron_ingot oak_planks oak_planks greek_sign
+ritual_drum	1	0	leather leather oak_planks oak_planks oak_planks japanese_sign
+ritual_basket	1	0	stick stick stick wheat wheat string
+ritual_bell	1	0	iron_ingot iron_ingot gold_nugget gold_nugget string norse_sign
+ritual_bell	1	0	iron_ingot iron_ingot gold_nugget gold_nugget string slavic_sign
+ritual_bell	1	0	iron_ingot iron_ingot gold_nugget gold_nugget string japanese_sign
+ritual_bell	1	0	iron_ingot iron_ingot gold_nugget gold_nugget string egyptian_sign
+ritual_bell	1	0	iron_ingot iron_ingot gold_nugget gold_nugget string greek_sign
+challenge_focus	1	0	runestone runestone iron_ingot iron_ingot paper paper norse_sign
+challenge_focus	1	0	slavic_marker slavic_marker iron_ingot iron_ingot paper paper slavic_sign
+challenge_focus	1	0	japanese_marker japanese_marker iron_ingot iron_ingot paper paper japanese_sign
+challenge_focus	1	0	egyptian_marker egyptian_marker iron_ingot iron_ingot paper paper egyptian_sign
+challenge_focus	1	0	greek_marker greek_marker iron_ingot iron_ingot paper paper greek_sign
+rice_seed	2	0	wheat wheat wheat wheat japanese_sign
+flax_seed	2	0	wheat wheat wheat wheat slavic_sign
+cucumber_seed	2	0	wheat_seeds wheat_seeds wheat_seeds wheat_seeds japanese_sign
+olive_sapling	1	0	oak_sapling oak_sapling oak_sapling oak_sapling greek_sign gold_nugget
+rice_ball	2	0	rice rice rice wheat
+rice_drink	4	0	rice rice rice rice sugar glass_bottle glass_bottle glass_bottle glass_bottle
+red_grain_drink	4	0	wheat wheat wheat red_dye sugar glass_bottle glass_bottle glass_bottle glass_bottle
+grain_sheaf	1	0	wheat wheat wheat wheat string
+travel_ration	2	0	bread bread apple
+ritual_mirror	1	0	glass glass glass glass iron_ingot iron_ingot iron_ingot iron_ingot lapis_lazuli
+drum_membrane_blank	1	0	leather leather string string gold_ingot
+ritual_scarab	1	0	gold_nugget gold_nugget gold_nugget lapis_lazuli clay_ball
+magatama_blank	1	0	gold_nugget lapis_lazuli clay_ball
+sealed_clay_vessel	1	0	clay_ball clay_ball clay_ball clay_ball paper
+sun_lens	1	0	glass glass glass glass gold_ingot gold_ingot gold_ingot gold_ingot redstone
+obol	2	0	gold_nugget paper
+underworld_fruit	1	0	apple red_dye
+storm_charm	1	0	iron_ingot iron_ingot iron_ingot iron_ingot lapis_lazuli lapis_lazuli lapis_lazuli lapis_lazuli redstone
+convergence_lens	1	0	glass glass glass glass gold_ingot gold_ingot gold_ingot gold_ingot diamond
+mythic_offering	1	0	ender_pearl gold_ingot redstone
+waystone	2	0	star_shard star_shard star_shard star_shard
+woven_cloth	1	0	linen_strip linen_strip linen_strip linen_strip string
+norse_sign	1	0	rune_dust rune_dust
+slavic_sign	1	0	root_fibre root_fibre white_wool
+japanese_sign	1	0	old_paper old_paper spirit_ash
+egyptian_sign	1	0	burial_dust burial_dust gold_nugget
+greek_sign	1	0	bronze_chip bronze_chip bone
+charged_plate_norse	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot mjolnir_shard
+charged_plate_norse	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot illusion_thread
+charged_plate_norse	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot grave_hoarfrost
+charged_plate_norse	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot oath_link
+charged_plate_norse	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot gungnir_shard
+charged_plate_slavic	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot veles_scale
+charged_plate_slavic	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot fate_thread
+charged_plate_slavic	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot wind_knot
+charged_plate_slavic	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot solar_ember
+charged_plate_slavic	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot perun_blade
+charged_plate_japanese	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot wind_sack_cloth
+charged_plate_japanese	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot thunder_drum_membrane
+charged_plate_japanese	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot moon_mirror_shard
+charged_plate_japanese	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot kusanagi_shard
+charged_plate_japanese	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot yata_mirror_shard
+charged_plate_egyptian	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot anubis_amulet_fragment
+charged_plate_egyptian	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot sobek_fang
+charged_plate_egyptian	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot sekhmet_fang
+charged_plate_egyptian	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot set_staff_shard
+charged_plate_egyptian	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot ra_disk_fragment
+charged_plate_greek	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot war_bronze
+charged_plate_greek	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot aegis_shard
+charged_plate_greek	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot poseidon_prong
+charged_plate_greek	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot hades_helm_shard
+charged_plate_greek	8	0	iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot iron_ingot olympian_bolt
+norse_helmet	1	1	charged_plate_norse charged_plate_norse charged_plate_norse charged_plate_norse . charged_plate_norse . . .
+norse_chestplate	1	1	charged_plate_norse . charged_plate_norse charged_plate_norse charged_plate_norse charged_plate_norse charged_plate_norse charged_plate_norse charged_plate_norse
+norse_leggings	1	1	charged_plate_norse charged_plate_norse charged_plate_norse charged_plate_norse . charged_plate_norse charged_plate_norse . charged_plate_norse
+norse_boots	1	1	charged_plate_norse . charged_plate_norse charged_plate_norse . charged_plate_norse . . .
+slavic_helmet	1	1	charged_plate_slavic charged_plate_slavic charged_plate_slavic charged_plate_slavic . charged_plate_slavic . . .
+slavic_chestplate	1	1	charged_plate_slavic . charged_plate_slavic charged_plate_slavic charged_plate_slavic charged_plate_slavic charged_plate_slavic charged_plate_slavic charged_plate_slavic
+slavic_leggings	1	1	charged_plate_slavic charged_plate_slavic charged_plate_slavic charged_plate_slavic . charged_plate_slavic charged_plate_slavic . charged_plate_slavic
+slavic_boots	1	1	charged_plate_slavic . charged_plate_slavic charged_plate_slavic . charged_plate_slavic . . .
+japanese_helmet	1	1	charged_plate_japanese charged_plate_japanese charged_plate_japanese charged_plate_japanese . charged_plate_japanese . . .
+japanese_chestplate	1	1	charged_plate_japanese . charged_plate_japanese charged_plate_japanese charged_plate_japanese charged_plate_japanese charged_plate_japanese charged_plate_japanese charged_plate_japanese
+japanese_leggings	1	1	charged_plate_japanese charged_plate_japanese charged_plate_japanese charged_plate_japanese . charged_plate_japanese charged_plate_japanese . charged_plate_japanese
+japanese_boots	1	1	charged_plate_japanese . charged_plate_japanese charged_plate_japanese . charged_plate_japanese . . .
+egyptian_helmet	1	1	charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian . charged_plate_egyptian . . .
+egyptian_chestplate	1	1	charged_plate_egyptian . charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian
+egyptian_leggings	1	1	charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian charged_plate_egyptian . charged_plate_egyptian charged_plate_egyptian . charged_plate_egyptian
+egyptian_boots	1	1	charged_plate_egyptian . charged_plate_egyptian charged_plate_egyptian . charged_plate_egyptian . . .
+greek_helmet	1	1	charged_plate_greek charged_plate_greek charged_plate_greek charged_plate_greek . charged_plate_greek . . .
+greek_chestplate	1	1	charged_plate_greek . charged_plate_greek charged_plate_greek charged_plate_greek charged_plate_greek charged_plate_greek charged_plate_greek charged_plate_greek
+greek_leggings	1	1	charged_plate_greek charged_plate_greek charged_plate_greek charged_plate_greek . charged_plate_greek charged_plate_greek . charged_plate_greek
+greek_boots	1	1	charged_plate_greek . charged_plate_greek charged_plate_greek . charged_plate_greek . . .
+mjolnir	1	1	iron_ingot mjolnir_shard iron_ingot . stick . . leather .
+illusion_brooch	1	0	illusion_thread gold_ingot gold_ingot leather
+hel_staff	1	0	grave_hoarfrost iron_ingot iron_ingot stick stick bone
+oath_blade	1	0	oath_link iron_sword gold_nugget
+gungnir	1	0	gungnir_shard iron_ingot iron_ingot stick stick leather
+burial_ward	1	0	burial_silver mail_scrap mail_scrap leather
+stonehide_shield	1	0	stonehide club_heartwood blank_shield
+feather_ward	1	0	trial_feather feather_clasp string
+veles_staff	1	0	veles_scale stick stick emerald string
+fate_amulet	1	0	fate_thread gold_ingot gold_ingot woven_cloth
+wind_knot_amulet	1	0	wind_knot feather feather string
+abundance_bowl	1	0	solar_ember gold_ingot gold_ingot wheat wheat
+perun_axe	1	0	perun_blade iron_axe oak_log
+forest_ward	1	0	living_heartwood root_fibre root_fibre string
+river_ward	1	0	river_pearl wet_chain glass
+noon_ward	1	0	dry_sun_ear harvest_ribbon woven_cloth
+wind_mantle	1	0	wind_sack_cloth white_wool white_wool feather feather
+thunder_drum	1	0	thunder_drum_membrane ritual_drum redstone redstone
+moon_mirror	1	0	moon_mirror_shard ritual_mirror string string
+kusanagi	1	0	kusanagi_shard iron_sword lapis_lazuli lapis_lazuli
+yata_shield	1	0	yata_mirror_shard blank_shield gold_ingot gold_ingot
+oni_kanabo	1	0	oni_horn kanabo_spike kanabo_spike stick stick
+tengu_fan	1	0	tengu_feather fan_leaf stick
+kappa_shield	1	0	kappa_shell_plate water_bowl_fragment blank_shield
+funerary_amulet	1	0	anubis_amulet_fragment gold_ingot gold_ingot feather
+sobek_spear	1	0	sobek_fang iron_spear scale_chip scale_chip
+lion_blade	1	0	sekhmet_fang iron_sword red_dye red_dye
+uas_staff	1	0	set_staff_shard stick stick gold_ingot sand
+ra_staff	1	0	ra_disk_fragment gold_ingot gold_ingot stick stick glass
+burial_wrap	1	0	enchanted_linen burial_plate string
+scarab_ward	1	0	scarab_carapace sun_resin leather
+guardian_shield	1	0	royal_plate guardian_stamp blank_shield
+ares_spear	1	0	war_bronze iron_spear red_dye red_dye
+aegis_shield	1	0	aegis_shard blank_shield olive_branch
+poseidon_trident	1	0	poseidon_prong ritual_trident lapis_lazuli lapis_lazuli
+hades_veil	1	0	hades_helm_shard leather obsidian obsidian
+olympian_javelin	1	0	olympian_bolt gold_ingot gold_ingot stick stick
+gorgon_charm	1	0	gorgon_eye gorgon_fang gorgon_fang ritual_mirror
+horn_ward	1	0	minotaur_horn labyrinth_thread leather
+forge_ward	1	0	cyclopean_steel forge_lens iron_ingot iron_ingot
+norse_sign	1	0	cold_ash cold_ash paper
+linen_strip	4	0	swamp_thread swamp_thread wheat
+slavic_sign	1	0	pale_ash pale_ash oak_sapling
+japanese_sign	1	0	mountain_feather mountain_feather paper
+water_bowl	1	0	shell_chip shell_chip clay_ball
+ritual_scarab	1	0	chitin_chip chitin_chip gold_nugget lapis_lazuli
+travel_ration	2	0	olive olive bread
+greek_sign	1	0	rough_feather rough_feather paper

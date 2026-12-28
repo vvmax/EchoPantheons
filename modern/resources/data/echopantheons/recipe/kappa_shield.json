@@ -1,0 +1,1 @@
+{"result":{"id":"echopantheons:kappa_shield","count":1},"type":"minecraft:crafting_shapeless","ingredients":["echopantheons:kappa_shell_plate","echopantheons:water_bowl_fragment",{"fabric:type":"fabric:components","base":"echopantheons:blank_shield","components":{"!minecraft:custom_name":{},"!minecraft:custom_data":{},"minecraft:enchantments":{},"minecraft:lore":[]}}]}

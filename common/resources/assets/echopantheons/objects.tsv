@@ -1,0 +1,234 @@
+pantheon_codex	Летопись пантеонов	book	5	0	0
+runestone	Рунический камень	block	0	0	0
+runic_altar	Громовая наковальня	altar	0	0	0
+ritual_hammer	Ритуальный молот	tool	0	250	6
+ritual_axe	Обрядовый топор	tool	1	250	6
+ritual_horn	Рог ветров	tool	1	128	1
+iron_spear	Железное копьё	tool	4	250	5
+ritual_trident	Обетный трезубец	material	4	0	0
+blank_shield	Кованый щит	shield	5	384	1
+honey_offering	Медовое подношение	offering	0	0	0
+woven_cloth	Тканое полотно	material	1	0	0
+linen_strip	Полоса льна	material	3	0	0
+norse_sign	Знак рун	sign	0	0	0
+slavic_sign	Знак дуба	sign	1	0	0
+japanese_sign	Бумажный знак	sign	2	0	0
+egyptian_sign	Знак солнца	sign	3	0	0
+greek_sign	Знак лавра	sign	4	0	0
+slavic_marker	Дубовый идол	block	1	0	0
+japanese_marker	Стойка с офуда	block	2	0	0
+egyptian_marker	Малый обелиск	block	3	0	0
+greek_marker	Мраморная чаша	block	4	0	0
+pantheon_altar	Алтарь пантеона	altar	5	0	0
+dedication_tablet	Табличка посвящения	tablet	5	0	0
+inscription	Плита преданий	block	5	0	0
+seal_pedestal	Гнездо печати	block	5	0	0
+reflector	Поворотное зеркало	block	5	0	0
+water_bowl	Чаша источника	block	5	0	0
+ritual_lamp	Ритуальный светильник	block	5	0	0
+wind_banner	Знамя ветра	block	1	0	0
+war_banner	Знамя войны	block	4	0	0
+trial_banner	Знамя испытания	block	0	0	0
+ritual_gong	Гонг испытания	block	0	0	0
+ritual_drum	Барабан обряда	block	2	0	0
+ritual_basket	Корзина даров	block	1	0	0
+ritual_bell	Колокол святилища	block	2	0	0
+challenge_focus	Камень испытания	altar	5	0	0
+rice_seed	Семена риса	seed	2	0	0
+flax_seed	Семена льна	seed	1	0	0
+cucumber_seed	Семена огурца	seed	2	0	0
+olive_sapling	Саженец оливы	seed	4	0	0
+rice_ball	Рисовый колобок	food	2	0	4
+rice_drink	Рисовый напиток	offering	2	0	0
+red_grain_drink	Багряный напиток	offering	3	0	0
+grain_sheaf	Сноп колосьев	offering	1	0	0
+travel_ration	Дорожный паёк	food	4	0	6
+ritual_mirror	Серебряное зеркало	offering	2	0	0
+drum_membrane_blank	Кожа барабана	offering	2	0	0
+ritual_scarab	Золотой скарабей	offering	3	0	0
+magatama_blank	Заготовка магатамы	offering	2	0	0
+sealed_clay_vessel	Запечатанный сосуд	offering	3	0	0
+sun_lens	Солнечная линза	offering	3	0	0
+obol	Обол	offering	4	0	0
+underworld_fruit	Плод подземного мира	offering	4	0	0
+storm_charm	Знак грозы	offering	5	0	0
+convergence_lens	Линза схождения	offering	5	0	0
+mythic_offering	Дар преданий	offering	5	0	0
+waystone	Путевой знак	block	5	0	0
+olive_log	Ствол оливы	tree	5	0	0
+olive_leaves	Крона оливы	tree	5	0	0
+rift_gate	Врата Междумирья	fixture	5	0	0
+rift_floor	Небесный сланец	fixture	5	0	0
+rift_wall	Граница тумана	fixture	5	0	0
+rift_pylon	Пилон памяти	fixture	5	0	0
+rift_heart	Знак схождения	fixture	5	0	0
+return_cache	Личный сундук возврата	fixture	5	0	0
+copied_page	Страница летописи	page	5	0	0
+heart_of_legends	Сердце преданий	trophy	5	0	0
+blank_crown	Пустой венец	trophy	5	0	0
+woven_crown	Венец пяти небес	charm	5	256	0
+mail_scrap	Кольчужный лоскут	material	0	0	0
+rune_dust	Руническая пыль	material	0	0	0
+cold_ash	Холодный пепел	material	0	0	0
+flax	Лён	material	1	0	0
+root_fibre	Корневое волокно	material	1	0	0
+swamp_thread	Болотная нить	material	1	0	0
+pale_ash	Бледный пепел	material	1	0	0
+home_token	Домовой знак	material	1	0	0
+rice	Рис	material	2	0	0
+cucumber	Огурец	material	2	0	0
+mountain_feather	Горное перо	material	2	0	0
+shell_chip	Осколок панциря	material	2	0	0
+spirit_ash	Пепел духа	material	2	0	0
+old_paper	Старая бумага	material	2	0	0
+burial_dust	Погребальная пыль	material	3	0	0
+chitin_chip	Кусочек хитина	material	3	0	0
+scale_chip	Крокодилья чешуя	material	3	0	0
+olive_branch	Оливковая ветвь	material	4	0	0
+olive	Оливка	material	4	0	0
+bronze_chip	Осколок бронзы	material	4	0	0
+rough_feather	Жёсткое перо	material	4	0	0
+star_shard	Осколок звезды	material	5	0	0
+thor_seal	Печать · Тор	seal	0	0	0
+loki_seal	Печать · Локи	seal	0	0	0
+hel_seal	Печать · Хель	seal	0	0	0
+tyr_seal	Печать · Тюр	seal	0	0	0
+odin_seal	Печать · Один	seal	0	0	0
+veles_seal	Печать · Велес	seal	1	0	0
+mokosh_seal	Печать · Мокошь	seal	1	0	0
+stribog_seal	Печать · Стрибог	seal	1	0	0
+dazhbog_seal	Печать · Дажьбог	seal	1	0	0
+perun_seal	Печать · Перун	seal	1	0	0
+fujin_seal	Печать · Фудзин	seal	2	0	0
+raijin_seal	Печать · Райдзин	seal	2	0	0
+tsukuyomi_seal	Печать · Цукуёми	seal	2	0	0
+susanoo_seal	Печать · Сусаноо	seal	2	0	0
+amaterasu_seal	Печать · Аматэрасу	seal	2	0	0
+anubis_seal	Печать · Анубис	seal	3	0	0
+sobek_seal	Печать · Собек	seal	3	0	0
+sekhmet_seal	Печать · Сехмет	seal	3	0	0
+set_seal	Печать · Сет	seal	3	0	0
+ra_seal	Печать · Ра	seal	3	0	0
+ares_seal	Печать · Арес	seal	4	0	0
+athena_seal	Печать · Афина	seal	4	0	0
+poseidon_seal	Печать · Посейдон	seal	4	0	0
+hades_seal	Печать · Аид	seal	4	0	0
+zeus_seal	Печать · Зевс	seal	4	0	0
+charged_plate_norse	Пластина Асгарда	material	0	0	0
+norse_helmet	Шлем Асгарда	helmet	0	300	0
+norse_chestplate	Нагрудник Асгарда	chestplate	0	450	0
+norse_leggings	Поножи Асгарда	leggings	0	420	0
+norse_boots	Сапоги Асгарда	boots	0	350	0
+charged_plate_slavic	Пластина Полесья	material	1	0	0
+slavic_helmet	Шлем Полесья	helmet	1	300	0
+slavic_chestplate	Нагрудник Полесья	chestplate	1	450	0
+slavic_leggings	Поножи Полесья	leggings	1	420	0
+slavic_boots	Сапоги Полесья	boots	1	350	0
+charged_plate_japanese	Пластина Ямато	material	2	0	0
+japanese_helmet	Шлем Ямато	helmet	2	300	0
+japanese_chestplate	Нагрудник Ямато	chestplate	2	450	0
+japanese_leggings	Поножи Ямато	leggings	2	420	0
+japanese_boots	Сапоги Ямато	boots	2	350	0
+charged_plate_egyptian	Пластина Нила	material	3	0	0
+egyptian_helmet	Шлем Нила	helmet	3	300	0
+egyptian_chestplate	Нагрудник Нила	chestplate	3	450	0
+egyptian_leggings	Поножи Нила	leggings	3	420	0
+egyptian_boots	Сапоги Нила	boots	3	350	0
+charged_plate_greek	Пластина Олимпа	material	4	0	0
+greek_helmet	Шлем Олимпа	helmet	4	300	0
+greek_chestplate	Нагрудник Олимпа	chestplate	4	450	0
+greek_leggings	Поножи Олимпа	leggings	4	420	0
+greek_boots	Сапоги Олимпа	boots	4	350	0
+mjolnir	Мьёльнир	weapon	0	1024	7
+mjolnir_shard	Осколок Мьёльнира	trophy	0	0	0
+illusion_brooch	Брошь обманщика	charm	0	128	0
+illusion_thread	Нить иллюзий	trophy	0	0	0
+hel_staff	Посох Хель	staff	0	512	4
+grave_hoarfrost	Могильный иней	trophy	0	0	0
+oath_blade	Клинок клятвы	weapon	0	1024	7
+oath_link	Звено клятвы	trophy	0	0	0
+gungnir	Гунгнир	weapon	0	1024	8
+gungnir_shard	Осколок Гунгнира	trophy	0	0	0
+burial_ward	Погребальный оберег	charm	0	96	0
+burial_silver	Погребальное серебро	trophy	0	0	0
+stonehide_shield	Щит каменной кожи	shield	0	512	1
+stonehide	Каменная шкура	trophy	0	0	0
+club_heartwood	Сердцевина дубины	trophy	0	0	0
+feather_ward	Оберег валькирии	charm	0	96	0
+trial_feather	Перо испытания	trophy	0	0	0
+feather_clasp	Перьевая пряжка	trophy	0	0	0
+veles_staff	Посох корней	staff	1	512	4
+veles_scale	Чешуя Велеса	trophy	1	0	0
+fate_amulet	Узел судьбы	charm	1	128	0
+fate_thread	Нить судьбы	trophy	1	0	0
+wind_knot_amulet	Оберег ветров	charm	1	128	0
+wind_knot	Узел ветра	trophy	1	0	0
+abundance_bowl	Чаша достатка	relic	1	512	1
+solar_ember	Солнечный уголь	trophy	1	0	0
+perun_axe	Топор Перуна	weapon	1	1024	8
+perun_blade	Лезвие Перуна	trophy	1	0	0
+forest_ward	Оберег чащи	charm	1	96	0
+living_heartwood	Живая древесина	trophy	1	0	0
+river_ward	Оберег омута	charm	1	96	0
+river_pearl	Речная жемчужина	trophy	1	0	0
+wet_chain	Мокрая цепь	trophy	1	0	0
+noon_ward	Полуденный оберег	charm	1	96	0
+dry_sun_ear	Сухой колос	trophy	1	0	0
+harvest_ribbon	Жатвенная лента	trophy	1	0	0
+wind_mantle	Плащ Фудзина	charm	2	128	0
+wind_sack_cloth	Полотно мешка ветров	trophy	2	0	0
+thunder_drum	Барабан Райдзина	relic	2	512	2
+thunder_drum_membrane	Громовая мембрана	trophy	2	0	0
+moon_mirror	Зеркало Цукуёми	charm	2	128	0
+moon_mirror_shard	Осколок лунного зеркала	trophy	2	0	0
+kusanagi	Кусанаги	weapon	2	1024	7
+kusanagi_shard	Осколок Кусанаги	trophy	2	0	0
+yata_shield	Щит Ята	shield	2	768	1
+yata_mirror_shard	Осколок Ята	trophy	2	0	0
+oni_kanabo	Канабо	weapon	2	384	6
+oni_horn	Рог они	trophy	2	0	0
+kanabo_spike	Шип канабо	trophy	2	0	0
+tengu_fan	Веер тэнгу	relic	2	96	1
+tengu_feather	Перо тэнгу	trophy	2	0	0
+fan_leaf	Лист веера	trophy	2	0	0
+kappa_shield	Водяной щит	shield	2	512	1
+kappa_shell_plate	Пластина каппы	trophy	2	0	0
+water_bowl_fragment	Осколок чаши	trophy	2	0	0
+funerary_amulet	Амулет Анубиса	charm	3	128	0
+anubis_amulet_fragment	Осколок амулета Анубиса	trophy	3	0	0
+sobek_spear	Копьё Собека	weapon	3	1024	7
+sobek_fang	Клык Собека	trophy	3	0	0
+lion_blade	Клинок львицы	weapon	3	1024	7
+sekhmet_fang	Клык Сехмет	trophy	3	0	0
+uas_staff	Посох уас	staff	3	512	4
+set_staff_shard	Осколок посоха Сета	trophy	3	0	0
+ra_staff	Посох Ра	staff	3	512	4
+ra_disk_fragment	Осколок диска Ра	trophy	3	0	0
+burial_wrap	Пелена стража	charm	3	96	0
+enchanted_linen	Зачарованный лён	trophy	3	0	0
+burial_plate	Погребальная пластина	trophy	3	0	0
+scarab_ward	Оберег скарабея	charm	3	96	0
+scarab_carapace	Надкрылье скарабея	trophy	3	0	0
+sun_resin	Солнечная смола	trophy	3	0	0
+guardian_shield	Щит сфинкса	shield	3	512	1
+royal_plate	Царская пластина	trophy	3	0	0
+guardian_stamp	Оттиск стража	trophy	3	0	0
+ares_spear	Копьё Ареса	weapon	4	1024	7
+war_bronze	Бронза войны	trophy	4	0	0
+aegis_shield	Эгида	shield	4	768	1
+aegis_shard	Осколок эгиды	trophy	4	0	0
+poseidon_trident	Трезубец Посейдона	weapon	4	1024	7
+poseidon_prong	Зубец Посейдона	trophy	4	0	0
+hades_veil	Завеса Аида	charm	4	128	0
+hades_helm_shard	Осколок шлема Аида	trophy	4	0	0
+olympian_javelin	Молния Олимпа	weapon	4	1024	8
+olympian_bolt	Олимпийская молния	trophy	4	0	0
+gorgon_charm	Оберег горгоны	charm	4	96	0
+gorgon_eye	Глаз горгоны	trophy	4	0	0
+gorgon_fang	Клык горгоны	trophy	4	0	0
+horn_ward	Рог лабиринта	charm	4	96	0
+minotaur_horn	Рог минотавра	trophy	4	0	0
+labyrinth_thread	Нить лабиринта	trophy	4	0	0
+forge_ward	Кузнечный оберег	charm	4	96	0
+cyclopean_steel	Циклопическая сталь	trophy	4	0	0
+forge_lens	Линза кузнеца	trophy	4	0	0

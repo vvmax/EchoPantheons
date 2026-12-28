@@ -1,0 +1,63 @@
+thor	100	iron_ingot:4-8
+loki	100	gold_nugget:2-4
+hel	100	bone:2-4
+tyr	100	iron_ingot:2-4
+odin	200	gold_ingot:4-8
+draugr_jarl	35	mail_scrap:0-1
+mountain_troll	35	-
+valkyrie_trial	35	-
+veles	100	white_wool:2-4
+mokosh	100	flax:2-4
+stribog	100	feather:2-4
+dazhbog	100	gold_ingot:2-4
+perun	200	iron_ingot:4-8
+leshy	35	-
+vodyanoy	35	-
+poludnitsa	35	-
+fujin	100	feather:2-4
+raijin	100	redstone:2-4
+tsukuyomi	100	lapis_lazuli:2-4
+susanoo	100	iron_ingot:2-4
+amaterasu	200	gold_ingot:4-8
+oni_chieftain	35	-
+daitengu	35	-
+kappa_elder	35	-
+anubis	100	linen_strip:2-4
+sobek	100	scale_chip:2-4
+sekhmet	100	gold_ingot:2-4
+set	100	sand:4-8
+ra	200	gold_ingot:4-8
+embalmed_guardian	35	-
+solar_scarab	35	-
+sphinx_guardian	35	-
+ares	100	iron_ingot:2-4
+athena	100	gold_ingot:2-4
+poseidon	100	lapis_lazuli:2-4
+hades	100	obsidian:2-4
+zeus	200	gold_ingot:4-8
+medusa	35	-
+minotaur	35	-
+cyclops_smith	35	-
+nameless	500	-
+draugr_warrior	5	mail_scrap:1-2 bone:0-1
+draugr_archer	5	arrow:1-2 rune_dust
+frost_wight	5	cold_ash
+runic_wolf	5	rune_dust leather:0-1
+forest_lesser	3	root_fibre
+kikimora	4	swamp_thread:1-2 slime_ball:0-1
+upyr	6	pale_ash bone:0-1
+nav_shadow	4	pale_ash
+karasu_tengu	5	mountain_feather stick:0-1
+kappa_scout	4	shell_chip
+hitodama	3	spirit_ash
+karakasa_obake	4	old_paper stick:0-1
+yuki_onna	6	cold_ash:1-2
+tomb_sentinel	5	linen_strip:1-2 iron_ingot:0-1
+mummy_spearman	5	linen_strip burial_dust
+scarab_cluster	3	chitin_chip
+nile_crocodile	6	scale_chip
+sand_wraith	4	burial_dust
+spartoi_warrior	5	bronze_chip bone:0-1
+spartoi_archer	5	arrow:1-2 bronze_chip
+harpy	5	rough_feather
+bronze_automaton	8	bronze_chip:1-2 iron_ingot:0-1

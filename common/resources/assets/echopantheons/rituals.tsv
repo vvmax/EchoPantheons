@@ -1,0 +1,41 @@
+thor	R	25	open storm hammer	iron_ingot:8 honey_offering	mjolnir_shard thor_seal
+loki	R	25	night runes	cod feather gold_ingot	illusion_thread loki_seal
+hel	R	25	night roof dark	bone:4 bread:2	grave_hoarfrost hel_seal
+tyr	R	25	oath	iron_sword gold_ingot	oath_link tyr_seal
+odin	O	33	night open	written_book gold_ingot:4 honey_offering	gungnir_shard odin_seal
+draugr_jarl	M	17	tomb	bone:4 iron_ingot:2	burial_silver mail_scrap:2
+mountain_troll	M	21	gong pillars	stone:8 cod	stonehide club_heartwood
+valkyrie_trial	M	21	trial	feather gold_ingot:2	trial_feather feather_clasp
+veles	R	25	dusk oak	wheat:4 white_wool:2 emerald	veles_scale veles_seal
+mokosh	R	25	water	woven_cloth white_wool:2 bread	fate_thread mokosh_seal
+stribog	R	25	open wind horn	feather:4	wind_knot stribog_seal
+dazhbog	L	25	dawn clear	bread:2 gold_ingot:2	solar_ember dazhbog_seal
+perun	O	33	open storm axe rods	iron_ingot:4 gold_ingot:2 oak_log	perun_blade perun_seal
+leshy	M	21	grove	bread red_mushroom brown_mushroom	living_heartwood root_fibre:2
+vodyanoy	M	21	basket pool	cod:3	river_pearl wet_chain
+poludnitsa	M	21	noon shade	grain_sheaf	dry_sun_ear harvest_ribbon
+fujin	R	25	open wind	feather:4 white_wool:2 japanese_sign	wind_sack_cloth fujin_seal
+raijin	R	25	rain drums	drum_membrane_blank redstone:4	thunder_drum_membrane raijin_seal
+tsukuyomi	W	25	night	ritual_mirror lapis_lazuli:2	moon_mirror_shard tsukuyomi_seal
+susanoo	W	29	rain	rice_drink:8 iron_sword	kusanagi_shard susanoo_seal
+amaterasu	O	33	dawn clear light	ritual_mirror gold_ingot:4 magatama_blank	yata_mirror_shard amaterasu_seal
+oni_chieftain	M	21	drum	rice_ball:2	oni_horn kanabo_spike:2
+daitengu	M	21	bell	feather:2 rice_ball	tengu_feather fan_leaf
+kappa_elder	M	17	pool	cucumber:2/cod:4 rice_ball	kappa_shell_plate water_bowl_fragment
+anubis	R	25	scales	feather ritual_scarab woven_cloth:2	anubis_amulet_fragment anubis_seal
+sobek	W	29	day	cod:4 emerald	sobek_fang sobek_seal
+sekhmet	R	25	noon clear cups	red_grain_drink:4 gold_ingot	sekhmet_fang sekhmet_seal
+set	R	29	open sand vessel	redstone:4 gold_ingot:2 sealed_clay_vessel	set_staff_shard set_seal
+ra	O	33	noon clear lamps	gold_ingot:4 ritual_scarab sun_lens	ra_disk_fragment ra_seal
+embalmed_guardian	M	17	sarcophagus	linen_strip:4 gold_ingot	enchanted_linen burial_plate
+solar_scarab	M	21	sunjar	sand:4 gold_nugget:2	scarab_carapace sun_resin
+sphinx_guardian	M	21	riddle	gold_ingot sandstone:2	royal_plate guardian_stamp
+ares	R	25	war	iron_sword iron_spear red_dye:2	war_bronze ares_seal
+athena	R	25	statues	olive_branch:2 iron_sword gold_ingot	aegis_shard athena_seal
+poseidon	W	29	-	ritual_trident cod:4 lapis_lazuli:2	poseidon_prong poseidon_seal
+hades	R	25	roof flames	obol coal:3 underworld_fruit	hades_helm_shard hades_seal
+zeus	O	33	open steps	gold_ingot:4 olive_branch:2 storm_charm	olympian_bolt zeus_seal
+medusa	M	21	veil columns	ritual_mirror:2 cod	gorgon_eye gorgon_fang:2
+minotaur	M	29	pillars	wheat:4 iron_ingot	minotaur_horn labyrinth_thread
+cyclops_smith	M	21	forge	iron_ingot:4	cyclopean_steel forge_lens
+nameless	F	41	-	mythic_offering:5	heart_of_legends blank_crown star_shard:4

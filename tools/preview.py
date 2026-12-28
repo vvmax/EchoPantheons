@@ -1,43 +1,211 @@
-"""Orthographic review sheet from the same binary meshes read by the two clients."""
-from sculpts import *
-from sculpt_thor import rotation
-from PIL import ImageDraw,ImageFont
+"""Render the production rigs through FrameStudy, including the production UVs and poses.
+Run with --folios to output individual design sheets below build/art.
+"""
 from pathlib import Path
-out=Path('docs/visuals');out.mkdir(parents=True,exist_ok=True)
-def pose(key):
- world={};points=[];uv=[]
- with open(ASSET/'models'/(key+'.mesh'),'rb') as f:
-  def take(fmt):return struct.unpack('>'+fmt,f.read(struct.calcsize('>'+fmt)))
-  def word():return f.read(take('H')[0]).decode()
-  assert f.read(4)==b'EP01'
-  for _ in range(take('H')[0]):
-   b,p=word(),word();x,y,z,rx,ry,rz=take('6f');mat=np.eye(4);mat[:3,3]=x,y,z;mat[:3,:3]=rotation((rx,ry,rz))
-   if p:mat=world[p]@mat
-   world[b]=mat
-   count=take('i')[0]
-   a=np.frombuffer(f.read(count*40),dtype='>i2').reshape(count,4,5)
-   points.append((a[:,:,:3]/512)@mat[:3,:3].T+mat[:3,3]);uv.append(a[:,:,3:].mean(axis=1)/32)
-  assert not f.read(1)
- xyz=np.vstack(points)@rotation((0,-23,0)).T@rotation((-6,0,0)).T
- img=np.asarray(Image.open(ASSET/'textures/entity'/(key+'.png')))
- x,y=(np.vstack(uv)*img.shape[0]/512).astype(int).T
- normal=np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
- normal/=np.maximum(1e-8,np.linalg.norm(normal,axis=1))[:,None]
- light=np.clip(.76+normal@[-.3,-.48,-.36]+.21*(1-abs(normal[:,2])),.46,1.43)
- rgb=np.clip(img[y,x]*light[:,None],0,255).astype('uint8')
- return xyz,rgb
-def sheet(name,rows,cols,w,h):
- canvas=Image.new('RGB',(cols*w,((len(rows)+cols-1)//cols)*h),'#101824')
- draw=ImageDraw.Draw(canvas);font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',int(w*.063))
- for index,row in enumerate(rows):
-  key,title=row[:2];x=index%cols*w;y=index//cols*h;xyz,rgb=pose(key)
-  draw.rounded_rectangle((x+4,y+4,x+w-5,y+h-5),radius=12,fill='#1d2835')
-  a=xyz[:,:,:2];mi=a.min(axis=(0,1));mx=a.max(axis=(0,1))
-  a=(a-(mi+mx)/2)*min((w-26)/(mx[0]-mi[0]),(h-w*.23-12)/(mx[1]-mi[1]))+[x+w/2,y+(h-w*.16)/2]
-  for i in np.argsort(-xyz[:,:,2].mean(axis=1)):draw.polygon(a[i].reshape(-1).tolist(),tuple(rgb[i]))
-  draw.text((x+w/2,y+h-w*.103),title,fill='#ebd9b8',font=font,anchor='mm')
- canvas.save(out/(name+'.png'))
-rows=list(roster())
-sheet('champions',[rows[k] for k in (0,2,14,25+3,32,42,44,58,66,70)],5,390,500)
-for i in range(5):sheet('pantheon-'+str(i+1),rows[14*i:14*i+14],5,300,390)
-sheet('finale',rows[-3:],3,408,510)
+import argparse, os, subprocess, tempfile
+from functools import lru_cache
+from PIL import Image, ImageDraw, ImageFont
+from catalog import ROOT, ASSET
+from art.stills import movement, PICK, CAMERA
+
+DOCS=ROOT/'docs/visuals'
+ART=ROOT/'build/art'
+TITLES=('Север','Славянские земли','Япония','Египет','Олимп','Междумирье')
+ACCENTS=('#85e7fa','#bed976','#ff9d98','#f7c664','#8bb7ed','#c8a9ff')
+LABELS={'god':'Божество','chief':'Глава пантеона','final':'Финальный босс','mini':'Испытание','servant':'Прислужник',
+        'hostile':'Противник','neutral':'Нейтральное существо','passive':'Мирное существо'}
+PAPER='#182432'
+INK='#121c29'
+WHITE='#f6eddc'
+MUTED='#b4c6cf'
+FACES=Path(os.environ.get('ECHO_FONT_PATH','/usr/share/fonts/truetype/dejavu'))
+@lru_cache(None)
+def font(size,bold=False):
+    return ImageFont.truetype(str(FACES/('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf')),size)
+def type_at(d,loc,s,px,fill=WHITE,*,bold=False,width=None,anchor='lm'):
+    while width and d.textlength(s,font=font(px,bold))>width and px>11:px-=1
+    d.text(loc,s,font=font(px,bold),fill=fill,anchor=anchor)
+def rows():
+    return [(s+('' if s.count('\t')==9 else '\t')).split('\t') for s in (ASSET/'roster.tsv').read_text(encoding='UTF-8').splitlines()]
+
+def frames(where,data,full):
+    common=ROOT/'common/src/dev/echopantheons'
+    java=sorted(str(p) for p in common.glob('*.java'))+[str(ROOT/'tools/FrameStudy.java')]
+    if full:java.extend(str(ROOT/'tools'/name) for name in ('ModelLibrary.java','ArenaLibrary.java'))
+    subprocess.run(['javac','-encoding','UTF-8','-d',str(where),*java],check=True)
+    requests=[]
+    run=['java','-Djava.awt.headless=true','-Xmx768m','-cp',
+         os.pathsep.join((str(where),str(ROOT/'common/resources'))),'dev.echopantheons.FrameStudy']
+    groups={}
+    extra={r[0]:[] for r in data}
+    if full:
+        subprocess.run([*run[:-1],'dev.echopantheons.ModelLibrary',str(where/'library')],check=True)
+        for text in subprocess.check_output([*run,'--gestures'],encoding='UTF-8').splitlines():
+            key,slot,wind,title=text.split('\t')
+            if key in extra:extra[key].append((int(slot),int(wind),title))
+    for row in data:
+        key=row[0]
+        def add(tag,w,h,ang,pitch=0,move=0,tick=0,age=-1,speed=0):
+            requests.append((key,tag,f'{key} {w} {h} {ang} {pitch} {move} {tick} {age} {speed} {where}/{key}-{tag}.png'))
+        add('main',810,834,35 if key not in ('ares','athena','poseidon') else -36,5)
+        if not full:continue
+        for tag,ang in [('front',0),('side',90),('back',180)]:add(tag,696,720,ang)
+        angle={'runic_wolf':32,'northern_raven':-32,'temple_ibis':-28,'hitodama':19,
+               'karakasa_obake':17,'rune_leech':41,'nile_crocodile':-32}.get(key,-8)
+        add('detail',1024,1112,angle,3)
+        groups[key]=list(movement(row,extra[key]))
+        for act in groups[key]:
+            pitch=15 if key in ('scarab_cluster','nile_crocodile','solar_scarab','kappa_scout','kappa_elder') else 6
+            for index,step in enumerate(act.steps):
+                featured=PICK.get(key,(1,0) if row[-1] else (111,1))==(act.slot,index)
+                size=864 if featured else 692
+                add(f'pose-{act.slot}-{index}',size,size if featured else 632,act.angle,pitch,
+                    act.slot,step,34+step-act.lead,0)
+    process=subprocess.run([*run,'--measure'],
+        input='\n'.join(r[2] for r in requests)+'\n',text=True,stdout=subprocess.PIPE,check=True)
+    result=process.stdout.splitlines()
+    assert len(result)==len(requests)
+    tables={(key,tag):(where/f'{key}-{tag}.png',tuple(map(float,s.split())))
+            for (key,tag,_),s in zip(requests,result)}
+    for key,studies in groups.items():
+        slot,index=PICK.get(key,(1,0) if key in CAMERA else (111,1))
+        tables[key,'action']=tables[key,f'pose-{slot}-{index}']
+    return tables,groups
+
+def panel(canvas,entry,x,y,w,h,*,detail=False):
+    path,(_,_,cx,cy)=entry
+    with Image.open(path) as raw:
+        if detail:
+            crop={'sacred_owl':.69,'hitodama':.72,'karakasa_obake':.61,'kappa_elder':.59,
+                  'rune_leech':.59,'northern_raven':.59,'domovoy':.63,'temple_ibis':.38}
+            sx=min(raw.width,max(220,raw.width*crop.get(detail,.44)))
+            sy=sx*h/w
+            dx=min(raw.width-sx,max(0,cx-sx*.5))
+            dy=min(raw.height-sy,max(0,cy-sy*.5))
+            raw=raw.crop((round(dx),round(dy),round(dx+sx),round(dy+sy)))
+        raw.thumbnail((w,h),Image.Resampling.LANCZOS)
+        canvas.paste(raw,(x+(w-raw.width)//2,y+(h-raw.height)//2),raw)
+
+def gallery(name,data,render,cols,w,h,title):
+    lines=(len(data)+cols-1)//cols
+    canvas=Image.new('RGB',(cols*w+64,lines*h+144),INK)
+    d=ImageDraw.Draw(canvas)
+    type_at(d,(44,55),title,38,bold=True)
+    type_at(d,(canvas.width-45,57),'ЭХО ПАНТЕОНОВ     /     МОДЕЛИ',18,MUTED,anchor='rm')
+    count=len(data)
+    for i,r in enumerate(data):
+        key,ru,index,role=r[:4];index=int(index)
+        c=i%cols
+        x=32+w*c+(cols-min(cols,count-i+c))*w//2
+        y=105+i//cols*h
+        block='#233549' if role in ('chief','final') else PAPER
+        d.rectangle((x+5,y+5,x+w-5,y+h-5),fill=block)
+        d.line((x+23,y+24,x+46,y+24),fill=ACCENTS[index],width=3)
+        type_at(d,(x+w-21,y+25),LABELS[role if role!='mob' else r[8]].upper(),12,
+                ACCENTS[index],anchor='rm',width=w-82)
+        panel(canvas,render[key,'main'],x+16,y+43,w-32,h-103)
+        type_at(d,(x+w//2,y+h-33),ru,21,bold=True,anchor='mm',width=w-34)
+    canvas.save(DOCS/(name+'.png'))
+
+def folio(i,r,render):
+    k,ru,g,role,hp,w,h,_,temp,moves=r
+    g=int(g);accent=ACCENTS[g]
+    canvas=Image.new('RGB',(1728,1120),INK)
+    d=ImageDraw.Draw(canvas)
+    type_at(d,(48,56),f'{i:02}   /   '+TITLES[g].upper(),20,accent,bold=True)
+    type_at(d,(48,119),ru,48,bold=True,width=1110)
+    type_at(d,(1678,58),LABELS[role if role!='mob' else temp],23,MUTED,anchor='rm')
+    type_at(d,(1678,109),'echopantheons:'+k,22,WHITE,anchor='rm')
+    d.line((48,161,1678,161),fill=accent,width=2)
+    for n,(tag,t) in enumerate([('front','Спереди'),('main','Три четверти'),('side','Профиль'),
+              ('back','Спина'),('detail','Деталь'),('action','В бою' if moves else 'Приветствие')]):
+        x=48+n%3*394;y=184+(n//3)*436
+        d.rectangle((x,y,x+378,y+416),fill=PAPER)
+        panel(canvas,render[k,tag],x+13,y+12,352,351,detail=k if tag=='detail' else False)
+        type_at(d,(x+189,y+389),t,19,anchor='mm')
+    meta=ART_NOTES[k]
+    fw,fh,*_=render[k,'front'][1]
+    depth=render[k,'side'][1][0]
+    details=[('Коллизия',f'{float(w):g} × {float(h):g} блока'),
+        ('Габариты в стойке',f'{fw:.2f} × {fh:.2f} × {depth:.2f} блока'),
+        ('Материалы',meta[0]),('Основа образа',meta[1]),('Игровая деталь',meta[2]),
+        ('Тактика' if moves and temp!='neutral' else 'Взаимодействие',meta[3])]
+    for n,(label,body) in enumerate(details):
+        x,y=1250,213+n*136
+        type_at(d,(x,y),label.upper(),15,accent,bold=True)
+        for size in range(20,16,-1):
+            lines=['']
+            for part in body.split():
+                line=(lines[-1]+' '+part).strip()
+                if d.textlength(line,font=font(size))>426:lines.append(part)
+                else:lines[-1]=line
+            if len(lines)<=3:break
+        assert len(lines)<=3 and all(d.textlength(s,font=font(size))<=426 for s in lines),(k,label,lines)
+        for j,line in enumerate(lines):type_at(d,(x,y+36+j*26),line,size)
+    type_at(d,(1250,1032),'Ширина × высота × глубина с экипировкой',15,MUTED)
+    type_at(d,(48,1084),'Эхо пантеонов     /     Рендер игровой модели     /     Forge 1.7.10   ·   Fabric 26.4.1',16,MUTED)
+    canvas.save(ART/f'{i:02}-{k}.png')
+
+def studies(i,r,entries,render):
+    k,ru,g=r[:3]
+    accent=ACCENTS[int(g)]
+    width=1728
+    stride=376
+    sheet=Image.new('RGB',(width,252+stride*len(entries)),INK)
+    d=ImageDraw.Draw(sheet)
+    type_at(d,(48,56),f'{i:02}   /   '+TITLES[int(g)].upper(),20,accent,bold=True)
+    type_at(d,(48,119),ru,48,bold=True,width=1110)
+    type_at(d,(1678,58),'ДВИЖЕНИЕ',20,accent,bold=True,anchor='rm')
+    type_at(d,(1678,109),'echopantheons:'+k,22,WHITE,anchor='rm')
+    d.line((48,161,1678,161),fill=accent,width=2)
+    for n,act in enumerate(entries):
+        y=182+n*stride
+        d.rectangle((48,y,1680,y+358),fill=PAPER)
+        label={101:'КОПИЯ',102:'БЛИЖНИЙ БОЙ',110:'КОНЕЦ БОЯ',114:'НАЧАЛО БОЯ'}.get(act.slot,
+                  'ЖЕСТ' if not act.lead else f'ПРИЁМ   {act.slot:02}')
+        type_at(d,(76,y+55),label,17,accent,bold=True)
+        words=act.title.split()
+        lines=['']
+        for word in words:
+            line=(lines[-1]+' '+word).strip()
+            if d.textlength(line,font=font(29,True))>352 and lines[-1]:lines.append(word)
+            else:lines[-1]=line
+        for line,value in enumerate(lines):
+            type_at(d,(76,y+119+line*38),value,29,bold=True,width=355)
+        assert len(lines)<=3
+        if act.lead:
+            type_at(d,(76,y+260),'Подготовка',18,MUTED)
+            seconds=f'{act.lead/20:g}'.replace('.',',')
+            type_at(d,(76,y+301),seconds+' с',27,accent,bold=True)
+        for col,t in enumerate(act.steps):
+            x=455+404*col
+            d.line((x-5,y+22,x-5,y+335),fill='#2d4155')
+            panel(sheet,render[k,f'pose-{act.slot}-{col}'],x+14,y+14,367,292)
+            offset=t-act.lead
+            label=(f'{offset:+d}' if offset else '0') if act.lead else str(t)
+            color=accent if act.lead and col==1 else MUTED
+            type_at(d,(x+198,y+327),label+' т.',18,color,anchor='mm',bold=col==1)
+    type_at(d,(48,sheet.height-42),'20 тиков за секунду. Ноль отмечает начало действия приёма. Для жестов и поражения время отсчитывается от первого кадра.',18,MUTED)
+    sheet.save(ART/f'{i:02}-{k}-motion.png')
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--folios',action='store_true')
+    args=parser.parse_args()
+    data=rows()
+    DOCS.mkdir(exist_ok=True,parents=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        render,groups=frames(Path(tmp),data,args.folios)
+        for i in range(6):
+            gallery('pantheon-'+str(i+1) if i<5 else 'finale',[r for r in data if int(r[2])==i],
+                    render,5 if i<5 else 3,332 if i<5 else 457,411 if i<5 else 532,TITLES[i])
+        gallery('champions',[data[k] for k in (0,15,31,42,58,4,18,32,46,60)],render,5,361,452,'Герои и главы')
+        if args.folios:
+            from art.notes import ART_NOTES
+            assert set(ART_NOTES)=={r[0] for r in data}
+            ART.mkdir(exist_ok=True,parents=True)
+            for i,r in enumerate(data,1):
+                folio(i,r,render)
+                studies(i,r,groups[r[0]],render)
+            from art import album
+            album.render(ART,Path(tmp)/'library',data,LABELS,ACCENTS,TITLES)

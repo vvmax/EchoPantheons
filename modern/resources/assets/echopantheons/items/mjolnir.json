@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["firstperson_righthand","firstperson_lefthand","thirdperson_righthand","thirdperson_lefthand"],"model":{"type":"echopantheons:armory","base":"echopantheons:item/held/mjolnir","item":"mjolnir"}}],"fallback":{"type":"minecraft:model","model":"echopantheons:item/mjolnir"}}}

@@ -1,37 +1,60 @@
-"""Generate the player's roster from the same data used by both servers."""
-from catalog import ROOT, roster
+"""Write the player reference with the same Russian labels as the Chronicle."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 
-chapters = ['Скандинавия', 'Славянские земли', 'Япония', 'Египет', 'Греция', 'Междумирье']
-ranks = dict(chief='глава', final='финал', god='босс', mini='мини-босс', mob='моб', servant='прислужник')
-tempers = dict(hostile='враждебный', neutral='нейтральный', passive='мирный')
-labels = dict(guard='Блок', cone='Удар по дуге', call='Призыв', bolt='Выстрел', dash='Рывок',
-              ring='Кольцевая волна', combo='Серия ударов', fan='Веер', leap='Прыжок',
-              rails='Две линии', swap='Перенос', line='Выпад', vortex='Вихри', wind='Порыв',
-              sun='Вспышка', scales='Весы', gaze='Взгляд', mark='Метка', pierce='Пробивающий луч',
-              sweep='Скользящий луч', sector='Сектор', orbit='Орбиты', beats='Три удара', eight='Восемь лучей')
-lines = [
-    '# Справочник существ 0.3.0', '',
-    'Идентификатор подходит для команд и имени подношения. [Правила призыва](../README.md).', '',
-    'У каждого приёма в скобках указаны секунды подготовки и базовый урон за одно попадание. '
-    'Прочерк вместо урона означает призыв без прямого попадания. Серии, вторые фазы, броня и сложность могут изменить итог. '
-    'Для Безымянного показан эквивалент здоровья с учётом ограничения игрового атрибута.', ''
-]
-for key,name,group,rank,hp,w,h,speed,temper,attacks in roster():
-    if key in ['thor','veles','fujin','anubis','ares','nameless']:
-        sheet = 'finale' if group==5 else 'pantheon-'+str(group+1)
-        lines += ['## '+chapters[group], '', '![Модели](visuals/'+sheet+'.png)', '',
-                  '| Имя и ID | Роль | HP | Подготовка и урон |', '| --- | --- | ---: | --- |']
-    details = []
-    for move in filter(None,attacks.split(';')):
-        wind,rest,shape,damage,reach,width,effect,title = move.split(' ',7)
-        if title==shape:
-            title=labels[shape]
-        if shape=='call':
-            title+=' ×'+reach+' `'+effect+'`'
-        value='—' if damage=='0' or shape in ['call','guard','mirror'] else damage
-        details.append(f'{title} ({int(wind)/20:g} с, {value})')
-    abilities='<br>'.join(details) if details else 'Без атак'
-    lines.append(f'| {name}<br>`{key}` | {ranks[rank]}<br>{tempers[temper]} | {hp} | {abilities} |')
-    if key in ['dvergr_smith','domovoy','yuki_onna','sand_wraith','sacred_owl']:
-        lines.append('')
-(ROOT/'docs/ROSTER.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'docs/ROSTER.md'
+CHAPTERS = ['Скандинавия', 'Славянские земли', 'Япония', 'Египет', 'Греция', 'Междумирье']
+RANKS = dict(chief='глава', final='финал', god='босс', mini='мини-босс', mob='моб', servant='прислужник')
+TEMPERS = dict(hostile='враждебный', neutral='нейтральный', passive='мирный')
+
+
+def guide():
+    with TemporaryDirectory() as dest:
+        sources = sorted((ROOT/'common/src').rglob('*.java'))
+        subprocess.run(['javac', '-encoding', 'UTF-8', '-proc:none', '-d', dest,
+                        *sources, ROOT/'tools/Guide.java'], check=True)
+        return subprocess.check_output(['java', '-cp', dest+os.pathsep+str(ROOT/'common/resources'),
+                                        'dev.echopantheons.Guide'], encoding='utf-8')
+
+
+def render(data):
+    lines = [
+        '# Справочник существ', '',
+        'ID нужен для [настроек сервера](CONFIG.md). Для призыва выберите имя в [Летописи](PLAY.md) и проверьте [стоимость ритуала](ECONOMY.md).', '',
+        'Здоровье приведено для одного игрока на обычной сложности. Проценты указывают, когда меняются фазы. '
+        'В таблице дан базовый урон при попадании. Серии, усиления, броня и сложность могут изменить итог. '
+        'У призыва указано максимальное число помощников. Сроки между двумя частями парного приёма отсчитываются от конца первого замаха.', '',
+        'Чтобы узнать, куда уходить от удара, откройте [разбор приёма](PLAY.md#разбор-приёма) в Бестиарии. '
+        'Отдельной строкой показан короткий удар, который босс может нанести вблизи между основными приёмами.', '',
+    ]
+    previous = None
+    for row in data.splitlines():
+        key, name, group, rank, temper, hp, gates, attacks = row.split('\t')
+        group = int(group)
+        if previous != group:
+            if previous is not None:
+                lines.append('')
+            sheet = 'finale' if group == 5 else 'pantheon-'+str(group+1)
+            lines += ['## '+CHAPTERS[group], '', '![Модели](visuals/'+sheet+'.png)', '',
+                      '| Имя и ID | Роль | HP и фазы | Подготовка и урон |', '| --- | --- | ---: | --- |']
+            previous = group
+        if gates:
+            hp += '<br>'+gates
+        lines.append(f'| {name}<br>`{key}` | {RANKS[rank]}<br>{TEMPERS[temper]} | {hp} | {attacks} |')
+    return '\n'.join(lines)+'\n'
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    data = render(guide())
+    if args.check:
+        if data != OUT.read_text(encoding='utf-8'):
+            raise SystemExit('Regenerate docs/ROSTER.md with python3 tools/guide.py')
+    else:
+        OUT.write_text(data, encoding='utf-8')

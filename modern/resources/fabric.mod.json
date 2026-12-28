@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "echopantheons",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "name": "Echo Pantheons",
   "environment": "*",
+  "mixins": ["echopantheons.mixins.json"],
   "entrypoints": {
     "main": ["dev.echopantheons.EchoFabric"],
     "client": ["dev.echopantheons.EchoClient"]

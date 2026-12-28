@@ -3,30 +3,41 @@ package dev.echopantheons;
 import java.util.*;
 import cpw.mods.fml.common.*;
 import cpw.mods.fml.common.event.*;
-import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import net.minecraft.command.*;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.*;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
-@Mod(modid=Roster.DOMAIN,name="Echo Pantheons",version="0.3.0",acceptableRemoteVersions="0.3.0")
+@Mod(modid=Roster.DOMAIN,name="Echo Pantheons",version="1.0.0",acceptableRemoteVersions="1.0.0")
 public class EchoForge {
     @SidedProxy(clientSide="dev.echopantheons.EchoClient",serverSide="dev.echopantheons.EchoForge$Proxy")
     public static Proxy proxy;
-    public static class Proxy {public void renderers(){}}
+    public static class Proxy {public void renderers(){} public void receive(Page page){} public void tip(String text){} public void effect(byte[] data){}}
+
+    @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){
+        ForgeWorld.settings=Rules.load(event.getModConfigurationDirectory().toPath());
+        RiftSpace.register();
+        ForgeContent.register();
+    }
 
     @Mod.EventHandler public void init(FMLInitializationEvent event){
+        ForgeContent.recipes();
+        BookPackets.register();
+        RiftSpace.setup(this);
+        ForgeCombat.register();
+        ForgeSites.register();
         EntityRegistry.registerModEntity(EchoMob.class,"spirit",1,this,128,2,true);
         MinecraftForge.EVENT_BUS.register(this);
+        FMLCommonHandler.instance().bus().register(this);
         proxy.renderers();
         System.out.println("EchoPantheons registered "+Roster.ALL.size()+" creatures");
     }
-    @Mod.EventHandler public void server(FMLServerStartingEvent event){event.registerServerCommand(new Spawn());}
+    @cpw.mods.fml.common.eventhandler.SubscribeEvent public void login(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event){
+        if(event.player instanceof net.minecraft.entity.player.EntityPlayerMP)
+            new ForgeWorld.Visitor((net.minecraft.entity.player.EntityPlayerMP)event.player).login();
+    }
+    @Mod.EventHandler public void server(FMLServerStartingEvent event){RiftSpace.verify();event.registerServerCommand(new Spawn());event.registerServerCommand(new ForgeSites.Command());}
 
     static boolean place(World w,Roster.Kind kind,double x,double y,double z,boolean ritual){
         EchoMob mob=new EchoMob(w,kind);
@@ -37,19 +48,6 @@ public class EchoForge {
         return w.spawnEntityInWorld(mob);
     }
 
-    @SubscribeEvent public void onUse(PlayerInteractEvent event){
-        if(event.action!=PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK||event.isCanceled())return;
-        World world=event.world;EntityPlayer player=event.entityPlayer;
-        ItemStack paper=player.getCurrentEquippedItem();
-        if(paper==null||!paper.hasDisplayName()||world.getBlock(event.x,event.y,event.z)!=Blocks.stonebrick
-            ||world.getBlockMetadata(event.x,event.y,event.z)!=3)return;
-        Roster.Kind kind=Roster.ALL.get(paper.getDisplayName().trim().toLowerCase(Locale.ROOT));
-        if(kind==null||kind.rank.equals("servant")||!player.canPlayerEdit(event.x,event.y,event.z,event.face,paper))return;
-        if(paper.getItem()!=(kind.chief?Items.diamond:kind.elite?Items.gold_ingot:Items.paper))return;
-        if(!world.isRemote&&place(world,kind,event.x+.5,event.y+1,event.z+.5,true)&&!player.capabilities.isCreativeMode)
-            player.inventory.decrStackSize(player.inventory.currentItem,1);
-        event.setCanceled(true);
-    }
 
     static class Spawn extends CommandBase {
         public String getCommandName(){return "echo";}
