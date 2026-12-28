@@ -6,16 +6,16 @@
 
 [Начать игру](docs/PLAY.md) · [73 существа и их приёмы](docs/ROSTER.md) · [41 испытание и награды](docs/ECONOMY.md) · [Рецепты](docs/RECIPES.md) · [Настройки сервера](docs/CONFIG.md)
 
-## Установка
+## Установка 1.0.0
 
 На клиент и сервер положите в папку `mods` одну и ту же сборку для вашей версии игры. В одиночной игре достаточно установить её в свой профиль. Для первого прохождения выберите новый мир, режим выживания и обычную сложность.
 
 | Minecraft | Что установить | Какой файл взять |
 | --- | --- | --- |
-| 1.7.10 | Forge 10.13.4.1614 и Java 8 | `EchoPantheons-1.7.10-*.jar` |
-| 26.4.1 | Fabric Loader 0.20.1, Fabric API 0.170.1+26.4.1 и Java 25 | `EchoPantheons-26.4.1-*.jar` |
+| 1.7.10 | Forge 10.13.4.1614 и Java 8 | [Скачать для Forge](https://github.com/vvmax/EchoPantheons/releases/download/v1.0.0/EchoPantheons-1.7.10-1.0.0.jar) |
+| 26.4.1 | Fabric Loader 0.20.1, Fabric API 0.170.1+26.4.1 и Java 25 | [Скачать для Fabric](https://github.com/vvmax/EchoPantheons/releases/download/v1.0.0/EchoPantheons-26.4.1-1.0.0.jar) |
 
-**Сейчас в разработке версия 1.0.** В [опубликованной альфе](https://github.com/vvmax/EchoPantheons/releases) ещё нет описанного здесь прохождения. См. [инструкции для альфы](https://github.com/vvmax/EchoPantheons/tree/v0.3.0-alpha.1) и [состояние новой версии](docs/PROJECT_STATE.md).
+[Все файлы 1.0.0](https://github.com/vvmax/EchoPantheons/releases/tag/v1.0.0) · [Что изменилось с альфы](docs/releases/1.0.0.md) · [SHA256SUMS](https://github.com/vvmax/EchoPantheons/releases/download/v1.0.0/SHA256SUMS)
 
 Перед обновлением сделайте копию мира, персонажей и настроек. У двух версий Minecraft разные форматы сохранений. Не меняйте загрузчик у существующего мира.
 
@@ -41,6 +41,16 @@
 
 Всего в моде 20 божеств, пять глав, Безымянный, 15 необязательных мини-боссов, 30 местных обитателей и два прислужника Междумирья. В справочнике Летописи есть 192 рецепта, пять комплектов брони и 40 предметов из именных трофеев. Вкладка «Рецепты» связывает каждый трофей с его источником и применением.
 
+## Посмотреть модели и атаки
+
+[Скачать интерактивный альбом](https://github.com/vvmax/EchoPantheons/releases/download/v1.0.0/EchoPantheons-1.0.0-album.zip). Распакуйте весь архив, откройте `index.html` в браузере и выберите «Бой». Попробуйте поставить бросок Тора на паузу, перейти к моменту попадания и повернуть модель. В «Примерке» можно выбрать доспех и оружие. [Подробное управление](docs/ART_DIRECTION.md#альбом).
+
+| Снимки из игры | Forge 1.7.10 | Fabric 26.4.1 |
+| --- | --- | --- |
+| Все 73 существа | [Вид спереди](docs/visuals/all-forge.jpg) | [В повороте](docs/visuals/all-fabric.jpg) |
+| 29 предметов в руках | [Три ракурса](docs/visuals/grips-forge.jpg) | [Три ракурса](docs/visuals/grips-fabric.jpg) |
+| Святилища | [Найти вход](docs/visuals/shrines-forge.jpg) | [Найти вход](docs/visuals/shrines-fabric.jpg) |
+
 ## Для разработчиков и авторов сборок
 
-[Сборка и проверки](docs/BUILD.md) · [Текущее состояние](docs/PROJECT_STATE.md) · [Модели и альбом](docs/ART_DIRECTION.md) · [Звук](docs/AUDIO.md) · [Архив замысла](docs/design/README.md)
+[Сборка и проверки](docs/BUILD.md) · [Текущее состояние](docs/PROJECT_STATE.md) · [Замеры производительности](docs/MEASUREMENTS.md) · [Модели и альбом](docs/ART_DIRECTION.md) · [Звук](docs/AUDIO.md) · [Архив замысла](docs/design/README.md)
