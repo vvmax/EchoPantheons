@@ -142,6 +142,55 @@ public final class InterworldChecks {
         root.tick(Passages.LOBBY+40);check(w.retired==4&&p.data().pending("mythic_offering")==0,"voluntary expiry");
         System.out.println("Interworld PASS "+plan().length+" cells, four arenas, max "+w.peak+" writes in one tick");
     }
+    static void abandonedBattle(){
+        Plane root=setup(),w=root.far;Guest p=root.guest(),ally=root.guest();
+        Site s=start(root,p);String key=s.get("active");
+        root.waitForRoom(0);
+        Passages.enter(p,s);Passages.enter(ally,s);
+        Point c=origin(0);p.position=c.offset(0,2);ally.position=c.offset(1,2);
+        check(Journal.block(p,c),"battle start");
+        Encounter encounter=Encounter.resume(w,key);
+        check(encounter!=null&&encounter.accepts(p.id())&&encounter.accepts(ally.id()),"both registered");
+        encounter.objective(p.id());
+        w.players.remove(p);w.players.remove(ally);
+        String newer=UUID.randomUUID().toString();
+        ally.data().set("encounter",newer);
+        root.reload();root.tick(Passages.TIMEOUT+35);
+        check(!p.data().has("encounter")&&ally.data().get("encounter").equals(newer),"expire only the old party");
+        check(!p.data().defeated("nameless")&&p.data().pending("mythic_offering")==0,"combat timeout rewards");
+        check(!root.archive.site(CENTER).active()&&root.archive.existing("fight."+key)==null,"released fight");
+        check(Passages.free(root)==0,"abandoned battle lease");
+        root.reload();w.players.add(p);root.tick(1);
+        check(p.world==root&&!p.data().has("hall")&&!p.data().has("return"),"late reconnect after closing");
+    }
+    static void respawn(){
+        Plane root=setup(),w=root.far;Guest p=root.guest(),ally=root.guest();
+        Site s=start(root,p);root.waitForRoom(0);Passages.enter(p,s);Passages.enter(ally,s);
+        Point c=origin(0);p.position=c.offset(0,2);ally.position=c.offset(1,2);
+        Journal.block(p,c);
+        String key=s.get("active");Encounter fight=Encounter.resume(w,key);
+        check(fight!=null&&fight.accepts(p.id())&&fight.accepts(ally.id()),"respawn participants");
+        fight.objective(p.id());fight.objective(ally.id());
+        check(Recovery.deposit(p,"mjolnir","My hammer",1,"mjolnir|original"),"personal cache");
+        p.dead=true;Encounter.onDeath(p);p.logout();w.players.remove(p);
+        root.reload();root.tick(1);
+        p.world=root;p.position=CENTER.offset(1,1);p.dead=false;root.players.add(p);
+        p.state().tick(p);
+        check(!p.data().has("hall")&&!p.data().has("passage")&&!p.data().has("return")
+                &&!p.data().has("encounter"),"respawned without using the gate");
+        fight=Encounter.resume(w,key);
+        check(fight!=null&&fight.qualified(p.id())&&fight.finish(w,true),"respawn contribution");
+        check(p.data().pending("star_shard")==4&&ally.count("star_shard")==4,"death grace");
+        root.reload();
+        Recovery.retrieve(p,0);Recovery.retrieve(p,0);
+        int hammers=0;
+        for(int i=0;i<36;i++)if(p.key(i).equals("mjolnir")){
+            check(p.tag(i).equals("original"),"lost native item tag");
+            hammers+=p.amount(i);
+        }
+        check(Recovery.count(p.data())==0&&hammers==1,"single recovered hammer");
+        check(p.data().claim(p,"star_shard")==4&&p.data().claim(p,"star_shard")==0,"single reward");
+    }
     static void offline(){
         Plane root=setup(),w=root.far;Guest p=root.guest();Site s=start(root,p);
         root.waitForRoom(0);Passages.enter(p,s);w.players.remove(p);
@@ -149,6 +198,9 @@ public final class InterworldChecks {
         root.reload();root.archive.global("hall.0").set("key",UUID.randomUUID().toString());
         w.players.add(p);Passages.traveler(p);
         check(p.world==root&&p.distance(CENTER)<16,"traveler cannot rejoin another party's copy");
+        p.data().set("encounter",UUID.randomUUID().toString());
+        p.state().tick(p);
+        check(!p.data().has("encounter"),"missing participation record on reconnect");
     }
-    public static void main(String[] args){map();cross();failure();offline();simultaneous();}
+    public static void main(String[] args){map();cross();failure();offline();abandonedBattle();respawn();simultaneous();}
 }

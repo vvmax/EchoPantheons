@@ -115,6 +115,7 @@ public final class Condition {
         channel.check(p);
         long now=p.now();
         if(now==lastFrame)return;
+        if(lastFrame<0||now%20==0)Passages.reconcile(p);
         lastFrame=now;
         if(route!=null)route.tick(p);
         if(held>=0){

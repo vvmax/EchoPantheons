@@ -73,7 +73,7 @@ final class Passages {
             if(failed)s.set("ready",0);
             if(root.loaded(s.pos)&&root.at(s.pos).equals(s.scheme().controller))root.place(s.pos,s.scheme().controller,5);
         }
-        a.remove("fight."+key);
+        Encounter.discard(a,key);
         if(!reason.isEmpty()){
             Pilgrim owner=root.player(UUID.fromString(row.get("owner")));
             if(owner!=null)owner.notice(owner.tr(reason,en));
@@ -240,7 +240,16 @@ final class Passages {
         return row.has("battle")?p.tr("Войдите в круг и помогите группе.","Enter the circle to help your group."):p.tr("Знак в центре начинает бой. Врата и сундук находятся у южной стены.","Use the central sign to start. The gate and chest are by the south wall.");
     }
     static void clear(Profile d){
+        // Leaving changes the current HUD, not the saved contribution or death grace.
+        if(d.has("passage")&&d.get("passage").equals(d.get("encounter")))d.set("encounter","");
         d.set("passage","");d.set("hall",0);d.set("return","");d.set("leaving",0);d.set("lost",0);
+    }
+    /** Respawn and other mods can move a traveler without using the gate. */
+    static void reconcile(Pilgrim p){
+        Profile d=p.data();
+        if(d.has("passage")&&p.world().dimension()!=1)clear(d);
+        if(d.has("encounter")&&p.world().archive().existing("fight."+d.get("encounter"))==null)
+            d.set("encounter","");
     }
     static void exit(Pilgrim p){
         Profile d=p.data();

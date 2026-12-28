@@ -205,6 +205,17 @@ public final class Encounter {
     private static Point point(double x,double y,double z){
         return new Point((int)Math.floor(x),(int)Math.floor(y),(int)Math.floor(z));
     }
+    /** A hall can time out while its dimension or the entire party is offline.
+     * Drop only references to that exact battle. Never touch a newer party. */
+    static void discard(Archive archive,String token){
+        Row record=archive.existing(key(token));
+        if(record==null)return;
+        for(int i=0,n=record.number("count");i<n;i++){
+            Profile player=archive.profile(UUID.fromString(record.get("uuid"+i)));
+            if(token.equals(player.get("encounter")))player.set("encounter","");
+        }
+        archive.remove(key(token));
+    }
     public boolean finish(Realm w,boolean victory){
         if(!living())return false;
         ended=true;

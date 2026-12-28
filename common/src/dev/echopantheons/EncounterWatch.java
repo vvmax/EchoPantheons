@@ -80,7 +80,7 @@ final class EncounterWatch {
         if(fight!=null)fight.finish(w,false);
         else{
             site.finish(now,false);
-            a.remove("fight."+e.token);
+            Encounter.discard(a,e.token);
             Ritual.reset(w,site,true);
             if(finale&&site.scheme().controller.equals(w.at(site.pos)))w.place(site.pos,site.scheme().controller,5);
         }
