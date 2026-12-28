@@ -50,12 +50,7 @@ final class Vestments implements ArmorRenderer {
     static void submit(Mesh.Bone part,PoseStack stack,SubmitNodeCollector nodes,RenderType material,int light){
         int bright=Mesh.light(light,9);
         nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
-            float[] v=part.vertices,n=part.normals;
-            for(int i=0;i<v.length;i+=5){
-                int j=i/20*3;
-                buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(-1).setUv(v[i+3],v[i+4])
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(i<part.glowStart?light:bright).setNormal(pose,n[j],n[j+1],n[j+2]);
-            }
+            new MeshWriter().write(pose,buffer,part,-1,OverlayTexture.NO_OVERLAY,light,bright);
         });
     }
 }

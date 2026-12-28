@@ -68,12 +68,7 @@ public final class HeldRelic implements NoDataSpecialModelRenderer {
         int base=Mesh.light(light,raised?7:(int)(8*charge));
         int bright=Mesh.light(light,raised?15:10+(int)java.lang.Math.round(5*charge));
         nodes.submitCustomGeometry(stack,foil?shimmer:solid,(pose,buffer)->{
-            float[] v=model.vertices,n=model.normals;
-            for(int i=0;i<v.length;i+=5){
-                int j=i/20*3;
-                buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(-1).setUv(v[i+3],v[i+4])
-                    .setOverlay(overlay).setLight(i<model.glowStart?base:bright).setNormal(pose,n[j],n[j+1],n[j+2]);
-            }
+            new MeshWriter().write(pose,buffer,model,-1,overlay,base,bright);
         });
         stack.popPose();
     }

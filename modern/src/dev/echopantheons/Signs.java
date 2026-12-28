@@ -148,7 +148,7 @@ final class Signs implements BossGauge.Canvas {
                 stack.popPose();
             },age);
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,buffer)->{
-                Glyphs.Sink out=(a,b,c,color)->buffer.addVertex(pose,(float)(a-x),(float)(b-y),(float)(c-z)).setColor(color);
+                Glyphs.Sink out=MeshWriter.ink(pose,buffer,x,y,z);
                 if(!marks.empty())Glyphs.blueprint(out,marks,x,y,z,age);
                 Traces.draw(frames,snapshot,out,x,y,z,age);
                 Trails.draw(effects,out,age,x,y,z);

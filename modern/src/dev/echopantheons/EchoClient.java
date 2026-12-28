@@ -67,8 +67,7 @@ public final class EchoClient implements ClientModInitializer {
             if(Ribbons.visible(original)){
                 float yaw=s.yaw;double x=s.x,y=s.y,z=s.z;
                 nodes.submitCustomGeometry(stack,RenderTypes.debugQuads(),(pose,buffer)->
-                    Ribbons.draw(mesh,original,yaw,x,y,z,(a,b,c,color)->
-                        buffer.addVertex(pose,(float)a,(float)b,(float)c).setColor(color)));
+                    Ribbons.draw(mesh,original,yaw,x,y,z,MeshWriter.ink(pose,buffer,0,0,0)));
             }
             for(int i=0;i<original.reflections();i++){
                 Mesh.Pose echo=original.reflection(i);
@@ -79,9 +78,7 @@ public final class EchoClient implements ClientModInitializer {
                 stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
                 stack.scale(mesh.scale,-mesh.scale,mesh.scale);
                 stack.translate(0,-24,0);
-                s.pose=echo;
-                for(Mesh.Bone b:mesh.roots)draw(b,s,stack,nodes);
-                s.pose=original;
+                body(echo,stack,nodes,s.color,s.lightCoords);
                 stack.popPose();
             }
             stack.rotate(Axis.YP.rotationDegrees(180-s.yaw));
@@ -91,40 +88,28 @@ public final class EchoClient implements ClientModInitializer {
                 stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
                 stack.rotate(Axis.XP.rotationDegrees(s.pose.spin));
                 if(mesh.key.equals("thor"))stack.translate(0,-8.34f,0);
-                surface(mesh.projectile,s,stack,nodes);
+                Mesh.Bone part=mesh.projectile;
+                int tint=tint(original,s.color);
+                int base=Mesh.light(s.lightCoords,original.reflection(part));
+                int bright=Mesh.light(base,original.inlay(part));
+                nodes.submitCustomGeometry(stack,material,(pose,buffer)->
+                    new MeshWriter().write(pose,buffer,part,tint,OverlayTexture.NO_OVERLAY,base,bright));
                 stack.popPose();
             }
             stack.scale(-mesh.scale,-mesh.scale,mesh.scale);
             stack.translate(0,-24,0);
-            for(Mesh.Bone b:mesh.roots)draw(b,s,stack,nodes);
+            body(original,stack,nodes,s.color,s.lightCoords);
             stack.popPose();
         }
-        void draw(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
-            if(!b.visible(s.pose))return;
-            stack.pushPose();
-            stack.translate(b.lateral(s.pose),b.height(s.pose),b.depth(s.pose));
-            float scale=b.size(s.pose);
-            if(scale!=1)stack.scale(scale,scale,scale);
-            stack.rotate(Axis.ZP.rotationDegrees(b.roll(s.pose)));
-            stack.rotate(Axis.YP.rotationDegrees(b.yaw(s.pose)));
-            stack.rotate(Axis.XP.rotationDegrees(b.pitch(s.pose)));
-            if(b==mesh.projectile?s.pose.flight==0:!s.pose.hidden())surface(b,s,stack,nodes);
-            for(Mesh.Bone child:b.children)draw(child,s,stack,nodes);
-            stack.popPose();
+        int tint(Mesh.Pose frame,int color){
+            return (frame.mode&Battle.SHADE)!=0&&mesh.key.equals("tsukuyomi")?0xff94ceff:color;
         }
-        void surface(Mesh.Bone b,State s,PoseStack stack,SubmitNodeCollector nodes){
-            int tint=(s.pose.mode&Battle.SHADE)!=0&&mesh.key.equals("tsukuyomi")?0xff94ceff:s.color;
-            if(b.vertices.length==0)return;
-            int base=Mesh.light(s.lightCoords,s.pose.reflection(b));
-            int bright=Mesh.light(base,s.pose.inlay(b));
-            nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
-                float[] v=b.vertices,n=b.normals;
-                for(int i=0;i<v.length;i+=5){
-                    int j=i/20*3;
-                    buffer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(tint).setUv(v[i+3],v[i+4])
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(i<b.glowStart?base:bright).setNormal(pose,n[j],n[j+1],n[j+2]);
-                }
-            });
+        // Capture the sampled frame, not the mutable entity render state. All
+        // joints on the same body use one material and one deferred node.
+        void body(Mesh.Pose frame,PoseStack stack,SubmitNodeCollector nodes,int color,int light){
+            int tint=tint(frame,color);
+            nodes.submitCustomGeometry(stack,material,(pose,buffer)->
+                new MeshWriter().body(pose,buffer,mesh,frame,tint,OverlayTexture.NO_OVERLAY,light));
         }
     }
 }

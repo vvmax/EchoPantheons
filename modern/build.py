@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--check-tests', action='store_true', help='also compile server scenarios against the finished jar')
+parser.add_argument('--check-tests', action='store_true', help='run the vertex comparison and compile server scenarios against the finished jar')
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
 common = root.parent / 'common'
@@ -59,7 +59,10 @@ subprocess.run(assemble, check=True)
 print(jar)
 if args.check_tests:
     tests = sorted(str(f) for base in (root, common) for f in (base / 'smoke').rglob('*.java'))
+    checks = sorted(str(f) for f in (root / 'check').rglob('*.java'))
     with tempfile.TemporaryDirectory(prefix='echo-test-') as target:
         subprocess.run([binary('javac'), '--release', '25', '-proc:none', '-encoding', 'UTF-8',
-                        '-cp', os.pathsep.join([str(jar)] + classpath), '-d', target] + tests, check=True)
+                        '-cp', os.pathsep.join([str(jar)] + classpath), '-d', target] + tests + checks, check=True)
+        subprocess.run([binary('java'), '-cp', os.pathsep.join([target, str(jar)] + classpath),
+                        'dev.echopantheons.RenderCheck'], check=True)
     print('Compiled', len(tests), 'server test sources')
