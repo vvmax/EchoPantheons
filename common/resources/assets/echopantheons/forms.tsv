@@ -1,1220 +1,1548 @@
-runestone	0	slate	2	0	2	14	3	14
-runestone	0	black_iron	3	3	3	13	4	13
-runestone	0	slate	4	4	4	12	14	12
-runestone	0	iron	4	13	4	12	14	12
-runestone	0	slate	5	14	5	11	16	11
-runestone	0	rune0	4.5	5	3.5	11.5	12	4
-runestone	0	rune0	4.5	5	12	11.5	12	12.5
-runestone	0	rune0	3.5	5	4.5	4	12	11.5
-runestone	0	rune0	12	5	4.5	12.5	12	11.5
-runestone	1	slate	2	0	2	14	3	14
-runestone	1	black_iron	3	3	3	13	4	13
-runestone	1	slate	4	4	4	12	14	12
-runestone	1	iron	4	13	4	12	14	12
-runestone	1	slate	5	14	5	11	16	11
-runestone	1	rune1	4.5	5	3.5	11.5	12	4
-runestone	1	rune1	4.5	5	12	11.5	12	12.5
-runestone	1	rune1	3.5	5	4.5	4	12	11.5
-runestone	1	rune1	12	5	4.5	12.5	12	11.5
-runestone	2	slate	2	0	2	14	3	14
-runestone	2	black_iron	3	3	3	13	4	13
-runestone	2	slate	4	4	4	12	14	12
-runestone	2	iron	4	13	4	12	14	12
-runestone	2	slate	5	14	5	11	16	11
-runestone	2	rune2	4.5	5	3.5	11.5	12	4
-runestone	2	rune2	4.5	5	12	11.5	12	12.5
-runestone	2	rune2	3.5	5	4.5	4	12	11.5
-runestone	2	rune2	12	5	4.5	12.5	12	11.5
-runestone	3	slate	2	0	2	14	3	14
-runestone	3	black_iron	3	3	3	13	4	13
-runestone	3	slate	4	4	4	12	14	12
-runestone	3	iron	4	13	4	12	14	12
-runestone	3	slate	5	14	5	11	16	11
-runestone	3	rune3	4.5	5	3.5	11.5	12	4
-runestone	3	rune3	4.5	5	12	11.5	12	12.5
-runestone	3	rune3	3.5	5	4.5	4	12	11.5
-runestone	3	rune3	12	5	4.5	12.5	12	11.5
-runestone	4	slate	2	0	2	14	3	14
-runestone	4	black_iron	3	3	3	13	4	13
-runestone	4	slate	4	4	4	12	14	12
-runestone	4	iron	4	13	4	12	14	12
-runestone	4	slate	5	14	5	11	16	11
-runestone	4	rune4	4.5	5	3.5	11.5	12	4
-runestone	4	rune4	4.5	5	12	11.5	12	12.5
-runestone	4	rune4	3.5	5	4.5	4	12	11.5
-runestone	4	rune4	12	5	4.5	12.5	12	11.5
-runestone	5	slate	2	0	2	14	3	14
-runestone	5	black_iron	3	3	3	13	4	13
-runestone	5	slate	4	4	4	12	14	12
-runestone	5	iron	4	13	4	12	14	12
-runestone	5	slate	5	14	5	11	16	11
-runestone	5	rune5	4.5	5	3.5	11.5	12	4
-runestone	5	rune5	4.5	5	12	11.5	12	12.5
-runestone	5	rune5	3.5	5	4.5	4	12	11.5
-runestone	5	rune5	12	5	4.5	12.5	12	11.5
-runic_altar	0	slate	1	0	1	15	2	15
-runic_altar	0	black_iron	2	2	2	14	3	14
-runic_altar	0	slate	3	3	3	13	5	13
-runic_altar	0	slate	3	5	3	13	11	13
-runic_altar	0	iron	2	3	2	5	11	5
-runic_altar	0	iron	2	3	11	5	11	14
-runic_altar	0	iron	11	3	2	14	11	5
-runic_altar	0	iron	11	3	11	14	11	14
-runic_altar	0	rune0	5.0	4	2.5	11.0	10	3
-runic_altar	0	rune0	5.0	4	13	11.0	10	13.5
-runic_altar	0	rune0	2.5	4	5.0	3	10	11.0
-runic_altar	0	rune0	13	4	5.0	13.5	10	11.0
-runic_altar	0	black_iron	2	10	2	14	11	14
-runic_altar	0	iron	4	11	5	12	13	11
-runic_altar	0	black_iron	1	13	4	13	16	12
-runic_altar	0	iron	0	14	4	2	16	12
-runic_altar	0	iron	13	13	5	15	16	11
-runic_altar	0	iron	15	14	6	16	16	10
-runic_altar	0	rune0	4	16	5	10	16.25	11
-slavic_marker	0	slate	2	0	2	14	3	14
-slavic_marker	0	oak	4	3	4	12	14	12
-slavic_marker	0	gold	3	4	3	13	5	13
-slavic_marker	0	oak	3	14	3	13	15	13
-slavic_marker	0	oak	5	15	5	11	16	11
-slavic_marker	0	rune1	4.5	6	3.5	11.5	13	4
-slavic_marker	0	rune1	4.5	6	12	11.5	13	12.5
-slavic_marker	0	rune1	3.5	6	4.5	4	13	11.5
-slavic_marker	0	rune1	12	6	4.5	12.5	13	11.5
-japanese_marker	0	slate	2	0	2	14	2	14
-japanese_marker	0	oak	6	2	6	10	15	10
-japanese_marker	0	inlay2	1	12	5	15	14	11
-japanese_marker	0	black_iron	0	14	5	16	15	11
-japanese_marker	0	banner2	4	4	4	12	12	6
-japanese_marker	0	banner2	4	4	10	12	12	12
-egyptian_marker	0	sandstone	1	0	1	15	2	15
-egyptian_marker	0	gold	3	2	3	13	3	13
-egyptian_marker	0	sandstone	4	3	4	12	13	12
-egyptian_marker	0	gold	5	13	5	11	15	11
-egyptian_marker	0	gold	6	15	6	10	16	10
-egyptian_marker	0	rune3	4.5	4	3.5	11.5	12	4
-egyptian_marker	0	rune3	4.5	4	12	11.5	12	12.5
-egyptian_marker	0	rune3	3.5	4	4.5	4	12	11.5
-egyptian_marker	0	rune3	12	4	4.5	12.5	12	11.5
-greek_marker	0	marble	2	0	2	14	2	14
-greek_marker	0	marble	5	2	5	11	5	11
-greek_marker	0	gold	4	5	4	12	6	12
-greek_marker	0	marble	2	6	2	14	8	14
-greek_marker	0	marble	1	8	1	15	11	3
-greek_marker	0	marble	1	8	13	15	11	15
-greek_marker	0	marble	1	8	3	3	11	13
-greek_marker	0	marble	13	8	3	15	11	13
-greek_marker	0	gold	1	11	1	15	12	2
-greek_marker	0	gold	1	11	14	15	12	15
-greek_marker	0	gold	1	11	2	2	12	14
-greek_marker	0	gold	14	11	2	15	12	14
-pantheon_altar	0	slate	1	0	1	15	2	15
-pantheon_altar	0	black_iron	2	2	2	14	3	14
-pantheon_altar	0	slate	3	3	3	13	5	13
-pantheon_altar	0	slate	3	5	3	13	11	13
-pantheon_altar	0	iron	2	3	2	5	11	5
-pantheon_altar	0	iron	2	3	11	5	11	14
-pantheon_altar	0	iron	11	3	2	14	11	5
-pantheon_altar	0	iron	11	3	11	14	11	14
-pantheon_altar	0	rune0	5.0	4	2.5	11.0	10	3
-pantheon_altar	0	rune0	5.0	4	13	11.0	10	13.5
-pantheon_altar	0	rune0	2.5	4	5.0	3	10	11.0
-pantheon_altar	0	rune0	13	4	5.0	13.5	10	11.0
-pantheon_altar	0	black_iron	2	10	2	14	11	14
-pantheon_altar	0	slate	0	11	0	16	13	16
-pantheon_altar	0	gold	1	13	1	15	14	2
-pantheon_altar	0	gold	1	13	14	15	14	15
-pantheon_altar	0	gold	1	13	2	2	14	14
-pantheon_altar	0	gold	14	13	2	15	14	14
-pantheon_altar	0	rune0	3	13	3	13	14	13
-pantheon_altar	0	inlay0	0	13	0	4	16	4
-pantheon_altar	0	inlay0	0	13	12	4	16	16
-pantheon_altar	0	inlay0	12	13	0	16	16	4
-pantheon_altar	0	inlay0	12	13	12	16	16	16
-pantheon_altar	1	oak	1	0	1	15	2	15
-pantheon_altar	1	black_iron	2	2	2	14	3	14
-pantheon_altar	1	oak	3	3	3	13	5	13
-pantheon_altar	1	oak	3	5	3	13	11	13
-pantheon_altar	1	iron	2	3	2	5	11	5
-pantheon_altar	1	iron	2	3	11	5	11	14
-pantheon_altar	1	iron	11	3	2	14	11	5
-pantheon_altar	1	iron	11	3	11	14	11	14
-pantheon_altar	1	rune1	5.0	4	2.5	11.0	10	3
-pantheon_altar	1	rune1	5.0	4	13	11.0	10	13.5
-pantheon_altar	1	rune1	2.5	4	5.0	3	10	11.0
-pantheon_altar	1	rune1	13	4	5.0	13.5	10	11.0
-pantheon_altar	1	black_iron	2	10	2	14	11	14
-pantheon_altar	1	oak	0	11	0	16	13	16
-pantheon_altar	1	gold	1	13	1	15	14	2
-pantheon_altar	1	gold	1	13	14	15	14	15
-pantheon_altar	1	gold	1	13	2	2	14	14
-pantheon_altar	1	gold	14	13	2	15	14	14
-pantheon_altar	1	rune1	3	13	3	13	14	13
-pantheon_altar	1	inlay1	0	13	0	4	16	4
-pantheon_altar	1	inlay1	0	13	12	4	16	16
-pantheon_altar	1	inlay1	12	13	0	16	16	4
-pantheon_altar	1	inlay1	12	13	12	16	16	16
-pantheon_altar	2	black_iron	1	0	1	15	2	15
-pantheon_altar	2	black_iron	2	2	2	14	3	14
-pantheon_altar	2	black_iron	3	3	3	13	5	13
-pantheon_altar	2	black_iron	3	5	3	13	11	13
-pantheon_altar	2	iron	2	3	2	5	11	5
-pantheon_altar	2	iron	2	3	11	5	11	14
-pantheon_altar	2	iron	11	3	2	14	11	5
-pantheon_altar	2	iron	11	3	11	14	11	14
-pantheon_altar	2	rune2	5.0	4	2.5	11.0	10	3
-pantheon_altar	2	rune2	5.0	4	13	11.0	10	13.5
-pantheon_altar	2	rune2	2.5	4	5.0	3	10	11.0
-pantheon_altar	2	rune2	13	4	5.0	13.5	10	11.0
-pantheon_altar	2	black_iron	2	10	2	14	11	14
-pantheon_altar	2	black_iron	0	11	0	16	13	16
-pantheon_altar	2	gold	1	13	1	15	14	2
-pantheon_altar	2	gold	1	13	14	15	14	15
-pantheon_altar	2	gold	1	13	2	2	14	14
-pantheon_altar	2	gold	14	13	2	15	14	14
-pantheon_altar	2	rune2	3	13	3	13	14	13
-pantheon_altar	2	inlay2	0	13	0	4	16	4
-pantheon_altar	2	inlay2	0	13	12	4	16	16
-pantheon_altar	2	inlay2	12	13	0	16	16	4
-pantheon_altar	2	inlay2	12	13	12	16	16	16
-pantheon_altar	3	sandstone	1	0	1	15	2	15
-pantheon_altar	3	black_iron	2	2	2	14	3	14
-pantheon_altar	3	sandstone	3	3	3	13	5	13
-pantheon_altar	3	sandstone	3	5	3	13	11	13
-pantheon_altar	3	gold	2	3	2	5	11	5
-pantheon_altar	3	gold	2	3	11	5	11	14
-pantheon_altar	3	gold	11	3	2	14	11	5
-pantheon_altar	3	gold	11	3	11	14	11	14
-pantheon_altar	3	rune3	5.0	4	2.5	11.0	10	3
-pantheon_altar	3	rune3	5.0	4	13	11.0	10	13.5
-pantheon_altar	3	rune3	2.5	4	5.0	3	10	11.0
-pantheon_altar	3	rune3	13	4	5.0	13.5	10	11.0
-pantheon_altar	3	black_iron	2	10	2	14	11	14
-pantheon_altar	3	sandstone	0	11	0	16	13	16
-pantheon_altar	3	gold	1	13	1	15	14	2
-pantheon_altar	3	gold	1	13	14	15	14	15
-pantheon_altar	3	gold	1	13	2	2	14	14
-pantheon_altar	3	gold	14	13	2	15	14	14
-pantheon_altar	3	rune3	3	13	3	13	14	13
-pantheon_altar	3	inlay3	0	13	0	4	16	4
-pantheon_altar	3	inlay3	0	13	12	4	16	16
-pantheon_altar	3	inlay3	12	13	0	16	16	4
-pantheon_altar	3	inlay3	12	13	12	16	16	16
-pantheon_altar	4	marble	1	0	1	15	2	15
-pantheon_altar	4	black_iron	2	2	2	14	3	14
-pantheon_altar	4	marble	3	3	3	13	5	13
-pantheon_altar	4	marble	3	5	3	13	11	13
-pantheon_altar	4	gold	2	3	2	5	11	5
-pantheon_altar	4	gold	2	3	11	5	11	14
-pantheon_altar	4	gold	11	3	2	14	11	5
-pantheon_altar	4	gold	11	3	11	14	11	14
-pantheon_altar	4	rune4	5.0	4	2.5	11.0	10	3
-pantheon_altar	4	rune4	5.0	4	13	11.0	10	13.5
-pantheon_altar	4	rune4	2.5	4	5.0	3	10	11.0
-pantheon_altar	4	rune4	13	4	5.0	13.5	10	11.0
-pantheon_altar	4	black_iron	2	10	2	14	11	14
-pantheon_altar	4	marble	0	11	0	16	13	16
-pantheon_altar	4	gold	1	13	1	15	14	2
-pantheon_altar	4	gold	1	13	14	15	14	15
-pantheon_altar	4	gold	1	13	2	2	14	14
-pantheon_altar	4	gold	14	13	2	15	14	14
-pantheon_altar	4	rune4	3	13	3	13	14	13
-pantheon_altar	4	inlay4	0	13	0	4	16	4
-pantheon_altar	4	inlay4	0	13	12	4	16	16
-pantheon_altar	4	inlay4	12	13	0	16	16	4
-pantheon_altar	4	inlay4	12	13	12	16	16	16
-pantheon_altar	5	shadow	1	0	1	15	2	15
-pantheon_altar	5	black_iron	2	2	2	14	3	14
-pantheon_altar	5	shadow	3	3	3	13	5	13
-pantheon_altar	5	shadow	3	5	3	13	11	13
-pantheon_altar	5	gold	2	3	2	5	11	5
-pantheon_altar	5	gold	2	3	11	5	11	14
-pantheon_altar	5	gold	11	3	2	14	11	5
-pantheon_altar	5	gold	11	3	11	14	11	14
-pantheon_altar	5	rune5	5.0	4	2.5	11.0	10	3
-pantheon_altar	5	rune5	5.0	4	13	11.0	10	13.5
-pantheon_altar	5	rune5	2.5	4	5.0	3	10	11.0
-pantheon_altar	5	rune5	13	4	5.0	13.5	10	11.0
-pantheon_altar	5	black_iron	2	10	2	14	11	14
-pantheon_altar	5	shadow	0	11	0	16	13	16
-pantheon_altar	5	gold	1	13	1	15	14	2
-pantheon_altar	5	gold	1	13	14	15	14	15
-pantheon_altar	5	gold	1	13	2	2	14	14
-pantheon_altar	5	gold	14	13	2	15	14	14
-pantheon_altar	5	rune5	3	13	3	13	14	13
-pantheon_altar	5	inlay5	0	13	0	4	16	4
-pantheon_altar	5	inlay5	0	13	12	4	16	16
-pantheon_altar	5	inlay5	12	13	0	16	16	4
-pantheon_altar	5	inlay5	12	13	12	16	16	16
-pantheon_altar	6	shadow	1	0	1	15	2	15
-pantheon_altar	6	black_iron	2	2	2	14	3	14
-pantheon_altar	6	shadow	3	3	3	13	5	13
-pantheon_altar	6	shadow	3	5	3	13	11	13
-pantheon_altar	6	gold	2	3	2	5	11	5
-pantheon_altar	6	gold	2	3	11	5	11	14
-pantheon_altar	6	gold	11	3	2	14	11	5
-pantheon_altar	6	gold	11	3	11	14	11	14
-pantheon_altar	6	rune5	5.0	4	2.5	11.0	10	3
-pantheon_altar	6	rune5	5.0	4	13	11.0	10	13.5
-pantheon_altar	6	rune5	2.5	4	5.0	3	10	11.0
-pantheon_altar	6	rune5	13	4	5.0	13.5	10	11.0
-pantheon_altar	6	black_iron	2	10	2	14	11	14
-pantheon_altar	6	shadow	0	11	0	16	13	16
-pantheon_altar	6	gold	1	13	1	15	14	2
-pantheon_altar	6	gold	1	13	14	15	14	15
-pantheon_altar	6	gold	1	13	2	2	14	14
-pantheon_altar	6	gold	14	13	2	15	14	14
-pantheon_altar	6	rune5	3	13	3	13	14	13
-pantheon_altar	6	inlay5	0	13	0	4	16	4
-pantheon_altar	6	inlay5	0	13	12	4	16	16
-pantheon_altar	6	inlay5	12	13	0	16	16	4
-pantheon_altar	6	inlay5	12	13	12	16	16	16
-pantheon_altar	6	blackstone	0	15	5	3	28	11
-pantheon_altar	6	electrum	0	22	4	3	24	12
-pantheon_altar	6	moonstone	0	28	6	3	31	10
-pantheon_altar	6	blackstone	13	15	5	16	28	11
-pantheon_altar	6	electrum	13	22	4	16	24	12
-pantheon_altar	6	moonstone	13	28	6	16	31	10
-pantheon_altar	6	azimuth	3	15	7	13	28	9
-pantheon_altar	6	electrum	2	27	6	14	29	10
-inscription	0	slate	2	0	2	14	3	14
-inscription	0	gold	2	3	6	14	16	10
-inscription	0	text	3	4	5.5	13	15	10.5
-seal_pedestal	0	marble	1	0	1	15	2	15
-seal_pedestal	0	black_iron	2	2	2	14	3	14
-seal_pedestal	0	marble	3	3	3	13	5	13
-seal_pedestal	0	slate	4	5	4	12	13	12
-seal_pedestal	0	gold	3	13	3	13	14	13
-seal_pedestal	0	black_iron	2	14	2	14	16	3
-seal_pedestal	0	black_iron	2	14	13	14	16	14
-seal_pedestal	0	black_iron	2	14	3	3	16	13
-seal_pedestal	0	black_iron	13	14	3	14	16	13
-seal_pedestal	0	coals	3	14	3	13	15.5	13
-seal_pedestal	0	black_iron	6.5	6	3.5	9.5	12	4
-seal_pedestal	0	black_iron	6.5	6	12	9.5	12	12.5
-seal_pedestal	0	black_iron	3.5	6	6.5	4	12	9.5
-seal_pedestal	0	black_iron	12	6	6.5	12.5	12	9.5
-seal_pedestal	1	marble	1	0	1	15	2	15
-seal_pedestal	1	black_iron	2	2	2	14	3	14
-seal_pedestal	1	marble	3	3	3	13	5	13
-seal_pedestal	1	slate	4	5	4	12	13	12
-seal_pedestal	1	gold	3	13	3	13	14	13
-seal_pedestal	1	black_iron	2	14	2	14	16	3
-seal_pedestal	1	black_iron	2	14	13	14	16	14
-seal_pedestal	1	black_iron	2	14	3	3	16	13
-seal_pedestal	1	black_iron	13	14	3	14	16	13
-seal_pedestal	1	rune0	3	14	3	13	15.5	13
-seal_pedestal	1	inlay0	6.5	6	3.5	9.5	12	4
-seal_pedestal	1	inlay0	6.5	6	12	9.5	12	12.5
-seal_pedestal	1	inlay0	3.5	6	6.5	4	12	9.5
-seal_pedestal	1	inlay0	12	6	6.5	12.5	12	9.5
-seal_pedestal	2	marble	1	0	1	15	2	15
-seal_pedestal	2	black_iron	2	2	2	14	3	14
-seal_pedestal	2	marble	3	3	3	13	5	13
-seal_pedestal	2	slate	4	5	4	12	13	12
-seal_pedestal	2	gold	3	13	3	13	14	13
-seal_pedestal	2	black_iron	2	14	2	14	16	3
-seal_pedestal	2	black_iron	2	14	13	14	16	14
-seal_pedestal	2	black_iron	2	14	3	3	16	13
-seal_pedestal	2	black_iron	13	14	3	14	16	13
-seal_pedestal	2	rune1	3	14	3	13	15.5	13
-seal_pedestal	2	inlay1	6.5	6	3.5	9.5	12	4
-seal_pedestal	2	inlay1	6.5	6	12	9.5	12	12.5
-seal_pedestal	2	inlay1	3.5	6	6.5	4	12	9.5
-seal_pedestal	2	inlay1	12	6	6.5	12.5	12	9.5
-seal_pedestal	3	marble	1	0	1	15	2	15
-seal_pedestal	3	black_iron	2	2	2	14	3	14
-seal_pedestal	3	marble	3	3	3	13	5	13
-seal_pedestal	3	slate	4	5	4	12	13	12
-seal_pedestal	3	gold	3	13	3	13	14	13
-seal_pedestal	3	black_iron	2	14	2	14	16	3
-seal_pedestal	3	black_iron	2	14	13	14	16	14
-seal_pedestal	3	black_iron	2	14	3	3	16	13
-seal_pedestal	3	black_iron	13	14	3	14	16	13
-seal_pedestal	3	rune2	3	14	3	13	15.5	13
-seal_pedestal	3	inlay2	6.5	6	3.5	9.5	12	4
-seal_pedestal	3	inlay2	6.5	6	12	9.5	12	12.5
-seal_pedestal	3	inlay2	3.5	6	6.5	4	12	9.5
-seal_pedestal	3	inlay2	12	6	6.5	12.5	12	9.5
-seal_pedestal	4	marble	1	0	1	15	2	15
-seal_pedestal	4	black_iron	2	2	2	14	3	14
-seal_pedestal	4	marble	3	3	3	13	5	13
-seal_pedestal	4	slate	4	5	4	12	13	12
-seal_pedestal	4	gold	3	13	3	13	14	13
-seal_pedestal	4	black_iron	2	14	2	14	16	3
-seal_pedestal	4	black_iron	2	14	13	14	16	14
-seal_pedestal	4	black_iron	2	14	3	3	16	13
-seal_pedestal	4	black_iron	13	14	3	14	16	13
-seal_pedestal	4	rune3	3	14	3	13	15.5	13
-seal_pedestal	4	inlay3	6.5	6	3.5	9.5	12	4
-seal_pedestal	4	inlay3	6.5	6	12	9.5	12	12.5
-seal_pedestal	4	inlay3	3.5	6	6.5	4	12	9.5
-seal_pedestal	4	inlay3	12	6	6.5	12.5	12	9.5
-seal_pedestal	5	marble	1	0	1	15	2	15
-seal_pedestal	5	black_iron	2	2	2	14	3	14
-seal_pedestal	5	marble	3	3	3	13	5	13
-seal_pedestal	5	slate	4	5	4	12	13	12
-seal_pedestal	5	gold	3	13	3	13	14	13
-seal_pedestal	5	black_iron	2	14	2	14	16	3
-seal_pedestal	5	black_iron	2	14	13	14	16	14
-seal_pedestal	5	black_iron	2	14	3	3	16	13
-seal_pedestal	5	black_iron	13	14	3	14	16	13
-seal_pedestal	5	rune4	3	14	3	13	15.5	13
-seal_pedestal	5	inlay4	6.5	6	3.5	9.5	12	4
-seal_pedestal	5	inlay4	6.5	6	12	9.5	12	12.5
-seal_pedestal	5	inlay4	3.5	6	6.5	4	12	9.5
-seal_pedestal	5	inlay4	12	6	6.5	12.5	12	9.5
-seal_pedestal	6	marble	1	0	1	15	2	15
-seal_pedestal	6	black_iron	2	2	2	14	3	14
-seal_pedestal	6	marble	3	3	3	13	5	13
-seal_pedestal	6	slate	4	5	4	12	13	12
-seal_pedestal	6	gold	3	13	3	13	14	13
-seal_pedestal	6	black_iron	2	14	2	14	16	3
-seal_pedestal	6	black_iron	2	14	13	14	16	14
-seal_pedestal	6	black_iron	2	14	3	3	16	13
-seal_pedestal	6	black_iron	13	14	3	14	16	13
-seal_pedestal	6	rune5	3	14	3	13	15.5	13
-seal_pedestal	6	inlay5	6.5	6	3.5	9.5	12	4
-seal_pedestal	6	inlay5	6.5	6	12	9.5	12	12.5
-seal_pedestal	6	inlay5	3.5	6	6.5	4	12	9.5
-seal_pedestal	6	inlay5	12	6	6.5	12.5	12	9.5
-reflector	0	slate	1	0	1	15	2	15
-reflector	0	black_iron	2	2	2	14	3	14
-reflector	0	slate	3	3	3	13	5	13
-reflector	0	gold	3	5	6	13	16	10
-reflector	0	mirror	4	6	5.5	12	15	6
-reflector	0	rune5	4	6	10	12	15	10.5
-reflector	0	inlay0	7.0	5	0.5	9.0	5.6	1.5
-reflector	0	inlay0	6.0	5	1.5	10.0	5.6	2.5
-reflector	0	inlay0	5.0	5	2.5	11.0	5.6	3.5
-reflector	1	slate	1	0	1	15	2	15
-reflector	1	black_iron	2	2	2	14	3	14
-reflector	1	slate	3	3	3	13	5	13
-reflector	1	gold	6	5	3	10	16	13
-reflector	1	mirror	10	6	4	10.5	15	12
-reflector	1	rune5	5.5	6	4	6	15	12
-reflector	1	inlay0	14.5	5	7.0	15.5	5.6	9.0
-reflector	1	inlay0	13.5	5	6.0	14.5	5.6	10.0
-reflector	1	inlay0	12.5	5	5.0	13.5	5.6	11.0
-reflector	2	slate	1	0	1	15	2	15
-reflector	2	black_iron	2	2	2	14	3	14
-reflector	2	slate	3	3	3	13	5	13
-reflector	2	gold	3	5	6	13	16	10
-reflector	2	mirror	4	6	10	12	15	10.5
-reflector	2	rune5	4	6	5.5	12	15	6
-reflector	2	inlay0	7.0	5	14.5	9.0	5.6	15.5
-reflector	2	inlay0	6.0	5	13.5	10.0	5.6	14.5
-reflector	2	inlay0	5.0	5	12.5	11.0	5.6	13.5
-reflector	3	slate	1	0	1	15	2	15
-reflector	3	black_iron	2	2	2	14	3	14
-reflector	3	slate	3	3	3	13	5	13
-reflector	3	gold	6	5	3	10	16	13
-reflector	3	mirror	5.5	6	4	6	15	12
-reflector	3	rune5	10	6	4	10.5	15	12
-reflector	3	inlay0	0.5	5	7.0	1.5	5.6	9.0
-reflector	3	inlay0	1.5	5	6.0	2.5	5.6	10.0
-reflector	3	inlay0	2.5	5	5.0	3.5	5.6	11.0
-water_bowl	0	slate	2	0	2	14	2	14
-water_bowl	0	slate	5	2	5	11	5	11
-water_bowl	0	gold	4	5	4	12	6	12
-water_bowl	0	slate	2	6	2	14	8	14
-water_bowl	0	slate	1	8	1	15	11	3
-water_bowl	0	slate	1	8	13	15	11	15
-water_bowl	0	slate	1	8	3	3	11	13
-water_bowl	0	slate	13	8	3	15	11	13
-water_bowl	0	gold	1	11	1	15	12	2
-water_bowl	0	gold	1	11	14	15	12	15
-water_bowl	0	gold	1	11	2	2	12	14
-water_bowl	0	gold	14	11	2	15	12	14
-water_bowl	1	slate	2	0	2	14	2	14
-water_bowl	1	slate	5	2	5	11	5	11
-water_bowl	1	gold	4	5	4	12	6	12
-water_bowl	1	slate	2	6	2	14	8	14
-water_bowl	1	slate	1	8	1	15	11	3
-water_bowl	1	slate	1	8	13	15	11	15
-water_bowl	1	slate	1	8	3	3	11	13
-water_bowl	1	slate	13	8	3	15	11	13
-water_bowl	1	gold	1	11	1	15	12	2
-water_bowl	1	gold	1	11	14	15	12	15
-water_bowl	1	gold	1	11	2	2	12	14
-water_bowl	1	gold	14	11	2	15	12	14
-water_bowl	1	water	3	8	3	13	11	13
-water_bowl	2	slate	2	0	2	14	2	14
-water_bowl	2	slate	5	2	5	11	5	11
-water_bowl	2	gold	4	5	4	12	6	12
-water_bowl	2	slate	2	6	2	14	8	14
-water_bowl	2	slate	1	8	1	15	11	3
-water_bowl	2	slate	1	8	13	15	11	15
-water_bowl	2	slate	1	8	3	3	11	13
-water_bowl	2	slate	13	8	3	15	11	13
-water_bowl	2	gold	1	11	1	15	12	2
-water_bowl	2	gold	1	11	14	15	12	15
-water_bowl	2	gold	1	11	2	2	12	14
-water_bowl	2	gold	14	11	2	15	12	14
-water_bowl	2	inlay2	3	8	3	13	11	13
-ritual_lamp	0	slate	3	0	3	13	2	13
-ritual_lamp	0	iron	6	2	6	10	6	10
-ritual_lamp	0	gold	3	6	3	13	7	13
-ritual_lamp	0	coals	4	7	4	12	13	12
-ritual_lamp	0	black_iron	3	7	3	4	13	4
-ritual_lamp	0	black_iron	3	7	12	4	13	13
-ritual_lamp	0	black_iron	12	7	3	13	13	4
-ritual_lamp	0	black_iron	12	7	12	13	13	13
-ritual_lamp	0	black_iron	3	13	3	13	14	13
-ritual_lamp	0	gold	5	14	5	11	15	11
-ritual_lamp	0	black_iron	7	15	7	9	16	9
-ritual_lamp	1	slate	3	0	3	13	2	13
-ritual_lamp	1	iron	6	2	6	10	6	10
-ritual_lamp	1	gold	3	6	3	13	7	13
-ritual_lamp	1	flame	4	7	4	12	13	12
-ritual_lamp	1	black_iron	3	7	3	4	13	4
-ritual_lamp	1	black_iron	3	7	12	4	13	13
-ritual_lamp	1	black_iron	12	7	3	13	13	4
-ritual_lamp	1	black_iron	12	7	12	13	13	13
-ritual_lamp	1	black_iron	3	13	3	13	14	13
-ritual_lamp	1	gold	5	14	5	11	15	11
-ritual_lamp	1	black_iron	7	15	7	9	16	9
-wind_banner	0	iron	3	0	3	13	2	13
-wind_banner	0	oak	7	2	7	9	28	9
-wind_banner	0	gold	6	28	6	10	30	10
-wind_banner	0	gold	1	25	6	15	27	10
-wind_banner	0	banner1	3	8	5.75	13	25	6.25
-wind_banner	0	inlay1	3	6	6	5	8	6.5
-wind_banner	0	inlay1	7	6	6	9	8	6.5
-wind_banner	0	inlay1	11	6	6	13	8	6.5
-war_banner	0	iron	3	0	3	13	2	13
-war_banner	0	oak	7	2	7	9	28	9
-war_banner	0	gold	6	28	6	10	30	10
-war_banner	0	gold	1	25	6	15	27	10
-war_banner	0	banner4	3	8	5.75	13	25	6.25
-war_banner	0	inlay4	3	6	6	5	8	6.5
-war_banner	0	inlay4	7	6	6	9	8	6.5
-war_banner	0	inlay4	11	6	6	13	8	6.5
-trial_banner	0	iron	3	0	3	13	2	13
-trial_banner	0	oak	7	2	7	9	28	9
-trial_banner	0	gold	6	28	6	10	30	10
-trial_banner	0	gold	1	25	6	15	27	10
-trial_banner	0	banner0	3	8	5.75	13	25	6.25
-trial_banner	0	inlay0	3	6	6	5	8	6.5
-trial_banner	0	inlay0	7	6	6	9	8	6.5
-trial_banner	0	inlay0	11	6	6	13	8	6.5
-ritual_gong	0	oak	2	0	2	14	2	14
-ritual_gong	0	oak	1	0	6	3	14	10
-ritual_gong	0	oak	13	0	6	15	14	10
-ritual_gong	0	gold	0	14	6	16	16	10
-ritual_gong	0	gold	4	3	6	12	14	10
-ritual_gong	0	gold	3	4	6	13	13	10
-ritual_gong	0	black_iron	7	13	7	9	14	9
-ritual_gong	0	rune0	5	5	5.5	11	12	10.5
-ritual_drum	0	oak	2	0	2	14	2	14
-ritual_drum	0	oak	5	2	5	11	5	11
-ritual_drum	0	gold	2	5	2	14	6	14
-ritual_drum	0	inlay2	2	6	2	14	13	14
-ritual_drum	0	gold	2	12	2	14	14	3
-ritual_drum	0	gold	2	12	13	14	14	14
-ritual_drum	0	gold	2	12	3	3	14	13
-ritual_drum	0	gold	13	12	3	14	14	13
-ritual_drum	0	text	3	13	3	13	14	13
-ritual_drum	1	oak	2	0	2	14	2	14
-ritual_drum	1	oak	5	2	5	11	5	11
-ritual_drum	1	gold	2	5	2	14	6	14
-ritual_drum	1	inlay2	2	6	2	14	13	14
-ritual_drum	1	gold	2	12	2	14	14	3
-ritual_drum	1	gold	2	12	13	14	14	14
-ritual_drum	1	gold	2	12	3	3	14	13
-ritual_drum	1	gold	13	12	3	14	14	13
-ritual_drum	1	rune2	3	13	3	13	14	13
-ritual_basket	0	oak	2	0	2	14	2	14
-ritual_basket	0	oak	5	2	5	11	5	11
-ritual_basket	0	gold	4	5	4	12	6	12
-ritual_basket	0	oak	2	6	2	14	8	14
-ritual_basket	0	oak	1	8	1	15	11	3
-ritual_basket	0	oak	1	8	13	15	11	15
-ritual_basket	0	oak	1	8	3	3	11	13
-ritual_basket	0	oak	13	8	3	15	11	13
-ritual_basket	0	gold	1	11	1	15	12	2
-ritual_basket	0	gold	1	11	14	15	12	15
-ritual_basket	0	gold	1	11	2	2	12	14
-ritual_basket	0	gold	14	11	2	15	12	14
-ritual_bell	0	oak	2	0	2	14	2	14
-ritual_bell	0	oak	1	0	6	3	14	10
-ritual_bell	0	oak	13	0	6	15	14	10
-ritual_bell	0	gold	0	14	6	16	16	10
-ritual_bell	0	black_iron	7	2	7	9	14	9
-ritual_bell	0	gold	4	5	4	12	11	12
-ritual_bell	0	gold	5	11	5	11	13	11
-ritual_bell	0	gold	3	4	3	13	5	13
-challenge_focus	0	slate	1	0	1	15	2	15
-challenge_focus	0	black_iron	2	2	2	14	3	14
-challenge_focus	0	slate	3	3	3	13	5	13
-challenge_focus	0	slate	3	5	3	13	11	13
-challenge_focus	0	iron	2	3	2	5	11	5
-challenge_focus	0	iron	2	3	11	5	11	14
-challenge_focus	0	iron	11	3	2	14	11	5
-challenge_focus	0	iron	11	3	11	14	11	14
-challenge_focus	0	rune0	5.0	4	2.5	11.0	10	3
-challenge_focus	0	rune0	5.0	4	13	11.0	10	13.5
-challenge_focus	0	rune0	2.5	4	5.0	3	10	11.0
-challenge_focus	0	rune0	13	4	5.0	13.5	10	11.0
-challenge_focus	0	black_iron	2	10	2	14	11	14
-challenge_focus	0	gold	3	11	3	13	12	13
-challenge_focus	0	coals	4	12	4	12	13	12
-challenge_focus	0	iron	1	11	1	4	14	4
-challenge_focus	0	iron	1	11	12	4	14	15
-challenge_focus	0	iron	12	11	1	15	14	4
-challenge_focus	0	iron	12	11	12	15	14	15
-challenge_focus	0	rune0	5.0	13	5.0	11.0	14	11.0
-challenge_focus	1	oak	1	0	1	15	2	15
-challenge_focus	1	black_iron	2	2	2	14	3	14
-challenge_focus	1	oak	3	3	3	13	5	13
-challenge_focus	1	oak	3	5	3	13	11	13
-challenge_focus	1	iron	2	3	2	5	11	5
-challenge_focus	1	iron	2	3	11	5	11	14
-challenge_focus	1	iron	11	3	2	14	11	5
-challenge_focus	1	iron	11	3	11	14	11	14
-challenge_focus	1	rune1	5.0	4	2.5	11.0	10	3
-challenge_focus	1	rune1	5.0	4	13	11.0	10	13.5
-challenge_focus	1	rune1	2.5	4	5.0	3	10	11.0
-challenge_focus	1	rune1	13	4	5.0	13.5	10	11.0
-challenge_focus	1	black_iron	2	10	2	14	11	14
-challenge_focus	1	gold	3	11	3	13	12	13
-challenge_focus	1	coals	4	12	4	12	13	12
-challenge_focus	1	iron	1	11	1	4	14	4
-challenge_focus	1	iron	1	11	12	4	14	15
-challenge_focus	1	iron	12	11	1	15	14	4
-challenge_focus	1	iron	12	11	12	15	14	15
-challenge_focus	1	rune1	5.0	13	5.0	11.0	14	11.0
-challenge_focus	2	black_iron	1	0	1	15	2	15
-challenge_focus	2	black_iron	2	2	2	14	3	14
-challenge_focus	2	black_iron	3	3	3	13	5	13
-challenge_focus	2	black_iron	3	5	3	13	11	13
-challenge_focus	2	iron	2	3	2	5	11	5
-challenge_focus	2	iron	2	3	11	5	11	14
-challenge_focus	2	iron	11	3	2	14	11	5
-challenge_focus	2	iron	11	3	11	14	11	14
-challenge_focus	2	rune2	5.0	4	2.5	11.0	10	3
-challenge_focus	2	rune2	5.0	4	13	11.0	10	13.5
-challenge_focus	2	rune2	2.5	4	5.0	3	10	11.0
-challenge_focus	2	rune2	13	4	5.0	13.5	10	11.0
-challenge_focus	2	black_iron	2	10	2	14	11	14
-challenge_focus	2	gold	3	11	3	13	12	13
-challenge_focus	2	coals	4	12	4	12	13	12
-challenge_focus	2	iron	1	11	1	4	14	4
-challenge_focus	2	iron	1	11	12	4	14	15
-challenge_focus	2	iron	12	11	1	15	14	4
-challenge_focus	2	iron	12	11	12	15	14	15
-challenge_focus	2	rune2	5.0	13	5.0	11.0	14	11.0
-challenge_focus	3	sandstone	1	0	1	15	2	15
-challenge_focus	3	black_iron	2	2	2	14	3	14
-challenge_focus	3	sandstone	3	3	3	13	5	13
-challenge_focus	3	sandstone	3	5	3	13	11	13
-challenge_focus	3	gold	2	3	2	5	11	5
-challenge_focus	3	gold	2	3	11	5	11	14
-challenge_focus	3	gold	11	3	2	14	11	5
-challenge_focus	3	gold	11	3	11	14	11	14
-challenge_focus	3	rune3	5.0	4	2.5	11.0	10	3
-challenge_focus	3	rune3	5.0	4	13	11.0	10	13.5
-challenge_focus	3	rune3	2.5	4	5.0	3	10	11.0
-challenge_focus	3	rune3	13	4	5.0	13.5	10	11.0
-challenge_focus	3	black_iron	2	10	2	14	11	14
-challenge_focus	3	gold	3	11	3	13	12	13
-challenge_focus	3	coals	4	12	4	12	13	12
-challenge_focus	3	iron	1	11	1	4	14	4
-challenge_focus	3	iron	1	11	12	4	14	15
-challenge_focus	3	iron	12	11	1	15	14	4
-challenge_focus	3	iron	12	11	12	15	14	15
-challenge_focus	3	rune3	5.0	13	5.0	11.0	14	11.0
-challenge_focus	4	marble	1	0	1	15	2	15
-challenge_focus	4	black_iron	2	2	2	14	3	14
-challenge_focus	4	marble	3	3	3	13	5	13
-challenge_focus	4	marble	3	5	3	13	11	13
-challenge_focus	4	gold	2	3	2	5	11	5
-challenge_focus	4	gold	2	3	11	5	11	14
-challenge_focus	4	gold	11	3	2	14	11	5
-challenge_focus	4	gold	11	3	11	14	11	14
-challenge_focus	4	rune4	5.0	4	2.5	11.0	10	3
-challenge_focus	4	rune4	5.0	4	13	11.0	10	13.5
-challenge_focus	4	rune4	2.5	4	5.0	3	10	11.0
-challenge_focus	4	rune4	13	4	5.0	13.5	10	11.0
-challenge_focus	4	black_iron	2	10	2	14	11	14
-challenge_focus	4	gold	3	11	3	13	12	13
-challenge_focus	4	coals	4	12	4	12	13	12
-challenge_focus	4	iron	1	11	1	4	14	4
-challenge_focus	4	iron	1	11	12	4	14	15
-challenge_focus	4	iron	12	11	1	15	14	4
-challenge_focus	4	iron	12	11	12	15	14	15
-challenge_focus	4	rune4	5.0	13	5.0	11.0	14	11.0
-challenge_focus	5	shadow	1	0	1	15	2	15
-challenge_focus	5	black_iron	2	2	2	14	3	14
-challenge_focus	5	shadow	3	3	3	13	5	13
-challenge_focus	5	shadow	3	5	3	13	11	13
-challenge_focus	5	gold	2	3	2	5	11	5
-challenge_focus	5	gold	2	3	11	5	11	14
-challenge_focus	5	gold	11	3	2	14	11	5
-challenge_focus	5	gold	11	3	11	14	11	14
-challenge_focus	5	rune5	5.0	4	2.5	11.0	10	3
-challenge_focus	5	rune5	5.0	4	13	11.0	10	13.5
-challenge_focus	5	rune5	2.5	4	5.0	3	10	11.0
-challenge_focus	5	rune5	13	4	5.0	13.5	10	11.0
-challenge_focus	5	black_iron	2	10	2	14	11	14
-challenge_focus	5	gold	3	11	3	13	12	13
-challenge_focus	5	coals	4	12	4	12	13	12
-challenge_focus	5	iron	1	11	1	4	14	4
-challenge_focus	5	iron	1	11	12	4	14	15
-challenge_focus	5	iron	12	11	1	15	14	4
-challenge_focus	5	iron	12	11	12	15	14	15
-challenge_focus	5	rune5	5.0	13	5.0	11.0	14	11.0
-rice_seed	0	stem	3	0	3	4	3	4
-rice_seed	0	stem	1	1.5	3	2	3.25	5
-rice_seed	0	stem	1	1.5	3	4	2.5	4
-rice_seed	0	stem	5	1.5	3	6	3.25	5
-rice_seed	0	stem	3	1.5	3	6	2.5	4
-rice_seed	0	stem	10	0	4	11	2	5
-rice_seed	0	stem	8	1.0	4	9	2.5	6
-rice_seed	0	stem	8	1.0	4	11	2.0	5
-rice_seed	0	stem	12	1.0	4	13	2.5	6
-rice_seed	0	stem	10	1.0	4	13	2.0	5
-rice_seed	0	stem	5	0	9	6	3	10
-rice_seed	0	stem	3	1.5	9	4	3.25	11
-rice_seed	0	stem	3	1.5	9	6	2.5	10
-rice_seed	0	stem	7	1.5	9	8	3.25	11
-rice_seed	0	stem	5	1.5	9	8	2.5	10
-rice_seed	0	stem	11	0	11	12	2	12
-rice_seed	0	stem	9	1.0	11	10	2.5	13
-rice_seed	0	stem	9	1.0	11	12	2.0	12
-rice_seed	0	stem	13	1.0	11	14	2.5	13
-rice_seed	0	stem	11	1.0	11	14	2.0	12
-rice_seed	1	stem	3	0	3	4	6	4
-rice_seed	1	stem	1	3.0	3	2	5.5	5
-rice_seed	1	stem	1	3.0	3	4	4.0	4
-rice_seed	1	stem	5	3.0	3	6	5.5	5
-rice_seed	1	stem	3	3.0	3	6	4.0	4
-rice_seed	1	stem	10	0	4	11	5	5
-rice_seed	1	stem	8	2.5	4	9	4.75	6
-rice_seed	1	stem	8	2.5	4	11	3.5	5
-rice_seed	1	stem	12	2.5	4	13	4.75	6
-rice_seed	1	stem	10	2.5	4	13	3.5	5
-rice_seed	1	stem	5	0	9	6	6	10
-rice_seed	1	stem	3	3.0	9	4	5.5	11
-rice_seed	1	stem	3	3.0	9	6	4.0	10
-rice_seed	1	stem	7	3.0	9	8	5.5	11
-rice_seed	1	stem	5	3.0	9	8	4.0	10
-rice_seed	1	stem	11	0	11	12	5	12
-rice_seed	1	stem	9	2.5	11	10	4.75	13
-rice_seed	1	stem	9	2.5	11	12	3.5	12
-rice_seed	1	stem	13	2.5	11	14	4.75	13
-rice_seed	1	stem	11	2.5	11	14	3.5	12
-rice_seed	2	stem	3	0	3	4	9	4
-rice_seed	2	stem	1	4.5	3	2	7.75	5
-rice_seed	2	stem	1	4.5	3	4	5.5	4
-rice_seed	2	stem	5	4.5	3	6	7.75	5
-rice_seed	2	stem	3	4.5	3	6	5.5	4
-rice_seed	2	rice	2	8	2	5	11	5
-rice_seed	2	stem	10	0	4	11	8	5
-rice_seed	2	stem	8	4.0	4	9	7.0	6
-rice_seed	2	stem	8	4.0	4	11	5.0	5
-rice_seed	2	stem	12	4.0	4	13	7.0	6
-rice_seed	2	stem	10	4.0	4	13	5.0	5
-rice_seed	2	rice	9	7	3	12	10	6
-rice_seed	2	stem	5	0	9	6	9	10
-rice_seed	2	stem	3	4.5	9	4	7.75	11
-rice_seed	2	stem	3	4.5	9	6	5.5	10
-rice_seed	2	stem	7	4.5	9	8	7.75	11
-rice_seed	2	stem	5	4.5	9	8	5.5	10
-rice_seed	2	rice	4	8	8	7	11	11
-rice_seed	2	stem	11	0	11	12	8	12
-rice_seed	2	stem	9	4.0	11	10	7.0	13
-rice_seed	2	stem	9	4.0	11	12	5.0	12
-rice_seed	2	stem	13	4.0	11	14	7.0	13
-rice_seed	2	stem	11	4.0	11	14	5.0	12
-rice_seed	2	rice	10	7	10	13	10	13
-rice_seed	3	stem	3	0	3	4	12	4
-rice_seed	3	stem	1	6.0	3	2	10.0	5
-rice_seed	3	stem	1	6.0	3	4	7.0	4
-rice_seed	3	stem	5	6.0	3	6	10.0	5
-rice_seed	3	stem	3	6.0	3	6	7.0	4
-rice_seed	3	rice	2	11	2	5	15	5
-rice_seed	3	stem	10	0	4	11	11	5
-rice_seed	3	stem	8	5.5	4	9	9.25	6
-rice_seed	3	stem	8	5.5	4	11	6.5	5
-rice_seed	3	stem	12	5.5	4	13	9.25	6
-rice_seed	3	stem	10	5.5	4	13	6.5	5
-rice_seed	3	rice	9	10	3	12	14	6
-rice_seed	3	stem	5	0	9	6	12	10
-rice_seed	3	stem	3	6.0	9	4	10.0	11
-rice_seed	3	stem	3	6.0	9	6	7.0	10
-rice_seed	3	stem	7	6.0	9	8	10.0	11
-rice_seed	3	stem	5	6.0	9	8	7.0	10
-rice_seed	3	rice	4	11	8	7	15	11
-rice_seed	3	stem	11	0	11	12	11	12
-rice_seed	3	stem	9	5.5	11	10	9.25	13
-rice_seed	3	stem	9	5.5	11	12	6.5	12
-rice_seed	3	stem	13	5.5	11	14	9.25	13
-rice_seed	3	stem	11	5.5	11	14	6.5	12
-rice_seed	3	rice	10	10	10	13	14	13
-flax_seed	0	stem	3	0	3	4	3	4
-flax_seed	0	stem	1	1.5	3	2	3.25	5
-flax_seed	0	stem	1	1.5	3	4	2.5	4
-flax_seed	0	stem	5	1.5	3	6	3.25	5
-flax_seed	0	stem	3	1.5	3	6	2.5	4
-flax_seed	0	stem	10	0	4	11	2	5
-flax_seed	0	stem	8	1.0	4	9	2.5	6
-flax_seed	0	stem	8	1.0	4	11	2.0	5
-flax_seed	0	stem	12	1.0	4	13	2.5	6
-flax_seed	0	stem	10	1.0	4	13	2.0	5
-flax_seed	0	stem	5	0	9	6	3	10
-flax_seed	0	stem	3	1.5	9	4	3.25	11
-flax_seed	0	stem	3	1.5	9	6	2.5	10
-flax_seed	0	stem	7	1.5	9	8	3.25	11
-flax_seed	0	stem	5	1.5	9	8	2.5	10
-flax_seed	0	stem	11	0	11	12	2	12
-flax_seed	0	stem	9	1.0	11	10	2.5	13
-flax_seed	0	stem	9	1.0	11	12	2.0	12
-flax_seed	0	stem	13	1.0	11	14	2.5	13
-flax_seed	0	stem	11	1.0	11	14	2.0	12
-flax_seed	1	stem	3	0	3	4	6	4
-flax_seed	1	stem	1	3.0	3	2	5.5	5
-flax_seed	1	stem	1	3.0	3	4	4.0	4
-flax_seed	1	stem	5	3.0	3	6	5.5	5
-flax_seed	1	stem	3	3.0	3	6	4.0	4
-flax_seed	1	stem	10	0	4	11	5	5
-flax_seed	1	stem	8	2.5	4	9	4.75	6
-flax_seed	1	stem	8	2.5	4	11	3.5	5
-flax_seed	1	stem	12	2.5	4	13	4.75	6
-flax_seed	1	stem	10	2.5	4	13	3.5	5
-flax_seed	1	stem	5	0	9	6	6	10
-flax_seed	1	stem	3	3.0	9	4	5.5	11
-flax_seed	1	stem	3	3.0	9	6	4.0	10
-flax_seed	1	stem	7	3.0	9	8	5.5	11
-flax_seed	1	stem	5	3.0	9	8	4.0	10
-flax_seed	1	stem	11	0	11	12	5	12
-flax_seed	1	stem	9	2.5	11	10	4.75	13
-flax_seed	1	stem	9	2.5	11	12	3.5	12
-flax_seed	1	stem	13	2.5	11	14	4.75	13
-flax_seed	1	stem	11	2.5	11	14	3.5	12
-flax_seed	2	stem	3	0	3	4	9	4
-flax_seed	2	stem	1	4.5	3	2	7.75	5
-flax_seed	2	stem	1	4.5	3	4	5.5	4
-flax_seed	2	stem	5	4.5	3	6	7.75	5
-flax_seed	2	stem	3	4.5	3	6	5.5	4
-flax_seed	2	flax	2	8	2	5	11	5
-flax_seed	2	stem	10	0	4	11	8	5
-flax_seed	2	stem	8	4.0	4	9	7.0	6
-flax_seed	2	stem	8	4.0	4	11	5.0	5
-flax_seed	2	stem	12	4.0	4	13	7.0	6
-flax_seed	2	stem	10	4.0	4	13	5.0	5
-flax_seed	2	flax	9	7	3	12	10	6
-flax_seed	2	stem	5	0	9	6	9	10
-flax_seed	2	stem	3	4.5	9	4	7.75	11
-flax_seed	2	stem	3	4.5	9	6	5.5	10
-flax_seed	2	stem	7	4.5	9	8	7.75	11
-flax_seed	2	stem	5	4.5	9	8	5.5	10
-flax_seed	2	flax	4	8	8	7	11	11
-flax_seed	2	stem	11	0	11	12	8	12
-flax_seed	2	stem	9	4.0	11	10	7.0	13
-flax_seed	2	stem	9	4.0	11	12	5.0	12
-flax_seed	2	stem	13	4.0	11	14	7.0	13
-flax_seed	2	stem	11	4.0	11	14	5.0	12
-flax_seed	2	flax	10	7	10	13	10	13
-flax_seed	3	stem	3	0	3	4	12	4
-flax_seed	3	stem	1	6.0	3	2	10.0	5
-flax_seed	3	stem	1	6.0	3	4	7.0	4
-flax_seed	3	stem	5	6.0	3	6	10.0	5
-flax_seed	3	stem	3	6.0	3	6	7.0	4
-flax_seed	3	flax	2	11	2	5	15	5
-flax_seed	3	stem	10	0	4	11	11	5
-flax_seed	3	stem	8	5.5	4	9	9.25	6
-flax_seed	3	stem	8	5.5	4	11	6.5	5
-flax_seed	3	stem	12	5.5	4	13	9.25	6
-flax_seed	3	stem	10	5.5	4	13	6.5	5
-flax_seed	3	flax	9	10	3	12	14	6
-flax_seed	3	stem	5	0	9	6	12	10
-flax_seed	3	stem	3	6.0	9	4	10.0	11
-flax_seed	3	stem	3	6.0	9	6	7.0	10
-flax_seed	3	stem	7	6.0	9	8	10.0	11
-flax_seed	3	stem	5	6.0	9	8	7.0	10
-flax_seed	3	flax	4	11	8	7	15	11
-flax_seed	3	stem	11	0	11	12	11	12
-flax_seed	3	stem	9	5.5	11	10	9.25	13
-flax_seed	3	stem	9	5.5	11	12	6.5	12
-flax_seed	3	stem	13	5.5	11	14	9.25	13
-flax_seed	3	stem	11	5.5	11	14	6.5	12
-flax_seed	3	flax	10	10	10	13	14	13
-cucumber_seed	0	stem	3	0	3	4	3	4
-cucumber_seed	0	stem	1	1.5	3	2	3.25	5
-cucumber_seed	0	stem	1	1.5	3	4	2.5	4
-cucumber_seed	0	stem	5	1.5	3	6	3.25	5
-cucumber_seed	0	stem	3	1.5	3	6	2.5	4
-cucumber_seed	0	stem	10	0	4	11	2	5
-cucumber_seed	0	stem	8	1.0	4	9	2.5	6
-cucumber_seed	0	stem	8	1.0	4	11	2.0	5
-cucumber_seed	0	stem	12	1.0	4	13	2.5	6
-cucumber_seed	0	stem	10	1.0	4	13	2.0	5
-cucumber_seed	0	stem	5	0	9	6	3	10
-cucumber_seed	0	stem	3	1.5	9	4	3.25	11
-cucumber_seed	0	stem	3	1.5	9	6	2.5	10
-cucumber_seed	0	stem	7	1.5	9	8	3.25	11
-cucumber_seed	0	stem	5	1.5	9	8	2.5	10
-cucumber_seed	0	stem	11	0	11	12	2	12
-cucumber_seed	0	stem	9	1.0	11	10	2.5	13
-cucumber_seed	0	stem	9	1.0	11	12	2.0	12
-cucumber_seed	0	stem	13	1.0	11	14	2.5	13
-cucumber_seed	0	stem	11	1.0	11	14	2.0	12
-cucumber_seed	1	stem	3	0	3	4	6	4
-cucumber_seed	1	stem	1	3.0	3	2	5.5	5
-cucumber_seed	1	stem	1	3.0	3	4	4.0	4
-cucumber_seed	1	stem	5	3.0	3	6	5.5	5
-cucumber_seed	1	stem	3	3.0	3	6	4.0	4
-cucumber_seed	1	stem	10	0	4	11	5	5
-cucumber_seed	1	stem	8	2.5	4	9	4.75	6
-cucumber_seed	1	stem	8	2.5	4	11	3.5	5
-cucumber_seed	1	stem	12	2.5	4	13	4.75	6
-cucumber_seed	1	stem	10	2.5	4	13	3.5	5
-cucumber_seed	1	stem	5	0	9	6	6	10
-cucumber_seed	1	stem	3	3.0	9	4	5.5	11
-cucumber_seed	1	stem	3	3.0	9	6	4.0	10
-cucumber_seed	1	stem	7	3.0	9	8	5.5	11
-cucumber_seed	1	stem	5	3.0	9	8	4.0	10
-cucumber_seed	1	stem	11	0	11	12	5	12
-cucumber_seed	1	stem	9	2.5	11	10	4.75	13
-cucumber_seed	1	stem	9	2.5	11	12	3.5	12
-cucumber_seed	1	stem	13	2.5	11	14	4.75	13
-cucumber_seed	1	stem	11	2.5	11	14	3.5	12
-cucumber_seed	2	stem	3	0	3	4	9	4
-cucumber_seed	2	stem	1	4.5	3	2	7.75	5
-cucumber_seed	2	stem	1	4.5	3	4	5.5	4
-cucumber_seed	2	stem	5	4.5	3	6	7.75	5
-cucumber_seed	2	stem	3	4.5	3	6	5.5	4
-cucumber_seed	2	cucumber	2	8	2	5	11	5
-cucumber_seed	2	stem	10	0	4	11	8	5
-cucumber_seed	2	stem	8	4.0	4	9	7.0	6
-cucumber_seed	2	stem	8	4.0	4	11	5.0	5
-cucumber_seed	2	stem	12	4.0	4	13	7.0	6
-cucumber_seed	2	stem	10	4.0	4	13	5.0	5
-cucumber_seed	2	cucumber	9	7	3	12	10	6
-cucumber_seed	2	stem	5	0	9	6	9	10
-cucumber_seed	2	stem	3	4.5	9	4	7.75	11
-cucumber_seed	2	stem	3	4.5	9	6	5.5	10
-cucumber_seed	2	stem	7	4.5	9	8	7.75	11
-cucumber_seed	2	stem	5	4.5	9	8	5.5	10
-cucumber_seed	2	cucumber	4	8	8	7	11	11
-cucumber_seed	2	stem	11	0	11	12	8	12
-cucumber_seed	2	stem	9	4.0	11	10	7.0	13
-cucumber_seed	2	stem	9	4.0	11	12	5.0	12
-cucumber_seed	2	stem	13	4.0	11	14	7.0	13
-cucumber_seed	2	stem	11	4.0	11	14	5.0	12
-cucumber_seed	2	cucumber	10	7	10	13	10	13
-cucumber_seed	3	stem	3	0	3	4	12	4
-cucumber_seed	3	stem	1	6.0	3	2	10.0	5
-cucumber_seed	3	stem	1	6.0	3	4	7.0	4
-cucumber_seed	3	stem	5	6.0	3	6	10.0	5
-cucumber_seed	3	stem	3	6.0	3	6	7.0	4
-cucumber_seed	3	cucumber	2	11	2	5	15	5
-cucumber_seed	3	stem	10	0	4	11	11	5
-cucumber_seed	3	stem	8	5.5	4	9	9.25	6
-cucumber_seed	3	stem	8	5.5	4	11	6.5	5
-cucumber_seed	3	stem	12	5.5	4	13	9.25	6
-cucumber_seed	3	stem	10	5.5	4	13	6.5	5
-cucumber_seed	3	cucumber	9	10	3	12	14	6
-cucumber_seed	3	stem	5	0	9	6	12	10
-cucumber_seed	3	stem	3	6.0	9	4	10.0	11
-cucumber_seed	3	stem	3	6.0	9	6	7.0	10
-cucumber_seed	3	stem	7	6.0	9	8	10.0	11
-cucumber_seed	3	stem	5	6.0	9	8	7.0	10
-cucumber_seed	3	cucumber	4	11	8	7	15	11
-cucumber_seed	3	stem	11	0	11	12	11	12
-cucumber_seed	3	stem	9	5.5	11	10	9.25	13
-cucumber_seed	3	stem	9	5.5	11	12	6.5	12
-cucumber_seed	3	stem	13	5.5	11	14	9.25	13
-cucumber_seed	3	stem	11	5.5	11	14	6.5	12
-cucumber_seed	3	cucumber	10	10	10	13	14	13
-olive_sapling	0	olive	7	0	7	9	7	9
-olive_sapling	0	leaves	4	6	4	12	10	12
-olive_sapling	0	leaves	6	10	6	10	12	10
-olive_sapling	1	olive	7	0	7	9	9	9
-olive_sapling	1	leaves	4	7	4	12	12	12
-olive_sapling	1	leaves	6	11	6	10	14	10
-olive_sapling	2	olive	7	0	7	9	11	9
-olive_sapling	2	leaves	4	8	4	12	14	12
-olive_sapling	2	leaves	6	12	6	10	16	10
-olive_sapling	3	olive	7	0	7	9	13	9
-olive_sapling	3	leaves	4	9	4	12	16	12
-olive_sapling	3	leaves	6	13	6	10	18	10
-waystone	0	deepstone	1.5	0	1.5	14.5	1.5	14.5
-waystone	0	electrum	2.5	1.5	2.5	13.5	2.25	13.5
-waystone	0	blackstone	3	2.25	3	13	3.5	13
-waystone	0	opal	4	3.5	4	12	4.25	12
-waystone	0	sunbrass	2.8	3.45	6.6	4.8	4.65	9.4
-waystone	0	deepstone	1.5899999999999999	4.35	6.78	3.33	6.949999999999999	9.219999999999999
-waystone	0	electrum	0.725	6.35	7.125	2.275	11.649999999999999	8.875
-waystone	0	sunbrass	0.6149999999999995	7.23	6.75	2.425	8.75	9.25
-waystone	0	electrum	1.545	11.65	7.17	3.115	13.46	8.83
-waystone	0	sunbrass	2.5799999999999996	13.43	7.175	4.699999999999999	14.9	8.825
-waystone	0	roseglass	4.055	14.9	7.345	5.324999999999999	16.0	8.655000000000001
-waystone	0	sunbrass	11.2	3.45	6.6	13.2	4.65	9.4
-waystone	0	deepstone	12.67	4.35	6.78	14.41	6.949999999999999	9.219999999999999
-waystone	0	electrum	13.725	6.35	7.125	15.275	11.649999999999999	8.875
-waystone	0	sunbrass	13.575000000000001	7.23	6.75	15.385000000000002	8.75	9.25
-waystone	0	electrum	12.885	11.65	7.17	14.455	13.46	8.83
-waystone	0	sunbrass	11.299999999999999	13.43	7.175	13.419999999999998	14.9	8.825
-waystone	0	roseglass	10.675	14.9	7.345	11.945	16.0	8.655000000000001
-waystone	0	sunbrass	6.6	3.45	2.8	9.4	4.65	4.8
-waystone	0	deepstone	6.78	4.35	1.5899999999999999	9.219999999999999	6.949999999999999	3.33
-waystone	0	electrum	7.125	6.35	0.725	8.875	8.75	2.275
-waystone	0	sunbrass	6.75	7.23	0.6149999999999995	9.25	8.75	2.425
-waystone	0	heartglass	7.34	8.75	1.0300000000000002	8.66	10.2	2.0300000000000002
-waystone	0	sunbrass	6.6	3.45	11.2	9.4	4.65	13.2
-waystone	0	deepstone	6.78	4.35	12.67	9.219999999999999	6.949999999999999	14.41
-waystone	0	electrum	7.125	6.35	13.725	8.875	8.75	15.275
-waystone	0	sunbrass	6.75	7.23	13.575000000000001	9.25	8.75	15.385000000000002
-waystone	0	heartglass	7.34	8.75	13.969999999999999	8.66	10.2	14.969999999999999
-waystone	0	heartglass	7.26	5	7.26	8.74	14.3	8.74
-waystone	0	heartglass	6.745	6.75	6.745	9.254999999999999	12.43	9.254999999999999
-waystone	0	heartglass	5.975	7.89	5.975	10.025	11.36	10.025
-waystone	0	heartglass	3.25	8.93	7.2	12.75	10.36	8.8
-waystone	0	heartglass	7.09	8.9	3.25	8.91	10.41	12.75
-waystone	0	moonstone	7.47	14.3	7.47	8.53	15.610000000000001	8.53
-olive_log	0	olive	0	0	0	16	16	16
-olive_leaves	0	leaves	0	0	0	16	16	16
-rift_gate	0	blackstone	0	0	2	16	2	14
-rift_gate	0	electrum	0	2	3	16	3	13
-rift_gate	0	threshold_low	1	3	6	15	16	10
-rift_gate	0	blackstone	0	0	4	3	16	12
-rift_gate	0	electrum	0.5	0	3	2.5	16	13
-rift_gate	0	moonstone	0	3	3	3	4	13
-rift_gate	0	blackstone	13	0	4	16	16	12
-rift_gate	0	electrum	13.5	0	3	15.5	16	13
-rift_gate	0	moonstone	13	3	3	16	4	13
-rift_gate	1	threshold_high	1	0	6	15	13	10
-rift_gate	1	electrum	1	12	4	15	13	12
-rift_gate	1	azimuth	6	10	3	10	16	13
-rift_gate	1	blackstone	0	0	4	3	16	12
-rift_gate	1	electrum	0.5	0	3	2.5	16	13
-rift_gate	1	moonstone	0	11	3	3	12	13
-rift_gate	1	blackstone	13	0	4	16	16	12
-rift_gate	1	electrum	13.5	0	3	15.5	16	13
-rift_gate	1	moonstone	13	11	3	16	12	13
-rift_floor	0	nightstone	0	0	0	16	16	16
-rift_floor	1	duskstone	0	0	0	16	16	16
-rift_floor	2	deepstone	0	0	0	16	16	16
-rift_floor	3	opal	0	0	0	16	16	16
-rift_floor	4	studs	0	0	0	16	16	16
-rift_floor	5	blackstone	0	0	0	16	16	16
-rift_floor	6	electrum	0	0	0	16	16	16
-rift_floor	7	moonstone	0	0	0	16	16	16
-rift_floor	8	constellated0	0	0	0	16	16	16
-rift_floor	9	constellated1	0	0	0	16	16	16
-rift_floor	10	constellated2	0	0	0	16	16	16
-rift_floor	11	constellated3	0	0	0	16	16	16
-rift_floor	12	constellated4	0	0	0	16	16	16
-rift_wall	0	mist	0	0	0	16	16	16
-rift_wall	1	nebula	0	0	0	16	16	16
-rift_wall	2	ashcloud	0	0	0	16	16	16
-rift_wall	3	constellation	0	0	0	16	16	16
-rift_wall	4	azimuth	0	0	0	16	16	16
-rift_wall	5	obelisk0	0	0	0	16	16	16
-rift_wall	6	obelisk1	0	0	0	16	16	16
-rift_wall	7	obelisk2	0	0	0	16	16	16
-rift_wall	8	obelisk3	0	0	0	16	16	16
-rift_wall	9	obelisk4	0	0	0	16	16	16
-rift_pylon	0	blackstone	0	0	0	16	2	16
-rift_pylon	0	electrum	1	2	1	15	3	15
-rift_pylon	0	shadow	2	3	2	14	5	14
-rift_pylon	0	deepstone	4	5	4	12	15	12
-rift_pylon	0	electrum	3	14	3	13	16	13
-rift_pylon	0	shadow	4.0	5	3.5	12.0	14	4
-rift_pylon	0	shadow	4.0	5	12	12.0	14	12.5
-rift_pylon	0	shadow	3.5	5	4.0	4	14	12.0
-rift_pylon	0	shadow	12	5	4.0	12.5	14	12.0
-rift_pylon	0	electrum	2	3	2	4	9	4
-rift_pylon	0	electrum	2	3	12	4	9	14
-rift_pylon	0	electrum	12	3	2	14	9	4
-rift_pylon	0	electrum	12	3	12	14	9	14
-rift_pylon	1	blackstone	0	0	0	16	2	16
-rift_pylon	1	electrum	1	2	1	15	3	15
-rift_pylon	1	shadow	2	3	2	14	5	14
-rift_pylon	1	deepstone	4	5	4	12	15	12
-rift_pylon	1	electrum	3	14	3	13	16	13
-rift_pylon	1	obelisk0	4.0	5	3.5	12.0	14	4
-rift_pylon	1	obelisk0	4.0	5	12	12.0	14	12.5
-rift_pylon	1	obelisk0	3.5	5	4.0	4	14	12.0
-rift_pylon	1	obelisk0	12	5	4.0	12.5	14	12.0
-rift_pylon	1	electrum	2	3	2	4	9	4
-rift_pylon	1	electrum	2	3	12	4	9	14
-rift_pylon	1	electrum	12	3	2	14	9	4
-rift_pylon	1	electrum	12	3	12	14	9	14
-rift_pylon	2	blackstone	0	0	0	16	2	16
-rift_pylon	2	electrum	1	2	1	15	3	15
-rift_pylon	2	shadow	2	3	2	14	5	14
-rift_pylon	2	deepstone	4	5	4	12	15	12
-rift_pylon	2	electrum	3	14	3	13	16	13
-rift_pylon	2	obelisk1	4.0	5	3.5	12.0	14	4
-rift_pylon	2	obelisk1	4.0	5	12	12.0	14	12.5
-rift_pylon	2	obelisk1	3.5	5	4.0	4	14	12.0
-rift_pylon	2	obelisk1	12	5	4.0	12.5	14	12.0
-rift_pylon	2	electrum	2	3	2	4	9	4
-rift_pylon	2	electrum	2	3	12	4	9	14
-rift_pylon	2	electrum	12	3	2	14	9	4
-rift_pylon	2	electrum	12	3	12	14	9	14
-rift_pylon	3	blackstone	0	0	0	16	2	16
-rift_pylon	3	electrum	1	2	1	15	3	15
-rift_pylon	3	shadow	2	3	2	14	5	14
-rift_pylon	3	deepstone	4	5	4	12	15	12
-rift_pylon	3	electrum	3	14	3	13	16	13
-rift_pylon	3	obelisk2	4.0	5	3.5	12.0	14	4
-rift_pylon	3	obelisk2	4.0	5	12	12.0	14	12.5
-rift_pylon	3	obelisk2	3.5	5	4.0	4	14	12.0
-rift_pylon	3	obelisk2	12	5	4.0	12.5	14	12.0
-rift_pylon	3	electrum	2	3	2	4	9	4
-rift_pylon	3	electrum	2	3	12	4	9	14
-rift_pylon	3	electrum	12	3	2	14	9	4
-rift_pylon	3	electrum	12	3	12	14	9	14
-rift_pylon	4	blackstone	0	0	0	16	2	16
-rift_pylon	4	electrum	1	2	1	15	3	15
-rift_pylon	4	shadow	2	3	2	14	5	14
-rift_pylon	4	deepstone	4	5	4	12	15	12
-rift_pylon	4	electrum	3	14	3	13	16	13
-rift_pylon	4	obelisk3	4.0	5	3.5	12.0	14	4
-rift_pylon	4	obelisk3	4.0	5	12	12.0	14	12.5
-rift_pylon	4	obelisk3	3.5	5	4.0	4	14	12.0
-rift_pylon	4	obelisk3	12	5	4.0	12.5	14	12.0
-rift_pylon	4	electrum	2	3	2	4	9	4
-rift_pylon	4	electrum	2	3	12	4	9	14
-rift_pylon	4	electrum	12	3	2	14	9	4
-rift_pylon	4	electrum	12	3	12	14	9	14
-rift_pylon	5	blackstone	0	0	0	16	2	16
-rift_pylon	5	electrum	1	2	1	15	3	15
-rift_pylon	5	shadow	2	3	2	14	5	14
-rift_pylon	5	deepstone	4	5	4	12	15	12
-rift_pylon	5	electrum	3	14	3	13	16	13
-rift_pylon	5	obelisk4	4.0	5	3.5	12.0	14	4
-rift_pylon	5	obelisk4	4.0	5	12	12.0	14	12.5
-rift_pylon	5	obelisk4	3.5	5	4.0	4	14	12.0
-rift_pylon	5	obelisk4	12	5	4.0	12.5	14	12.0
-rift_pylon	5	electrum	2	3	2	4	9	4
-rift_pylon	5	electrum	2	3	12	4	9	14
-rift_pylon	5	electrum	12	3	2	14	9	4
-rift_pylon	5	electrum	12	3	12	14	9	14
-rift_pylon	6	blackstone	0	0	0	16	2	16
-rift_pylon	6	electrum	1	2	1	15	3	15
-rift_pylon	6	shadow	2	3	2	14	5	14
-rift_pylon	6	deepstone	4	5	4	12	15	12
-rift_pylon	6	electrum	3	14	3	13	16	13
-rift_pylon	6	shadow	4.0	5	3.5	12.0	14	4
-rift_pylon	6	shadow	4.0	5	12	12.0	14	12.5
-rift_pylon	6	shadow	3.5	5	4.0	4	14	12.0
-rift_pylon	6	shadow	12	5	4.0	12.5	14	12.0
-rift_pylon	6	electrum	2	3	2	4	9	4
-rift_pylon	6	electrum	2	3	12	4	9	14
-rift_pylon	6	electrum	12	3	2	14	9	4
-rift_pylon	6	electrum	12	3	12	14	9	14
-rift_pylon	7	blackstone	0	0	0	16	2	16
-rift_pylon	7	electrum	1	2	1	15	3	15
-rift_pylon	7	shadow	2	3	2	14	5	14
-rift_pylon	7	deepstone	4	5	4	12	15	12
-rift_pylon	7	electrum	3	14	3	13	16	13
-rift_pylon	7	shadow	4.0	5	3.5	12.0	14	4
-rift_pylon	7	shadow	4.0	5	12	12.0	14	12.5
-rift_pylon	7	shadow	3.5	5	4.0	4	14	12.0
-rift_pylon	7	shadow	12	5	4.0	12.5	14	12.0
-rift_pylon	7	electrum	2	3	2	4	9	4
-rift_pylon	7	electrum	2	3	12	4	9	14
-rift_pylon	7	electrum	12	3	2	14	9	4
-rift_pylon	7	electrum	12	3	12	14	9	14
-rift_pylon	8	blackstone	3	0	3	13	2	13
-rift_pylon	8	electrum	6	2	6	10	3	10
-rift_pylon	8	blackstone	6	4	6	10	14	10
-rift_pylon	8	shadow	4	5	4	12	13	12
-rift_pylon	8	electrum	1	0	5	3	7	11
-rift_pylon	8	electrum	1.5	7	7	2.5	11	9
-rift_pylon	8	electrum	13	0	5	15	7	11
-rift_pylon	8	electrum	13.5	7	7	14.5	11	9
-rift_pylon	8	coals	7	14	7	9	16	9
-rift_pylon	9	blackstone	3	0	3	13	2	13
-rift_pylon	9	electrum	6	2	6	10	3	10
-rift_pylon	9	inlay0	6	4	6	10	14	10
-rift_pylon	9	obelisk0	4	5	4	12	13	12
-rift_pylon	9	electrum	1	0	5	3	7	11
-rift_pylon	9	electrum	1.5	7	7	2.5	11	9
-rift_pylon	9	electrum	13	0	5	15	7	11
-rift_pylon	9	electrum	13.5	7	7	14.5	11	9
-rift_pylon	9	moonstone	7	14	7	9	16	9
-rift_pylon	10	blackstone	3	0	3	13	2	13
-rift_pylon	10	electrum	6	2	6	10	3	10
-rift_pylon	10	inlay1	6	4	6	10	14	10
-rift_pylon	10	obelisk1	4	5	4	12	13	12
-rift_pylon	10	electrum	1	0	5	3	7	11
-rift_pylon	10	electrum	1.5	7	7	2.5	11	9
-rift_pylon	10	electrum	13	0	5	15	7	11
-rift_pylon	10	electrum	13.5	7	7	14.5	11	9
-rift_pylon	10	moonstone	7	14	7	9	16	9
-rift_pylon	11	blackstone	3	0	3	13	2	13
-rift_pylon	11	electrum	6	2	6	10	3	10
-rift_pylon	11	inlay2	6	4	6	10	14	10
-rift_pylon	11	obelisk2	4	5	4	12	13	12
-rift_pylon	11	electrum	1	0	5	3	7	11
-rift_pylon	11	electrum	1.5	7	7	2.5	11	9
-rift_pylon	11	electrum	13	0	5	15	7	11
-rift_pylon	11	electrum	13.5	7	7	14.5	11	9
-rift_pylon	11	moonstone	7	14	7	9	16	9
-rift_pylon	12	blackstone	3	0	3	13	2	13
-rift_pylon	12	electrum	6	2	6	10	3	10
-rift_pylon	12	inlay3	6	4	6	10	14	10
-rift_pylon	12	obelisk3	4	5	4	12	13	12
-rift_pylon	12	electrum	1	0	5	3	7	11
-rift_pylon	12	electrum	1.5	7	7	2.5	11	9
-rift_pylon	12	electrum	13	0	5	15	7	11
-rift_pylon	12	electrum	13.5	7	7	14.5	11	9
-rift_pylon	12	moonstone	7	14	7	9	16	9
-rift_pylon	13	blackstone	3	0	3	13	2	13
-rift_pylon	13	electrum	6	2	6	10	3	10
-rift_pylon	13	inlay4	6	4	6	10	14	10
-rift_pylon	13	obelisk4	4	5	4	12	13	12
-rift_pylon	13	electrum	1	0	5	3	7	11
-rift_pylon	13	electrum	1.5	7	7	2.5	11	9
-rift_pylon	13	electrum	13	0	5	15	7	11
-rift_pylon	13	electrum	13.5	7	7	14.5	11	9
-rift_pylon	13	moonstone	7	14	7	9	16	9
-rift_pylon	14	blackstone	3	0	3	13	2	13
-rift_pylon	14	electrum	6	2	6	10	3	10
-rift_pylon	14	blackstone	6	4	6	10	14	10
-rift_pylon	14	shadow	4	5	4	12	13	12
-rift_pylon	14	electrum	1	0	5	3	7	11
-rift_pylon	14	electrum	1.5	7	7	2.5	11	9
-rift_pylon	14	electrum	13	0	5	15	7	11
-rift_pylon	14	electrum	13.5	7	7	14.5	11	9
-rift_pylon	14	coals	7	14	7	9	16	9
-rift_pylon	15	blackstone	3	0	3	13	2	13
-rift_pylon	15	electrum	6	2	6	10	3	10
-rift_pylon	15	blackstone	6	4	6	10	14	10
-rift_pylon	15	shadow	4	5	4	12	13	12
-rift_pylon	15	electrum	1	0	5	3	7	11
-rift_pylon	15	electrum	1.5	7	7	2.5	11	9
-rift_pylon	15	electrum	13	0	5	15	7	11
-rift_pylon	15	electrum	13.5	7	7	14.5	11	9
-rift_pylon	15	coals	7	14	7	9	16	9
-rift_heart	0	blackstone	0	0	0	16	2	16
-rift_heart	0	electrum	1	2	1	15	3	15
-rift_heart	0	deepstone	2	3	2	14	5	14
-rift_heart	0	gold	5	5	5	11	6	11
-rift_heart	0	moonstone	6	6	6	10	7	10
-rift_heart	0	electrum	1	4	1	3	8	3
-rift_heart	0	opal	1.5	8	1.5	2.5	10	2.5
-rift_heart	0	electrum	1	4	13	3	8	15
-rift_heart	0	opal	1.5	8	13.5	2.5	10	14.5
-rift_heart	0	electrum	13	4	1	15	8	3
-rift_heart	0	opal	13.5	8	1.5	14.5	10	2.5
-rift_heart	0	electrum	13	4	13	15	8	15
-rift_heart	0	opal	13.5	8	13.5	14.5	10	14.5
-rift_heart	0	moonstone	6	9	6	10	16	10
-rift_heart	0	azimuth	5	10	5	11	15	11
-return_cache	0	deepstone	1	1	2	15	12	14
-return_cache	0	blackstone	0	0	1	16	2	15
-return_cache	0	electrum	0	8	1	16	10	15
-return_cache	0	nightstone	0.5	10	1.5	15.5	12	14.5
-return_cache	0	deepstone	1	12	3	15	14	13
-return_cache	0	electrum	2	1	1	4	12	15
-return_cache	0	electrum	2	12	2	4	14	14
-return_cache	0	electrum	12	1	1	14	12	15
-return_cache	0	electrum	12	12	2	14	14	14
-return_cache	0	gold	6	6	0	10	11	1.5
-return_cache	0	moonstone	7	8	0	9	10	16
+runestone	0	forged	1	0	3	15	2	13	63
+runestone	0	iron	2	2	4	14	3	12	31
+runestone	0	chisel	3	3	5.5	13	13	10.5	31
+runestone	0	chisel	4	13	5.5	12	15	10.5	31
+runestone	0	chisel	6	15	5.5	10	16	10.5	31
+runestone	0	rune0	4	4	5.25	12	13	5.5	62
+runestone	0	rune0	4	4	10.5	12	13	10.75	61
+runestone	0	forged	2	3	4	4	6	12	31
+runestone	0	iron	2.25	6	4.5	3.75	7	11.5	31
+runestone	0	forged	12	3	4	14	6	12	31
+runestone	0	iron	12.25	6	4.5	13.75	7	11.5	31
+runestone	1	forged	1	0	3	15	2	13	63
+runestone	1	iron	2	2	4	14	3	12	31
+runestone	1	chisel	3	3	5.5	13	13	10.5	31
+runestone	1	chisel	4	13	5.5	12	15	10.5	31
+runestone	1	chisel	6	15	5.5	10	16	10.5	31
+runestone	1	sign_water	4	4	5.25	12	13	5.5	62
+runestone	1	sign_water	4	4	10.5	12	13	10.75	61
+runestone	1	forged	2	3	4	4	6	12	31
+runestone	1	iron	2.25	6	4.5	3.75	7	11.5	31
+runestone	1	moonstone	2.625	7	5	3.375	11	11	31
+runestone	1	forged	12	3	4	14	6	12	31
+runestone	1	iron	12.25	6	4.5	13.75	7	11.5	31
+runestone	1	moonstone	12.625	7	5	13.375	11	11	31
+runestone	1	moonstone	7	14.5	5.25	9	16.25	10.75	63
+runestone	2	forged	1	0	3	15	2	13	63
+runestone	2	iron	2	2	4	14	3	12	31
+runestone	2	chisel	3	3	5.5	13	13	10.5	31
+runestone	2	chisel	4	13	5.5	12	15	10.5	31
+runestone	2	chisel	6	15	5.5	10	16	10.5	31
+runestone	2	sign_feather	4	4	5.25	12	13	5.5	62
+runestone	2	sign_feather	4	4	10.5	12	13	10.75	61
+runestone	2	forged	2	3	4	4	6	12	31
+runestone	2	iron	2.25	6	4.5	3.75	7	11.5	31
+runestone	2	moonstone	2.625	7	5	3.375	11	11	31
+runestone	2	forged	12	3	4	14	6	12	31
+runestone	2	iron	12.25	6	4.5	13.75	7	11.5	31
+runestone	2	moonstone	12.625	7	5	13.375	11	11	31
+runestone	2	moonstone	7	14.5	5.25	9	16.25	10.75	63
+runestone	3	forged	1	0	3	15	2	13	63
+runestone	3	iron	2	2	4	14	3	12	31
+runestone	3	chisel	3	3	5.5	13	13	10.5	31
+runestone	3	chisel	4	13	5.5	12	15	10.5	31
+runestone	3	chisel	6	15	5.5	10	16	10.5	31
+runestone	3	sign_beast	4	4	5.25	12	13	5.5	62
+runestone	3	sign_beast	4	4	10.5	12	13	10.75	61
+runestone	3	forged	2	3	4	4	6	12	31
+runestone	3	iron	2.25	6	4.5	3.75	7	11.5	31
+runestone	3	moonstone	2.625	7	5	3.375	11	11	31
+runestone	3	forged	12	3	4	14	6	12	31
+runestone	3	iron	12.25	6	4.5	13.75	7	11.5	31
+runestone	3	moonstone	12.625	7	5	13.375	11	11	31
+runestone	3	moonstone	7	14.5	5.25	9	16.25	10.75	63
+runestone	4	forged	1	0	3	15	2	13	63
+runestone	4	iron	2	2	4	14	3	12	31
+runestone	4	chisel	3	3	5.5	13	13	10.5	31
+runestone	4	chisel	4	13	5.5	12	15	10.5	31
+runestone	4	chisel	6	15	5.5	10	16	10.5	31
+runestone	4	sign_human	4	4	5.25	12	13	5.5	62
+runestone	4	sign_human	4	4	10.5	12	13	10.75	61
+runestone	4	forged	2	3	4	4	6	12	31
+runestone	4	iron	2.25	6	4.5	3.75	7	11.5	31
+runestone	4	moonstone	2.625	7	5	3.375	11	11	31
+runestone	4	forged	12	3	4	14	6	12	31
+runestone	4	iron	12.25	6	4.5	13.75	7	11.5	31
+runestone	4	moonstone	12.625	7	5	13.375	11	11	31
+runestone	4	moonstone	7	14.5	5.25	9	16.25	10.75	63
+runestone	5	forged	1	0	3	15	2	13	63
+runestone	5	iron	2	2	4	14	3	12	31
+runestone	5	chisel	3	3	5.5	13	13	10.5	31
+runestone	5	chisel	4	13	5.5	12	15	10.5	31
+runestone	5	chisel	6	15	5.5	10	16	10.5	31
+runestone	5	rune5	4	4	5.25	12	13	5.5	62
+runestone	5	rune5	4	4	10.5	12	13	10.75	61
+runestone	5	forged	2	3	4	4	6	12	31
+runestone	5	iron	2.25	6	4.5	3.75	7	11.5	31
+runestone	5	forged	12	3	4	14	6	12	31
+runestone	5	iron	12.25	6	4.5	13.75	7	11.5	31
+runic_altar	0	forged	0.5	0	2	15.5	1.5	14	63
+runic_altar	0	chisel	1.5	1.5	3	14.5	3.5	13	31
+runic_altar	0	forged	3	3.5	4	13	8.5	12	15
+runic_altar	0	rune0	6	3.75	3.75	10	8.25	4	62
+runic_altar	0	rune0	6	3.75	12	10	8.25	12.25	61
+runic_altar	0	chisel	2	8.5	3.5	14	9.5	12.5	63
+runic_altar	0	iron	2.5	9.5	4	13.5	10.5	12	31
+runic_altar	0	forged	4	10.5	5	12	12.5	11	15
+runic_altar	0	iron	3.25	2.5	3.5	4.75	8.5	12.5	15
+runic_altar	0	moonstone	3.5	4	3	4.5	6	13	63
+runic_altar	0	iron	11.25	2.5	3.5	12.75	8.5	12.5	15
+runic_altar	0	moonstone	11.5	4	3	12.5	6	13	63
+runic_altar	0	forged	1	12.5	4	12	15.25	12	47
+runic_altar	0	chisel	0.25	15.25	4	12.25	16	12	63
+runic_altar	0	rune0	4.25	16	5.25	9.75	16.125	10.75	31
+runic_altar	0	iron	12	13	5	14	15.5	11	55
+runic_altar	0	iron	14	13.75	6	15	15.5	10	55
+runic_altar	0	iron	15	14.25	7	16	15.5	9	55
+runic_altar	0	iron	0	13	4.25	2	15.75	11.75	59
+slavic_marker	0	cypress	3.5	0	3.5	12.5	2	12.5	63
+slavic_marker	0	rope	4	2	4	12	3.25	12	31
+slavic_marker	0	cypress	5	3.25	5	11	12.25	11	15
+slavic_marker	0	bark_face	5	5	4.75	11	12	5	30
+slavic_marker	0	bark_face	5	5	11	11	12	11.25	29
+slavic_marker	0	rope	4.5	4	4.5	11.5	5	11.5	63
+slavic_marker	0	cypress	3.5	12.25	4	12.5	13.5	12	63
+slavic_marker	0	brass	4.5	13.5	4.5	11.5	14.25	11.5	31
+slavic_marker	0	oak	5.5	14.25	5	10.5	16	11	31
+slavic_marker	0	oak	2	4.25	6	5	9	10	59
+slavic_marker	0	rope	1.75	6	5.65	5.25	7	10.35	59
+slavic_marker	0	oak	11	4.25	6	14	9	10	55
+slavic_marker	0	rope	10.75	6	5.65	14.25	7	10.35	55
+slavic_marker	0	cypress	1	7	7	3	11	9	63
+slavic_marker	0	reed	1.25	11	7.25	2.75	13	8.75	31
+slavic_marker	0	cypress	13	7	7	15	11	9	63
+slavic_marker	0	reed	13.25	11	7.25	14.75	13	8.75	31
+japanese_marker	0	forged	1	0	5	15	1.25	11	63
+japanese_marker	0	chisel	2.25	1.25	6.25	5.75	3	9.75	31
+japanese_marker	0	silt	3	3	7	5	14	9	15
+japanese_marker	0	brass	2.75	9	6.75	5.25	10	9.25	31
+japanese_marker	0	chisel	10.25	1.25	6.25	13.75	3	9.75	31
+japanese_marker	0	silt	11	3	7	13	14	9	15
+japanese_marker	0	brass	10.75	9	6.75	13.25	10	9.25	31
+japanese_marker	0	red_cord	1	10	6.825	15	11	9.175	63
+japanese_marker	0	red_cord	0	13	6.5	16	14.5	9.5	47
+japanese_marker	0	forged	0	14.5	6	16	15.5	10	63
+japanese_marker	0	forged	0	15.5	6	2	16	10	31
+japanese_marker	0	forged	14	15.5	6	16	16	10	31
+japanese_marker	0	rope	2.5	8.5	6.7	13.5	9.25	9.3	63
+japanese_marker	0	papyrus	5.75	3	6.25	10.25	11.5	6.5	63
+japanese_marker	0	papyrus	5.75	3	9.5	10.25	11.5	9.75	63
+japanese_marker	0	papyrus	2.5	6	6.28	3.5	9	6.65	63
+japanese_marker	0	papyrus	2.5	6	9.35	3.5	9	9.72	63
+japanese_marker	0	papyrus	12.5	6	6.28	13.5	9	6.65	63
+japanese_marker	0	papyrus	12.5	6	9.35	13.5	9	9.72	63
+egyptian_marker	0	shadow	2	0	2	14	1	14	63
+egyptian_marker	0	sandstone	3	1	3	13	3	13	31
+egyptian_marker	0	enamel	3.5	3	3.5	12.5	4	12.5	31
+egyptian_marker	0	brass	4	4	4	12	4.75	12	31
+egyptian_marker	0	sandstone	4.5	4.75	4.5	11.5	12	11.5	15
+egyptian_marker	0	rune3	5.25	5	4.25	10.75	11.5	4.5	62
+egyptian_marker	0	rune3	5.25	5	11.5	10.75	11.5	11.75	61
+egyptian_marker	0	enamel	4.25	5	4.25	5	11.75	11.75	63
+egyptian_marker	0	enamel	11	5	4.25	11.75	11.75	11.75	63
+egyptian_marker	0	enamel	4.25	12	4.25	11.75	12.75	11.75	63
+egyptian_marker	0	brass	5	12.75	5	11	14	11	31
+egyptian_marker	0	brass	6	14	6	10	15	10	31
+egyptian_marker	0	brass	7	15	7	9	16	9	31
+greek_marker	0	marbling	4	0	4	12	1.25	12	63
+greek_marker	0	brass	5	1.25	5	11	2	11	31
+greek_marker	0	marbling	6	2	6	10	5	10	15
+greek_marker	0	brass	5	5	5	11	5.75	11	47
+greek_marker	0	marbling	3.5	5.75	3.5	12.5	7	12.5	47
+greek_marker	0	marbling	2.125	7	2.125	13.875	8	13.875	63
+greek_marker	0	inlay4	2	8	2	14	9.5	3	47
+greek_marker	0	inlay4	2	8	13	14	9.5	14	47
+greek_marker	0	inlay4	2	8	3	3	9.5	13	44
+greek_marker	0	inlay4	13	8	3	14	9.5	13	44
+greek_marker	0	brass	1.875	9.5	1.875	14.125	10.25	3.125	63
+greek_marker	0	brass	1.875	9.5	12.875	14.125	10.25	14.125	63
+greek_marker	0	brass	1.875	9.5	3.125	3.125	10.25	12.875	60
+greek_marker	0	brass	12.875	9.5	3.125	14.125	10.25	12.875	60
+greek_marker	0	brass	0	8	6	2	9	10	59
+greek_marker	0	brass	0.5	9	6.5	1.5	11	9.5	15
+greek_marker	0	brass	0	11	6	2	11.75	10	63
+greek_marker	0	brass	14	8	6	16	9	10	55
+greek_marker	0	brass	14.5	9	6.5	15.5	11	9.5	15
+greek_marker	0	brass	14	11	6	16	11.75	10	63
+greek_marker	1	marbling	4	0	4	12	1.25	12	63
+greek_marker	1	brass	5	1.25	5	11	2	11	31
+greek_marker	1	marbling	6	2	6	10	5	10	15
+greek_marker	1	brass	5	5	5	11	5.75	11	47
+greek_marker	1	marbling	3.5	5.75	3.5	12.5	7	12.5	47
+greek_marker	1	marbling	2.125	7	2.125	13.875	8	13.875	47
+greek_marker	1	inlay4	2	8	2	14	9.5	3	47
+greek_marker	1	inlay4	2	8	13	14	9.5	14	47
+greek_marker	1	inlay4	2	8	3	3	9.5	13	44
+greek_marker	1	inlay4	13	8	3	14	9.5	13	44
+greek_marker	1	brass	1.875	9.5	1.875	14.125	10.25	3.125	63
+greek_marker	1	brass	1.875	9.5	12.875	14.125	10.25	14.125	63
+greek_marker	1	brass	1.875	9.5	3.125	3.125	10.25	12.875	60
+greek_marker	1	brass	12.875	9.5	3.125	14.125	10.25	12.875	60
+greek_marker	1	brass	0	8	6	2	9	10	59
+greek_marker	1	brass	0.5	9	6.5	1.5	11	9.5	15
+greek_marker	1	brass	0	11	6	2	11.75	10	63
+greek_marker	1	brass	14	8	6	16	9	10	55
+greek_marker	1	brass	14.5	9	6.5	15.5	11	9.5	15
+greek_marker	1	brass	14	11	6	16	11.75	10	63
+greek_marker	1	enamel	3	8	3	13	8.75	13	16
+greek_marker	1	moonstone	7	10.25	1	9	10.75	2	62
+greek_marker	1	moonstone	6	10.25	2	10	10.75	3	30
+greek_marker	1	moonstone	5	10.25	3	11	10.75	4	63
+greek_marker	1	moonstone	7	10.25	4	9	10.75	6	61
+greek_marker	1	brass	6.75	8.75	6.75	9.25	9.75	9.25	31
+greek_marker	2	marbling	4	0	4	12	1.25	12	63
+greek_marker	2	brass	5	1.25	5	11	2	11	31
+greek_marker	2	marbling	6	2	6	10	5	10	15
+greek_marker	2	brass	5	5	5	11	5.75	11	47
+greek_marker	2	marbling	3.5	5.75	3.5	12.5	7	12.5	47
+greek_marker	2	marbling	2.125	7	2.125	13.875	8	13.875	47
+greek_marker	2	inlay4	2	8	2	14	9.5	3	47
+greek_marker	2	inlay4	2	8	13	14	9.5	14	47
+greek_marker	2	inlay4	2	8	3	3	9.5	13	44
+greek_marker	2	inlay4	13	8	3	14	9.5	13	44
+greek_marker	2	brass	1.875	9.5	1.875	14.125	10.25	3.125	63
+greek_marker	2	brass	1.875	9.5	12.875	14.125	10.25	14.125	63
+greek_marker	2	brass	1.875	9.5	3.125	3.125	10.25	12.875	60
+greek_marker	2	brass	12.875	9.5	3.125	14.125	10.25	12.875	60
+greek_marker	2	brass	0	8	6	2	9	10	59
+greek_marker	2	brass	0.5	9	6.5	1.5	11	9.5	15
+greek_marker	2	brass	0	11	6	2	11.75	10	63
+greek_marker	2	brass	14	8	6	16	9	10	55
+greek_marker	2	brass	14.5	9	6.5	15.5	11	9.5	15
+greek_marker	2	brass	14	11	6	16	11.75	10	63
+greek_marker	2	enamel	3	8	3	13	8.75	13	16
+greek_marker	2	moonstone	14	10.25	7	15	10.75	9	51
+greek_marker	2	moonstone	13	10.25	6	14	10.75	10	23
+greek_marker	2	moonstone	12	10.25	5	13	10.75	11	63
+greek_marker	2	moonstone	10	10.25	7	12	10.75	9	59
+greek_marker	2	brass	6.75	8.75	6.75	9.25	9.75	9.25	31
+greek_marker	3	marbling	4	0	4	12	1.25	12	63
+greek_marker	3	brass	5	1.25	5	11	2	11	31
+greek_marker	3	marbling	6	2	6	10	5	10	15
+greek_marker	3	brass	5	5	5	11	5.75	11	47
+greek_marker	3	marbling	3.5	5.75	3.5	12.5	7	12.5	47
+greek_marker	3	marbling	2.125	7	2.125	13.875	8	13.875	47
+greek_marker	3	inlay4	2	8	2	14	9.5	3	47
+greek_marker	3	inlay4	2	8	13	14	9.5	14	47
+greek_marker	3	inlay4	2	8	3	3	9.5	13	44
+greek_marker	3	inlay4	13	8	3	14	9.5	13	44
+greek_marker	3	brass	1.875	9.5	1.875	14.125	10.25	3.125	63
+greek_marker	3	brass	1.875	9.5	12.875	14.125	10.25	14.125	63
+greek_marker	3	brass	1.875	9.5	3.125	3.125	10.25	12.875	60
+greek_marker	3	brass	12.875	9.5	3.125	14.125	10.25	12.875	60
+greek_marker	3	brass	0	8	6	2	9	10	59
+greek_marker	3	brass	0.5	9	6.5	1.5	11	9.5	15
+greek_marker	3	brass	0	11	6	2	11.75	10	63
+greek_marker	3	brass	14	8	6	16	9	10	55
+greek_marker	3	brass	14.5	9	6.5	15.5	11	9.5	15
+greek_marker	3	brass	14	11	6	16	11.75	10	63
+greek_marker	3	enamel	3	8	3	13	8.75	13	16
+greek_marker	3	moonstone	7	10.25	14	9	10.75	15	61
+greek_marker	3	moonstone	6	10.25	13	10	10.75	14	29
+greek_marker	3	moonstone	5	10.25	12	11	10.75	13	63
+greek_marker	3	moonstone	7	10.25	10	9	10.75	12	62
+greek_marker	3	brass	6.75	8.75	6.75	9.25	9.75	9.25	31
+greek_marker	4	marbling	4	0	4	12	1.25	12	63
+greek_marker	4	brass	5	1.25	5	11	2	11	31
+greek_marker	4	marbling	6	2	6	10	5	10	15
+greek_marker	4	brass	5	5	5	11	5.75	11	47
+greek_marker	4	marbling	3.5	5.75	3.5	12.5	7	12.5	47
+greek_marker	4	marbling	2.125	7	2.125	13.875	8	13.875	47
+greek_marker	4	inlay4	2	8	2	14	9.5	3	47
+greek_marker	4	inlay4	2	8	13	14	9.5	14	47
+greek_marker	4	inlay4	2	8	3	3	9.5	13	44
+greek_marker	4	inlay4	13	8	3	14	9.5	13	44
+greek_marker	4	brass	1.875	9.5	1.875	14.125	10.25	3.125	63
+greek_marker	4	brass	1.875	9.5	12.875	14.125	10.25	14.125	63
+greek_marker	4	brass	1.875	9.5	3.125	3.125	10.25	12.875	60
+greek_marker	4	brass	12.875	9.5	3.125	14.125	10.25	12.875	60
+greek_marker	4	brass	0	8	6	2	9	10	59
+greek_marker	4	brass	0.5	9	6.5	1.5	11	9.5	15
+greek_marker	4	brass	0	11	6	2	11.75	10	63
+greek_marker	4	brass	14	8	6	16	9	10	55
+greek_marker	4	brass	14.5	9	6.5	15.5	11	9.5	15
+greek_marker	4	brass	14	11	6	16	11.75	10	63
+greek_marker	4	enamel	3	8	3	13	8.75	13	16
+greek_marker	4	moonstone	1	10.25	7	2	10.75	9	51
+greek_marker	4	moonstone	2	10.25	6	3	10.75	10	27
+greek_marker	4	moonstone	3	10.25	5	4	10.75	11	63
+greek_marker	4	moonstone	4	10.25	7	6	10.75	9	55
+greek_marker	4	brass	6.75	8.75	6.75	9.25	9.75	9.25	31
+pantheon_altar	0	forged	0	0	0	16	1.25	16	63
+pantheon_altar	0	iron	1	1.25	1	15	2	15	31
+pantheon_altar	0	chisel	2.25	2	2.25	13.75	3.5	13.75	31
+pantheon_altar	0	chisel	3.5	3.5	3.5	12.5	10.5	12.5	15
+pantheon_altar	0	rune0	4.75	3.75	3.25	11.25	10.25	3.5	50
+pantheon_altar	0	rune0	4.75	3.75	12.5	11.25	10.25	12.75	49
+pantheon_altar	0	iron	2.25	10.5	2.25	13.75	11.25	13.75	47
+pantheon_altar	0	chisel	0.5	11.25	0.5	15.5	13.5	15.5	63
+pantheon_altar	0	forged	2.5	13.5	2.5	13.5	14	13.5	31
+pantheon_altar	0	rune0	4	14	4	12	14.5	12	31
+pantheon_altar	0	forged	2	2	2	5	11	5	31
+pantheon_altar	0	iron	1.875	6	1.875	5.125	7.25	5.125	63
+pantheon_altar	0	inlay0	1	13.5	1	3.5	15	3.5	31
+pantheon_altar	0	moonstone	0.5	15	0.5	2.5	16	2.5	63
+pantheon_altar	0	forged	11	2	2	14	11	5	31
+pantheon_altar	0	iron	10.875	6	1.875	14.125	7.25	5.125	63
+pantheon_altar	0	inlay0	12.5	13.5	1	15	15	3.5	31
+pantheon_altar	0	moonstone	13.5	15	0.5	15.5	16	2.5	63
+pantheon_altar	0	forged	11	2	11	14	11	14	31
+pantheon_altar	0	iron	10.875	6	10.875	14.125	7.25	14.125	63
+pantheon_altar	0	inlay0	12.5	13.5	12.5	15	15	15	31
+pantheon_altar	0	moonstone	13.5	15	13.5	15.5	16	15.5	63
+pantheon_altar	0	forged	2	2	11	5	11	14	31
+pantheon_altar	0	iron	1.875	6	10.875	5.125	7.25	14.125	63
+pantheon_altar	0	inlay0	1	13.5	12.5	3.5	15	15	31
+pantheon_altar	0	moonstone	0.5	15	13.5	2.5	16	15.5	63
+pantheon_altar	1	forged	0	0	0	16	1.25	16	63
+pantheon_altar	1	brass	1	1.25	1	15	2	15	31
+pantheon_altar	1	cypress	2.25	2	2.25	13.75	3.5	13.75	31
+pantheon_altar	1	cypress	3.5	3.5	3.5	12.5	10.5	12.5	15
+pantheon_altar	1	rune1	4.75	3.75	3.25	11.25	10.25	3.5	50
+pantheon_altar	1	rune1	4.75	3.75	12.5	11.25	10.25	12.75	49
+pantheon_altar	1	brass	2.25	10.5	2.25	13.75	11.25	13.75	47
+pantheon_altar	1	cypress	0.5	11.25	0.5	15.5	13.5	15.5	63
+pantheon_altar	1	forged	2.5	13.5	2.5	13.5	14	13.5	31
+pantheon_altar	1	rune1	4	14	4	12	14.5	12	31
+pantheon_altar	1	cypress	2	2	2	5	11	5	31
+pantheon_altar	1	rope	1.5	5	1.5	5.5	7	5.5	63
+pantheon_altar	1	frond	0.5	13.5	1	5	14.75	3.5	31
+pantheon_altar	1	leaf	1	14.75	1	3	16	5	63
+pantheon_altar	1	cypress	11	2	2	14	11	5	31
+pantheon_altar	1	rope	10.5	5	1.5	14.5	7	5.5	63
+pantheon_altar	1	frond	12.5	13.5	0.5	15	14.75	5	31
+pantheon_altar	1	leaf	11	14.75	1	15	16	3	63
+pantheon_altar	1	cypress	11	2	11	14	11	14	31
+pantheon_altar	1	rope	10.5	5	10.5	14.5	7	14.5	63
+pantheon_altar	1	frond	11	13.5	12.5	15.5	14.75	15	31
+pantheon_altar	1	leaf	13	14.75	11	15	16	15	63
+pantheon_altar	1	cypress	2	2	11	5	11	14	31
+pantheon_altar	1	rope	1.5	5	10.5	5.5	7	14.5	63
+pantheon_altar	1	frond	1	13.5	11	3.5	14.75	15.5	31
+pantheon_altar	1	leaf	1	14.75	13	5	16	15	63
+pantheon_altar	2	forged	0	0	0	16	1.25	16	63
+pantheon_altar	2	brass	1	1.25	1	15	2	15	31
+pantheon_altar	2	silt	2.25	2	2.25	13.75	3.5	13.75	31
+pantheon_altar	2	silt	3.5	3.5	3.5	12.5	10.5	12.5	15
+pantheon_altar	2	rune2	4.75	3.75	3.25	11.25	10.25	3.5	50
+pantheon_altar	2	rune2	4.75	3.75	12.5	11.25	10.25	12.75	49
+pantheon_altar	2	brass	2.25	10.5	2.25	13.75	11.25	13.75	47
+pantheon_altar	2	silt	0.5	11.25	0.5	15.5	13.5	15.5	63
+pantheon_altar	2	forged	2.5	13.5	2.5	13.5	14	13.5	31
+pantheon_altar	2	rune2	4	14	4	12	14.5	12	31
+pantheon_altar	2	forged	2	3	2	5	10.5	5	63
+pantheon_altar	2	red_cord	1.75	6	1.75	5.25	7.25	5.25	63
+pantheon_altar	2	forged	0	13.5	0	5	15	2	63
+pantheon_altar	2	brass	0	15	0	2	16	2	31
+pantheon_altar	2	forged	11	3	2	14	10.5	5	63
+pantheon_altar	2	red_cord	10.75	6	1.75	14.25	7.25	5.25	63
+pantheon_altar	2	forged	14	13.5	0	16	15	5	63
+pantheon_altar	2	brass	14	15	0	16	16	2	31
+pantheon_altar	2	forged	11	3	11	14	10.5	14	63
+pantheon_altar	2	red_cord	10.75	6	10.75	14.25	7.25	14.25	63
+pantheon_altar	2	forged	11	13.5	14	16	15	16	63
+pantheon_altar	2	brass	14	15	14	16	16	16	31
+pantheon_altar	2	forged	2	3	11	5	10.5	14	63
+pantheon_altar	2	red_cord	1.75	6	10.75	5.25	7.25	14.25	63
+pantheon_altar	2	forged	0	13.5	11	2	15	16	63
+pantheon_altar	2	brass	0	15	14	2	16	16	31
+pantheon_altar	3	forged	0	0	0	16	1.25	16	63
+pantheon_altar	3	enamel	1	1.25	1	15	2	15	31
+pantheon_altar	3	sandstone	2.25	2	2.25	13.75	3.5	13.75	31
+pantheon_altar	3	sandstone	3.5	3.5	3.5	12.5	10.5	12.5	15
+pantheon_altar	3	rune3	4.75	3.75	3.25	11.25	10.25	3.5	50
+pantheon_altar	3	rune3	4.75	3.75	12.5	11.25	10.25	12.75	49
+pantheon_altar	3	enamel	2.25	10.5	2.25	13.75	11.25	13.75	47
+pantheon_altar	3	sandstone	0.5	11.25	0.5	15.5	13.5	15.5	63
+pantheon_altar	3	forged	2.5	13.5	2.5	13.5	14	13.5	31
+pantheon_altar	3	rune3	4	14	4	12	14.5	12	31
+pantheon_altar	3	enamel	2	2	2	5	10.5	5	31
+pantheon_altar	3	brass	1.75	8.75	1.75	5.25	10	5.25	63
+pantheon_altar	3	brass	0.5	13.5	0.5	4	15	4	31
+pantheon_altar	3	enamel	1.25	15	1.25	3.25	16	3.25	31
+pantheon_altar	3	enamel	11	2	2	14	10.5	5	31
+pantheon_altar	3	brass	10.75	8.75	1.75	14.25	10	5.25	63
+pantheon_altar	3	brass	12	13.5	0.5	15.5	15	4	31
+pantheon_altar	3	enamel	12.75	15	1.25	14.75	16	3.25	31
+pantheon_altar	3	enamel	11	2	11	14	10.5	14	31
+pantheon_altar	3	brass	10.75	8.75	10.75	14.25	10	14.25	63
+pantheon_altar	3	brass	12	13.5	12	15.5	15	15.5	31
+pantheon_altar	3	enamel	12.75	15	12.75	14.75	16	14.75	31
+pantheon_altar	3	enamel	2	2	11	5	10.5	14	31
+pantheon_altar	3	brass	1.75	8.75	10.75	5.25	10	14.25	63
+pantheon_altar	3	brass	0.5	13.5	12	4	15	15.5	31
+pantheon_altar	3	enamel	1.25	15	12.75	3.25	16	14.75	31
+pantheon_altar	4	forged	0	0	0	16	1.25	16	63
+pantheon_altar	4	brass	1	1.25	1	15	2	15	31
+pantheon_altar	4	marbling	2.25	2	2.25	13.75	3.5	13.75	31
+pantheon_altar	4	marbling	3.5	3.5	3.5	12.5	10.5	12.5	15
+pantheon_altar	4	rune4	4.75	3.75	3.25	11.25	10.25	3.5	50
+pantheon_altar	4	rune4	4.75	3.75	12.5	11.25	10.25	12.75	49
+pantheon_altar	4	brass	2.25	10.5	2.25	13.75	11.25	13.75	47
+pantheon_altar	4	marbling	0.5	11.25	0.5	15.5	13.5	15.5	63
+pantheon_altar	4	forged	2.5	13.5	2.5	13.5	14	13.5	31
+pantheon_altar	4	rune4	4	14	4	12	14.5	12	31
+pantheon_altar	4	marbling	2	2	2	5	8.75	5	15
+pantheon_altar	4	marbling	1.5	8.75	1.5	5.5	10.5	5.5	63
+pantheon_altar	4	brass	1	13.5	1	4	14.25	4	31
+pantheon_altar	4	inlay4	1.5	14.25	1.5	3.5	15	3.5	31
+pantheon_altar	4	marbling	11	2	2	14	8.75	5	15
+pantheon_altar	4	marbling	10.5	8.75	1.5	14.5	10.5	5.5	63
+pantheon_altar	4	brass	12	13.5	1	15	14.25	4	31
+pantheon_altar	4	inlay4	12.5	14.25	1.5	14.5	15	3.5	31
+pantheon_altar	4	marbling	11	2	11	14	8.75	14	15
+pantheon_altar	4	marbling	10.5	8.75	10.5	14.5	10.5	14.5	63
+pantheon_altar	4	brass	12	13.5	12	15	14.25	15	31
+pantheon_altar	4	inlay4	12.5	14.25	12.5	14.5	15	14.5	31
+pantheon_altar	4	marbling	2	2	11	5	8.75	14	15
+pantheon_altar	4	marbling	1.5	8.75	10.5	5.5	10.5	14.5	63
+pantheon_altar	4	brass	1	13.5	12	4	14.25	15	31
+pantheon_altar	4	inlay4	1.5	14.25	12.5	3.5	15	14.5	31
+pantheon_altar	5	forged	0	0	0	16	1.25	16	63
+pantheon_altar	5	electrum	1	1.25	1	15	2	15	31
+pantheon_altar	5	shadow	2.25	2	2.25	13.75	3.5	13.75	31
+pantheon_altar	5	shadow	3.5	3.5	3.5	12.5	10.5	12.5	15
+pantheon_altar	5	rune5	4.75	3.75	3.25	11.25	10.25	3.5	50
+pantheon_altar	5	rune5	4.75	3.75	12.5	11.25	10.25	12.75	49
+pantheon_altar	5	electrum	2.25	10.5	2.25	13.75	11.25	13.75	47
+pantheon_altar	5	shadow	0.5	11.25	0.5	15.5	13.5	15.5	63
+pantheon_altar	5	forged	2.5	13.5	2.5	13.5	14	13.5	31
+pantheon_altar	5	rune5	4	14	4	12	14.5	12	31
+pantheon_altar	5	blackstone	2	2	2	5	10.5	5	31
+pantheon_altar	5	moonstone	1.875	5.25	1.75	5.125	7.25	5.25	63
+pantheon_altar	5	electrum	0.5	13.5	0.5	3.5	15	3.5	31
+pantheon_altar	5	roseglass	1.25	15	1.25	2.75	16	2.75	31
+pantheon_altar	5	blackstone	11	2	2	14	10.5	5	31
+pantheon_altar	5	moonstone	10.75	5.25	1.875	14.25	7.25	5.125	63
+pantheon_altar	5	electrum	12.5	13.5	0.5	15.5	15	3.5	31
+pantheon_altar	5	roseglass	13.25	15	1.25	14.75	16	2.75	31
+pantheon_altar	5	blackstone	11	2	11	14	10.5	14	31
+pantheon_altar	5	moonstone	10.875	5.25	10.75	14.125	7.25	14.25	63
+pantheon_altar	5	electrum	12.5	13.5	12.5	15.5	15	15.5	31
+pantheon_altar	5	roseglass	13.25	15	13.25	14.75	16	14.75	31
+pantheon_altar	5	blackstone	2	2	11	5	10.5	14	31
+pantheon_altar	5	moonstone	1.75	5.25	10.875	5.25	7.25	14.125	63
+pantheon_altar	5	electrum	0.5	13.5	12.5	3.5	15	15.5	31
+pantheon_altar	5	roseglass	1.25	15	13.25	2.75	16	14.75	31
+pantheon_altar	6	forged	0	0	0	16	1.25	16	63
+pantheon_altar	6	electrum	1	1.25	1	15	2	15	31
+pantheon_altar	6	shadow	2.25	2	2.25	13.75	3.5	13.75	31
+pantheon_altar	6	shadow	3.5	3.5	3.5	12.5	10.5	12.5	15
+pantheon_altar	6	rune5	4.75	3.75	3.25	11.25	10.25	3.5	50
+pantheon_altar	6	rune5	4.75	3.75	12.5	11.25	10.25	12.75	49
+pantheon_altar	6	electrum	2.25	10.5	2.25	13.75	11.25	13.75	47
+pantheon_altar	6	shadow	0.5	11.25	0.5	15.5	13.5	15.5	63
+pantheon_altar	6	forged	2.5	13.5	2.5	13.5	14	13.5	31
+pantheon_altar	6	rune5	4	14	4	12	14.5	12	31
+pantheon_altar	6	blackstone	2	2	2	5	10.5	5	31
+pantheon_altar	6	moonstone	1.875	5.25	1.75	5.125	7.25	5.25	63
+pantheon_altar	6	electrum	0.5	13.5	0.5	3.5	15	3.5	31
+pantheon_altar	6	roseglass	1.25	15	1.25	2.75	16	2.75	31
+pantheon_altar	6	blackstone	11	2	2	14	10.5	5	31
+pantheon_altar	6	moonstone	10.75	5.25	1.875	14.25	7.25	5.125	63
+pantheon_altar	6	electrum	12.5	13.5	0.5	15.5	15	3.5	31
+pantheon_altar	6	roseglass	13.25	15	1.25	14.75	16	2.75	31
+pantheon_altar	6	blackstone	11	2	11	14	10.5	14	31
+pantheon_altar	6	moonstone	10.875	5.25	10.75	14.125	7.25	14.25	63
+pantheon_altar	6	electrum	12.5	13.5	12.5	15.5	15	15.5	31
+pantheon_altar	6	roseglass	13.25	15	13.25	14.75	16	14.75	31
+pantheon_altar	6	blackstone	2	2	11	5	10.5	14	31
+pantheon_altar	6	moonstone	1.75	5.25	10.875	5.25	7.25	14.125	63
+pantheon_altar	6	electrum	0.5	13.5	12.5	3.5	15	15.5	31
+pantheon_altar	6	roseglass	1.25	15	13.25	2.75	16	14.75	31
+pantheon_altar	6	blackstone	0	13.5	5	3	28	11	63
+pantheon_altar	6	electrum	0.125	22	4	2.875	24	12	63
+pantheon_altar	6	moonstone	0	29	6	3	31	10	63
+pantheon_altar	6	blackstone	13	13.5	5	16	28	11	63
+pantheon_altar	6	electrum	13.125	22	4	15.875	24	12	63
+pantheon_altar	6	moonstone	13	29	6	16	31	10	63
+pantheon_altar	6	azimuth	3	15	7	13	28	9	35
+pantheon_altar	6	electrum	0.25	27	5.75	15.75	29	10.25	63
+inscription	0	chisel	0.5	0	3.5	15.5	2	12.5	63
+inscription	0	brass	1.5	2	5	14.5	2.75	11	31
+inscription	0	forged	2.5	2.75	6	13.5	14	10	15
+inscription	0	text	3.5	3.5	5.75	12.5	13	6	62
+inscription	0	text	3.5	3.5	10	12.5	13	10.25	61
+inscription	0	brass	1.5	14	5.25	14.5	14.75	10.75	63
+inscription	0	chisel	3.5	14.75	5.5	12.5	16	10.5	31
+inscription	0	chisel	1.5	3	6.25	3	13.75	9.75	59
+inscription	0	sunbrass	1.25	10	5.875	3.25	11	10.125	63
+inscription	0	chisel	13	3	6.25	14.5	13.75	9.75	55
+inscription	0	sunbrass	12.75	10	5.875	14.75	11	10.125	63
+inscription	0	red_cord	9.5	9.75	5	11	14	6	30
+inscription	0	brass	9	9	4.75	11.5	10.5	6.25	62
+inscription	0	red_cord	9.5	9.75	10	11	14	11	29
+inscription	0	brass	9	9	9.75	11.5	10.5	11.25	61
+seal_pedestal	0	marbling	2	0	2	14	1.5	14	63
+seal_pedestal	0	forged	3	1.5	3	13	2.5	13	31
+seal_pedestal	0	brass	4.5	2.5	4.5	11.5	3.25	11.5	31
+seal_pedestal	0	chisel	5	3.25	5	11	9.75	11	15
+seal_pedestal	0	brass	4	9.75	4	12	10.75	12	47
+seal_pedestal	0	forged	1.5	10.75	1.5	14.5	12.25	14.5	63
+seal_pedestal	0	coals	3.5	12.25	3.5	12.5	13.25	12.5	31
+seal_pedestal	0	marbling	6.75	3	4.25	9.25	9.75	5.25	46
+seal_pedestal	0	brass	2	12.25	2	4	14.75	4	31
+seal_pedestal	0	electrum	2.25	14.75	2.25	3.75	16	3.75	31
+seal_pedestal	0	marbling	10.75	3	6.75	11.75	9.75	9.25	39
+seal_pedestal	0	brass	12	12.25	2	14	14.75	4	31
+seal_pedestal	0	electrum	12.25	14.75	2.25	13.75	16	3.75	31
+seal_pedestal	0	marbling	6.75	3	10.75	9.25	9.75	11.75	45
+seal_pedestal	0	brass	12	12.25	12	14	14.75	14	31
+seal_pedestal	0	electrum	12.25	14.75	12.25	13.75	16	13.75	31
+seal_pedestal	0	marbling	4.25	3	6.75	5.25	9.75	9.25	43
+seal_pedestal	0	brass	2	12.25	12	4	14.75	14	31
+seal_pedestal	0	electrum	2.25	14.75	12.25	3.75	16	13.75	31
+seal_pedestal	1	marbling	2	0	2	14	1.5	14	63
+seal_pedestal	1	forged	3	1.5	3	13	2.5	13	31
+seal_pedestal	1	brass	4.5	2.5	4.5	11.5	3.25	11.5	31
+seal_pedestal	1	chisel	5	3.25	5	11	9.75	11	15
+seal_pedestal	1	brass	4	9.75	4	12	10.75	12	47
+seal_pedestal	1	forged	1.5	10.75	1.5	14.5	12.25	14.5	63
+seal_pedestal	1	coals	3.5	12.25	3.5	12.5	13.25	12.5	31
+seal_pedestal	1	marbling	6.75	3	4.25	9.25	9.75	5.25	46
+seal_pedestal	1	brass	2	12.25	2	4	14.75	4	31
+seal_pedestal	1	electrum	2.25	14.75	2.25	3.75	16	3.75	31
+seal_pedestal	1	inlay0	7.25	4	3.75	8.75	9	4.25	62
+seal_pedestal	1	marbling	10.75	3	6.75	11.75	9.75	9.25	39
+seal_pedestal	1	brass	12	12.25	2	14	14.75	4	31
+seal_pedestal	1	electrum	12.25	14.75	2.25	13.75	16	3.75	31
+seal_pedestal	1	inlay0	11.75	4	7.25	12.25	9	8.75	55
+seal_pedestal	1	marbling	6.75	3	10.75	9.25	9.75	11.75	45
+seal_pedestal	1	brass	12	12.25	12	14	14.75	14	31
+seal_pedestal	1	electrum	12.25	14.75	12.25	13.75	16	13.75	31
+seal_pedestal	1	inlay0	7.25	4	11.75	8.75	9	12.25	61
+seal_pedestal	1	marbling	4.25	3	6.75	5.25	9.75	9.25	43
+seal_pedestal	1	brass	2	12.25	12	4	14.75	14	31
+seal_pedestal	1	electrum	2.25	14.75	12.25	3.75	16	13.75	31
+seal_pedestal	1	inlay0	3.75	4	7.25	4.25	9	8.75	59
+seal_pedestal	1	brass	4	13.25	4	12	14	12	31
+seal_pedestal	1	rune0	4.5	14	4.5	11.5	14.75	11.5	31
+seal_pedestal	2	marbling	2	0	2	14	1.5	14	63
+seal_pedestal	2	forged	3	1.5	3	13	2.5	13	31
+seal_pedestal	2	brass	4.5	2.5	4.5	11.5	3.25	11.5	31
+seal_pedestal	2	chisel	5	3.25	5	11	9.75	11	15
+seal_pedestal	2	brass	4	9.75	4	12	10.75	12	47
+seal_pedestal	2	forged	1.5	10.75	1.5	14.5	12.25	14.5	63
+seal_pedestal	2	coals	3.5	12.25	3.5	12.5	13.25	12.5	31
+seal_pedestal	2	marbling	6.75	3	4.25	9.25	9.75	5.25	46
+seal_pedestal	2	brass	2	12.25	2	4	14.75	4	31
+seal_pedestal	2	electrum	2.25	14.75	2.25	3.75	16	3.75	31
+seal_pedestal	2	inlay1	7.25	4	3.75	8.75	9	4.25	62
+seal_pedestal	2	marbling	10.75	3	6.75	11.75	9.75	9.25	39
+seal_pedestal	2	brass	12	12.25	2	14	14.75	4	31
+seal_pedestal	2	electrum	12.25	14.75	2.25	13.75	16	3.75	31
+seal_pedestal	2	inlay1	11.75	4	7.25	12.25	9	8.75	55
+seal_pedestal	2	marbling	6.75	3	10.75	9.25	9.75	11.75	45
+seal_pedestal	2	brass	12	12.25	12	14	14.75	14	31
+seal_pedestal	2	electrum	12.25	14.75	12.25	13.75	16	13.75	31
+seal_pedestal	2	inlay1	7.25	4	11.75	8.75	9	12.25	61
+seal_pedestal	2	marbling	4.25	3	6.75	5.25	9.75	9.25	43
+seal_pedestal	2	brass	2	12.25	12	4	14.75	14	31
+seal_pedestal	2	electrum	2.25	14.75	12.25	3.75	16	13.75	31
+seal_pedestal	2	inlay1	3.75	4	7.25	4.25	9	8.75	59
+seal_pedestal	2	brass	4	13.25	4	12	14	12	31
+seal_pedestal	2	rune1	4.5	14	4.5	11.5	14.75	11.5	31
+seal_pedestal	3	marbling	2	0	2	14	1.5	14	63
+seal_pedestal	3	forged	3	1.5	3	13	2.5	13	31
+seal_pedestal	3	brass	4.5	2.5	4.5	11.5	3.25	11.5	31
+seal_pedestal	3	chisel	5	3.25	5	11	9.75	11	15
+seal_pedestal	3	brass	4	9.75	4	12	10.75	12	47
+seal_pedestal	3	forged	1.5	10.75	1.5	14.5	12.25	14.5	63
+seal_pedestal	3	coals	3.5	12.25	3.5	12.5	13.25	12.5	31
+seal_pedestal	3	marbling	6.75	3	4.25	9.25	9.75	5.25	46
+seal_pedestal	3	brass	2	12.25	2	4	14.75	4	31
+seal_pedestal	3	electrum	2.25	14.75	2.25	3.75	16	3.75	31
+seal_pedestal	3	inlay2	7.25	4	3.75	8.75	9	4.25	62
+seal_pedestal	3	marbling	10.75	3	6.75	11.75	9.75	9.25	39
+seal_pedestal	3	brass	12	12.25	2	14	14.75	4	31
+seal_pedestal	3	electrum	12.25	14.75	2.25	13.75	16	3.75	31
+seal_pedestal	3	inlay2	11.75	4	7.25	12.25	9	8.75	55
+seal_pedestal	3	marbling	6.75	3	10.75	9.25	9.75	11.75	45
+seal_pedestal	3	brass	12	12.25	12	14	14.75	14	31
+seal_pedestal	3	electrum	12.25	14.75	12.25	13.75	16	13.75	31
+seal_pedestal	3	inlay2	7.25	4	11.75	8.75	9	12.25	61
+seal_pedestal	3	marbling	4.25	3	6.75	5.25	9.75	9.25	43
+seal_pedestal	3	brass	2	12.25	12	4	14.75	14	31
+seal_pedestal	3	electrum	2.25	14.75	12.25	3.75	16	13.75	31
+seal_pedestal	3	inlay2	3.75	4	7.25	4.25	9	8.75	59
+seal_pedestal	3	brass	4	13.25	4	12	14	12	31
+seal_pedestal	3	rune2	4.5	14	4.5	11.5	14.75	11.5	31
+seal_pedestal	4	marbling	2	0	2	14	1.5	14	63
+seal_pedestal	4	forged	3	1.5	3	13	2.5	13	31
+seal_pedestal	4	brass	4.5	2.5	4.5	11.5	3.25	11.5	31
+seal_pedestal	4	chisel	5	3.25	5	11	9.75	11	15
+seal_pedestal	4	brass	4	9.75	4	12	10.75	12	47
+seal_pedestal	4	forged	1.5	10.75	1.5	14.5	12.25	14.5	63
+seal_pedestal	4	coals	3.5	12.25	3.5	12.5	13.25	12.5	31
+seal_pedestal	4	marbling	6.75	3	4.25	9.25	9.75	5.25	46
+seal_pedestal	4	brass	2	12.25	2	4	14.75	4	31
+seal_pedestal	4	electrum	2.25	14.75	2.25	3.75	16	3.75	31
+seal_pedestal	4	inlay3	7.25	4	3.75	8.75	9	4.25	62
+seal_pedestal	4	marbling	10.75	3	6.75	11.75	9.75	9.25	39
+seal_pedestal	4	brass	12	12.25	2	14	14.75	4	31
+seal_pedestal	4	electrum	12.25	14.75	2.25	13.75	16	3.75	31
+seal_pedestal	4	inlay3	11.75	4	7.25	12.25	9	8.75	55
+seal_pedestal	4	marbling	6.75	3	10.75	9.25	9.75	11.75	45
+seal_pedestal	4	brass	12	12.25	12	14	14.75	14	31
+seal_pedestal	4	electrum	12.25	14.75	12.25	13.75	16	13.75	31
+seal_pedestal	4	inlay3	7.25	4	11.75	8.75	9	12.25	61
+seal_pedestal	4	marbling	4.25	3	6.75	5.25	9.75	9.25	43
+seal_pedestal	4	brass	2	12.25	12	4	14.75	14	31
+seal_pedestal	4	electrum	2.25	14.75	12.25	3.75	16	13.75	31
+seal_pedestal	4	inlay3	3.75	4	7.25	4.25	9	8.75	59
+seal_pedestal	4	brass	4	13.25	4	12	14	12	31
+seal_pedestal	4	rune3	4.5	14	4.5	11.5	14.75	11.5	31
+seal_pedestal	5	marbling	2	0	2	14	1.5	14	63
+seal_pedestal	5	forged	3	1.5	3	13	2.5	13	31
+seal_pedestal	5	brass	4.5	2.5	4.5	11.5	3.25	11.5	31
+seal_pedestal	5	chisel	5	3.25	5	11	9.75	11	15
+seal_pedestal	5	brass	4	9.75	4	12	10.75	12	47
+seal_pedestal	5	forged	1.5	10.75	1.5	14.5	12.25	14.5	63
+seal_pedestal	5	coals	3.5	12.25	3.5	12.5	13.25	12.5	31
+seal_pedestal	5	marbling	6.75	3	4.25	9.25	9.75	5.25	46
+seal_pedestal	5	brass	2	12.25	2	4	14.75	4	31
+seal_pedestal	5	electrum	2.25	14.75	2.25	3.75	16	3.75	31
+seal_pedestal	5	inlay4	7.25	4	3.75	8.75	9	4.25	62
+seal_pedestal	5	marbling	10.75	3	6.75	11.75	9.75	9.25	39
+seal_pedestal	5	brass	12	12.25	2	14	14.75	4	31
+seal_pedestal	5	electrum	12.25	14.75	2.25	13.75	16	3.75	31
+seal_pedestal	5	inlay4	11.75	4	7.25	12.25	9	8.75	55
+seal_pedestal	5	marbling	6.75	3	10.75	9.25	9.75	11.75	45
+seal_pedestal	5	brass	12	12.25	12	14	14.75	14	31
+seal_pedestal	5	electrum	12.25	14.75	12.25	13.75	16	13.75	31
+seal_pedestal	5	inlay4	7.25	4	11.75	8.75	9	12.25	61
+seal_pedestal	5	marbling	4.25	3	6.75	5.25	9.75	9.25	43
+seal_pedestal	5	brass	2	12.25	12	4	14.75	14	31
+seal_pedestal	5	electrum	2.25	14.75	12.25	3.75	16	13.75	31
+seal_pedestal	5	inlay4	3.75	4	7.25	4.25	9	8.75	59
+seal_pedestal	5	brass	4	13.25	4	12	14	12	31
+seal_pedestal	5	rune4	4.5	14	4.5	11.5	14.75	11.5	31
+seal_pedestal	6	marbling	2	0	2	14	1.5	14	63
+seal_pedestal	6	forged	3	1.5	3	13	2.5	13	31
+seal_pedestal	6	brass	4.5	2.5	4.5	11.5	3.25	11.5	31
+seal_pedestal	6	chisel	5	3.25	5	11	9.75	11	15
+seal_pedestal	6	brass	4	9.75	4	12	10.75	12	47
+seal_pedestal	6	forged	1.5	10.75	1.5	14.5	12.25	14.5	63
+seal_pedestal	6	coals	3.5	12.25	3.5	12.5	13.25	12.5	31
+seal_pedestal	6	marbling	6.75	3	4.25	9.25	9.75	5.25	46
+seal_pedestal	6	brass	2	12.25	2	4	14.75	4	31
+seal_pedestal	6	electrum	2.25	14.75	2.25	3.75	16	3.75	31
+seal_pedestal	6	inlay5	7.25	4	3.75	8.75	9	4.25	62
+seal_pedestal	6	marbling	10.75	3	6.75	11.75	9.75	9.25	39
+seal_pedestal	6	brass	12	12.25	2	14	14.75	4	31
+seal_pedestal	6	electrum	12.25	14.75	2.25	13.75	16	3.75	31
+seal_pedestal	6	inlay5	11.75	4	7.25	12.25	9	8.75	55
+seal_pedestal	6	marbling	6.75	3	10.75	9.25	9.75	11.75	45
+seal_pedestal	6	brass	12	12.25	12	14	14.75	14	31
+seal_pedestal	6	electrum	12.25	14.75	12.25	13.75	16	13.75	31
+seal_pedestal	6	inlay5	7.25	4	11.75	8.75	9	12.25	61
+seal_pedestal	6	marbling	4.25	3	6.75	5.25	9.75	9.25	43
+seal_pedestal	6	brass	2	12.25	12	4	14.75	14	31
+seal_pedestal	6	electrum	2.25	14.75	12.25	3.75	16	13.75	31
+seal_pedestal	6	inlay5	3.75	4	7.25	4.25	9	8.75	59
+seal_pedestal	6	brass	4	13.25	4	12	14	12	31
+seal_pedestal	6	rune5	4.5	14	4.5	11.5	14.75	11.5	31
+reflector	0	forged	0.5	0	0.5	15.5	1.5	15.5	63
+reflector	0	chisel	1	1.5	1	15	2.75	15	31
+reflector	0	shadow	2	2.75	2	14	3.5	14	31
+reflector	0	brass	5.5	3.5	5.5	10.5	5.5	10.5	31
+reflector	0	brass	1.25	2.75	6.5	2.75	10	9.5	15
+reflector	0	enamel	0.75	8.25	6.25	3.25	10.75	9.75	63
+reflector	0	brass	13.25	2.75	6.5	14.75	10	9.5	15
+reflector	0	enamel	12.75	8.25	6.25	15.25	10.75	9.75	63
+reflector	0	brass	3	6	7	13	13	9	63
+reflector	0	brass	4	5	7.125	12	6	8.875	47
+reflector	0	brass	4	13	7.125	12	14	8.875	31
+reflector	0	brass	5.5	14	7.25	10.5	15	8.75	31
+reflector	0	moonstone	7	15	7	9	16	9	63
+reflector	0	ocean_glass	4	6.25	6.68	12	12.75	7	62
+reflector	0	ocean_glass	5.25	5.6	6.72	10.75	6.25	7.125	46
+reflector	0	ocean_glass	5.25	12.75	6.72	10.75	13.4	7.125	30
+reflector	0	rune5	4.5	6.25	9	11.5	12.75	9.4	61
+reflector	0	moonstone	7	3.5	1	9	4	2	62
+reflector	0	moonstone	6	3.5	2	10	4	3	30
+reflector	0	moonstone	5	3.5	3	11	4	4	31
+reflector	0	moonstone	7	3.5	4	9	4	6	28
+reflector	1	forged	0.5	0	0.5	15.5	1.5	15.5	63
+reflector	1	chisel	1	1.5	1	15	2.75	15	31
+reflector	1	shadow	2	2.75	2	14	3.5	14	31
+reflector	1	brass	5.5	3.5	5.5	10.5	5.5	10.5	31
+reflector	1	brass	6.5	2.75	1.25	9.5	10	2.75	15
+reflector	1	enamel	6.25	8.25	0.75	9.75	10.75	3.25	63
+reflector	1	brass	6.5	2.75	13.25	9.5	10	14.75	15
+reflector	1	enamel	6.25	8.25	12.75	9.75	10.75	15.25	63
+reflector	1	brass	7	6	3	9	13	13	63
+reflector	1	brass	7.125	5	4	8.875	6	12	47
+reflector	1	brass	7.125	13	4	8.875	14	12	31
+reflector	1	brass	7.25	14	5.5	8.75	15	10.5	31
+reflector	1	moonstone	7	15	7	9	16	9	63
+reflector	1	ocean_glass	9	6.25	4	9.32	12.75	12	55
+reflector	1	ocean_glass	8.875	5.6	5.25	9.28	6.25	10.75	39
+reflector	1	ocean_glass	8.875	12.75	5.25	9.28	13.4	10.75	23
+reflector	1	rune5	6.6	6.25	4.5	7	12.75	11.5	59
+reflector	1	moonstone	14	3.5	7	15	4	9	55
+reflector	1	moonstone	13	3.5	6	14	4	10	23
+reflector	1	moonstone	12	3.5	5	13	4	11	31
+reflector	1	moonstone	10	3.5	7	12	4	9	19
+reflector	2	forged	0.5	0	0.5	15.5	1.5	15.5	63
+reflector	2	chisel	1	1.5	1	15	2.75	15	31
+reflector	2	shadow	2	2.75	2	14	3.5	14	31
+reflector	2	brass	5.5	3.5	5.5	10.5	5.5	10.5	31
+reflector	2	brass	13.25	2.75	6.5	14.75	10	9.5	15
+reflector	2	enamel	12.75	8.25	6.25	15.25	10.75	9.75	63
+reflector	2	brass	1.25	2.75	6.5	2.75	10	9.5	15
+reflector	2	enamel	0.75	8.25	6.25	3.25	10.75	9.75	63
+reflector	2	brass	3	6	7	13	13	9	63
+reflector	2	brass	4	5	7.125	12	6	8.875	47
+reflector	2	brass	4	13	7.125	12	14	8.875	31
+reflector	2	brass	5.5	14	7.25	10.5	15	8.75	31
+reflector	2	moonstone	7	15	7	9	16	9	63
+reflector	2	ocean_glass	4	6.25	9	12	12.75	9.32	61
+reflector	2	ocean_glass	5.25	5.6	8.875	10.75	6.25	9.28	45
+reflector	2	ocean_glass	5.25	12.75	8.875	10.75	13.4	9.28	29
+reflector	2	rune5	4.5	6.25	6.6	11.5	12.75	7	62
+reflector	2	moonstone	7	3.5	14	9	4	15	61
+reflector	2	moonstone	6	3.5	13	10	4	14	29
+reflector	2	moonstone	5	3.5	12	11	4	13	31
+reflector	2	moonstone	7	3.5	10	9	4	12	28
+reflector	3	forged	0.5	0	0.5	15.5	1.5	15.5	63
+reflector	3	chisel	1	1.5	1	15	2.75	15	31
+reflector	3	shadow	2	2.75	2	14	3.5	14	31
+reflector	3	brass	5.5	3.5	5.5	10.5	5.5	10.5	31
+reflector	3	brass	6.5	2.75	13.25	9.5	10	14.75	15
+reflector	3	enamel	6.25	8.25	12.75	9.75	10.75	15.25	63
+reflector	3	brass	6.5	2.75	1.25	9.5	10	2.75	15
+reflector	3	enamel	6.25	8.25	0.75	9.75	10.75	3.25	63
+reflector	3	brass	7	6	3	9	13	13	63
+reflector	3	brass	7.125	5	4	8.875	6	12	47
+reflector	3	brass	7.125	13	4	8.875	14	12	31
+reflector	3	brass	7.25	14	5.5	8.75	15	10.5	31
+reflector	3	moonstone	7	15	7	9	16	9	63
+reflector	3	ocean_glass	6.68	6.25	4	7	12.75	12	59
+reflector	3	ocean_glass	6.72	5.6	5.25	7.125	6.25	10.75	43
+reflector	3	ocean_glass	6.72	12.75	5.25	7.125	13.4	10.75	27
+reflector	3	rune5	9	6.25	4.5	9.4	12.75	11.5	55
+reflector	3	moonstone	1	3.5	7	2	4	9	59
+reflector	3	moonstone	2	3.5	6	3	4	10	27
+reflector	3	moonstone	3	3.5	5	4	4	11	31
+reflector	3	moonstone	4	3.5	7	6	4	9	19
+water_bowl	0	chisel	3.5	0	3.5	12.5	1.5	12.5	63
+water_bowl	0	enamel	4	1.5	4	12	2.5	12	15
+water_bowl	0	chisel	2.5	2.5	2.5	13.5	5.5	13.5	47
+water_bowl	0	forged	1.5	5.5	1.5	14.5	6.5	14.5	63
+water_bowl	0	chisel	1	6.5	1	15	9.5	3	63
+water_bowl	0	chisel	1	6.5	13	15	9.5	15	63
+water_bowl	0	chisel	1	6.5	3	3	9.5	13	60
+water_bowl	0	chisel	13	6.5	3	15	9.5	13	60
+water_bowl	0	iron	1.25	9.5	1.25	14.75	10.25	3	31
+water_bowl	0	iron	1.25	9.5	13	14.75	10.25	14.75	31
+water_bowl	0	iron	1.25	9.5	3	3	10.25	13	28
+water_bowl	0	iron	13	9.5	3	14.75	10.25	13	28
+water_bowl	0	enamel	6.25	5	0.65	9.75	9.75	1.5	63
+water_bowl	0	moonstone	7	6	0.35	9	8	0.65	62
+water_bowl	0	enamel	14.5	5	6.25	15.35	9.75	9.75	63
+water_bowl	0	moonstone	15.35	6	7	15.65	8	9	55
+water_bowl	0	enamel	6.25	5	14.5	9.75	9.75	15.35	63
+water_bowl	0	moonstone	7	6	15.35	9	8	15.65	61
+water_bowl	0	enamel	0.65	5	6.25	1.5	9.75	9.75	63
+water_bowl	0	moonstone	0.35	6	7	0.65	8	9	59
+water_bowl	1	chisel	3.5	0	3.5	12.5	1.5	12.5	63
+water_bowl	1	enamel	4	1.5	4	12	2.5	12	15
+water_bowl	1	chisel	2.5	2.5	2.5	13.5	5.5	13.5	47
+water_bowl	1	forged	1.5	5.5	1.5	14.5	6.5	14.5	47
+water_bowl	1	chisel	1	6.5	1	15	9.5	3	62
+water_bowl	1	chisel	1	6.5	13	15	9.5	15	61
+water_bowl	1	chisel	1	6.5	3	3	9.5	13	56
+water_bowl	1	chisel	13	6.5	3	15	9.5	13	52
+water_bowl	1	iron	1.25	9.5	1.25	14.75	10.25	3	31
+water_bowl	1	iron	1.25	9.5	13	14.75	10.25	14.75	31
+water_bowl	1	iron	1.25	9.5	3	3	10.25	13	28
+water_bowl	1	iron	13	9.5	3	14.75	10.25	13	28
+water_bowl	1	enamel	6.25	5	0.65	9.75	9.75	1.5	63
+water_bowl	1	moonstone	7	6	0.35	9	8	0.65	62
+water_bowl	1	enamel	14.5	5	6.25	15.35	9.75	9.75	63
+water_bowl	1	moonstone	15.35	6	7	15.65	8	9	55
+water_bowl	1	enamel	6.25	5	14.5	9.75	9.75	15.35	63
+water_bowl	1	moonstone	7	6	15.35	9	8	15.65	61
+water_bowl	1	enamel	0.65	5	6.25	1.5	9.75	9.75	63
+water_bowl	1	moonstone	0.35	6	7	0.65	8	9	59
+water_bowl	1	river	3	6.5	3	13	9.75	13	16
+water_bowl	2	chisel	3.5	0	3.5	12.5	1.5	12.5	63
+water_bowl	2	enamel	4	1.5	4	12	2.5	12	15
+water_bowl	2	chisel	2.5	2.5	2.5	13.5	5.5	13.5	47
+water_bowl	2	forged	1.5	5.5	1.5	14.5	6.5	14.5	47
+water_bowl	2	chisel	1	6.5	1	15	9.5	3	62
+water_bowl	2	chisel	1	6.5	13	15	9.5	15	61
+water_bowl	2	chisel	1	6.5	3	3	9.5	13	56
+water_bowl	2	chisel	13	6.5	3	15	9.5	13	52
+water_bowl	2	iron	1.25	9.5	1.25	14.75	10.25	3	31
+water_bowl	2	iron	1.25	9.5	13	14.75	10.25	14.75	31
+water_bowl	2	iron	1.25	9.5	3	3	10.25	13	28
+water_bowl	2	iron	13	9.5	3	14.75	10.25	13	28
+water_bowl	2	enamel	6.25	5	0.65	9.75	9.75	1.5	63
+water_bowl	2	moonstone	7	6	0.35	9	8	0.65	62
+water_bowl	2	enamel	14.5	5	6.25	15.35	9.75	9.75	63
+water_bowl	2	moonstone	15.35	6	7	15.65	8	9	55
+water_bowl	2	enamel	6.25	5	14.5	9.75	9.75	15.35	63
+water_bowl	2	moonstone	7	6	15.35	9	8	15.65	61
+water_bowl	2	enamel	0.65	5	6.25	1.5	9.75	9.75	63
+water_bowl	2	moonstone	0.35	6	7	0.65	8	9	59
+water_bowl	2	red_cord	3	6.5	3	13	9.75	13	16
+water_bowl	2	sun_disc	5.5	9.75	5.5	10.5	10.4	10.5	31
+ritual_lamp	0	forged	3.5	0	3.5	12.5	1.5	12.5	63
+ritual_lamp	0	brass	4.5	1.5	4.5	11.5	2.25	11.5	31
+ritual_lamp	0	forged	6	2.25	6	10	5.25	10	15
+ritual_lamp	0	forged	3	5.25	3	13	6.5	13	63
+ritual_lamp	0	brass	4	6.5	4	12	7.25	12	31
+ritual_lamp	0	coals	5	7.25	5	11	8	11	31
+ritual_lamp	0	forged	4	7.25	4	5	12.5	5	15
+ritual_lamp	0	forged	4	7.25	11	5	12.5	12	15
+ritual_lamp	0	forged	11	7.25	4	12	12.5	5	15
+ritual_lamp	0	forged	11	7.25	11	12	12.5	12	15
+ritual_lamp	0	forged	2	12.5	2	14	13.5	14	63
+ritual_lamp	0	brass	3.5	13.5	3.5	12.5	14	12.5	31
+ritual_lamp	0	forged	5	14	5	11	15	11	31
+ritual_lamp	0	sunbrass	7	15	7	9	16	9	31
+ritual_lamp	1	forged	3.5	0	3.5	12.5	1.5	12.5	63
+ritual_lamp	1	brass	4.5	1.5	4.5	11.5	2.25	11.5	31
+ritual_lamp	1	forged	6	2.25	6	10	5.25	10	15
+ritual_lamp	1	forged	3	5.25	3	13	6.5	13	63
+ritual_lamp	1	brass	4	6.5	4	12	7.25	12	31
+ritual_lamp	1	coals	5	7.25	5	11	8	11	31
+ritual_lamp	1	forged	4	7.25	4	5	12.5	5	15
+ritual_lamp	1	forged	4	7.25	11	5	12.5	12	15
+ritual_lamp	1	forged	11	7.25	4	12	12.5	5	15
+ritual_lamp	1	forged	11	7.25	11	12	12.5	12	15
+ritual_lamp	1	forged	2	12.5	2	14	13.5	14	63
+ritual_lamp	1	brass	3.5	13.5	3.5	12.5	14	12.5	31
+ritual_lamp	1	forged	5	14	5	11	15	11	31
+ritual_lamp	1	sunbrass	7	15	7	9	16	9	31
+ritual_lamp	1	beacon	5.625	8	5.625	10.375	12.5	10.375	15
+ritual_lamp	1	flame	5.375	8.25	5.375	10.625	9	10.625	63
+wind_banner	0	forged	3	0	4	13	1.5	12	63
+wind_banner	0	brass	5.5	1.5	5.5	10.5	2.5	10.5	31
+wind_banner	0	cypress	7	2.5	7	9	24.5	9	15
+wind_banner	0	brass	6.5	24.5	6.5	9.5	26.5	9.5	63
+wind_banner	0	moonstone	7	26.5	7	9	28.5	9	31
+wind_banner	0	cypress	0.5	22.5	6.75	15.5	23.75	9.25	63
+wind_banner	0	leaf	4.5	11	6.625	11.5	22.5	9.375	63
+wind_banner	0	banner1	4.375	13	6.375	11.625	22	6.625	63
+wind_banner	0	banner1	4.375	13	9.375	11.625	22	9.625	63
+wind_banner	0	rope	2	18	7.25	4	23	8.75	47
+wind_banner	0	inlay1	0.875	12	7	4.125	18	8	63
+wind_banner	0	red_cord	1	8	7.25	2.5	12.25	8.5	63
+wind_banner	0	rope	12	18	7.25	14	23	8.75	47
+wind_banner	0	inlay1	10.875	12	7	14.125	18	8	55
+wind_banner	0	red_cord	11	8	7.25	12.5	12.25	8.5	63
+wind_banner	0	inlay1	5	6.5	6.4	6.625	11	7.35	63
+wind_banner	0	inlay1	7.5	8.5	6.4	9.125	11	7.35	63
+wind_banner	0	inlay1	10	10.5	6.4	11.625	11	7.35	63
+war_banner	0	forged	3	0	4	13	1.5	12	63
+war_banner	0	brass	5.5	1.5	5.5	10.5	2.5	10.5	31
+war_banner	0	cypress	7	2.5	7	9	24.5	9	15
+war_banner	0	brass	6.5	24.5	6.5	9.5	26.5	9.5	47
+war_banner	0	moonstone	7	26.5	7	9	28.5	9	31
+war_banner	0	brass	0	22	6.25	16	23.5	9.75	63
+war_banner	0	inlay4	2	12	6.75	14	22	9.25	32
+war_banner	0	banner4	3	12	6.5	13	22	6.75	46
+war_banner	0	banner4	3	12	9.25	13	22	9.5	45
+war_banner	0	brass	1.5	11	6.625	3	24	9.375	47
+war_banner	0	brass	1	22.25	6.35	3.5	26	9.65	31
+war_banner	0	brass	13	11	6.625	14.5	24	9.375	47
+war_banner	0	brass	12.5	22.25	6.35	15	26	9.65	31
+war_banner	0	inlay4	3	10	6.8125	13	12	9.1875	47
+war_banner	0	inlay4	5	8	6.875	11	10	9.125	47
+war_banner	0	brass	6.5	6.5	6.875	9.5	8	9.125	47
+war_banner	0	sun_disc	6.25	25.25	6.25	9.75	28.25	9.75	63
+war_banner	0	brass	7.5	28.25	7.25	8.5	30.25	8.75	31
+trial_banner	0	forged	3	0	4	13	1.5	12	63
+trial_banner	0	brass	5.5	1.5	5.5	10.5	2.5	10.5	31
+trial_banner	0	cypress	7	2.5	7	9	24.5	9	15
+trial_banner	0	brass	6.5	24.5	6.5	9.5	26.5	9.5	63
+trial_banner	0	moonstone	7	26.5	7	9	28.5	9	31
+trial_banner	0	iron	0.5	22	6.625	15.5	23.25	9.375	63
+trial_banner	0	enamel	3	11	6.875	13	22	9.125	44
+trial_banner	0	banner0	3	11	6.625	13	22	6.875	46
+trial_banner	0	banner0	3	11	9.125	13	22	9.375	45
+trial_banner	0	iron	1	21	6.25	3	25	9.75	63
+trial_banner	0	moonstone	1.5	25	7	2.5	27	9	31
+trial_banner	0	iron	13	21	6.25	15	25	9.75	63
+trial_banner	0	moonstone	13.5	25	7	14.5	27	9	31
+trial_banner	0	enamel	3	9	6.875	7	11	9.125	47
+trial_banner	0	enamel	9	9	6.875	13	11	9.125	47
+trial_banner	0	inlay0	3	7	6.875	6	9	9.125	47
+trial_banner	0	inlay0	10	7	6.875	13	9	9.125	47
+trial_banner	0	iron	3	5	6.875	5	7	9.125	47
+trial_banner	0	iron	11	5	6.875	13	7	9.125	47
+ritual_gong	0	forged	0	0	4	16	1.5	12	63
+ritual_gong	0	cypress	1	1.5	6.65	3	14	9.35	15
+ritual_gong	0	brass	0.5	1.5	6	3.5	3.5	10	31
+ritual_gong	0	red_cord	0.65	11	6.25	3.35	12.25	9.75	63
+ritual_gong	0	cypress	13	1.5	6.65	15	14	9.35	15
+ritual_gong	0	brass	12.5	1.5	6	15.5	3.5	10	31
+ritual_gong	0	red_cord	12.65	11	6.25	15.35	12.25	9.75	63
+ritual_gong	0	cypress	0	13	6.5	16	14.5	9.5	63
+ritual_gong	0	forged	1.5	14.5	6.25	14.5	15.5	9.75	63
+ritual_gong	0	rope	4.75	10	7.625	5.5	13.25	8.375	15
+ritual_gong	0	rope	10.5	10	7.625	11.25	13.25	8.375	15
+ritual_gong	0	brass	3.5	5	7	12.5	10	9	63
+ritual_gong	0	brass	4.5	4	7.0625	11.5	5	8.9375	47
+ritual_gong	0	brass	4.5	10	7.0625	11.5	11	8.9375	31
+ritual_gong	0	brass	5.625	3	7.125	10.375	4	8.875	47
+ritual_gong	0	brass	5.625	11	7.125	10.375	12	8.875	31
+ritual_gong	0	sun_disc	4.75	4.25	6.75	11.25	10.75	7	63
+ritual_gong	0	sun_disc	4.75	4.25	9	11.25	10.75	9.25	63
+ritual_gong	0	forged	6.625	6	6.375	9.375	9	9.625	63
+ritual_gong	0	brass	7.375	6.75	6.125	8.625	8.25	9.875	63
+ritual_drum	0	cypress	2	0	3	5	4	6	47
+ritual_drum	0	cypress	2	0	10	5	4	13	47
+ritual_drum	0	cypress	11	0	3	14	4	6	47
+ritual_drum	0	cypress	11	0	10	14	4	13	47
+ritual_drum	0	brass	3	2	3.5	13	3.25	12.5	47
+ritual_drum	0	silt	2	4.125	3	14	9.875	13	15
+ritual_drum	0	silt	2.875	4.25	2	13.125	9.75	14	15
+ritual_drum	0	forged	1.75	3.3125	2.75	14.25	4.1875	13.25	63
+ritual_drum	0	forged	2.75	3.25	1.75	13.25	4.25	14.25	63
+ritual_drum	0	forged	1.75	9.8125	2.75	14.25	10.6875	13.25	63
+ritual_drum	0	forged	2.75	9.75	1.75	13.25	10.75	14.25	63
+ritual_drum	0	rope	3	3.75	1.65	4	10.25	2.75	62
+ritual_drum	0	rope	3	3.75	13.25	4	10.25	14.35	61
+ritual_drum	0	rope	7.5	3.75	1.65	8.5	10.25	2.75	62
+ritual_drum	0	rope	7.5	3.75	13.25	8.5	10.25	14.35	61
+ritual_drum	0	rope	12	3.75	1.65	13	10.25	2.75	62
+ritual_drum	0	rope	12	3.75	13.25	13	10.25	14.35	61
+ritual_drum	0	rope	1.65	3.75	4	2.75	10.25	5	59
+ritual_drum	0	rope	1.65	3.75	11	2.75	10.25	12	59
+ritual_drum	0	rope	13.25	3.75	4	14.35	10.25	5	55
+ritual_drum	0	rope	13.25	3.75	11	14.35	10.25	12	55
+ritual_drum	0	drumskin	3	10.75	3	13	12	13	31
+ritual_drum	1	cypress	2	0	3	5	4	6	47
+ritual_drum	1	cypress	2	0	10	5	4	13	47
+ritual_drum	1	cypress	11	0	3	14	4	6	47
+ritual_drum	1	cypress	11	0	10	14	4	13	47
+ritual_drum	1	brass	3	2	3.5	13	3.25	12.5	47
+ritual_drum	1	enamel	2	4.125	3	14	9.875	13	15
+ritual_drum	1	enamel	2.875	4.25	2	13.125	9.75	14	15
+ritual_drum	1	forged	1.75	3.3125	2.75	14.25	4.1875	13.25	63
+ritual_drum	1	forged	2.75	3.25	1.75	13.25	4.25	14.25	63
+ritual_drum	1	forged	1.75	9.8125	2.75	14.25	10.6875	13.25	63
+ritual_drum	1	forged	2.75	9.75	1.75	13.25	10.75	14.25	63
+ritual_drum	1	rope	3	3.75	1.65	4	10.25	2.75	62
+ritual_drum	1	rope	3	3.75	13.25	4	10.25	14.35	61
+ritual_drum	1	rope	7.5	3.75	1.65	8.5	10.25	2.75	62
+ritual_drum	1	rope	7.5	3.75	13.25	8.5	10.25	14.35	61
+ritual_drum	1	rope	12	3.75	1.65	13	10.25	2.75	62
+ritual_drum	1	rope	12	3.75	13.25	13	10.25	14.35	61
+ritual_drum	1	rope	1.65	3.75	4	2.75	10.25	5	59
+ritual_drum	1	rope	1.65	3.75	11	2.75	10.25	12	59
+ritual_drum	1	rope	13.25	3.75	4	14.35	10.25	5	55
+ritual_drum	1	rope	13.25	3.75	11	14.35	10.25	12	55
+ritual_drum	1	drumskin	3	10.75	3	13	12	13	31
+ritual_drum	1	rune2	5	12	5	11	12.25	11	31
+ritual_basket	0	cypress	3	0	4.5	13	1	11.5	47
+ritual_basket	0	braid	2	1	4	14	5	12	47
+ritual_basket	0	reed	1.5	5	3.5	14.5	5.75	12.5	63
+ritual_basket	0	braid	1.5	5.75	3.5	14.5	6.75	4.5	31
+ritual_basket	0	braid	1.5	5.75	11.5	14.5	6.75	12.5	31
+ritual_basket	0	braid	1.5	5.75	4.5	2.5	6.75	11.5	28
+ritual_basket	0	braid	13.5	5.75	4.5	14.5	6.75	11.5	28
+ritual_basket	0	rope	1	4	7	2	10	9	63
+ritual_basket	0	rope	14	4	7	15	10	9	63
+ritual_basket	0	rope	2	9	7	3	11	9	63
+ritual_basket	0	rope	13	9	7	14	11	9	63
+ritual_basket	0	rope	3	10	7	13	11.5	9	63
+ritual_basket	0	red_cord	6.5	9.75	6.75	9.5	11.75	9.25	63
+ritual_basket	0	red_cord	7	7	5.5	8	10	7	63
+ritual_basket	0	red_cord	8	8	5.5	10	10	7	55
+ritual_bell	0	forged	1.5	0	3.5	14.5	1.5	12.5	63
+ritual_bell	0	cypress	1.25	1.5	6.75	2.75	14	9.25	47
+ritual_bell	0	brass	1	11	6.25	3	12	9.75	63
+ritual_bell	0	cypress	13.25	1.5	6.75	14.75	14	9.25	47
+ritual_bell	0	brass	13	11	6.25	15	12	9.75	63
+ritual_bell	0	silt	0	13	6.5	16	14.5	9.5	63
+ritual_bell	0	forged	1	14.5	6	15	15.5	10	63
+ritual_bell	0	rope	7	10	7	9	13	9	15
+ritual_bell	0	moonstone	6.75	2	6.75	9.25	4	9.25	63
+ritual_bell	0	brass	7	3.5	7	9	5.5	9	15
+ritual_bell	0	brass	3	4.75	3	13	6	13	63
+ritual_bell	0	electrum	4	6	4	12	7	12	31
+ritual_bell	0	brass	4.5	7	4.5	11.5	10	11.5	31
+ritual_bell	0	brass	5.5	10	5.5	10.5	11.5	10.5	31
+ritual_bell	0	red_cord	6	11.5	6	10	12.25	10	31
+ritual_bell	0	inlay2	7.25	7.5	4.25	8.75	9.25	4.5	62
+ritual_bell	0	inlay2	7.25	7.5	11.5	8.75	9.25	11.75	61
+ritual_bell	0	red_cord	7.5	2.25	3.25	8.5	5.25	3.5	47
+ritual_bell	0	red_cord	7.5	2.25	12.5	8.5	5.25	12.75	47
+challenge_focus	0	forged	1.5	0	1.5	14.5	1.5	14.5	63
+challenge_focus	0	chisel	2.5	1.5	2.5	13.5	3.5	13.5	31
+challenge_focus	0	brass	3.5	3.5	3.5	12.5	4.25	12.5	31
+challenge_focus	0	forged	4.5	4.25	4.5	11.5	5.75	11.5	31
+challenge_focus	0	inlay0	5.5	5.75	5.5	10.5	6.5	10.5	31
+challenge_focus	0	chisel	1	1.5	4	4	8.5	12	63
+challenge_focus	0	brass	1.15	8.5	4.25	3.85	9.75	11.75	31
+challenge_focus	0	chisel	1.5	9.75	5	3.5	11	11	31
+challenge_focus	0	inlay0	2	11	6	3	12.5	10	31
+challenge_focus	0	brass	1.75	2.5	3.25	3.25	5	4	62
+challenge_focus	0	chisel	12	1.5	4	15	8.5	12	63
+challenge_focus	0	brass	12.15	8.5	4.25	14.85	9.75	11.75	31
+challenge_focus	0	chisel	12.5	9.75	5	14.5	11	11	31
+challenge_focus	0	inlay0	13	11	6	14	12.5	10	31
+challenge_focus	0	brass	12.75	2.5	3.25	14.25	5	4	62
+challenge_focus	0	moonstone	7.375	7.25	7.375	8.625	16	8.625	63
+challenge_focus	0	inlay0	6.5	8.5	6.5	9.5	14.5	9.5	63
+challenge_focus	0	rune0	5.5	9.25	5.5	10.5	13.75	10.5	63
+challenge_focus	1	forged	1.5	0	1.5	14.5	1.5	14.5	63
+challenge_focus	1	cypress	2.5	1.5	2.5	13.5	3.5	13.5	31
+challenge_focus	1	brass	3.5	3.5	3.5	12.5	4.25	12.5	31
+challenge_focus	1	forged	4.5	4.25	4.5	11.5	5.75	11.5	31
+challenge_focus	1	inlay1	5.5	5.75	5.5	10.5	6.5	10.5	31
+challenge_focus	1	cypress	1	1.5	4	4	8.5	12	63
+challenge_focus	1	brass	1.15	8.5	4.25	3.85	9.75	11.75	31
+challenge_focus	1	cypress	1.5	9.75	5	3.5	11	11	31
+challenge_focus	1	inlay1	2	11	6	3	12.5	10	31
+challenge_focus	1	brass	1.75	2.5	3.25	3.25	5	4	62
+challenge_focus	1	cypress	12	1.5	4	15	8.5	12	63
+challenge_focus	1	brass	12.15	8.5	4.25	14.85	9.75	11.75	31
+challenge_focus	1	cypress	12.5	9.75	5	14.5	11	11	31
+challenge_focus	1	inlay1	13	11	6	14	12.5	10	31
+challenge_focus	1	brass	12.75	2.5	3.25	14.25	5	4	62
+challenge_focus	1	moonstone	7.375	7.25	7.375	8.625	16	8.625	63
+challenge_focus	1	inlay1	6.5	8.5	6.5	9.5	14.5	9.5	63
+challenge_focus	1	rune1	5.5	9.25	5.5	10.5	13.75	10.5	63
+challenge_focus	2	forged	1.5	0	1.5	14.5	1.5	14.5	63
+challenge_focus	2	silt	2.5	1.5	2.5	13.5	3.5	13.5	31
+challenge_focus	2	brass	3.5	3.5	3.5	12.5	4.25	12.5	31
+challenge_focus	2	forged	4.5	4.25	4.5	11.5	5.75	11.5	31
+challenge_focus	2	inlay2	5.5	5.75	5.5	10.5	6.5	10.5	31
+challenge_focus	2	silt	1	1.5	4	4	8.5	12	63
+challenge_focus	2	brass	1.15	8.5	4.25	3.85	9.75	11.75	31
+challenge_focus	2	silt	1.5	9.75	5	3.5	11	11	31
+challenge_focus	2	inlay2	2	11	6	3	12.5	10	31
+challenge_focus	2	brass	1.75	2.5	3.25	3.25	5	4	62
+challenge_focus	2	silt	12	1.5	4	15	8.5	12	63
+challenge_focus	2	brass	12.15	8.5	4.25	14.85	9.75	11.75	31
+challenge_focus	2	silt	12.5	9.75	5	14.5	11	11	31
+challenge_focus	2	inlay2	13	11	6	14	12.5	10	31
+challenge_focus	2	brass	12.75	2.5	3.25	14.25	5	4	62
+challenge_focus	2	moonstone	7.375	7.25	7.375	8.625	16	8.625	63
+challenge_focus	2	inlay2	6.5	8.5	6.5	9.5	14.5	9.5	63
+challenge_focus	2	rune2	5.5	9.25	5.5	10.5	13.75	10.5	63
+challenge_focus	3	forged	1.5	0	1.5	14.5	1.5	14.5	63
+challenge_focus	3	sandstone	2.5	1.5	2.5	13.5	3.5	13.5	31
+challenge_focus	3	brass	3.5	3.5	3.5	12.5	4.25	12.5	31
+challenge_focus	3	forged	4.5	4.25	4.5	11.5	5.75	11.5	31
+challenge_focus	3	inlay3	5.5	5.75	5.5	10.5	6.5	10.5	31
+challenge_focus	3	sandstone	1	1.5	4	4	8.5	12	63
+challenge_focus	3	brass	1.15	8.5	4.25	3.85	9.75	11.75	31
+challenge_focus	3	sandstone	1.5	9.75	5	3.5	11	11	31
+challenge_focus	3	inlay3	2	11	6	3	12.5	10	31
+challenge_focus	3	brass	1.75	2.5	3.25	3.25	5	4	62
+challenge_focus	3	sandstone	12	1.5	4	15	8.5	12	63
+challenge_focus	3	brass	12.15	8.5	4.25	14.85	9.75	11.75	31
+challenge_focus	3	sandstone	12.5	9.75	5	14.5	11	11	31
+challenge_focus	3	inlay3	13	11	6	14	12.5	10	31
+challenge_focus	3	brass	12.75	2.5	3.25	14.25	5	4	62
+challenge_focus	3	moonstone	7.375	7.25	7.375	8.625	16	8.625	63
+challenge_focus	3	inlay3	6.5	8.5	6.5	9.5	14.5	9.5	63
+challenge_focus	3	rune3	5.5	9.25	5.5	10.5	13.75	10.5	63
+challenge_focus	4	forged	1.5	0	1.5	14.5	1.5	14.5	63
+challenge_focus	4	marbling	2.5	1.5	2.5	13.5	3.5	13.5	31
+challenge_focus	4	brass	3.5	3.5	3.5	12.5	4.25	12.5	31
+challenge_focus	4	forged	4.5	4.25	4.5	11.5	5.75	11.5	31
+challenge_focus	4	inlay4	5.5	5.75	5.5	10.5	6.5	10.5	31
+challenge_focus	4	marbling	1	1.5	4	4	8.5	12	63
+challenge_focus	4	brass	1.15	8.5	4.25	3.85	9.75	11.75	31
+challenge_focus	4	marbling	1.5	9.75	5	3.5	11	11	31
+challenge_focus	4	inlay4	2	11	6	3	12.5	10	31
+challenge_focus	4	brass	1.75	2.5	3.25	3.25	5	4	62
+challenge_focus	4	marbling	12	1.5	4	15	8.5	12	63
+challenge_focus	4	brass	12.15	8.5	4.25	14.85	9.75	11.75	31
+challenge_focus	4	marbling	12.5	9.75	5	14.5	11	11	31
+challenge_focus	4	inlay4	13	11	6	14	12.5	10	31
+challenge_focus	4	brass	12.75	2.5	3.25	14.25	5	4	62
+challenge_focus	4	moonstone	7.375	7.25	7.375	8.625	16	8.625	63
+challenge_focus	4	inlay4	6.5	8.5	6.5	9.5	14.5	9.5	63
+challenge_focus	4	rune4	5.5	9.25	5.5	10.5	13.75	10.5	63
+challenge_focus	5	forged	1.5	0	1.5	14.5	1.5	14.5	63
+challenge_focus	5	shadow	2.5	1.5	2.5	13.5	3.5	13.5	31
+challenge_focus	5	brass	3.5	3.5	3.5	12.5	4.25	12.5	31
+challenge_focus	5	forged	4.5	4.25	4.5	11.5	5.75	11.5	31
+challenge_focus	5	inlay5	5.5	5.75	5.5	10.5	6.5	10.5	31
+challenge_focus	5	shadow	1	1.5	4	4	8.5	12	63
+challenge_focus	5	brass	1.15	8.5	4.25	3.85	9.75	11.75	31
+challenge_focus	5	shadow	1.5	9.75	5	3.5	11	11	31
+challenge_focus	5	inlay5	2	11	6	3	12.5	10	31
+challenge_focus	5	brass	1.75	2.5	3.25	3.25	5	4	62
+challenge_focus	5	shadow	12	1.5	4	15	8.5	12	63
+challenge_focus	5	brass	12.15	8.5	4.25	14.85	9.75	11.75	31
+challenge_focus	5	shadow	12.5	9.75	5	14.5	11	11	31
+challenge_focus	5	inlay5	13	11	6	14	12.5	10	31
+challenge_focus	5	brass	12.75	2.5	3.25	14.25	5	4	62
+challenge_focus	5	moonstone	7.375	7.25	7.375	8.625	16	8.625	63
+challenge_focus	5	inlay5	6.5	8.5	6.5	9.5	14.5	9.5	63
+challenge_focus	5	rune5	5.5	9.25	5.5	10.5	13.75	10.5	63
+rice_seed	0	leaf	4	0	5	6	3	6.25	63
+rice_seed	0	leaf	3	0	4	4	2	5.75	63
+rice_seed	0	leaf	6	0.75	5.75	7	3	7	63
+rice_seed	0	leaf	2	1.35	4	3	3.25	5.5	63
+rice_seed	0	leaf	7	1.65	5	8	3.75	6.75	63
+rice_seed	0	leaf	10	0	10	12	3	11.25	63
+rice_seed	0	leaf	9	0	9	10	2	10.75	63
+rice_seed	0	leaf	12	0.75	10.75	13	3	12	63
+rice_seed	0	leaf	8	1.35	9	9	3.25	10.5	63
+rice_seed	0	leaf	13	1.65	10	14	3.75	11.75	63
+rice_seed	1	leaf	4	0	5	6	6	6.25	63
+rice_seed	1	leaf	3	0	4	4	5	5.75	63
+rice_seed	1	leaf	6	0.75	5.75	7	6	7	63
+rice_seed	1	leaf	2	2.7	4	3	6.25	5.5	63
+rice_seed	1	leaf	7	3.3	5	8	6.75	6.75	63
+rice_seed	1	leaf	10	0	10	12	6	11.25	63
+rice_seed	1	leaf	9	0	9	10	5	10.75	63
+rice_seed	1	leaf	12	0.75	10.75	13	6	12	63
+rice_seed	1	leaf	8	2.7	9	9	6.25	10.5	63
+rice_seed	1	leaf	13	3.3	10	14	6.75	11.75	63
+rice_seed	2	leaf	4	0	5	6	9	6.25	63
+rice_seed	2	leaf	3	0	4	4	8	5.75	63
+rice_seed	2	leaf	6	0.75	5.75	7	9	7	63
+rice_seed	2	leaf	2	4.05	4	3	9.25	5.5	63
+rice_seed	2	leaf	7	4.95	5	8	9.75	6.75	63
+rice_seed	2	frond	4	9	5	5	10.5	6.5	63
+rice_seed	2	leaf	10	0	10	12	9	11.25	63
+rice_seed	2	leaf	9	0	9	10	8	10.75	63
+rice_seed	2	leaf	12	0.75	10.75	13	9	12	63
+rice_seed	2	leaf	8	4.05	9	9	9.25	10.5	63
+rice_seed	2	leaf	13	4.95	10	14	9.75	11.75	63
+rice_seed	2	frond	10	9	10	11	10.5	11.5	63
+rice_seed	3	leaf	4	0	5	6	12	6.25	47
+rice_seed	3	leaf	3	0	4	4	11	5.75	63
+rice_seed	3	leaf	6	0.75	5.75	7	12	7	63
+rice_seed	3	leaf	2	5.4	4	3	12.25	5.5	63
+rice_seed	3	leaf	7	6.6	5	8	12.75	6.75	47
+rice_seed	3	kernels	3.25	11	4.4	6.25	14	6.75	63
+rice_seed	3	kernels	2	13	4.5	5	14.5	6	63
+rice_seed	3	kernels	1.3	11	4.3	2.7	14	6.125	63
+rice_seed	3	reed	6.5	10	4.875	8.125	13	6.875	63
+rice_seed	3	leaf	10	0	10	12	12	11.25	47
+rice_seed	3	leaf	9	0	9	10	11	10.75	63
+rice_seed	3	leaf	12	0.75	10.75	13	12	12	63
+rice_seed	3	leaf	8	5.4	9	9	12.25	10.5	63
+rice_seed	3	leaf	13	6.6	10	14	12.75	11.75	47
+rice_seed	3	kernels	9.25	11	9.4	12.25	14	11.75	63
+rice_seed	3	kernels	11	13	9.5	14	14.5	11	63
+rice_seed	3	kernels	13.3	11	9.3	14.7	14	11.125	63
+rice_seed	3	reed	12.5	10	9.875	14.125	13	11.875	63
+flax_seed	0	leaf	4	0	9	5	3	10	63
+flax_seed	0	leaf	2.4	0.75	8.85	4.15	1.75	10.15	63
+flax_seed	0	leaf	4.85	1.5	8.5	6.4	2.5	10.25	63
+flax_seed	0	leaf	7	0	4	8	3.75	5	63
+flax_seed	0	leaf	5.4	0.9375	3.85	7.15	1.9375	5.15	63
+flax_seed	0	leaf	7.85	1.875	3.5	9.4	2.875	5.25	63
+flax_seed	0	leaf	11	0	10	12	4.5	11	63
+flax_seed	0	leaf	9.4	1.125	9.85	11.15	2.125	11.15	63
+flax_seed	0	leaf	11.85	2.25	9.5	13.4	3.25	11.25	63
+flax_seed	1	leaf	4	0	9	5	6	10	63
+flax_seed	1	leaf	2.4	1.5	8.85	4.15	2.5	10.15	63
+flax_seed	1	leaf	4.85	3	8.5	6.4	4	10.25	63
+flax_seed	1	leaf	4.125	3.72	7.75	5.25	5.22	9.75	63
+flax_seed	1	leaf	7	0	4	8	6.75	5	63
+flax_seed	1	leaf	5.4	1.6875	3.85	7.15	2.6875	5.15	63
+flax_seed	1	leaf	7.85	3.375	3.5	9.4	4.375	5.25	63
+flax_seed	1	leaf	7.125	4.185	2.75	8.25	5.685	4.75	63
+flax_seed	1	leaf	11	0	10	12	7.5	11	63
+flax_seed	1	leaf	9.4	1.875	9.85	11.15	2.875	11.15	63
+flax_seed	1	leaf	11.85	3.75	9.5	13.4	4.75	11.25	63
+flax_seed	1	leaf	11.125	4.65	8.75	12.25	6.15	10.75	63
+flax_seed	2	leaf	4	0	9	5	9	10	47
+flax_seed	2	leaf	2.4	2.25	8.85	4.15	3.25	10.15	63
+flax_seed	2	leaf	4.85	4.5	8.5	6.4	5.5	10.25	63
+flax_seed	2	leaf	4.125	5.58	7.75	5.25	7.08	9.75	63
+flax_seed	2	azure	3.5	9	8.25	5.5	11	10.5	63
+flax_seed	2	leaf	7	0	4	8	9.75	5	47
+flax_seed	2	leaf	5.4	2.4375	3.85	7.15	3.4375	5.15	63
+flax_seed	2	leaf	7.85	4.875	3.5	9.4	5.875	5.25	63
+flax_seed	2	leaf	7.125	6.045	2.75	8.25	7.545	4.75	63
+flax_seed	2	azure	6.5	9.75	3.25	8.5	11.75	5.5	63
+flax_seed	2	leaf	11	0	10	12	10.5	11	47
+flax_seed	2	leaf	9.4	2.625	9.85	11.15	3.625	11.15	63
+flax_seed	2	leaf	11.85	5.25	9.5	13.4	6.25	11.25	63
+flax_seed	2	leaf	11.125	6.51	8.75	12.25	8.01	10.75	63
+flax_seed	2	azure	10.5	10.5	9.25	12.5	12.5	11.5	63
+flax_seed	3	leaf	4	0	9	5	12	10	47
+flax_seed	3	leaf	2.4	3	8.85	4.15	4	10.15	63
+flax_seed	3	leaf	4.85	6	8.5	6.4	7	10.25	63
+flax_seed	3	leaf	4.125	7.44	7.75	5.25	8.94	9.75	63
+flax_seed	3	azure	2.75	11.75	7.75	6.25	14	11.25	63
+flax_seed	3	reed	2	8.16	8.75	4	10.16	10.25	63
+flax_seed	3	leaf	7	0	4	8	12.75	5	47
+flax_seed	3	leaf	5.4	3.1875	3.85	7.15	4.1875	5.15	63
+flax_seed	3	leaf	7.85	6.375	3.5	9.4	7.375	5.25	63
+flax_seed	3	leaf	7.125	7.905	2.75	8.25	9.405	4.75	63
+flax_seed	3	azure	5.75	12.5	2.75	9.25	14.75	6.25	63
+flax_seed	3	reed	5	8.67	3.75	7	10.67	5.25	63
+flax_seed	3	leaf	11	0	10	12	13.5	11	47
+flax_seed	3	leaf	9.4	3.375	9.85	11.15	4.375	11.15	63
+flax_seed	3	leaf	11.85	6.75	9.5	13.4	7.75	11.25	63
+flax_seed	3	leaf	11.125	8.37	8.75	12.25	9.87	10.75	63
+flax_seed	3	azure	9.75	13.25	8.75	13.25	15.5	12.25	63
+flax_seed	3	reed	9	9.18	9.75	11	11.18	11.25	63
+cucumber_seed	0	leaf	3.5	0	7.25	12.5	1.25	8.75	63
+cucumber_seed	0	vine	2	0.75	5	7	2.25	8.5	63
+cucumber_seed	0	vine	5	1.25	3	8	2.75	6	63
+cucumber_seed	0	vine	9	0.75	7.5	14	2.25	11	63
+cucumber_seed	0	vine	8	1.25	10	11	2.75	13	63
+cucumber_seed	1	leaf	3.5	0	7.25	12.5	1.25	8.75	63
+cucumber_seed	1	vine	2	0.75	5	7	2.25	8.5	63
+cucumber_seed	1	vine	5	1.25	3	8	2.75	6	63
+cucumber_seed	1	leaf	5	2	6	6	4.75	8	15
+cucumber_seed	1	vine	2	4	5	7	5.6	9	63
+cucumber_seed	1	vine	0.75	3	3.5	4.5	4.4	7	63
+cucumber_seed	1	vine	9	0.75	7.5	14	2.25	11	63
+cucumber_seed	1	vine	8	1.25	10	11	2.75	13	63
+cucumber_seed	1	leaf	10	2	8	11	4.75	10	15
+cucumber_seed	1	vine	9	4	7	14	5.6	11	63
+cucumber_seed	1	vine	11.5	3	9	15.25	4.4	12.5	63
+cucumber_seed	2	leaf	3.5	0	7.25	12.5	1.25	8.75	63
+cucumber_seed	2	vine	2	0.75	5	7	2.25	8.5	63
+cucumber_seed	2	vine	5	1.25	3	8	2.75	6	63
+cucumber_seed	2	leaf	5	2	6	6	5.75	8	15
+cucumber_seed	2	vine	2	5	5	7	6.6	9	63
+cucumber_seed	2	vine	0.75	4	3.5	4.5	5.4	7	63
+cucumber_seed	2	vine	6	2.5	4	12	4	8	63
+cucumber_seed	2	kernels	2	5.4	3	3.5	6.5	4.5	63
+cucumber_seed	2	vine	9	0.75	7.5	14	2.25	11	63
+cucumber_seed	2	vine	8	1.25	10	11	2.75	13	63
+cucumber_seed	2	leaf	10	2	8	11	5.75	10	15
+cucumber_seed	2	vine	9	5	7	14	6.6	11	63
+cucumber_seed	2	vine	11.5	4	9	15.25	5.4	12.5	63
+cucumber_seed	2	vine	4	2.5	8	10	4	12	63
+cucumber_seed	2	kernels	12.5	5.4	11.5	14	6.5	13	63
+cucumber_seed	3	leaf	3.5	0	7.25	12.5	1.25	8.75	63
+cucumber_seed	3	vine	2	0.75	5	7	2.25	8.5	63
+cucumber_seed	3	vine	5	1.25	3	8	2.75	6	63
+cucumber_seed	3	leaf	5	2	6	6	6.75	8	15
+cucumber_seed	3	vine	2	6	5	7	7.6	9	63
+cucumber_seed	3	vine	0.75	5	3.5	4.5	6.4	7	63
+cucumber_seed	3	vine	6	2.5	4	12	4	8	63
+cucumber_seed	3	kernels	2	6.4	3	3.5	7.5	4.5	63
+cucumber_seed	3	fruit	4	0.125	1.5	10	2.4	4	63
+cucumber_seed	3	leaf	9	0.5	2	10.5	2.2	3.5	55
+cucumber_seed	3	vine	9	0.75	7.5	14	2.25	11	63
+cucumber_seed	3	vine	8	1.25	10	11	2.75	13	63
+cucumber_seed	3	leaf	10	2	8	11	6.75	10	15
+cucumber_seed	3	vine	9	6	7	14	7.6	11	63
+cucumber_seed	3	vine	11.5	5	9	15.25	6.4	12.5	63
+cucumber_seed	3	vine	4	2.5	8	10	4	12	63
+cucumber_seed	3	kernels	12.5	6.4	11.5	14	7.5	13	63
+cucumber_seed	3	fruit	6	0.125	12	12	2.4	14.5	63
+cucumber_seed	3	leaf	5.5	0.5	12.5	7	2.2	14	59
+olive_sapling	0	olive	7.125	0	7.125	8.875	4	8.875	47
+olive_sapling	0	frond	4	3	6	8	5	9	63
+olive_sapling	0	frond	8	2.5	7	11.75	4.5	10	63
+olive_sapling	0	vine	6.5	4.25	6.5	9.5	6.75	9.5	63
+olive_sapling	1	olive	7.125	0	7.125	8.875	6	8.875	47
+olive_sapling	1	frond	4	5	6	8	7	9	63
+olive_sapling	1	frond	8	4.5	7	11.75	6.5	10	63
+olive_sapling	1	vine	6.5	6.25	6.5	9.5	8.75	9.5	63
+olive_sapling	1	frond	7	8.75	6.75	9	9.75	9.25	31
+olive_sapling	1	olive	8	3	7	11	4	8.5	63
+olive_sapling	1	leaves	10	4	5	13	6.75	9	63
+olive_sapling	2	olive	7.125	0	7.125	8.875	8	8.875	47
+olive_sapling	2	frond	4	7	6	8	9	9	63
+olive_sapling	2	frond	8	6.5	7	11.75	8.5	10	63
+olive_sapling	2	vine	6.5	8.25	6.5	9.5	10.75	9.5	63
+olive_sapling	2	frond	7	10.75	6.75	9	11.75	9.25	31
+olive_sapling	2	olive	8	5	7	11	6	8.5	63
+olive_sapling	2	leaves	10	6	5	13	8.75	9	63
+olive_sapling	2	olive	5	4	9	8	5	10	63
+olive_sapling	2	frond	3	5	8	7.25	8.5	11	63
+olive_sapling	2	vine	5	9	5	10	11	8	63
+olive_sapling	3	olive	7.125	0	7.125	8.875	10	8.875	47
+olive_sapling	3	frond	4	9	6	8	11	9	63
+olive_sapling	3	frond	8	8.5	7	11.75	10.5	10	63
+olive_sapling	3	vine	6.5	10.25	6.5	9.5	12.75	9.5	63
+olive_sapling	3	frond	7	12.75	6.75	9	13.75	9.25	31
+olive_sapling	3	olive	8	7	7	11	8	8.5	63
+olive_sapling	3	leaves	10	8	5	13	10.75	9	63
+olive_sapling	3	olive	5	6	9	8	7	10	63
+olive_sapling	3	frond	3	7	8	7.25	10.5	11	63
+olive_sapling	3	vine	5	11	5	10	13	8	63
+olive_sapling	3	frond	4	13	6	8	15	9	63
+olive_sapling	3	frond	7.25	12	9	11	14	11	63
+waystone	0	deepstone	1.5	0	1.5	14.5	1.5	14.5	63
+waystone	0	electrum	2.5	1.5	2.5	13.5	2.25	13.5	31
+waystone	0	blackstone	3	2.25	3	13	3.5	13	31
+waystone	0	opal	4	3.5	4	12	4.25	12	31
+waystone	0	sunbrass	2.8	3.45	6.6	4.8	4.65	9.4	63
+waystone	0	deepstone	1.59	4.35	6.78	3.33	6.95	9.22	63
+waystone	0	electrum	0.725	6.35	7.125	2.275	11.65	8.875	63
+waystone	0	sunbrass	0.615	7.23	6.75	2.425	8.75	9.25	63
+waystone	0	electrum	1.545	11.65	7.17	3.115	13.46	8.83	63
+waystone	0	sunbrass	2.58	13.43	7.175	4.7	14.9	8.825	63
+waystone	0	roseglass	4.055	14.9	7.345	5.325	16	8.655	63
+waystone	0	sunbrass	11.2	3.45	6.6	13.2	4.65	9.4	63
+waystone	0	deepstone	12.67	4.35	6.78	14.41	6.95	9.22	63
+waystone	0	electrum	13.725	6.35	7.125	15.275	11.65	8.875	63
+waystone	0	sunbrass	13.575	7.23	6.75	15.385	8.75	9.25	63
+waystone	0	electrum	12.885	11.65	7.17	14.455	13.46	8.83	63
+waystone	0	sunbrass	11.3	13.43	7.175	13.42	14.9	8.825	63
+waystone	0	roseglass	10.675	14.9	7.345	11.945	16	8.655	63
+waystone	0	sunbrass	6.6	3.45	2.8	9.4	4.65	4.8	63
+waystone	0	deepstone	6.78	4.35	1.59	9.22	6.95	3.33	63
+waystone	0	electrum	7.125	6.35	0.725	8.875	8.5	2.275	47
+waystone	0	sunbrass	6.75	7.23	0.615	9.25	8.75	2.425	63
+waystone	0	heartglass	7.34	8.75	1.03	8.66	10.2	2.03	31
+waystone	0	sunbrass	6.6	3.45	11.2	9.4	4.65	13.2	63
+waystone	0	deepstone	6.78	4.35	12.67	9.22	6.95	14.41	63
+waystone	0	electrum	7.125	6.35	13.725	8.875	8.5	15.275	47
+waystone	0	sunbrass	6.75	7.23	13.575	9.25	8.75	15.385	63
+waystone	0	heartglass	7.34	8.75	13.97	8.66	10.2	14.97	31
+waystone	0	heartglass	7.26	5	7.26	8.74	14.3	8.74	63
+waystone	0	heartglass	6.745	6.75	6.745	9.255	12.43	9.255	63
+waystone	0	heartglass	5.975	7.89	5.975	10.025	11.36	10.025	63
+waystone	0	heartglass	3.25	8.93	7.2	12.75	10.36	8.8	63
+waystone	0	heartglass	7.09	8.9	3.25	8.91	10.41	12.75	63
+waystone	0	moonstone	7.47	14.3	7.47	8.53	15.61	8.53	31
+olive_log	0	olive	0	0	0	16	16	16	63
+olive_leaves	0	leaves	0	0	0	16	16	16	63
+rift_gate	0	blackstone	0	0	1	16	2	15	63
+rift_gate	0	electrum	0.5	2	1.5	15.5	3	14.5	31
+rift_gate	0	threshold_low	3	3	6	13	16	10	19
+rift_gate	0	blackstone	0	3	4	3	16	12	63
+rift_gate	0	electrum	0.5	3.125	3	2.5	15.75	13	63
+rift_gate	0	moonstone	0.125	4	2.875	2.875	5	13.125	63
+rift_gate	0	blackstone	13	3	4	16	16	12	63
+rift_gate	0	electrum	13.5	3.125	3	15.5	15.75	13	63
+rift_gate	0	moonstone	13.125	4	2.875	15.875	5	13.125	63
+rift_gate	1	threshold_high	3	0	6	13	12	10	35
+rift_gate	1	electrum	3	12	4.5	13	13	11.5	51
+rift_gate	1	azimuth	6	10	3.5	10	16	12.5	63
+rift_gate	1	blackstone	0	0	4	3	16	12	63
+rift_gate	1	electrum	0.5	0.125	3	2.5	15.75	13	63
+rift_gate	1	moonstone	0.125	11	2.875	2.875	12	13.125	63
+rift_gate	1	blackstone	13	0	4	16	16	12	63
+rift_gate	1	electrum	13.5	0.125	3	15.5	15.75	13	63
+rift_gate	1	moonstone	13.125	11	2.875	15.875	12	13.125	63
+rift_floor	0	nightstone	0	0	0	16	16	16	63
+rift_floor	1	duskstone	0	0	0	16	16	16	63
+rift_floor	2	deepstone	0	0	0	16	16	16	63
+rift_floor	3	opal	0	0	0	16	16	16	63
+rift_floor	4	studs	0	0	0	16	16	16	63
+rift_floor	5	blackstone	0	0	0	16	16	16	63
+rift_floor	6	electrum	0	0	0	16	16	16	63
+rift_floor	7	moonstone	0	0	0	16	16	16	63
+rift_floor	8	constellated0	0	0	0	16	16	16	63
+rift_floor	9	constellated1	0	0	0	16	16	16	63
+rift_floor	10	constellated2	0	0	0	16	16	16	63
+rift_floor	11	constellated3	0	0	0	16	16	16	63
+rift_floor	12	constellated4	0	0	0	16	16	16	63
+rift_wall	0	mist	0	0	0	16	16	16	63
+rift_wall	1	nebula	0	0	0	16	16	16	63
+rift_wall	2	ashcloud	0	0	0	16	16	16	63
+rift_wall	3	constellation	0	0	0	16	16	16	63
+rift_wall	4	azimuth	0	0	0	16	16	16	63
+rift_wall	5	obelisk0	0	0	0	16	16	16	63
+rift_wall	6	obelisk1	0	0	0	16	16	16	63
+rift_wall	7	obelisk2	0	0	0	16	16	16	63
+rift_wall	8	obelisk3	0	0	0	16	16	16	63
+rift_wall	9	obelisk4	0	0	0	16	16	16	63
+rift_pylon	0	blackstone	0	0	0	16	2	16	63
+rift_pylon	0	electrum	1	2	1	15	3	15	31
+rift_pylon	0	shadow	2	3	2	14	5	14	31
+rift_pylon	0	electrum	3	14	3	13	16	13	63
+rift_pylon	0	shadow	4	5	3.5	12	14	4	14
+rift_pylon	0	shadow	4	5	12	12	14	12.5	13
+rift_pylon	0	shadow	3.5	5	4	4	14	12	11
+rift_pylon	0	shadow	12	5	4	12.5	14	12	7
+rift_pylon	0	electrum	2	5	2	4	9	4	31
+rift_pylon	0	electrum	2	5	12	4	9	14	31
+rift_pylon	0	electrum	12	5	2	14	9	4	31
+rift_pylon	0	electrum	12	5	12	14	9	14	31
+rift_pylon	1	blackstone	0	0	0	16	2	16	63
+rift_pylon	1	electrum	1	2	1	15	3	15	31
+rift_pylon	1	shadow	2	3	2	14	5	14	31
+rift_pylon	1	electrum	3	14	3	13	16	13	63
+rift_pylon	1	obelisk0	4	5	3.5	12	14	4	14
+rift_pylon	1	obelisk0	4	5	12	12	14	12.5	13
+rift_pylon	1	obelisk0	3.5	5	4	4	14	12	11
+rift_pylon	1	obelisk0	12	5	4	12.5	14	12	7
+rift_pylon	1	electrum	2	5	2	4	9	4	31
+rift_pylon	1	electrum	2	5	12	4	9	14	31
+rift_pylon	1	electrum	12	5	2	14	9	4	31
+rift_pylon	1	electrum	12	5	12	14	9	14	31
+rift_pylon	2	blackstone	0	0	0	16	2	16	63
+rift_pylon	2	electrum	1	2	1	15	3	15	31
+rift_pylon	2	shadow	2	3	2	14	5	14	31
+rift_pylon	2	electrum	3	14	3	13	16	13	63
+rift_pylon	2	obelisk1	4	5	3.5	12	14	4	14
+rift_pylon	2	obelisk1	4	5	12	12	14	12.5	13
+rift_pylon	2	obelisk1	3.5	5	4	4	14	12	11
+rift_pylon	2	obelisk1	12	5	4	12.5	14	12	7
+rift_pylon	2	electrum	2	5	2	4	9	4	31
+rift_pylon	2	electrum	2	5	12	4	9	14	31
+rift_pylon	2	electrum	12	5	2	14	9	4	31
+rift_pylon	2	electrum	12	5	12	14	9	14	31
+rift_pylon	3	blackstone	0	0	0	16	2	16	63
+rift_pylon	3	electrum	1	2	1	15	3	15	31
+rift_pylon	3	shadow	2	3	2	14	5	14	31
+rift_pylon	3	electrum	3	14	3	13	16	13	63
+rift_pylon	3	obelisk2	4	5	3.5	12	14	4	14
+rift_pylon	3	obelisk2	4	5	12	12	14	12.5	13
+rift_pylon	3	obelisk2	3.5	5	4	4	14	12	11
+rift_pylon	3	obelisk2	12	5	4	12.5	14	12	7
+rift_pylon	3	electrum	2	5	2	4	9	4	31
+rift_pylon	3	electrum	2	5	12	4	9	14	31
+rift_pylon	3	electrum	12	5	2	14	9	4	31
+rift_pylon	3	electrum	12	5	12	14	9	14	31
+rift_pylon	4	blackstone	0	0	0	16	2	16	63
+rift_pylon	4	electrum	1	2	1	15	3	15	31
+rift_pylon	4	shadow	2	3	2	14	5	14	31
+rift_pylon	4	electrum	3	14	3	13	16	13	63
+rift_pylon	4	obelisk3	4	5	3.5	12	14	4	14
+rift_pylon	4	obelisk3	4	5	12	12	14	12.5	13
+rift_pylon	4	obelisk3	3.5	5	4	4	14	12	11
+rift_pylon	4	obelisk3	12	5	4	12.5	14	12	7
+rift_pylon	4	electrum	2	5	2	4	9	4	31
+rift_pylon	4	electrum	2	5	12	4	9	14	31
+rift_pylon	4	electrum	12	5	2	14	9	4	31
+rift_pylon	4	electrum	12	5	12	14	9	14	31
+rift_pylon	5	blackstone	0	0	0	16	2	16	63
+rift_pylon	5	electrum	1	2	1	15	3	15	31
+rift_pylon	5	shadow	2	3	2	14	5	14	31
+rift_pylon	5	electrum	3	14	3	13	16	13	63
+rift_pylon	5	obelisk4	4	5	3.5	12	14	4	14
+rift_pylon	5	obelisk4	4	5	12	12	14	12.5	13
+rift_pylon	5	obelisk4	3.5	5	4	4	14	12	11
+rift_pylon	5	obelisk4	12	5	4	12.5	14	12	7
+rift_pylon	5	electrum	2	5	2	4	9	4	31
+rift_pylon	5	electrum	2	5	12	4	9	14	31
+rift_pylon	5	electrum	12	5	2	14	9	4	31
+rift_pylon	5	electrum	12	5	12	14	9	14	31
+rift_pylon	6	blackstone	0	0	0	16	2	16	63
+rift_pylon	6	electrum	1	2	1	15	3	15	31
+rift_pylon	6	shadow	2	3	2	14	5	14	31
+rift_pylon	6	electrum	3	14	3	13	16	13	63
+rift_pylon	6	shadow	4	5	3.5	12	14	4	14
+rift_pylon	6	shadow	4	5	12	12	14	12.5	13
+rift_pylon	6	shadow	3.5	5	4	4	14	12	11
+rift_pylon	6	shadow	12	5	4	12.5	14	12	7
+rift_pylon	6	electrum	2	5	2	4	9	4	31
+rift_pylon	6	electrum	2	5	12	4	9	14	31
+rift_pylon	6	electrum	12	5	2	14	9	4	31
+rift_pylon	6	electrum	12	5	12	14	9	14	31
+rift_pylon	7	blackstone	0	0	0	16	2	16	63
+rift_pylon	7	electrum	1	2	1	15	3	15	31
+rift_pylon	7	shadow	2	3	2	14	5	14	31
+rift_pylon	7	electrum	3	14	3	13	16	13	63
+rift_pylon	7	shadow	4	5	3.5	12	14	4	14
+rift_pylon	7	shadow	4	5	12	12	14	12.5	13
+rift_pylon	7	shadow	3.5	5	4	4	14	12	11
+rift_pylon	7	shadow	12	5	4	12.5	14	12	7
+rift_pylon	7	electrum	2	5	2	4	9	4	31
+rift_pylon	7	electrum	2	5	12	4	9	14	31
+rift_pylon	7	electrum	12	5	2	14	9	4	31
+rift_pylon	7	electrum	12	5	12	14	9	14	31
+rift_pylon	8	blackstone	3	0	3	13	2	13	63
+rift_pylon	8	electrum	6	2	6	10	3	10	31
+rift_pylon	8	blackstone	6	4	6	10	14	10	63
+rift_pylon	8	shadow	4	5	4	12	13	12	63
+rift_pylon	8	electrum	1	0	5	3	7	11	63
+rift_pylon	8	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	8	electrum	13	0	5	15	7	11	63
+rift_pylon	8	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	8	coals	7	14	7	9	16	9	31
+rift_pylon	9	blackstone	3	0	3	13	2	13	63
+rift_pylon	9	electrum	6	2	6	10	3	10	31
+rift_pylon	9	inlay0	6	4	6	10	14	10	63
+rift_pylon	9	obelisk0	4	5	4	12	13	12	63
+rift_pylon	9	electrum	1	0	5	3	7	11	63
+rift_pylon	9	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	9	electrum	13	0	5	15	7	11	63
+rift_pylon	9	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	9	moonstone	7	14	7	9	16	9	31
+rift_pylon	10	blackstone	3	0	3	13	2	13	63
+rift_pylon	10	electrum	6	2	6	10	3	10	31
+rift_pylon	10	inlay1	6	4	6	10	14	10	63
+rift_pylon	10	obelisk1	4	5	4	12	13	12	63
+rift_pylon	10	electrum	1	0	5	3	7	11	63
+rift_pylon	10	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	10	electrum	13	0	5	15	7	11	63
+rift_pylon	10	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	10	moonstone	7	14	7	9	16	9	31
+rift_pylon	11	blackstone	3	0	3	13	2	13	63
+rift_pylon	11	electrum	6	2	6	10	3	10	31
+rift_pylon	11	inlay2	6	4	6	10	14	10	63
+rift_pylon	11	obelisk2	4	5	4	12	13	12	63
+rift_pylon	11	electrum	1	0	5	3	7	11	63
+rift_pylon	11	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	11	electrum	13	0	5	15	7	11	63
+rift_pylon	11	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	11	moonstone	7	14	7	9	16	9	31
+rift_pylon	12	blackstone	3	0	3	13	2	13	63
+rift_pylon	12	electrum	6	2	6	10	3	10	31
+rift_pylon	12	inlay3	6	4	6	10	14	10	63
+rift_pylon	12	obelisk3	4	5	4	12	13	12	63
+rift_pylon	12	electrum	1	0	5	3	7	11	63
+rift_pylon	12	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	12	electrum	13	0	5	15	7	11	63
+rift_pylon	12	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	12	moonstone	7	14	7	9	16	9	31
+rift_pylon	13	blackstone	3	0	3	13	2	13	63
+rift_pylon	13	electrum	6	2	6	10	3	10	31
+rift_pylon	13	inlay4	6	4	6	10	14	10	63
+rift_pylon	13	obelisk4	4	5	4	12	13	12	63
+rift_pylon	13	electrum	1	0	5	3	7	11	63
+rift_pylon	13	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	13	electrum	13	0	5	15	7	11	63
+rift_pylon	13	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	13	moonstone	7	14	7	9	16	9	31
+rift_pylon	14	blackstone	3	0	3	13	2	13	63
+rift_pylon	14	electrum	6	2	6	10	3	10	31
+rift_pylon	14	blackstone	6	4	6	10	14	10	63
+rift_pylon	14	shadow	4	5	4	12	13	12	63
+rift_pylon	14	electrum	1	0	5	3	7	11	63
+rift_pylon	14	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	14	electrum	13	0	5	15	7	11	63
+rift_pylon	14	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	14	coals	7	14	7	9	16	9	31
+rift_pylon	15	blackstone	3	0	3	13	2	13	63
+rift_pylon	15	electrum	6	2	6	10	3	10	31
+rift_pylon	15	blackstone	6	4	6	10	14	10	63
+rift_pylon	15	shadow	4	5	4	12	13	12	63
+rift_pylon	15	electrum	1	0	5	3	7	11	63
+rift_pylon	15	electrum	1.5	7	7	2.5	11	9	31
+rift_pylon	15	electrum	13	0	5	15	7	11	63
+rift_pylon	15	electrum	13.5	7	7	14.5	11	9	31
+rift_pylon	15	coals	7	14	7	9	16	9	31
+rift_heart	0	blackstone	0	0	0	16	2	16	63
+rift_heart	0	electrum	1	2	1	15	3	15	31
+rift_heart	0	deepstone	2	3	2	14	5	14	31
+rift_heart	0	gold	5	5	5	11	6	11	31
+rift_heart	0	moonstone	6	6	6	10	7	10	31
+rift_heart	0	electrum	1	4	1	3	8	3	63
+rift_heart	0	opal	1.5	8	1.5	2.5	10	2.5	31
+rift_heart	0	electrum	1	4	13	3	8	15	63
+rift_heart	0	opal	1.5	8	13.5	2.5	10	14.5	31
+rift_heart	0	electrum	13	4	1	15	8	3	63
+rift_heart	0	opal	13.5	8	1.5	14.5	10	2.5	31
+rift_heart	0	electrum	13	4	13	15	8	15	63
+rift_heart	0	opal	13.5	8	13.5	14.5	10	14.5	31
+rift_heart	0	moonstone	6	9	6	10	16	10	63
+rift_heart	0	azimuth	5	10	5	11	15	11	63
+return_cache	0	blackstone	0	0	1.5	16	2	14.5	63
+return_cache	0	deepstone	1	2	2	15	8	14	15
+return_cache	0	electrum	0	8	1.5	16	10	14.5	63
+return_cache	0	nightstone	0.5	10	1.75	15.5	12	14.25	31
+return_cache	0	deepstone	1	12	3	15	14	13	31
+return_cache	0	electrum	2	1.75	1	4	11.75	15	63
+return_cache	0	electrum	2.125	11.75	2	3.875	14.25	14	31
+return_cache	0	electrum	12	1.75	1	14	11.75	15	63
+return_cache	0	electrum	12.125	11.75	2	13.875	14.25	14	31
+return_cache	0	forged	5.5	5	0.75	10.5	11.25	1	63
+return_cache	0	forged	5.5	5	15	10.5	11.25	15.25	63
+return_cache	0	brass	6	6	0.5	10	11	0.75	62
+return_cache	0	brass	6	6	15.25	10	11	15.5	61
+return_cache	0	moonstone	6.875	7.25	0.25	9.125	9.5	0.5	62
+return_cache	0	moonstone	6.875	7.25	15.5	9.125	9.5	15.75	61
+return_cache	0	heartglass	7.625	6.5	0	8.375	7.875	0.25	63
+return_cache	0	heartglass	7.625	6.5	15.75	8.375	7.875	16	63
+return_cache	0	roseglass	6.5	14	6	9.5	14.5	10	31

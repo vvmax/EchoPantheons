@@ -5,6 +5,8 @@ import java.util.*;
 /** World-facing shape data. Collision stays small enough to walk past ritual furniture. */
 public final class Furnishing {
     public final String texture;
+    // Outward faces baked by tools/art/occlusion.py, in ShrineRenderer order.
+    public final int faces;
     public final double x,y,z,u,v,w;
     private static final Map<String,List<List<Furnishing>>> MODELS=new LinkedHashMap<>();
     static {
@@ -16,7 +18,8 @@ public final class Furnishing {
         });
     }
     private Furnishing(String[] a){
-        texture=a[2];
+        texture=a[2];faces=Integer.parseInt(a[9]);
+        if(faces<1||faces>63)throw new IllegalArgumentException("Invalid block faces for "+a[0]);
         x=Double.parseDouble(a[3])/16; y=Double.parseDouble(a[4])/16; z=Double.parseDouble(a[5])/16;
         u=Double.parseDouble(a[6])/16; v=Double.parseDouble(a[7])/16; w=Double.parseDouble(a[8])/16;
     }
@@ -24,6 +27,8 @@ public final class Furnishing {
         List<List<Furnishing>> modes=MODELS.get(id);
         return modes.get((state&15)%modes.size());
     }
+    /** Number of distinct model variants. Metadata can select one more than once. */
+    static int variants(String id){return MODELS.get(id).size();}
     public static boolean tile(String id){return id.equals("rift_wall")||id.equals("rift_floor");}
     public static int light(String id,int meta){
         if(id.equals("pantheon_altar")&&meta==6)return 14;

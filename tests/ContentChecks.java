@@ -7,7 +7,42 @@ public final class ContentChecks {
     static void file(String path){
         require(Roster.class.getResource("/assets/echopantheons/"+path+".png")!=null,path);
     }
+    private static void furniture(){
+        int models=0,faces=0;
+        Set<String> textures=new HashSet<>();
+        for(Content.Def d:Content.ITEMS.values())if(d.block){
+            int count=Furnishing.variants(d.id);
+            require(count>=1&&count<=16,d.id+" metadata");
+            for(int state=0;state<16;state++)
+                require(Furnishing.parts(d.id,state)==Furnishing.parts(d.id,state%count),d.id+" metadata "+state);
+            for(int state=0;state<count;state++){
+                List<Furnishing> parts=Furnishing.parts(d.id,state);
+                require(!parts.isEmpty(),d.id+" empty "+state);
+                models++;
+                for(Furnishing part:parts){
+                    require(0<=part.x&&part.x<part.u&&part.u<=1&&0<=part.z&&part.z<part.w&&part.w<=1
+                        &&0<=part.y&&part.y<part.v&&part.v<=2,d.id+" shape");
+                    require(part.faces>0&&part.faces<=63,d.id+" mask");
+                    if(Furnishing.tile(d.id))require(parts.size()==1&&part.faces==63,d.id+" tile");
+                    if(textures.add(part.texture))file("textures/block/"+part.texture);
+                    faces+=Integer.bitCount(part.faces);
+                }
+            }
+        }
+        require(models==115&&faces==7988,"Furniture models "+models+" faces "+faces);
+        require(Furnishing.parts("ritual_drum",0).stream().anyMatch(p->p.texture.equals("silt"))&&
+            Furnishing.parts("ritual_drum",1).stream().anyMatch(p->p.texture.equals("enamel")),"drum pitch");
+        String[] symbols={"water","feather","beast","human"};
+        for(int i=1;i<=4;i++){
+            String sign="sign_"+symbols[i-1];
+            require(Furnishing.parts("runestone",i).stream().anyMatch(p->p.texture.equals(sign)),sign);
+            final int dir=i;
+            require(Furnishing.parts("greek_marker",i).stream().anyMatch(p->p.texture.equals("moonstone")
+                &&(dir==1?p.w<=.125:dir==2?p.x>=.875:dir==3?p.z>=.875:p.u<=.125)),"Athena direction "+i);
+        }
+    }
     public static void main(String[] args){
+        furniture();
         Set<String> ingredients=new HashSet<>(Content.VANILLA.keySet());
         Set<String> rewards=new HashSet<>();
         Set<String> craftable=new HashSet<>(),used=new HashSet<>();
@@ -72,12 +107,6 @@ public final class ContentChecks {
                     d.cat.equals("leggings")?Arrays.asList("body","right_leg","left_leg"):Arrays.asList("right_leg","left_leg");
                 require(joints.equals(new HashSet<>(expected)),d.id);
                 file("textures/entity/worn/"+d.id);
-            }
-            if(d.block){
-                for(int state=0;state<16;state++)for(Furnishing part:Furnishing.parts(d.id,state)){
-                    require(part.x<part.u&&part.y<part.v&&part.z<part.w,d.id+" shape");
-                    file("textures/block/"+part.texture);
-                }
             }
             if(!d.block||d.seed)file("textures/item/"+d.id);
         }

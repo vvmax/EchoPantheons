@@ -20,6 +20,7 @@ final class ShrineRenderer implements ISimpleBlockRenderingHandler {
         for(Furnishing box:Furnishing.parts(block.def.id,mode)){
             IIcon icon=block.icons.get(box.texture);
             for(int i=0;i<6;i++){
+                if((box.faces&(1<<i))==0)continue;
                 if(item)t.setNormal(NORMALS[i][0],NORMALS[i][1],NORMALS[i][2]);
                 else t.setColorOpaque_F(LIGHT[i],LIGHT[i],LIGHT[i]);
                 for(int j=0;j<4;j++){
