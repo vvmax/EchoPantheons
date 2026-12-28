@@ -106,7 +106,14 @@ final class FabricWorld extends FabricContent.Field implements Transit {
     @Override public boolean loaded(Point p){
         return p.y>=bottom()&&p.y<=ceiling()&&level.hasChunkAt(pos(p));
     }
-    @Override public boolean sky(Point p){return loaded(p)&&level.canSeeSky(pos(p));}
+    @Override public boolean sky(Point p){
+        // Vanilla brightness is propagated asynchronously. A ritual can be
+        // confirmed on the same tick as a roof change. The loaded chunk's
+        // sky source column is already up to date at setBlock return.
+        if(p.y<bottom()||p.y>ceiling()||!level.dimensionType().hasSkyLight())return false;
+        var chunk=level.getChunkSource().getChunkNow(p.x>>4,p.z>>4);
+        return chunk!=null&&p.y>=chunk.getSkyLightSources().getLowestSourceY(p.x&15,p.z&15);
+    }
     @Override public boolean solid(Point p){
         BlockPos at=pos(p);
         return level.hasChunkAt(at)&&level.getBlockState(at).isFaceSturdy(level,at,Direction.UP);

@@ -100,6 +100,11 @@ abstract class CampaignCheck {
         place(low,"air");
         check(!root.covered(head),"stale cover");
         place(high,"air");
+        check(root.sky(head),"stale sky under removed canopy");
+        place(low,"stone");
+        check(!root.sky(head)&&root.sky(low.plus(0,1,0)),"late sky after roof placement");
+        place(low,"air");
+        check(root.sky(head),"late sky after roof removal");
         clearSite();
         System.out.println("ECHO_CAMPAIGN_PALETTE_PASS "+plans.size()+" plans, "+palette.size()+" block states");
     }

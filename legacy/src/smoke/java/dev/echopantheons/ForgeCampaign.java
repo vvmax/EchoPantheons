@@ -35,11 +35,14 @@ final class ForgeCampaign extends CampaignCheck {
     void verify(){
         level.playerEntities.add(player);
         long before=root.now(),clock=root.clock();
+        float rain=base.rainingStrength,oldRain=base.prevRainingStrength;
+        float storm=base.thunderingStrength,oldStorm=base.prevThunderingStrength;
         try{run();}
         finally{
             level.playerEntities.remove(player);
             time(before);base.setWorldTime(clock);
-            base.setThunderStrength(0);base.setRainStrength(0);
+            base.rainingStrength=rain;base.prevRainingStrength=oldRain;
+            base.thunderingStrength=storm;base.prevThunderingStrength=oldStorm;
         }
     }
     @Override void load(Transit w,Point center){
@@ -49,8 +52,10 @@ final class ForgeCampaign extends CampaignCheck {
     @Override void time(long t){base.getWorldInfo().incrementTotalWorldTime(t);}
     @Override void weather(Content.Rite r){
         base.setWorldTime(Ritual.start(r)+10);
-        base.setRainStrength(r.has("rain")||r.has("storm")?1:0);
-        base.setThunderStrength(r.has("storm")?1:0);
+        // Both setters are client-only in 1.7.10. Use the same values the
+        // server's own updateWeatherBody writes after the transition.
+        base.rainingStrength=base.prevRainingStrength=r.has("rain")||r.has("storm")?1:0;
+        base.thunderingStrength=base.prevThunderingStrength=r.has("storm")?1:0;
     }
     @Override void move(Point q){
         player.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,0,0);

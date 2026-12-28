@@ -14,6 +14,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.item.component.WrittenBookContent;
@@ -42,8 +44,17 @@ final class FabricCampaign extends CampaignCheck {
     }
     @Override void load(Transit w,Point center){
         ServerLevel next=((FabricWorld)w).level;
-        for(int x=-16;x<=16;x+=16)for(int z=-16;z<=16;z+=16)
-            next.getChunk((center.x+x)>>4,(center.z+z)>>4);
+        // SERVER_STARTED runs before the first normal tick. Waiting only
+        // for terrain leaves the new dimension's entity sections hidden.
+        ChunkPos middle=ChunkPos.containing(FabricWorld.pos(center));
+        var ring=next.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL,middle,2);
+        long limit=System.nanoTime()+15_000_000_000L;
+        next.getServer().managedBlock(()->{
+            next.getEntityManager().processPendingLoads();
+            return ring.isDone()&&next.areEntitiesActuallyLoadedAndTicking(middle)||System.nanoTime()>limit;
+        });
+        check(ring.isDone()&&!ring.isCompletedExceptionally()&&next.areEntitiesActuallyLoadedAndTicking(middle),
+              "unticked arena "+center);
     }
     @Override void time(long t){((ServerLevelData)base.getLevelData()).setGameTime(t);}
     private void clock(long t){

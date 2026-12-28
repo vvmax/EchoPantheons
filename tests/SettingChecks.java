@@ -85,7 +85,12 @@ public final class SettingChecks {
         try{
             Rules defaults=Rules.load(root);
             check(Files.isRegularFile(path)&&!defaults.breakDecor&&defaults.school(5),"server defaults");
-            for(String line:new String[]{"interworld.id=177.8","interworld.id=1","structures.percent=-0.1",
+            List<String> old=Arrays.asList("structures.percent=100.0","interworld.id=177.0");
+            Files.write(path,old);
+            Rules prior=Rules.load(root);
+            check(prior.frequency==100&&prior.dimension==177&&Files.readAllLines(path).equals(old),"legacy defaults");
+            for(String line:new String[]{"structures.percent=100.000000000000000001","interworld.id=NaN",
+                    "structures.percent=1e2","interworld.id=177.8","interworld.id=1","structures.percent=-0.1",
                     "structures.percent=10.2","abilities.pvp=maybe","mob.odin=tru","school.norse= ",
                     "damage.god=NaN","health.god=0","health.god=Infinity","spawns.wandering=yes"}){
                 Files.write(path,Collections.singletonList(line));

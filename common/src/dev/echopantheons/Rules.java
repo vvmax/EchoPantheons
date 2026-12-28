@@ -42,7 +42,11 @@ public final class Rules {
     private int whole(String name,int fallback,int min,int max){
         config.putIfAbsent(name,String.valueOf(fallback));
         try{
-            int v=Integer.parseInt(config.getProperty(name).trim());
+            // Earlier builds wrote the two whole-number defaults using
+            // Double.toString. Accept their exact integral form without
+            // rounding fractions, or rewriting the administrator's file.
+            String raw=config.getProperty(name).trim();
+            int v=Integer.parseInt(raw.replaceFirst("\\.0+$",""));
             if(v>=min&&v<=max)return v;
         }catch(NumberFormatException ignored){}
         throw new IllegalArgumentException("Invalid EchoPantheons setting "+name+" (integer "+min+" to "+max+")");
