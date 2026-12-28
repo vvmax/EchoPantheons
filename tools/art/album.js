@@ -5,7 +5,7 @@
     const byId = new Map(all.map(i => [i.id,i]));
     const $ = id => document.getElementById(id);
     const nav = $('catalog'), search = $('query'), group = $('group'), family = $('family');
-    const choices = ['rig','stand','motion','icon'];
+    const choices = ['rig','stand','motion','outfit','icon'];
     const normalize = s => s.toLowerCase().replaceAll('ё','е').normalize('NFD')
                          .replace(/[\u0300-\u036f]/g,'').replace(/[_-]/g,' ');
     const categories = {
@@ -66,6 +66,7 @@
         out.replaceChildren();
         related(out,'Награды за победу',item.rewards,'icon');
         related(out,'Связанные испытания',item.sources,'rig');
+        if (item.joints) related(out,'Этот комплект',suits[item.part].pieces.filter(i=>i!==item).map(i=>i.id),'outfit');
         if (item.id === 'woven_crown') related(out,'Украшение с тем же названием',['heavens'],'rig');
         if (item.id === 'heavens') related(out,'Оберег с тем же названием',['woven_crown'],'icon');
         const recipes = item.recipes || [];
@@ -88,6 +89,47 @@
         related(out,'Используется в рецептах',[...new Set(item.uses || [])],'icon');
     }
 
+    const armour = $('armour'), wield = $('wield'), crown = $('crown');
+    const suits = sections.slice(0,5).map((_,part) => {
+        const pieces = all.filter(item => item.joints && item.part===part);
+        const helm = pieces.find(item => item.cat==='helmet');
+        armour.add(new Option('Комплект '+helm.name.replace(/^Шлем /,''),part));
+        return {pieces,helm};
+    });
+    for (const gear of all.filter(i=>i.grip)) wield.add(new Option(gear.name,gear.id));
+    function setOutfit(item, saved) {
+        const [part,id,top] = saved || [];
+        if (/^[0-4]$/.test(part) && (id==='none'||byId.get(id)?.grip) && ['0','1'].includes(top)) {
+            armour.value = part;
+            wield.value = id==='none' ? '' : id;
+            crown.checked = top==='1';
+        } else {
+            if (item.joints) armour.value = item.part;
+            if (item.grip) {
+                if (!wield.value && item.part<5) armour.value = item.part;
+                wield.value = item.id;
+            }
+            if (item.id==='heavens') crown.checked = true;
+        }
+    }
+    function preview(index=0) {
+        const {pieces,helm} = suits[armour.value];
+        const items = [...pieces], hand = byId.get(wield.value);
+        if (hand) items.push(hand);
+        if (crown.checked) items.push(byId.get('heavens'));
+        const title = armour.selectedOptions[0].text;
+        const tip = '2/4 · '+helm.effects[0]+'   4/4 · '+helm.effects[1];
+        const entry = {cat:'outfit',name:title,tip};
+        window.echoViewer.open(entry,index,{items,hand,lift:helm.lift});
+        $('title').textContent = title;
+        $('subtitle').textContent = (hand?.name || 'Пустая рука') + (crown.checked?'  /  Венец пяти небес':'');
+        $('id').textContent = items.map(i=>i.id).join(' · ');
+        document.title = title+' · Примерка';
+        document.documentElement.style.setProperty('--accent',colors[helm.part]);
+        $('related').replaceChildren();
+        related($('related'),'На манекене',items.map(i=>i.id),'icon');
+        for (const id of ['rig','icon']) $(id).title = 'Открыть предмет «'+current.name+'»';
+    }
     let current, mode, available = [], mobView = 'rig', objectView = 'icon';
     function reveal(node) {
         if (!node) return;
@@ -98,16 +140,19 @@
         if (q.top < p.top) nav.scrollTop += q.top-p.top;
         if (q.bottom > p.bottom) nav.scrollTop += q.bottom-p.bottom;
     }
-    function show(item, forced, keepScroll = false) {
+    function show(item, forced, saved) {
         if (current) navLinks.get(current.id).removeAttribute('aria-current');
         window.echoViewer?.close();
         current = item;
         for (const id of ['head','views','footer']) $(id).hidden = !item;
-        for (const id of ['viewer','paper','pixel']) $(id).hidden = true;
+        $('rig').title = $('icon').title = '';
+        for (const id of ['viewer','paper','pixel','wardrobe']) $(id).hidden = true;
         $('empty').hidden = !!item;
         if (!item) return;
         const actor = item.cat === 'mob';
-        const possible = {rig:item.model && !!window.echoViewer, stand:actor, motion:actor, icon:!actor};
+        const rig = item.model && !!window.echoViewer;
+        const possible = {rig, stand:actor, motion:actor, icon:!actor,
+            outfit:rig && !actor && !!window.echoWardrobe};
         const preference = forced || (actor ? mobView : family.value==='3d' ? 'rig' : objectView);
         mode = possible[preference] ? preference : actor ? 'stand' : 'icon';
         if (forced && actor) mobView = mode;
@@ -124,10 +169,15 @@
         $('subtitle').textContent = [sections[item.part],item.role,actor?item.health+' HP':item.en].join('   /   ');
         document.title = item.name + ' · Эхо пантеонов';
         $('id').textContent = item.cat === 'honor' ? 'heavens · награда профиля' : 'echopantheons:' + item.id;
-        $('save').hidden = mode === 'rig';
+        $('save').hidden = mode === 'rig' || mode === 'outfit';
         const sheet = actor ? item.stem + (mode==='motion'?'-motion':'') + '.png' : item.icon;
         $('save').href = sheet;
-        if (mode === 'rig') {
+        if (mode === 'outfit') {
+            $('viewer').hidden = $('wardrobe').hidden = false;
+            $('help').textContent = 'Примерка на деревянном манекене. Можно менять оружие, комплект и венец, поворачивать модель и разбирать шаг по кадрам. Стойки специально подобраны для осмотра доспехов.';
+            setOutfit(item,saved);
+            preview();
+        } else if (mode === 'rig') {
             $('viewer').hidden = false;
             $('help').textContent = 'Потяните, чтобы повернуть. Колесо меняет масштаб, Shift с перетаскиванием сдвигает вид. ' +
                   (actor ? 'Ноль — начало приёма. Режим «Весь приём» показывает и полёт снаряда. Здесь видна работа самой модели без перемещений по арене и наземных меток.' : '');
@@ -151,8 +201,8 @@
             $('image').alt = item.name + ' · ' + $(mode).textContent;
             $('help').textContent = 'Нажмите на лист для просмотра в полном размере. Стрелками можно листать карточки.';
         }
-        details(item);
-        if (!keepScroll) document.querySelector('main').scrollTop = 0;
+        if (mode!=='outfit') details(item);
+        document.querySelector('main').scrollTop = 0;
     }
     function update(keep = false) {
         const terms = normalize(search.value.trim()).split(/\s+/);
@@ -166,13 +216,14 @@
         $('count').textContent = available.length + ' из ' + all.length;
         $('next').disabled = $('back').disabled = available.length < 2;
         if (keep) return;
-        if (!available.includes(current) || (family.value==='3d' && mode!=='rig')) {
+        if (!available.includes(current) || (family.value==='3d' && mode!=='rig' && mode!=='outfit')) {
             show(available.includes(current)?current:available[0]);
             replace();
         } else reveal(navLinks.get(current.id));
     }
     function replace() {
-        const suffix = current ? '#'+current.id+'/'+mode : '#';
+        const extra = mode==='outfit' && current ? '/'+armour.value+'/'+(wield.value||'none')+'/'+Number(crown.checked) : '';
+        const suffix = current ? '#'+current.id+'/'+mode+extra : '#';
         try { history.replaceState(null,'',suffix); } catch { /* local browser may deny history edits */ }
     }
     function go(item, forced) {
@@ -181,18 +232,22 @@
         replace();
     }
     function route() {
-        const [id,view] = location.hash.slice(1).split('/');
+        const [id,view,...saved] = location.hash.slice(1).split('/');
         const item = byId.get(id) || all[0];
         if (!available.includes(item)) {
             $('search').reset();
             update(true);
         }
-        show(item,choices.includes(view) ? view : undefined);
+        show(item,choices.includes(view) ? view : undefined,saved);
         if (innerWidth<=850) window.scrollTo(0,0);
     }
     function step(n) {
         if (available.length>1) go(available[(available.indexOf(current)+n+available.length)%available.length]);
     }
+    armour.onchange = wield.onchange = crown.onchange = () => {
+        preview(Math.max(0,$('pose').selectedIndex));
+        replace();
+    };
     $('search').onsubmit = e => e.preventDefault();
     $('showAll').onclick = $('clear').onclick = () => { $('search').reset(); update(); };
     $('back').onclick = () => step(-1);

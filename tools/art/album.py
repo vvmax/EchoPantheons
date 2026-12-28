@@ -52,6 +52,11 @@ def render(path,source,rows,labels,palette,titles):
     advice={k:v for k,*v in table('chronicle_ru')}
     titles_en={k:v[0] for k,*v in table('labels')}
     held=dict(table('held'))
+    outfits={}
+    for line in (source/'equipment.tsv').read_text(encoding='UTF-8').splitlines():
+        key,joints,lift,pair,set_bonus=line.split('\t')
+        outfits[key]=dict(joints=joints.split(','),lift=float(lift),effects=[pair,set_bonus])
+    assert len(outfits)==20
     powers={k:v for k,*v in table('powers')}
     sources=defaultdict(list)
     uses=defaultdict(list)
@@ -94,6 +99,13 @@ def render(path,source,rows,labels,palette,titles):
                      model=model is not None,icon=icon,wear=int(wear),damage=int(damage),
                      tip=power[-1] if power else EXTRA.get(k,''),cooldown=int(power[1]) if power else 0,
                      sources=links,recipes=recipes[k],uses=uses[k])
+        if cat in ARMOR:data[k].update(outfits[k])
+        if k in held:data[k]['grip']=held[k]
+    for g in range(5):
+        kit=[v for v in data.values() if v['cat'] in ARMOR and v['part']==g]
+        assert sorted(v['cat'] for v in kit)==sorted(ARMOR)
+        assert sorted(j for v in kit for j in v['joints'])==sorted(
+            ('head','body','body','right_arm','left_arm','right_leg','left_leg','right_leg','left_leg'))
     assert len(item_ids)==205 and len(held)==29 and sum(v['cat'] in ARMOR for v in data.values())==20
     # This is a profile award, separate from the craftable charm with the same name.
     packed(path,'heavens','worn/heavens',source)
@@ -105,7 +117,7 @@ def render(path,source,rows,labels,palette,titles):
     count=sum(v['model'] for v in data.values())
     assert len(list(source.rglob('*.epv')))==count==123
     assert all(item in data for v in data.values() for item in v.get('rewards',[]))
-    for k in ('album.css','viewer.js','album.js'):
+    for k in ('album.css','pose.js','wardrobe.js','viewer.js','album.js'):
         shutil.copyfile(HERE/k,path/k)
     titles=(*titles,'Общие предметы')
     archive=dict(all=list(data.values()),names=ru,colors=(*palette,'#bfd0dc'),sections=titles)

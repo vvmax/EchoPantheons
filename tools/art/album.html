@@ -30,7 +30,7 @@
   </header>
   <section id="views" aria-label="Режим просмотра">
     <button id="rig">3D</button><button id="stand">Модель</button><button id="motion">Движение</button>
-    <button id="icon">В инвентаре</button>
+    <button id="outfit">Примерка</button><button id="icon">В инвентаре</button>
     <a id="save" download>PNG ↓</a>
   </section>
   <section id="empty" hidden><h2>Нет совпадений</h2><p>Попробуйте другое имя, приём или раздел.</p><button id="showAll">Показать весь атлас</button></section>
@@ -38,6 +38,11 @@
     <a id="sheet" title="Открыть в полном размере" target="_blank" rel="noopener"><img id="image" alt=""></a>
   </figure>
   <div id="viewer" hidden>
+    <div id="wardrobe" role="group" aria-label="Примерка доспехов" hidden>
+      <label>Доспехи<select id="armour"></select></label>
+      <label>В руке<select id="wield"><option value="">Пустая рука</option></select></label>
+      <label class="crown"><input id="crown" type="checkbox"> Венец</label>
+    </div>
     <div class="space">
       <div id="load" role="status" hidden></div>
       <canvas id="stage" tabindex="0" hidden></canvas>
@@ -73,6 +78,8 @@
   </footer>
 </main>
 <script src="catalog.js"></script>
+<script src="pose.js"></script>
+<script src="wardrobe.js"></script>
 <script src="viewer.js"></script>
 <script src="album.js"></script>
 </body>

@@ -46,6 +46,11 @@ nav img{background:#0e1926;border-radius:4px}
 #empty p{color:var(--muted);margin:1rem}
 figure{margin:0;background:#121c29}
 figure a,figure img{display:block;width:100%;height:auto}
+#wardrobe{display:grid;grid-template-columns:1fr 1.4fr auto;align-items:end;gap:.55rem}
+#wardrobe label{display:grid;font-size:.81rem;gap:.3rem;min-width:0;color:var(--muted)}
+#wardrobe .crown{display:flex;align-items:center;min-height:2.5rem;font-size:.9rem;cursor:pointer}
+#wardrobe select{color:#f6eddc;width:100%}
+#crown{accent-color:var(--accent);height:1.05rem;width:1.05rem}
 #viewer{display:flex;flex:1 0 auto;flex-direction:column;gap:.8rem}
 .space,#pixel{position:relative;overflow:hidden;border:1px solid #2b3c4d;border-radius:7px;
   background:radial-gradient(ellipse at 50% 46%,#2d4556,#182637 55%,#111b29)}
@@ -111,6 +116,8 @@ noscript a{color:var(--accent)}
   button,#save,select{padding:.46rem .58rem;font-size:.85rem}
 }
 @media(max-width:530px){
+  #wardrobe{grid-template-columns:1fr 1.2fr;gap:.38rem}
+  #wardrobe .crown{min-height:1.8rem;grid-column:span 2}
   #pixel{flex-direction:column;align-items:flex-start}
   #sprite{margin:auto}
   #subtitle{font-size:.65rem;letter-spacing:.04em}

@@ -2,6 +2,7 @@ package dev.echopantheons;
 
 import dev.echopantheons.FrameStudy.Transform;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import static java.lang.Math.*;
 
@@ -182,7 +183,19 @@ public final class ModelLibrary {
         File root=new File(args[0]);
         for(Roster.Kind k:Roster.ALL.values())new ModelLibrary(new Mesh(k),k).write(root);
         for(String key:Content.HELD.keySet())new ModelLibrary(Mesh.held(key),null).write(root);
-        for(Content.Def item:Content.ITEMS.values())if(item.armor)new ModelLibrary(Mesh.worn(item.id),null).write(root);
+        // Keep the mannequin's joint order, crown clearance and bonuses in sync
+        // with both game clients. The album never infers a joint from its position.
+        try(Writer meta=new BufferedWriter(new OutputStreamWriter(
+                new FileOutputStream(new File(root,"equipment.tsv")),StandardCharsets.UTF_8))){
+            for(Content.Def item:Content.ITEMS.values())if(item.armor){
+                ModelLibrary model=new ModelLibrary(Mesh.worn(item.id),null);
+                model.write(root);
+                List<String> bones=new ArrayList<>();
+                for(Mesh.Bone b:model.parts)bones.add(b.name);
+                meta.write(String.join("\t",item.id,String.join(",",bones),Float.toString(Honors.lift(item.id,0)),
+                    Language.RU.setBonus(item.group,2),Language.RU.setBonus(item.group,4))+"\n");
+            }
+        }
         new ModelLibrary(Mesh.diadem(),null).write(root);
     }
 }
