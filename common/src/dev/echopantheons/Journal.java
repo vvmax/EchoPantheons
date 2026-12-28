@@ -564,6 +564,11 @@ public final class Journal {
             link(LINK,"@"+k.id,lang.mob(k)+tag,(mobs?"creature:":"rite:")+k.id);
         }
     }
+    private void extra(Kind k,int slot){
+        page.head(lang.extra(k,slot));
+        page.text(lang.timing(k,slot));
+        page.add(REPLAY,k.id,lang.tr("Разобрать приём","Replay attack"),-slot);
+    }
     private void creature(String id){
         Kind k=Roster.ALL.get(id);Chronicle lore=Chronicle.page(k,lang);
         Profile d=player.data();
@@ -597,6 +602,10 @@ public final class Journal {
                 // Local action. Only send it alongside a revealed tactic.
                 page.add(REPLAY,id,lang.tr("Разобрать приём","Replay attack"),-i-1);
                 seen++;
+            }
+            if(full&&k.elite){
+                extra(k,Cue.MELEE);
+                if(k.decoys())extra(k,Cue.KNIFE);
             }
             if(seen<k.moves.length){
                 page.text(lang.tr("Открыто ","Known ")+seen+"/"+k.moves.length+lang.tr(

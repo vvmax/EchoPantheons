@@ -46,10 +46,20 @@ enum Language {
         if(count==last)return "";
         return (count==1?tr("Фаза ","Phase "):tr("Фазы ","Phases "))+list;
     }
+    String extra(Kind k,int action){
+        if(action==Cue.KNIFE)return tr("У двойника","Decoy")+" • "+tr(Cue.resolve(k,action,1).name,
+            k.id.equals("loki")?"Blade":"Thorn");
+        return tr("Вблизи • "+k.touch(1).name,"Close strike");
+    }
     /** One-based action, also used to generate the player reference. */
     String timing(Kind k,int action){
-        Roster.Move m=k.moves[action-1];
+        Roster.Move m=Cue.resolve(k,action,1);
         String wind=tr("Замах ","Wind-up ")+duration(m.wind);
+        if(action==Cue.MELEE||action==Cue.KNIFE){
+            int next=Cue.resolve(k,action,2).damage;
+            return wind+tr(" • базовый урон "," • base damage ")+m.damage+
+                (next!=m.damage?tr(", во второй фазе ",", phase 2 ")+next:"");
+        }
         if(k.rank.equals("final")){
             if(action<=Convergence.SHADOW)
                 wind=tr("Знак ","Sign ")+duration(Convergence.PROMPT)+" + "+wind;

@@ -30,6 +30,12 @@ public final class RehearsalChecks {
         check(row.frames.get(row.wind+128).cue.broken==0,"missing phalanx");
         Rehearsal scale=play("anubis",3,2);
         check(scale.wind==60&&scale.duration==120&&scale.first.cue.marks==3,"scales");
+        Set<String> courses=new HashSet<>();
+        for(int variant=0;variant<6;variant++){
+            Rehearsal route=new Rehearsal(Roster.ALL.get("anubis"),3,2,variant);
+            courses.add(route.order(Language.EN));
+        }
+        check(courses.size()==6,"repeated scale order "+courses);
         Rehearsal combo=play("nameless",8,3);
         check(combo.frames.get(combo.wind+60).cue.has(Cue.ECHO)&&!combo.first.cue.has(Cue.ECHO),"clock snapshots");
         for(int n=0;n<8;n++){
@@ -56,7 +62,7 @@ public final class RehearsalChecks {
             Kind k=Roster.ALL.get(parts[0]);
             for(int phase=2;phase<=k.phase(0);phase++)if(Sequence.secondary(k,action,phase)){
                 Duel f=new Duel(k.id);
-                Rehearsal r=new Rehearsal(k,action,phase,1);
+                Rehearsal r=new Rehearsal(k,action,phase,Rehearsal.layouts(k,action,phase,false));
                 f.at(0,(int)r.target);
                 f.start(Integer.parseInt(parts[1]),phase);
                 f.finish();f.next();
@@ -108,6 +114,8 @@ public final class RehearsalChecks {
                 check(!b.leavePanel(),"back twice");
             }
             check(BattlePage.open(new Page.Row(Page.REPLAY,"thor","",-4),false)==null,"invalid slot");
+            check(BattlePage.open(new Page.Row(Page.REPLAY,"thor","",-Cue.KNIFE),false)==null,"no Thor decoy");
+            check(BattlePage.open(new Page.Row(Page.REPLAY,"tyr","",-Cue.PHASE),false)==null,"phase as slot");
             BattlePage ui=BattlePage.open(replay,page.english);
             ui.click(256,150);check(ui.index()==34,"next contact");
             ui.click(256,150);check(ui.index()==59,"return contact");
@@ -129,18 +137,19 @@ public final class RehearsalChecks {
         for(Kind k:Roster.ALL.values()){
             for(int i=1;i<=k.moves.length;i++)for(int p=1;p<=k.phase(0);p++)if(k.inPhase(i,p)){
                 pairs++;
+                Set<Integer> previews=new HashSet<>();
                 for(int v=0;v<Rehearsal.directions(k,i,p);v++){
                     Rehearsal a=new Rehearsal(k,i,p,v);
                     String label=k.id+" "+i+" "+p+" "+v;
                     check(a.frames.size()==a.wind+a.duration,label);
-                    check(a.wind==Sequence.wind(k,i,p,v==1),label+" wind");
-                    if(Sequence.secondary(k,i,p)&&v==1){
+                    check(a.wind==Sequence.wind(k,i,p,a.follow),label+" wind");
+                    if(a.follow){
                         check(a.wind<(k.moves[i-1].wind),label+" slow chain");
                         if(k.id.equals("zeus")||k.id.equals("poseidon")||k.id.equals("leshy"))
                             check(a.first.cue.has(Cue.ECHO),label+" missing follow-up");
                     }
                     check(a.bounds.side()<=40&&a.bounds.side()>=7,label+" scale "+a.bounds.side());
-                    int ordinal=0;
+                    int ordinal=0,stamp=1;
                     map.fit(a.bounds);
                     boolean marked=false;
                     Set<Cue> snapshots=Collections.newSetFromMap(new IdentityHashMap<>());
@@ -151,26 +160,39 @@ public final class RehearsalChecks {
                         check(f.time<0||f.time<f.cue.duration,label);
                         if(snapshots.add(f.cue))check(Cue.decode(k,f.cue.encode())!=null,label);
                         map.render(f,false);
-                        int n=map.revision;
-                        map.render(f,false);check(map.revision==n,"paused texture");
+                        if(Rehearsal.directions(k,i,p)>1)
+                            stamp=31*stamp+Arrays.hashCode(map.pixels);
+                        int n=map.picture.revision;
+                        map.render(f,false);check(map.picture.revision==n,"paused texture");
                         for(int pixel:map.pixels){
                             check(pixel>>>24==255,"alpha");
                             if(pixel==BattleMap.FIRE||pixel==BattleMap.EMBER||pixel==BattleMap.SKY||pixel==BattleMap.MINT||
                                pixel==0xff89a8bf||pixel==0xffe6c696||pixel==0xffa4c0db||pixel==0xff845439)marked=true;
                         }
                         if(f.time==0){
-                            map.render(f,true);check(map.revision==n+1,"contrast");
+                            map.render(f,true);check(map.picture.revision==n+1,"contrast");
                         }
                         ordinal++;frames++;
                     }
                     if(!marked)missing.add(label+" / "+a.first.cue.move.shape);
+                    if(!previews.add(stamp))missing.add("repeat "+label+" / "+a.first.cue.move.shape);
                     clips++;
                 }
             }
         }
-        check(missing.isEmpty(),"blank diagrams "+missing);
-        check(pairs==308&&clips==334,"attack / phase coverage");
+        check(missing.isEmpty(),"missing or repeated diagrams "+missing);
+        check(pairs==308&&clips==481,"attack / phase coverage "+clips);
+        int extra=0;
+        for(Kind k:Roster.ALL.values())for(int action:new int[]{Cue.MELEE,Cue.KNIFE})
+            for(int p=1;p<=k.phase(0);p++)if(Rehearsal.available(k,action,p)){
+                Rehearsal x=new Rehearsal(k,action,p,0);
+                check(x.wind==x.first.cue.move.wind&&x.duration>0,"extra "+k.id);
+                check((x.first.flags&Battle.SHADE)!=0==(action==Cue.KNIFE),"decoy "+k.id);
+                extra++;
+                frames+=x.frames.size();
+            }
+        check(extra==44,"extra moves "+extra);
         dates();chain();book();
-        System.out.println("REHEARSAL_PASS "+pairs+" attacks by phase, "+clips+" recordings, "+frames+" frames");
+        System.out.println("REHEARSAL_PASS "+pairs+" attacks by phase, "+clips+" recordings, "+extra+" extra, "+frames+" frames");
     }
 }

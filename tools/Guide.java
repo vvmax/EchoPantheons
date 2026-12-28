@@ -10,11 +10,7 @@ public final class Guide {
     private static final Language ru=Language.RU;
 
     private static String contact(Kind k,int action){
-        Move m=Cue.resolve(k,action,1);
-        String label=action==Cue.KNIFE?"У двойника":"Вблизи";
-        int next=Cue.resolve(k,action,2).damage;
-        return label+" • "+m.name+" ("+ru.duration(m.wind)+" • урон "+m.damage+
-            (next!=m.damage?", во второй фазе "+next:"")+")";
+        return ru.extra(k,action)+" ("+ru.timing(k,action)+")";
     }
 
     private static String moves(Kind k){
@@ -29,7 +25,7 @@ public final class Guide {
             rows.add(name+" ("+ru.timing(k,i+1)+")");
         }
         if(k.elite)rows.add(contact(k,Cue.MELEE));
-        if(k.id.equals("loki")||k.id.equals("leshy"))rows.add(contact(k,Cue.KNIFE));
+        if(k.decoys())rows.add(contact(k,Cue.KNIFE));
         return rows.toString();
     }
 

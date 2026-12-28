@@ -19,8 +19,9 @@ public final class JournalChecks {
             inside(y,9);
             if(clipped)check(x+width(t)<=limit,"overflow "+t+" "+(x+width(t)-limit));
         }
-        public void map(BattleMap map,int x,int y){
-            check(x>=0&&y>=0&&map.revision>0,"invalid diagram");
+        public Portrait.Skin loadSkin(String key){return null;}
+        public void draw(BookView.Picture tile,int x,int y,int size){
+            check(x>=0&&y>=0&&tile.revision>0&&size>0,"invalid diagram");
         }
         public void texture(String name,int x,int y,int w,int h){
             inside(y,h);

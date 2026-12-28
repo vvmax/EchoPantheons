@@ -32,7 +32,7 @@ public final class EchoClient implements ClientModInitializer {
         final Mesh mesh;
         final RenderType material;
         Renderer(EntityRendererProvider.Context ctx,Roster.Kind kind){
-            super(ctx);mesh=new Mesh(kind);shadowRadius=kind.width*.6f;
+            super(ctx);mesh=Mesh.mob(kind);shadowRadius=kind.width*.6f;
             material=RenderTypes.entityCutout(EchoFabric.id("textures/entity/"+kind.id+".png"));
         }
         @Override protected boolean affectedByCulling(EchoMob entity){

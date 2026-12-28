@@ -78,25 +78,40 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
     }
     private static void send(int nonce,int index){BookPackets.NET.sendToServer(new BookPackets.Click(nonce,index));}
     BookScreen(Page page){book=new BookView(page);}
-    private DynamicTexture diagram;
-    private BattleMap uploaded;
-    private int revision;
+    private static final class Tile {
+        final DynamicTexture image;
+        BookView.Picture uploaded;
+        int revision;
+        Tile(int n){image=new DynamicTexture(n,n);}
+        void bind(BookView.Picture data){
+            if(data!=uploaded||data.revision!=revision){
+                System.arraycopy(data.pixels,0,image.getTextureData(),0,data.pixels.length);
+                image.updateDynamicTexture();
+                uploaded=data;revision=data.revision;
+            }
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D,image.getGlTextureId());
+        }
+    }
+    private final Map<Integer,Tile> tiles=new HashMap<>();
     @Override public void updateScreen(){book.tick();}
     @Override public void onGuiClosed(){
-        if(diagram!=null){diagram.deleteGlTexture();diagram=null;uploaded=null;}
-        super.onGuiClosed();
+        for(Tile tile:tiles.values())tile.image.deleteGlTexture();
+        tiles.clear();super.onGuiClosed();
     }
-    public void map(BattleMap data,int x,int y){
-        int n=BattleMap.SIZE;
-        if(diagram==null)diagram=new DynamicTexture(n,n);
-        if(data!=uploaded||data.revision!=revision){
-            System.arraycopy(data.pixels,0,diagram.getTextureData(),0,n*n);
-            diagram.updateDynamicTexture();
-            uploaded=data;revision=data.revision;
-        }
+    public Portrait.Skin loadSkin(String kind){
+        ResourceLocation id=new ResourceLocation(Roster.DOMAIN,"textures/entity/"+kind+".png");
+        try(java.io.InputStream in=mc.getResourceManager().getResource(id).getInputStream()){
+            java.awt.image.BufferedImage image=javax.imageio.ImageIO.read(in);
+            if(image==null)return null;
+            int w=image.getWidth(),h=image.getHeight();
+            return new Portrait.Skin(w,h,image.getRGB(0,0,w,h,null,0,w));
+        }catch(java.io.IOException e){return null;}
+    }
+    public void draw(BookView.Picture data,int x,int y,int size){
+        int n=data.size;
         GL11.glColor4f(1,1,1,1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D,diagram.getGlTextureId());
-        func_146110_a(x,y,0,0,n,n,n,n);
+        tiles.computeIfAbsent(n,Tile::new).bind(data);
+        func_152125_a(x,y,0,0,n,n,size,size,n,n);
     }
     @Override public boolean doesGuiPauseGame(){return false;}
     @Override public void initGui(){

@@ -1,6 +1,6 @@
 package dev.echopantheons;
 
-import dev.echopantheons.FrameStudy.Transform;
+import dev.echopantheons.RigView.Transform;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -172,7 +172,7 @@ public final class ModelLibrary {
                 Performance play=new Performance();
                 for(int i=0;i<clip.frames;i++){
                     world.clear();
-                    FrameStudy.walk(mesh,sample(clip,play,i),ORIGIN,world::put);
+                    RigView.walk(mesh,sample(clip,play,i),ORIGIN,world::put);
                     for(Mesh.Bone b:parts)writePose(out,world.get(b));
                 }
             }

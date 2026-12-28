@@ -43,10 +43,17 @@ public final class LanguageChecks {
             if(k.moves.length>0)p.data().observe(k.id,k.moves.length);
             Journal.open(p,key,null);
             check(has(p,lore.story)!=k.elite,"after meeting "+k.id);
+            check(p.page.rows.stream().noneMatch(r->r.kind==Page.REPLAY&&r.button<=-Cue.PHASE),"early extra "+k.id);
             for(int i=0;i<k.moves.length;i++)check(has(p,lore.tactic(i))==(i==k.moves.length-1),"observed "+k.id);
             p.data().win(k.id);
             Journal.open(p,key,null);validate(p.page,lang);render(p.page);
             check(has(p,lore.story),"after victory "+k.id);
+            check(p.page.rows.stream().filter(r->r.kind==Page.REPLAY).count()==
+                k.moves.length+(k.elite?1:0)+(k.decoys()?1:0),"victory replays "+k.id);
+            for(int action:new int[]{Cue.MELEE,Cue.KNIFE})if(Rehearsal.available(k,action,1)){
+                check(has(p,lang.extra(k,action))&&has(p,lang.timing(k,action)),"extra attack "+k.id);
+                check(p.page.rows.stream().anyMatch(r->r.kind==Page.REPLAY&&r.button==-action),"extra button "+k.id);
+            }
             for(int i=0;i<k.moves.length;i++){
                 check(has(p,lore.tactic(i))&&has(p,lang.move(k,i)),"victory tactic "+k.id);
                 String phases=lang.phases(k,i+1);

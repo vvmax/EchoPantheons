@@ -13,7 +13,16 @@ public final class BookView {
         void item(String key,int x,int y);
         void clip(int x,int y,int w,int h);
         void unclip();
-        void map(BattleMap map,int x,int y);
+        // loadSkin returns ARGB pixels from the active pack. A missing
+        // texture leaves the ordinary bestiary portrait usable.
+        Portrait.Skin loadSkin(String kind);
+        void draw(Picture tile,int x,int y,int size);
+    }
+    static final class Picture {
+        final int size;
+        final int[] pixels;
+        int revision;
+        Picture(int size){this.size=size;pixels=new int[size*size];}
     }
     private static final int PAPER=0xffffe9ab,INK=0xff412c33,RUST=0xff853727,FADE=0xff73543e,
         GREEN=0xff1f6048,GOLD=0xffffcd68,BLUE=0xff253b5a;

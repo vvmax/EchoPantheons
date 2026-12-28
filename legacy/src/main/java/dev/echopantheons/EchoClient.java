@@ -29,7 +29,6 @@ public final class EchoClient extends EchoForge.Proxy {
     }
     static class SpiritRenderer extends Render {
         final Motion path=new Motion();
-        final Map<Roster.Kind,Mesh> meshes=new HashMap<>();
         final Map<Roster.Kind,ResourceLocation> textures=new HashMap<>();
         @Override public ResourceLocation getEntityTexture(Entity entity){
             return textures.computeIfAbsent(((EchoMob)entity).kind,
@@ -39,7 +38,7 @@ public final class EchoClient extends EchoForge.Proxy {
             EchoMob e=(EchoMob)entity;
             if(e.isInvisible())return;
             shadowSize=(e.mode()&Battle.SHADE)==0?e.kind.width*.6f:0;
-            Mesh mesh=meshes.computeIfAbsent(e.kind,Mesh::new);
+            Mesh mesh=Mesh.mob(e.kind);
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
             int action=e.deathTime==0?e.getDataWatcher().getWatchableObjectInt(21):0;
             Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,action,((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,

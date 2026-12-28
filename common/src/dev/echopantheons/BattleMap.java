@@ -14,12 +14,12 @@ final class BattleMap extends Rehearsal.Stencil {
     private static final int[] EDGE={FIRE,MINT,0xff89a8bf,0xffa4c0db,MINT,GOLD,SKY,FIRE,0xffe6c696};
     private static final int[] FILL={0xffa73b44,0xff176c68,0xff314355,0xff304765,0xff146a51,0xff845439,
         0xff236085,0xffb84a40,0xff514044};
-    final int[] pixels=new int[SIZE*SIZE];
+    final BookView.Picture picture=new BookView.Picture(SIZE);
+    final int[] pixels=picture.pixels;
     private final int[] grid=new int[pixels.length];
     private double centerX,centerZ,scale;
     private boolean warning,contrast;
     private Rehearsal.Frame shown;
-    int revision;
     private static final double MID=(SIZE-1)*.5;
     void fit(Rehearsal.Bounds b){
         shown=null;
@@ -44,7 +44,7 @@ final class BattleMap extends Rehearsal.Stencil {
     }
     void render(Rehearsal.Frame frame,boolean strong){
         if(shown==frame&&strong==contrast)return;
-        revision++;shown=frame;contrast=strong;warning=frame.time<0;
+        picture.revision++;shown=frame;contrast=strong;warning=frame.time<0;
         System.arraycopy(grid,0,pixels,0,pixels.length);
         frame.draw(this);
         int a=x(frame.x),b=z(frame.z);

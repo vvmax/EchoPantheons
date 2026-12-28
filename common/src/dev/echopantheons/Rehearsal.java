@@ -53,25 +53,76 @@ final class Rehearsal {
             default:return 6;
         }
     }
+    static boolean available(Kind k,int action,int phase){
+        if(action==Cue.KNIFE)return k.decoys()&&phase==1;
+        if(action==Cue.MELEE)return k.elite&&(phase==1||phase==2&&k.touch(1)!=k.touch(2));
+        return k.inPhase(action,phase);
+    }
+    // Count distinct diagrams on an open floor. Symmetric rotations which
+    // produce the same strips (the oak, two opposite beams) only occur once.
+    static int layouts(Kind k,int slot,int phase,boolean follow){
+        if(slot>=Cue.PHASE)return 1;
+        switch(k.moves[slot-1].shape){
+            case "sector":case "phalanx":case "height":case "reflect":case "river":return 4;
+            case "half":case "wind":case "bubbles":case "garden":case "weave":
+            case "dusk":case "eclipse":case "beams":case "links":
+            case "sundial":case "refraction":return 2;
+            case "combo":return k.id.equals("tyr")&&phase>1?2:1;
+            case "pierce":return k.id.equals("odin")&&phase>1?2:1;
+            case "grove":return k.id.equals("leshy")?4:1;
+            case "roots":return follow?1:k.id.equals("veles")?4:2;
+            case "sun":return k.id.equals("poludnitsa")?(phase>1?6:2):phase>1?4:1;
+            case "wave":return k.id.equals("vodyanoy")&&phase>1?3:1;
+            case "springs":case "drums":case "night":return 3;
+            case "rhythm":case "orbit":case "ledge":return 8;
+            case "scales":return 6;
+            case "blade":return phase>1?4:1;
+            case "veil":return phase>1?6:2;
+            default:return 1;
+        }
+    }
     static int directions(Kind kind,int action,int phase){
-        if(Sequence.secondary(kind,action,phase))return 2;
-        if(kind.id.equals("raijin")&&action==2)return 8;
-        if(kind.id.equals("hel")&&action==3||kind.id.equals("stribog")&&action==2)return 2;
-        return 1;
+        int n=layouts(kind,action,phase,false);
+        return Sequence.secondary(kind,action,phase)?n+layouts(kind,action,phase,true):n;
+    }
+    final boolean follow;
+    final int layout;
+    String order(Language lang){
+        Cue c=first.cue;
+        switch(c.move.shape){
+            case "rhythm":
+                StringJoiner order=new StringJoiner(" > ");
+                for(int i=0;i<(phase==1?3:4);i++)order.add(lang.dir(Japan.sector(c,i)));
+                return lang.tr("Барабаны  ","Drums  ")+order;
+            case "scales":
+                return BattleWords.caption(Egypt.sequence(c),lang==Language.EN)
+                    .replace("Весы   ","").replace("Scales   ","").replace("→",">").replace("  "," ");
+            default:return "";
+        }
+    }
+    String label(Language lang){
+        if(directions(kind,slot,phase)<2)return "";
+        boolean chain=Sequence.secondary(kind,slot,phase);
+        String title=chain?follow?lang.tr("В связке","Follow-up"):lang.tr("Обычный","Standard"):
+            lang.tr("Рисунок","Pattern");
+        return title+(layouts(kind,slot,phase,follow)>1?" "+(layout+1):"");
     }
 
     Rehearsal(Kind k,int action,int phase,int variant){
         kind=k;slot=action;this.phase=phase;this.variant=variant;
-        if(action!=Cue.KNIFE&&action!=Cue.MELEE&&!k.inPhase(action,phase))
-            throw new IllegalArgumentException("Unreachable move "+k.id+" / "+action+" / "+phase);
+        if(!available(k,action,phase)||variant<0||variant>=directions(k,action,phase))
+            throw new IllegalArgumentException("Unreachable move "+k.id+" / "+action+" / "+phase+" / "+variant);
+        int basic=layouts(k,action,phase,false);
+        follow=variant>=basic;layout=follow?variant-basic:variant;
         Battle b=new Battle(k);
         Actor body=new Actor(1);
         Move m=Cue.resolve(k,action,phase);
         target=distance(m);
         if(k.flying&&m.shape.equals("dash"))body.y=3;
         if(k.id.equals("loki")&&m.shape.equals("swap"))body.summon("loki",-4,5,1);
-        b.restore(variant,phase>=3&&k.rank.equals("final")?Finale.ALL:0);
-        if(variant>0&&Sequence.secondary(k,action,phase)){
+        b.restore(layout,phase>=3&&k.rank.equals("final")?Finale.ALL:0);
+        if(action==Cue.KNIFE)b.illusion(true);
+        if(follow){
             if(k.id.equals("leshy"))b.consume(1);
             b.follow(action);
         }
@@ -90,6 +141,21 @@ final class Rehearsal {
         first=frames.get(0);
         duration=frames.size()-wind;
         if(duration<1)throw new IllegalStateException("Empty preview "+k.id);
+    }
+
+    /** Sample the same motion and airborne equipment as the entity renderers.
+     * For a recovery tail the player supplies a running Performance instance. */
+    Mesh.Pose pose(int tick,Performance play){
+        boolean active=tick<frames.size();
+        Frame f=frames.get(active?tick:frames.size()-1);
+        Cue c=active?f.cue:null;
+        int action=active?slot:0,flags=active?f.flags:f.flags&~Flight.AIR;
+        float speed=(flags&Flight.AIR)!=0?.23f:0;
+        play.tick(kind,0,tick,c);
+        Mesh.Pose pose=new Mesh.Pose(kind,42+tick,speed,action,tick,c).with(flags);
+        play.apply(pose,action,tick,0,0,0,0);
+        play.recall(pose,f.x,f.y,f.z,(float)toDegrees(f.yaw),tick,0);
+        return pose;
     }
 
     // Geometric contact only. Height, facing, walls and previous hits

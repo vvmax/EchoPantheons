@@ -15,6 +15,9 @@ public final class Mesh {
     public Mesh(Roster.Kind kind) {
         this(kind.id,kind.height/31);
     }
+    // Immutable after loading. Both native renderers and the book reuse this rig.
+    private static final Map<Roster.Kind,Mesh> creatures=new java.util.concurrent.ConcurrentHashMap<>();
+    static Mesh mob(Roster.Kind kind){return creatures.computeIfAbsent(kind,Mesh::new);}
     public static Mesh held(String item){
         if(!Content.ITEMS.containsKey(item))throw new IllegalArgumentException(item);
         return new Mesh("held/"+item,1/16f);

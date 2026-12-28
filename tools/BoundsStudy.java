@@ -9,12 +9,12 @@ public final class BoundsStudy {
     static final class Box {
         double bottom=-1e6,top=1e6,front=1e6,back=-1e6,left=1e6,right=-1e6;
         String heel="",tip="";
-        void add(Mesh.Bone b,FrameStudy.Transform parent,Mesh mesh,Mesh.Pose p){
+        void add(Mesh.Bone b,RigView.Transform parent,Mesh mesh,Mesh.Pose p){
             if(!b.visible(p)||b==mesh.projectile&&p.flight>0)return;
-            FrameStudy.Transform local=new FrameStudy.Transform(b.lateral(p),b.height(p),b.depth(p),b.pitch(p),b.yaw(p),b.roll(p));
+            RigView.Transform local=new RigView.Transform(b.lateral(p),b.height(p),b.depth(p),b.pitch(p),b.yaw(p),b.roll(p));
             double scale=b.size(p);
             for(int i=0;i<12;i++)if(i%4!=3)local.m[i]*=scale;
-            FrameStudy.Transform world=parent.apply(local);
+            RigView.Transform world=parent.apply(local);
             double[] m=world.m;
             for(int i=0;i<b.vertices.length;i+=5){
                 double x=b.vertices[i],y=b.vertices[i+1],z=b.vertices[i+2];
@@ -31,7 +31,7 @@ public final class BoundsStudy {
     }
     static Box sample(Mesh mesh,Mesh.Pose p){
         Box bounds=new Box();
-        FrameStudy.Transform world=new FrameStudy.Transform(0,-24,0,0,0,0);
+        RigView.Transform world=new RigView.Transform(0,-24,0,0,0,0);
         for(Mesh.Bone root:mesh.roots)bounds.add(root,world,mesh,p);
         return bounds;
     }

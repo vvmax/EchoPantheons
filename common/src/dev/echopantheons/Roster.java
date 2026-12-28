@@ -83,6 +83,7 @@ public final class Roster {
                 default:return new Move("10 0 cone "+(rank.equals("mini")?4:chief?8:7)+" 3 48 push Взмах");
             }
         }
+        boolean decoys(){return id.equals("loki")||id.equals("leshy");}
         /** One-based move number. Does not include range, summons or cooldowns. */
         boolean inPhase(int action,int phase){
             if(phase<1||phase>phase(0)||action<1||action>moves.length)return false;

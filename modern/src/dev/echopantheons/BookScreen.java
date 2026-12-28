@@ -59,26 +59,42 @@ final class BookScreen extends Screen implements BookView.Canvas {
         if(ClientPlayNetworking.canSend(BookPackets.Click.ID))
             ClientPlayNetworking.send(new BookPackets.Click(nonce,index));
     }
-    private NativeImage image;
-    private TextureResources diagram;
-    private BattleMap uploaded;
-    private int revision;
-    @Override public void tick(){super.tick();book.tick();}
-    @Override public void removed(){
-        if(diagram!=null){diagram.close();diagram=null;uploaded=null;}
-        if(image!=null){image.close();image=null;}
-        super.removed();
-    }
-    public void map(BattleMap data,int x,int y){
-        int n=BattleMap.SIZE;
-        if(data!=uploaded||data.revision!=revision){
-            if(image==null)image=new NativeImage(n,n,false);
+    private static final class Tile {
+        final NativeImage image;
+        TextureResources texture;
+        BookView.Picture uploaded;
+        int revision;
+        Tile(int n){image=new NativeImage(n,n,false);}
+        void update(BookView.Picture data){
+            if(data==uploaded&&data.revision==revision)return;
+            int n=data.size;
             for(int j=0;j<n;j++)for(int i=0;i<n;i++)image.setPixel(i,j,data.pixels[j*n+i]);
-            if(diagram==null)diagram=TextureResources.from2dImage(()->"EchoPantheons attack",image);
-            else image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(),diagram.texture());
+            if(texture==null)texture=TextureResources.from2dImage(()->"EchoPantheons attack",image);
+            else image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(),texture.texture());
             uploaded=data;revision=data.revision;
         }
-        gui.blit(diagram.textureView(),diagram.sampler(),x,y,x+n,y+n,0,1,0,1);
+        void close(){
+            if(texture!=null)texture.close();
+            image.close();
+        }
+    }
+    private final Map<Integer,Tile> tiles=new HashMap<>();
+    @Override public void tick(){super.tick();book.tick();}
+    @Override public void removed(){
+        for(Tile tile:tiles.values())tile.close();
+        tiles.clear();super.removed();
+    }
+    public Portrait.Skin loadSkin(String kind){
+        var id=EchoFabric.id("textures/entity/"+kind+".png");
+        try(var in=Minecraft.getInstance().getResourceManager().open(id);var png=NativeImage.read(in)){
+            return new Portrait.Skin(png.getWidth(),png.getHeight(),png.getPixels());
+        }catch(java.io.IOException e){return null;}
+    }
+    public void draw(BookView.Picture data,int x,int y,int size){
+        Tile tile=tiles.computeIfAbsent(data.size,Tile::new);
+        tile.update(data);
+        var tex=tile.texture;
+        gui.blit(tex.textureView(),tex.sampler(),x,y,x+size,y+size,0,1,0,1);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean keyPressed(KeyEvent key){
