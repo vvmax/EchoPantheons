@@ -42,7 +42,8 @@ def verify(file, version, forge):
     native = 'legacy/src/main/java' if forge else 'modern/src'
     required = classes(ROOT / 'common/src') | classes(ROOT / native)
     forbidden = classes(ROOT / 'common/smoke') | classes(ROOT / 'legacy/src/smoke/java') | classes(ROOT / 'modern/smoke')
-    forbidden.update(PACKAGE + p.stem + '.class' for d in ('tests', 'tools') for p in (ROOT / d).glob('*.java'))
+    forbidden.update(classes(ROOT / 'modern/check'))
+    forbidden.update(PACKAGE + p.stem + '.class' for d in ('tests', 'tools', 'tools/frames') for p in (ROOT / d).glob('*.java'))
     with ZipFile(file) as jar:
         entries = [i.filename for i in jar.infolist() if not i.is_dir()]
         names = set(entries)

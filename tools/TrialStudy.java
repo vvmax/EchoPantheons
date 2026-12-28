@@ -167,7 +167,9 @@ public final class TrialStudy {
         void steer(Participant q,int i,boolean measuring){
             double radius=measuring?2+(ticks/43+i)%7:b.busy()&&!b.transitioning()?5:2;
             double a=6.283185307179586*i/team.length+(ticks/80)*.8;
-            double tx=x+cos(a)*radius,tz=z+sin(a)*radius;
+            // Keep the scripted target identical on 8 and 25. One ulp at a
+            // three-block reach boundary can change an entire melee sequence.
+            double tx=x+StrictMath.cos(a)*radius,tz=z+StrictMath.sin(a)*radius;
             double u=tx-center.x-.5,v=tz-center.z-.5;
             double scale=min(1,(fight.radius()-1)/max(1,hypot(u,v)));
             tx=center.x+.5+u*scale;tz=center.z+.5+v*scale;

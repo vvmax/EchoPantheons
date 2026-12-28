@@ -30,8 +30,10 @@ public final class EchoClient extends EchoForge.Proxy {
     static class SpiritRenderer extends Render {
         final Motion path=new Motion();
         final Map<Roster.Kind,Mesh> meshes=new HashMap<>();
+        final Map<Roster.Kind,ResourceLocation> textures=new HashMap<>();
         @Override public ResourceLocation getEntityTexture(Entity entity){
-            return new ResourceLocation(Roster.DOMAIN,"textures/entity/"+((EchoMob)entity).kind.id+".png");
+            return textures.computeIfAbsent(((EchoMob)entity).kind,
+                k->new ResourceLocation(Roster.DOMAIN,"textures/entity/"+k.id+".png"));
         }
         @Override public void doRender(Entity entity,double x,double y,double z,float yaw,float dt){
             EchoMob e=(EchoMob)entity;
@@ -71,7 +73,7 @@ public final class EchoClient extends EchoForge.Proxy {
             }
             GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
             GL11.glPushMatrix();
-            try{
+            try(Surface.Pass pass=new Surface.Pass()){
                 GL11.glDisable(GL11.GL_CULL_FACE);GL11.glEnable(GL11.GL_NORMALIZE);
                 if(e.hurtTime==0&&(pose.mode&Battle.PETRIFIED)!=0)GL11.glColor4f(.58f,.68f,.81f,1);
                 else GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
@@ -85,7 +87,7 @@ public final class EchoClient extends EchoForge.Proxy {
                     GL11.glRotatef(180-yaw,0,1,0);
                     GL11.glScalef(mesh.scale,-mesh.scale,mesh.scale);
                     GL11.glTranslatef(0,-24,0);
-                    for(Mesh.Bone root:mesh.roots)draw(root,echo,mesh);
+                    for(Mesh.Bone root:mesh.roots)draw(root,echo,mesh,pass);
                     GL11.glPopMatrix();
                     GL11.glColor4f(1,e.hurtTime>0?.55f:1,e.hurtTime>0?.55f:1,1);
                 }
@@ -96,24 +98,27 @@ public final class EchoClient extends EchoForge.Proxy {
                     GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
                     GL11.glRotatef(pose.spin,1,0,0);
                     if(e.kind.id.equals("thor"))GL11.glTranslatef(0,-8.34f,0);
-                    Surface.draw(mesh.projectile,10,15);
+                    pass.draw(mesh.projectile,10,15);
                     GL11.glPopMatrix();
                 }
                 GL11.glScalef(-mesh.scale,-mesh.scale,mesh.scale);
                 GL11.glTranslatef(0,-24,0);
-                for(Mesh.Bone root:mesh.roots)draw(root,pose,mesh);
+                for(Mesh.Bone root:mesh.roots)draw(root,pose,mesh,pass);
             }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
         }
-        void draw(Mesh.Bone b,Mesh.Pose pose,Mesh mesh){
+        void draw(Mesh.Bone b,Mesh.Pose pose,Mesh mesh,Surface.Pass pass){
             if(!b.visible(pose))return;
             GL11.glPushMatrix();
             GL11.glTranslatef(b.lateral(pose),b.height(pose),b.depth(pose));
             float scale=b.size(pose);
             if(scale!=1)GL11.glScalef(scale,scale,scale);
-            GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);
+            float roll=b.roll(pose),yaw=b.yaw(pose),pitch=b.pitch(pose);
+            if(roll!=0)GL11.glRotatef(roll,0,0,1);
+            if(yaw!=0)GL11.glRotatef(yaw,0,1,0);
+            if(pitch!=0)GL11.glRotatef(pitch,1,0,0);
             if(b==mesh.projectile?pose.flight==0:!pose.hidden())
-                Surface.draw(b,pose.reflection(b),pose.inlay(b));
-            for(Mesh.Bone child:b.children)draw(child,pose,mesh);
+                pass.draw(b,pose.reflection(b),pose.inlay(b));
+            for(Mesh.Bone child:b.children)draw(child,pose,mesh,pass);
             GL11.glPopMatrix();
         }
     }

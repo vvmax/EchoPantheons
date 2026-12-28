@@ -39,30 +39,33 @@ final class Surface {
         GL11.glEnd();
     }
     static void draw(Mesh.Bone b,int reflection,int rune){
-        if(b.vertices.length==0)return;
-        Surface part=CACHE.computeIfAbsent(b,Surface::new);
-        float x=OpenGlHelper.lastBrightnessX,y=OpenGlHelper.lastBrightnessY;
-        float diffuse=Math.max(x,reflection*16),bright=Math.max(diffuse,rune*16);
-        boolean changed=false;
-        try{
+        try(Pass pass=new Pass()){pass.draw(b,reflection,rune);}
+    }
+
+    /** Keep the original world light across the entire rig, including a
+     * bright-to-dark transition. Restore it even when a draw fails. */
+    static final class Pass implements AutoCloseable {
+        private final float x=OpenGlHelper.lastBrightnessX,y=OpenGlHelper.lastBrightnessY;
+
+        private void light(float value){
+            if(value!=OpenGlHelper.lastBrightnessX||y!=OpenGlHelper.lastBrightnessY)
+                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,value,y);
+        }
+        void draw(Mesh.Bone b,int reflection,int rune){
+            if(b.vertices.length==0)return;
+            Surface part=CACHE.computeIfAbsent(b,Surface::new);
+            float diffuse=Math.max(x,reflection*16);
             if(b.glowStart>0){
-                if(diffuse>x){
-                    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,diffuse,y);
-                    changed=true;
-                }
+                light(diffuse);
                 if(part.base!=0)GL11.glCallList(part.base);
                 else emit(b,0,b.glowStart);
             }
             if(b.glowStart<b.vertices.length){
-                if(bright>(changed?diffuse:x)){
-                    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,bright,y);
-                    changed=true;
-                }
+                light(Math.max(diffuse,rune*16));
                 if(part.glow!=0)GL11.glCallList(part.glow);
                 else emit(b,b.glowStart,b.vertices.length);
             }
-        }finally{
-            if(changed)OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,x,y);
         }
+        @Override public void close(){light(x);}
     }
 }
