@@ -9,7 +9,7 @@ env:
   TREE: '774a7eb14d6c9ac4511261696018681ad534eac8'
 jobs:
   build:
-    if: github.repository == 'vvmax/EchoPantheons' && github.event.before == 'b8d7e92b3eb8ef317b73684ee3c7df881ccbfa31' && github.event.head_commit.message == 'Build v1.0.0 from reviewed main b737fbbe2aff8a34ffe0e38d85f179c2565b017a'
+    if: github.repository == 'vvmax/EchoPantheons' && github.event.before == '6b675a17af2da469bd2cea0bfff8a8d46ab35ff4' && github.event.head_commit.message == 'Isolate album export and release 1.0.0 from main b737fbbe2aff8a34ffe0e38d85f179c2565b017a'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -144,17 +144,35 @@ jobs:
       - name: Export models and verify all cards in a browser
         shell: bash
         run: |
-          python3 -m venv build/album-venv
-          build/album-venv/bin/python -m pip install --only-binary=:all: Pillow==12.1.1 playwright==1.58.0
-          build/album-venv/bin/python tools/preview.py --folios
-          node tools/check_album.mjs
-          build/album-venv/bin/python tools/check_viewer.py
+          set -euo pipefail
+          git diff --exit-code --stat "$SOURCE"
+          artroot="$RUNNER_TEMP/album-export"
+          mkdir "$artroot"
+          git archive "$SOURCE" | tar -xf - -C "$artroot"
+          python3 -m venv "$RUNNER_TEMP/album-venv"
+          py="$RUNNER_TEMP/album-venv/bin/python"
+          "$py" -m pip install --only-binary=:all: Pillow==12.1.1 playwright==1.58.0
+          (
+            cd "$artroot"
+            "$py" tools/preview.py --folios
+            node tools/check_album.mjs
+            "$py" tools/check_viewer.py
+          )
+          for f in docs/visuals/{pantheon-{1..5},champions,finale}.png; do
+            if ! cmp -s "$f" "$artroot/$f"; then echo "Export regenerated $f in temp only"; fi
+          done
+          test -s "$artroot/build/art/index.html"
+          mkdir -p build
+          mv "$artroot/build/art" build/art
+          git diff --exit-code --stat "$SOURCE"
       - name: Assemble and verify exactly the two jars and three archives
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git status --porcelain --untracked-files=no
+          git diff --exit-code --stat "$SOURCE"
           test -z "$(git status --porcelain --untracked-files=no)"
           test -s build/art/index.html
           dest="$RUNNER_TEMP/edition"
@@ -163,7 +181,7 @@ jobs:
           git archive -o "$dest/EchoPantheons-1.0.0-sources.zip" --prefix=EchoPantheons-1.0.0/ "$SOURCE"
           git archive -o "$dest/EchoPantheons-1.0.0-docs.zip" "$SOURCE" README.md docs
           printf 'EchoPantheons v1.0.0\n%s\nhttps://github.com/vvmax/EchoPantheons/commit/%s\n' "$SOURCE" "$SOURCE" > "$RUNNER_TEMP/REVISION.txt"
-          zip -j -q "$dest/EchoPantheons-1.0.0-docs.zip" "$RUNNER_TEMP/REVISION.txt"
+          (cd "$RUNNER_TEMP" && zip -q "$dest/EchoPantheons-1.0.0-docs.zip" REVISION.txt)
           (cd build/art && zip -q -r -1 "$dest/EchoPantheons-1.0.0-album.zip" .)
           python3 - "$dest" <<'PY'
           import os, sys, subprocess
@@ -215,7 +233,7 @@ jobs:
           test "$FABRIC" = success
   publish:
     needs: build
-    if: success() && github.repository == 'vvmax/EchoPantheons' && github.event.before == 'b8d7e92b3eb8ef317b73684ee3c7df881ccbfa31' && github.event.head_commit.message == 'Build v1.0.0 from reviewed main b737fbbe2aff8a34ffe0e38d85f179c2565b017a'
+    if: success() && github.repository == 'vvmax/EchoPantheons' && github.event.before == '6b675a17af2da469bd2cea0bfff8a8d46ab35ff4' && github.event.head_commit.message == 'Isolate album export and release 1.0.0 from main b737fbbe2aff8a34ffe0e38d85f179c2565b017a'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
