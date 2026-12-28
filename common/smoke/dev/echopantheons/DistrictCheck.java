@@ -44,6 +44,13 @@ final class DistrictCheck {
         }
         Monument plan=new Monument(id,slot.seed);
         check(Math.max(Math.abs(pt.x-slot.x),Math.abs(pt.z-slot.z))+plan.radius<=22,"outside new chunks "+pt);
+        int depth=s.number("entry");
+        check(depth>=0&&depth<=3,"invalid stair count");
+        for(int t=0;t<depth;t++)for(int x=-1;x<=1;x++){
+            Point step=pt.plus(x,t-depth,plan.radius-t);
+            campaign.checkFitting(step,plan.step());
+            check(level.at(step.plus(0,1,0)).equals("air")&&level.at(step.plus(0,2,0)).equals("air"),"covered step "+step);
+        }
         Point page=pt.offset(plan.slab.x,plan.slab.z);
         check(page.toString().equals(s.get("slab"))&&level.at(page).equals("inscription"),"missing page "+id);
         check(s.get("guide").equals(plan.civilian)&&s.get("home").equals(pt.offset(plan.home.x,plan.home.z).toString()),

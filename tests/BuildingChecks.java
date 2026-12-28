@@ -215,16 +215,19 @@ public final class BuildingChecks {
         Point original=slot.pos(70);
         w.containers.add(original.plus(0,-1,0));
         Point expected=original.offset(0,-14);
+        Point lower=expected.offset(0,9);
+        w.blocks.put(lower.plus(0,-1,0),"air");
+        w.blocks.put(lower.plus(0,-2,0),"air");
         Guest guest=w.guest();
         guest.position=expected.offset(0,-7);
         populate(w,slot);
         for(int i=0;i<90;i++){w.now++;w.archive.builds.tick(w);}
         Archive.Row row=w.archive.existing(slot.key);
         check(row!=null&&row.get("origin").equals(expected.toString()),"unexpected camp move");
-        check(w.blocks.isEmpty()&&!row.has("cursor"),"building on player after shift");
+        check(w.blocks.size()==2&&!row.has("cursor")&&row.number("entry")==2,"building on player after shift");
         guest.position=CENTER;
-        for(int i=0;i<35&&w.blocks.isEmpty();i++){w.now++;w.archive.builds.tick(w);}
-        check(!w.blocks.isEmpty()&&row.number("cursor")>0&&w.chest.isEmpty(),"no stored cursor");
+        for(int i=0;i<35&&w.blocks.size()==2;i++){w.now++;w.archive.builds.tick(w);}
+        check(w.blocks.size()>2&&row.number("cursor")>0&&w.chest.isEmpty(),"no stored cursor");
         TestLand loaded=new TestLand();
         loaded.archive.read(w.archive.snapshot());
         loaded.blocks.putAll(w.blocks);loaded.states.putAll(w.states);loaded.heights.putAll(w.heights);
@@ -235,6 +238,7 @@ public final class BuildingChecks {
         Regions.chunk(loaded,slot.x>>4,slot.z>>4,false);loaded.run();
         Site site=loaded.archive.site(expected);
         check(site!=null&&site.found()&&loaded.archive.sites().size()==1,"shift lost on disk");
+        check(site.number("entry")==2&&loaded.at(expected.plus(0,-2,8)).endsWith("_stairs"),"lost entry on resume");
         check(!loaded.blocks.containsKey(original.plus(0,-1,0)),"damaged container");
         for(Point placed:loaded.blocks.keySet())
             check(slot.bit(placed.x>>4,placed.z>>4)!=0,"write outside new chunks");
@@ -285,6 +289,36 @@ public final class BuildingChecks {
         land.command("preview",id);land.command("build",id);
         check(land.archive.site(CENTER)!=null&&land.at(w.plus(0,1,0)).equals("short_grass"),"safe steps blocked or changed");
     }
+    static void steps(String id){
+        Monument p=new Monument(id,1L);
+        for(int drop=1;drop<=3;drop++){
+            TestLand w=new TestLand();
+            Point outside=CENTER.offset(0,p.radius+1);
+            for(int y=1;y<=drop;y++)w.place(outside.plus(0,-y,0),"air",0);
+            for(int t=0;t<drop;t++)for(int x=-1;x<=1;x++){
+                check(p.at(x,0,p.radius-t)==null&&p.at(x,1,p.radius-t)==null,"blocked approach "+id);
+                for(int y=-2;y>=-drop;y--)check(p.at(x,y,p.radius-t)==null,"hidden fixture "+id);
+            }
+            w.command("preview",id);
+            w.command("build",id);
+            Site site=w.archive.site(CENTER);
+            check(site!=null&&site.number("entry")==drop,"stair count "+id+" "+w.messages);
+            for(int t=0;t<drop;t++)for(int x=-1;x<=1;x++){
+                Point step=CENTER.plus(x,t-drop,p.radius-t);
+                check(w.at(step).equals(p.step().id)&&w.mode(step)==3,"step facing "+step+" "+id);
+                check(w.solid(step.plus(0,-1,0)),"unsupported step "+step+" "+id);
+                for(int v=1;v<=3;v++)check(w.at(step.plus(0,v,0)).equals("air"),"head room "+id);
+            }
+            check(w.at(outside.plus(0,-drop,0)).equals("air")&&w.at(outside.plus(0,-drop-1,0)).equals("stone"),
+                "natural landing modified");
+            check(w.at(CENTER.offset(p.chest.x,p.chest.z)).equals("chest"),"chest on stair");
+            if(site.named()){
+                Guest guest=w.guest();
+                RitualChecks.activate(w,guest,site);
+                check(Ritual.preview(guest,site).valid(),"steps obstructed "+id);
+            }
+        }
+    }
     static void simultaneous(){
         // Two approvals may exist before either operator starts building.
         // Neither the losing build nor its corners may write a single block.
@@ -312,6 +346,10 @@ public final class BuildingChecks {
         // over ticks, independently of the shape of the destination.
         populate(w,lot(w,0));w.run();check(w.archive.sites().size()==1,"missing deity");
         w=new TestLand();w.command("preview",id);
+        w.place(CENTER.plus(0,-1,new Monument(id,1L).radius+1),"air",0);
+        w.command("build",id);
+        check(w.blocks.size()==1&&w.messages.toString().contains("подхода"),"approach changed between commands");
+        w=new TestLand();w.command("preview",id);
         w.archive.read(w.archive.snapshot());w.command("build",id);
         check(w.blocks.isEmpty(),"stale permit retained after reloading");
         w=new TestLand();
@@ -325,6 +363,8 @@ public final class BuildingChecks {
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())if(!id.equals("nameless"))structure(id);
         for(int school=0;school<5;school++)for(int i=0;i<2;i++)structure(Monument.camp(school,i));
+        for(String id:Content.RITES.keySet())if(!id.equals("nameless"))steps(id);
+        for(int i=0;i<5;i++)for(int j=0;j<2;j++)steps(Monument.camp(i,j));
         protection();simultaneous();landings();regions();relocate();settlements();
         System.out.println("World PASS 40 playable sites + 10 camps. Peak per tick "+peak+" writes, "+peakReads+" reads.");
     }

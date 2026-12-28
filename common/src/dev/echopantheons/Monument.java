@@ -73,6 +73,11 @@ public final class Monument {
         if(!camp)supplies.put("paper",2);
     }
     public static String camp(int school,int type){return Camp.get(school,type).id;}
+    // Stair metadata 3 faces north, up towards the gate. The top
+    // of the staircase starts outside the playable square.
+    private static final String[] TREADS={"stone_brick_stairs","spruce_stairs","dark_oak_stairs",
+        "sandstone_stairs","quartz_stairs"};
+    Block step(){return new Block(TREADS[school],3);}
     int index(int x,int y,int z){return ((z+radius)*side+(x+radius))*(HIGH-LOW+1)+(y-LOW);}
     Block at(int x,int y,int z){return blocks[index(x,y,z)];}
     void put(int x,int y,int z,String id){put(x,y,z,id,0);}

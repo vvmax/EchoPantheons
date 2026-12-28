@@ -81,6 +81,13 @@ abstract class CampaignCheck {
         Point at=ALTAR.offset(2,0);
         for(String id:plans){
             Monument plan=new Monument(id,135);
+            Monument.Block entry=plan.step();
+            if(palette.add(entry.id+" "+entry.mode)){
+                check(root.decorate(at,entry.id,entry.mode),"stairs "+id);
+                check(root.decorate(at,entry.id,entry.mode),"identical stairs "+id);
+                checkFitting(at,entry);
+                check(root.place(at,"air",0),"clear entrance "+id);
+            }
             for(int x=-plan.radius;x<=plan.radius;x++)for(int z=-plan.radius;z<=plan.radius;z++)
                 for(int y=Monument.LOW;y<=Monument.HIGH;y++){
                     Monument.Block part=plan.at(x,y,z);

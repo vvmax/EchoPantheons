@@ -41,6 +41,7 @@ public final class Construction {
         String name,id;
         Point origin;
         long expires;
+        int stairs;
     }
     void queue(Regions.Slot slot){
         if(!pending.containsKey(slot.key))pending.put(slot.key,new Job(slot));
@@ -69,7 +70,7 @@ public final class Construction {
         }else approvals.remove(user);
         Job job=new Job(user,name,key,x,z,preview,lang,report);
         if(!job.ready(w))return lang.tr("Площадка должна быть загружена целиком. Подойдите ближе.","Move closer to load the entire site.");
-        if(!preview)job.confirmed=permission.origin;
+        if(!preview){job.confirmed=permission.origin;job.stairs=permission.stairs;}
         pending.put(name,job);
         return (preview?lang.tr("Осматриваю","Surveying"):lang.tr("Повторно проверяю","Rechecking"))+lang.tr(" площадку "," site ")+x+" "+z+".";
     }
@@ -105,7 +106,7 @@ public final class Construction {
         String id;
         Monument plan;
         Point origin,confirmed;
-        int stage,offset,columns,writes,changes,candidate,waterProbe;
+        int stage,offset,columns,writes,changes,candidate,waterProbe,stairs;
         long skipUntil;
         boolean water;
         String trouble;
@@ -132,7 +133,7 @@ public final class Construction {
             if(!manual){
                 Row r=w.archive().global(name);
                 r.flag("done",true);r.set("cursor",0);
-                r.set("origin","");r.set("plan","");
+                r.set("origin","");r.set("plan","");r.set("entry",0);
             }
             message(reason);return true;
         }
@@ -150,6 +151,7 @@ public final class Construction {
                 if(r.has("origin")){
                     origin=Point.parse(r.get("origin"));id=r.get("plan");
                     plan=new Monument(id,seed);
+                    stairs=r.number("entry");
                     stage=BUILD;offset=r.number("cursor");return true;
                 }
             }
@@ -168,6 +170,7 @@ public final class Construction {
                 trouble=lang.tr("Рельеф изменился. Повторите осмотр.","Terrain changed. Survey the site again.");return false;
             }
             plan=new Monument(id,seed);
+            if(preview)stairs=front(w);
             stage=CHECK;
             return separated(w);
         }
@@ -256,6 +259,7 @@ public final class Construction {
                 if(!exits(w))continue;
                 if((Regions.climates(w.climate(origin))&(1<<plan.school))==0)return false;
                 if(!separated(w))return false;
+                stairs=front(w);
                 stage=CHECK;
                 return true;
             }
@@ -292,7 +296,7 @@ public final class Construction {
             }
             // A player can stand on a site for a long time while a job is
             // pending. Recheck the landings before the very first write.
-            if(stage==BUILD&&offset==0&&(!exits(w)||!separated(w)))return reject(w,trouble);
+            if(stage==BUILD&&offset==0&&!checked(w))return reject(w,trouble);
             int end=plan.side*plan.side;
             do{
                 int a=offset%plan.side-plan.radius,b=offset/plan.side-plan.radius;
@@ -304,9 +308,10 @@ public final class Construction {
             if(stage==BUILD)return finish(w);
             // Two surveys can finish on adjacent ticks, after both passed
             // their initial checks. Commit the winning footprint atomically.
-            if(!exits(w)||!separated(w))return unsuitable(w);
+            if(!checked(w))return unsuitable(w);
             if(preview){
                 Preview permit=new Preview();
+                permit.stairs=stairs;
                 permit.id=id;permit.name=name;permit.origin=origin;permit.expires=w.now()+1200;
                 owner.approvals.put(user,permit);
                 message(lang.tr("Осмотр завершён • ","Survey complete • ")+id+" • "+origin.label()+" • "+plan.side+" × "+plan.side+
@@ -318,7 +323,7 @@ public final class Construction {
             else{
                 if(!Regions.reserve(w,slot,plan.school))return reject(w,"school");
                 Row r=w.archive().global(name);
-                r.set("plan",id);r.set("origin",origin.toString());
+                r.set("plan",id);r.set("origin",origin.toString());r.set("entry",stairs);
             }
             return false;
         }
@@ -354,6 +359,27 @@ public final class Construction {
                 "Two dry exits required. Check the ground just outside the site.");
             return false;
         }
+        // Carve only the inner three rows of a raised threshold. Never
+        // change the neighbouring hillside, nor count this as a second
+        // dry exit. Camp furniture, map and chest stand at least two
+        // blocks to the side. The play area ends four rows before the edge.
+        private int front(Land w){
+            int x=origin.x,z=origin.z+plan.radius+1;
+            for(int d=-1;d<=4;d++){
+                Point p=new Point(x,origin.y-d,z);
+                String id=w.at(p);
+                if(clear(id))continue;
+                if(d<2||p.y<w.bottom()||!SOIL.contains(id)||!w.solid(p))return 0;
+                return d-1;
+            }
+            return 0;
+        }
+        private boolean checked(Land w){
+            if(!exits(w)||!separated(w))return false;
+            if(front(w)==stairs)return true;
+            trouble=lang.tr("Высота подхода изменилась. Повторите осмотр.","Approach height changed. Survey the site again.");
+            return false;
+        }
         private boolean column(Land w,int dx,int dz,boolean building){
             int a=origin.x+dx,b=origin.z+dz,y=origin.y;
             int raw=w.surface(a,b);
@@ -363,7 +389,8 @@ public final class Construction {
             }
             int start=min(-1,top-y);
             for(int v=Monument.LOW;v<-1;v++)if(plan.at(dx,v,dz)!=null)start=min(start,v);
-            start=min(start,-2);
+            int depth=abs(dx)<=1?stairs-(plan.radius-dz):0;
+            start=min(start,depth>0?-depth-1:-2);
             int roof=raw-y;
             if(roof>MAX_ROOF){trouble=lang.tr("Над площадкой уже есть постройка.","An existing structure covers the site.");return false;}
             int maxY=max(roof,Monument.HIGH);
@@ -371,14 +398,16 @@ public final class Construction {
                 Point p=new Point(a,y+v,b);
                 String old=w.at(p);
                 Monument.Block next=v<=Monument.HIGH&&v>=Monument.LOW?plan.at(dx,v,dz):null;
-                String fill=next!=null?next.id:v>=0?"air":v<-2&&SOIL.contains(old)&&!old.equals("water")?old:plan.base;
+                if(depth>0&&v<0&&v>=-depth)next=v==-depth?plan.step():null;
+                String fill=next!=null?next.id:v>=0||depth>0&&v>-depth?"air":v<-2&&SOIL.contains(old)&&!old.equals("water")?old:plan.base;
                 if(!SOIL.contains(old)&&!PLANTS.contains(old)||(!old.equals("air")&&w.container(p))||
                         manual&&(old.endsWith("_log")||old.endsWith("_leaves"))){
                     trouble=lang.tr("Занято • ","Occupied • ")+p.label()+" ("+old+lang.tr("). Строения и контейнеры не заменяются.","). Buildings and containers are protected.");return false;
                 }
-                if(old.equals(fill))continue;
                 if(next!=null&&(next.id.equals("chest")||Ritual.controller(fill)))fill="air";
-                if(old.equals(fill))continue;
+                // Natural leaves already in a decorative canopy still need
+                // the persistent state. Their block id alone is insufficient.
+                if(old.equals(fill)&&!fill.equals("oak_leaves"))continue;
                 if(building){
                     if(!w.decorate(p,fill,next==null?0:next.mode)){
                         trouble=lang.tr("Мир запретил изменение • ","World refused a change • ")+p.label();return false;
@@ -401,14 +430,14 @@ public final class Construction {
             Site s=w.archive().register(origin);
             if(plan.camp)s.set("camp",plan.type+1);
             else s.set("type",id);
-            s.flag("natural",true);s.set("school",plan.school+1);
+            s.flag("natural",true);s.set("school",plan.school+1);s.set("entry",stairs);
             s.set("decor",plan.decorations());
             s.set("slab",origin.plus(plan.slab.x,0,plan.slab.z).toString());
             s.set("home",origin.plus(plan.home.x,0,plan.home.z).toString());
             s.set("guide",plan.civilian);
             if(!manual){
                 Row r=w.archive().global(name);r.flag("done",true);
-                r.set("origin","");r.set("cursor",0);r.set("pos",origin.toString());r.set("plan","");
+                r.set("origin","");r.set("cursor",0);r.set("pos",origin.toString());r.set("plan","");r.set("entry",0);
             }
             message(lang.tr("Готово • ","Built • ")+id+" • "+origin.label());return true;
         }
