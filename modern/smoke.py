@@ -57,6 +57,11 @@ def phase(world, create):
             until('Done (')
             until('ECHO_WORKBENCH_PASS')
             until('ECHO_CAMPAIGN_PASS' if create else 'ECHO_CAMPAIGN_RELOAD_PASS')
+            if create:
+                data = log.read_text()
+                for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL'):
+                    if 'ECHO_CAMPAIGN_' + step + '_PASS' not in data:
+                        raise RuntimeError('Missing campaign result for ' + step)
             send('forceload add 0 0 95 95')
             send('execute in echopantheons:interworld run forceload add 8 8')
             time.sleep(3)

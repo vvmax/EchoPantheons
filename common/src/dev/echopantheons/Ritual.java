@@ -322,12 +322,12 @@ public final class Ritual {
     }
     /** The larger radius only permits read-only blueprints, never a remote start. */
     static Check preview(Pilgrim p,Site s,boolean fromBook){
-        return preview(p,s,fromBook,null,null);
+        return preview(p,s,fromBook,null,null,null);
     }
     static Check layer(Pilgrim p,Site s,int offset){
-        return preview(p,s,true,null,s.pos.y+offset);
+        return preview(p,s,true,null,s.pos.y+offset,null);
     }
-    private static Check preview(Pilgrim p,Site s,boolean fromBook,String reservation,Integer level){
+    private static Check preview(Pilgrim p,Site s,boolean fromBook,String reservation,Integer level,Point reserved){
         Check check=new Check(p,level);
         if(fromBook?!visible(p,s):!usable(p,s)){check.add(invalid(p));return check;}
         Realm w=p.world(); Rite r=s.rite();Blueprint bp=s.scheme();Point o=s.pos;
@@ -361,7 +361,7 @@ public final class Ritual {
         conditions(w,s,check);
         puzzles(p,s,check);
         if(p.plan(check.cost)==null)check.add(missing(p,check.cost));
-        floor(w,s,check);
+        floor(w,s,check,reserved);
         return check;
     }
 
@@ -469,7 +469,7 @@ public final class Ritual {
         return !id.equals("water")&&!id.equals("magma_block")&&!id.equals("cactus")&&
             !id.equals("campfire")&&!id.equals("soul_campfire")&&w.solid(p)?null:p;
     }
-    private static void floor(Realm w,Site s,Check c){
+    private static void floor(Realm w,Site s,Check c,Point reserved){
         // Bounded by 33×33 even for a chief. Only called for an explicit preview/commit.
         Point origin=s.pos;Rite r=s.rite();
         int max=s.scheme().radius;
@@ -503,22 +503,50 @@ public final class Ritual {
         }
         if(unsafe>0)c.add(c.lang.tr("Освободите три блока высоты • занято ","Clear three blocks of headroom • ")+unsafe+c.lang.tr(" мест."," obstructions."));
         if(r.finale()){c.spawn=origin;return;}
-        int gap=(int)Math.ceil(r.kind.height);
+        if(unloaded)return;
+        // The entity itself now occupies the reserved spot. Only revalidate
+        // the terrain there, never reserve another spot or summon twice.
+        if(reserved!=null){
+            if(clearBody(w,r.kind,reserved)&&(origin.distanceSq(reserved)<25||supported(w,r.kind,reserved)))c.spawn=reserved;
+        }else c.spawn=landing(w,r.kind,origin,2,true);
+        if(c.spawn==null)c.add(c.lang.tr(
+            "Отойдите от центра и освободите место для появления существа.",
+            "Step away from the centre and make room for the creature."));
+    }
+    private static boolean clearBody(Realm w,Roster.Kind kind,Point feet){
+        int edge=(int)Math.ceil((kind.width-1)*.5);
+        int height=(int)Math.ceil(kind.height+.04);
+        for(int a=-edge;a<=edge;a++)for(int b=-edge;b<=edge;b++)for(int h=0;h<height;h++)
+            if(!empty(w.at(feet.plus(a,h,b))))return false;
+        return true;
+    }
+    private static boolean supported(Realm w,Roster.Kind kind,Point feet){
+        int edge=(int)Math.ceil((kind.width-1)*.5);
+        for(int a=-edge;a<=edge;a++)for(int b=-edge;b<=edge;b++){
+            Point floor=feet.plus(a,-1,b);
+            if(!w.loaded(floor)||floorProblem(w,floor,false)!=null)return false;
+        }
+        return true;
+    }
+    static Point landing(Realm w,Roster.Kind kind,Point center,int distance,boolean altar){
         for(int[] d:Blueprint.CARDINAL){
-            Point feet=origin.offset(d[0]*2,d[1]*2);
-            boolean fits=true;
-            int edge=r.kind.width>1f?1:0;
-            for(int a=-edge;a<=edge;a++)for(int b=-edge;b<=edge;b++)for(int h=0;h<gap;h++)
-                if(!empty(w.at(feet.plus(a,h,b))))fits=false;
-            if(fits){c.spawn=feet;break;}
+            Point feet=center.offset(d[0]*distance,d[1]*distance);
+            if(clearBody(w,kind,feet)&&w.canArrive(kind,feet))return feet;
         }
-        if(c.spawn==null){
-            boolean free=true;
-            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)for(int y=1;y<=gap;y++)
-                if(!empty(w.at(origin.plus(x,y,z))))free=false;
-            if(free)c.spawn=origin.plus(0,1,0);
-            else c.add(c.lang.tr("Освободите место появления рядом с центром.","Clear space for the creature near the centre."));
+        if(altar){
+            Point above=center.plus(0,1,0);
+            if(clearBody(w,kind,above)&&w.canArrive(kind,above))return above;
+            // Thor and other wide bosses cannot fit between the controller
+            // and its ring. Try the far side of the runes if the top is busy.
+            // A pedestal or wind banner may also occupy the axis. The
+            // original thunder altar validates only a 9x9 floor, so check
+            // support separately before using a spot beyond its edge.
+            for(int offset=0;offset<=2;offset+=2)for(int[] d:Blueprint.CARDINAL){
+                Point outside=center.offset(d[0]*5-d[1]*offset,d[1]*5+d[0]*offset);
+                if(clearBody(w,kind,outside)&&supported(w,kind,outside)&&w.canArrive(kind,outside))return outside;
+            }
         }
+        return null;
     }
 
     /** The lock is visible to reentrant callbacks. The post-spawn payment scans slots again. */
@@ -538,7 +566,7 @@ public final class Ritual {
             // Revalidate the actual conditions at the commit point, without taking a second room.
             String changed=p.tr("Условия изменились. Подношение сохранено.","Conditions changed. You kept the offering.");
             if(p.world().archive()!=w.archive()||!key.toString().equals(s.get("active")))return changed;
-            Check finalCheck=preview(p,s,false,key.toString(),null);
+            Check finalCheck=preview(p,s,false,key.toString(),null,checks.spawn);
             if(!finalCheck.valid()||!checks.spawn.equals(finalCheck.spawn)||!checks.cost.equals(finalCheck.cost)
                     ||!p.pay(checks.cost))return changed;
             paid=true;

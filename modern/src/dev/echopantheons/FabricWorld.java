@@ -93,11 +93,14 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         for(var e:items.entrySet())box.setItem(2+5*n++,FabricContent.stack(e.getKey(),e.getValue()));
         box.setChanged();return true;
     }
+    private ServerLevel overworld(){
+        return level.dimension()==Level.OVERWORLD?level:level.getServer().overworld();
+    }
     @Override public Archive archive(){
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(Ledger.TYPE).archive;
+        return overworld().getDataStorage().computeIfAbsent(Ledger.TYPE).archive;
     }
     @Override public Rules rules(){return settings;}
-    @Override public long now(){return level.getServer().overworld().getGameTime();}
+    @Override public long now(){return overworld().getGameTime();}
     @Override public long clock(){return level.getOverworldClockTime();}
     @Override public int difficulty(){return level.getDifficulty().getId();}
     @Override public int dimension(){return level.dimension()==Level.OVERWORLD?0:level.dimension()==RIFT?1:-1;}
@@ -184,6 +187,11 @@ final class FabricWorld extends FabricContent.Field implements Transit {
             if(!mob.isRemoved()&&token.equals(mob.life.token)&&(uid.isEmpty()||uid.equals(mob.uid())))return true;
         }
         return false;
+    }
+    @Override public boolean canArrive(Roster.Kind kind,Point feet){
+        double x=feet.x+.5,y=feet.y+.04,z=feet.z+.5,r=kind.width*.5;
+        var box=new net.minecraft.world.phys.AABB(x-r,y,z-r,x+r,y+kind.height,z+r);
+        return level.noCollision(box)&&level.isUnobstructed(null,net.minecraft.world.phys.shapes.Shapes.create(box));
     }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
         if(altar.rite().finale()&&dimension()==0)return archive().gates.open(this,altar,encounter,owner);

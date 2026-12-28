@@ -336,6 +336,46 @@ public final class RitualChecks {
         Ritual.begin(q,z);
         check(z.active()&&q.count(Ritual.STORM)==0&&q.fx.size()==1,"Olympian storm");
     }
+    static void occupied(){
+        for(String id:Content.RITES.keySet()){
+            if(id.equals("nameless"))continue;
+            SandboxWorld w=new SandboxWorld();
+            Guest p=w.guest();
+            Site s=prepare(w,p,id);
+            Point initial=Ritual.preview(p,s).spawn;
+            Guest blocker=w.guest();blocker.position=initial;
+            int[] before=p.counts.clone();
+            Ritual.Check second=Ritual.preview(p,s);
+            check(second.valid()&&!initial.equals(second.spawn),id+" occupied spawn");
+            // Another player leaves the old spot while the summon event runs.
+            // Revalidate the chosen cell, not a new preferred direction.
+            w.onSpawn=()->blocker.position=CENTER.offset(6,5);
+            String start=Ritual.begin(p,s);
+            check(s.active()&&w.alive==1&&w.attempts==1,id+" retry "+start);
+            check(!Arrays.equals(p.counts,before),id+" did not pay");
+        }
+        SandboxWorld w=new SandboxWorld();
+        Guest p=w.guest();Site s=prepare(w,p,"draugr_jarl");
+        p.position=CENTER.offset(0,-2);
+        Point east=CENTER.offset(2,0);
+        check(east.equals(Ritual.preview(p,s).spawn),"walk-up from north");
+        int[] before=p.counts.clone();
+        w.onSpawn=()->w.place(east.plus(0,1,0),"stone",0);
+        Ritual.begin(p,s);
+        check(!s.active()&&w.alive==0&&Arrays.equals(p.counts,before),"replaced arrival cell");
+        w.place(east.plus(0,1,0),"air",0);
+        for(int[] d:Blueprint.CARDINAL){
+            for(int r:new int[]{2,5})w.guest().position=CENTER.offset(r*d[0],r*d[1]);
+            w.guest().position=CENTER.offset(5*d[0]-2*d[1],5*d[1]+2*d[0]);
+        }
+        Guest last=w.guest();last.position=CENTER;
+        Ritual.Check busy=Ritual.preview(p,s);
+        check(!busy.valid()&&busy.spawn==null&&busy.status().contains("Отойдите"),"crowded arena");
+        Ritual.begin(p,s);
+        check(!s.active()&&w.attempts==1&&Arrays.equals(before,p.counts),"summon into crowd");
+        last.observer=true;
+        check(Ritual.preview(p,s).valid(),"spectator blocked arrival");
+    }
     static void changedArena(){
         SandboxWorld w=new SandboxWorld();Guest p=w.guest();
         Site s=prepare(w,p,"thor");int[] before=p.counts.clone();
@@ -408,7 +448,7 @@ public final class RitualChecks {
     }
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())attempt(id);
-        errors();signal();fixtures();sockets();nestedPlacement();localStorm();changedArena();ranges();oldPage();inscription();
+        errors();signal();fixtures();sockets();nestedPlacement();localStorm();occupied();changedArena();ranges();oldPage();inscription();
         System.out.println("Rites OK: 41 layouts, puzzles, locks, costs, refunds, saved attunements, relocation");
     }
 }

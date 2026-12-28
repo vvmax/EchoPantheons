@@ -49,6 +49,9 @@ public interface Realm extends Garden.Soil,Blueprint.Terrain {
     default boolean desert(Point p){return false;}
     /** Only tested after the block was identified as water. */
     default boolean source(int x,int y,int z){return mode(x,y,z)==0;}
+    /** Check the intended body, including occupied cells. Called only on
+     * loaded terrain, before the single, cancellable summon attempt. */
+    boolean canArrive(Roster.Kind kind,Point feet);
     /** A created, reversible encounter. A null result means the world refused the spawn. */
     interface Arrival {
         void cancel();

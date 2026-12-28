@@ -104,6 +104,19 @@ public final class InterworldChecks {
         check(p.world==root&&p.position.equals(root.spawnPoint()),"lost home");
         root.tick(12);check(w.retired==1&&Passages.free(root)==0,"release lease");
     }
+    static void occupied(){
+        Plane root=setup(),w=root.far;Guest p=root.guest();Site altar=start(root,p);
+        Point c=origin(0);root.waitForRoom(0);Passages.enter(p,altar);p.position=c.offset(0,2);
+        Guest first=null;
+        for(int[] d:Blueprint.CARDINAL){
+            Guest visitor=w.guest();visitor.position=c.offset(3*d[0],3*d[1]);
+            if(first==null)first=visitor;
+        }
+        Journal.block(p,c);
+        check(w.attempts==0&&altar.active()&&p.data().pending("mythic_offering")==0,"crowd spent gate");
+        first.position=c.offset(7,3);Journal.block(p,c);
+        check(w.attempts==1&&w.alive==1&&Encounter.resume(w,altar.get("active"))!=null,"freed landing");
+    }
     static void failure(){
         for(int mode=0;mode<5;mode++){
             Plane root=setup(),w=root.far;Guest p=root.guest();
@@ -225,5 +238,5 @@ public final class InterworldChecks {
         p.state().tick(p);
         check(!p.data().has("encounter"),"missing participation record on reconnect");
     }
-    public static void main(String[] args){map();cross();rematch();failure();offline();abandonedBattle();respawn();simultaneous();}
+    public static void main(String[] args){map();cross();rematch();occupied();failure();offline();abandonedBattle();respawn();simultaneous();}
 }

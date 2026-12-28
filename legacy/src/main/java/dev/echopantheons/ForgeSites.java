@@ -23,7 +23,7 @@ public final class ForgeSites {
         },100);
     }
     @SubscribeEvent public void loaded(ChunkEvent.Load event){
-        if(event.world instanceof WorldServer&&event.world.provider.dimensionId==0&&DimensionManager.getWorld(0)!=null)
+        if(event.world instanceof WorldServer&&event.world.provider.dimensionId==0)
             Regions.chunk(new ForgeWorld(event.world),event.getChunk().xPosition,event.getChunk().zPosition,false);
     }
     @SubscribeEvent public void end(TickEvent.WorldTickEvent event){

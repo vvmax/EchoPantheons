@@ -35,6 +35,12 @@ class SandboxWorld implements Realm {
         states.put(key,mode);
         return true;
     }
+    public boolean canArrive(Roster.Kind kind,Point feet){
+        double r=kind.width*.5+.3;
+        for(Pilgrim p:players)if(p.alive()&&!p.observer()&&Math.abs(p.x()-feet.x-.5)<r&&Math.abs(p.z()-feet.z-.5)<r&&
+                feet.y+.04<p.y()+1.8&&feet.y+.04+kind.height>p.y())return false;
+        return true;
+    }
     public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim p){
         attempts++;
         if(fail)return null;

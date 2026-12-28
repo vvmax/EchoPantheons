@@ -152,8 +152,16 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         }
     }
     @Override public Archive archive(){return ledger().archive;}
+    // World.initialize can populate the spawn area before WorldServer calls
+    // DimensionManager.setWorld. The current overworld already owns a valid
+    // MapStorage. Never redirect a new world's first records to another save.
+    private World overworld(){
+        if(level.provider.dimensionId==0)return level;
+        World primary=DimensionManager.getWorld(0);
+        return primary==null?level:primary;
+    }
     private Ledger ledger(){
-        World root=DimensionManager.getWorld(0);
+        World root=overworld();
         Ledger ledger=(Ledger)root.mapStorage.loadData(Ledger.class,NAME);
         if(ledger==null){
             ledger=new Ledger(NAME);
@@ -163,7 +171,7 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         return ledger;
     }
     @Override public Rules rules(){return settings;}
-    @Override public long now(){return DimensionManager.getWorld(0).getTotalWorldTime();}
+    @Override public long now(){return overworld().getTotalWorldTime();}
     @Override public long clock(){return level.getWorldTime();}
     @Override public int difficulty(){return level.difficultySetting.getDifficultyId();}
     @Override public int dimension(){return level.provider.dimensionId==0?0:level.provider instanceof RiftSpace?1:-1;}
@@ -243,6 +251,11 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             if(!mob.isDead&&token.equals(mob.life.token)&&(uid.isEmpty()||uid.equals(mob.uid())))return true;
         }
         return false;
+    }
+    @Override public boolean canArrive(Roster.Kind kind,Point feet){
+        double x=feet.x+.5,y=feet.y+.04,z=feet.z+.5,r=kind.width*.5;
+        AxisAlignedBB box=AxisAlignedBB.getBoundingBox(x-r,y,z-r,x+r,y+kind.height,z+r);
+        return level.func_147461_a(box).isEmpty()&&level.checkNoEntityCollision(box);
     }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
         if(altar.rite().finale()&&dimension()==0)return archive().gates.open(this,altar,encounter,owner);

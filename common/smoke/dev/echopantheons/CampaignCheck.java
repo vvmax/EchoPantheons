@@ -229,7 +229,19 @@ abstract class CampaignCheck {
         check(preview.cost.equals(list.offering),"offering changed");
         Map<String,Integer> after=new HashMap<>();
         list.offering.forEach((key,amount)->after.put(key,p.count(key)-amount));
+        EchoMob bystander=null;
+        if(site.id().equals("draugr_jarl")){
+            bystander=extra("draugr_warrior",preview.spawn);
+            Ritual.Check shifted=Ritual.preview(p,site);
+            check(shifted.valid()&&!preview.spawn.equals(shifted.spawn),"occupied arrival");
+            preview=shifted;
+        }
         String message=Ritual.begin(p,site);
+        if(bystander!=null){
+            remove(bystander);
+            check(site.active(),"failed to choose a free landing");
+            System.out.println("ECHO_CAMPAIGN_ARRIVAL_PASS");
+        }
         token=site.get("active");
         check(site.active(),"spawn at "+preview.spawn+" failed: "+message);
         check(Ritual.begin(p,site).equals(Ritual.locked(p)),"second summon accepted");

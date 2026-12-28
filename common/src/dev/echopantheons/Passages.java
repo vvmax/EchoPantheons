@@ -317,12 +317,15 @@ final class Passages {
         if(!p.reach(c)||!w.at(c).equals("rift_heart")||ticket(p)!=row)return Ritual.invalid(p);
         Site s=altar(w.archive(),row);
         if(s==null||!ready(w,c)||w.difficulty()==0||!w.rules().enabled(s.id()))return Ritual.invalid(p);
+        Point spawn=Ritual.landing(w,s.rite().kind,c,3,false);
+        if(spawn==null)return p.tr("Освободите место вокруг знака и попробуйте снова.",
+                                   "Make room around the central sign and try again.");
         UUID token=UUID.fromString(row.get("key"));
         row.set("battle",Math.max(1,w.now()));
         Realm.Arrival created=null;
         boolean committed=false;
         try{
-            created=w.summon(s,c.offset(0,-3),token,p);
+            created=w.summon(s,spawn,token,p);
             if(created==null)return p.tr("Появление заблокировано. Подношение возвращено.","Spawn blocked. Your offering has been returned.");
             Encounter fight=Encounter.open(w,s,c,token);
             fight.bind(created.uid());

@@ -1,3 +1,5 @@
+import java.nio.file.Files
+
 plugins {
     id 'java'
     id 'com.gtnewhorizons.retrofuturagradle' version '2.0.6'
@@ -23,11 +25,34 @@ if (project.hasProperty('serverSmoke')) {
     tasks.named('runServer') {
         dependsOn tasks.named('smokeClasses')
         classpath += sourceSets.smoke.output
-        workingDir = file('build/check-world')
+        def root = file('build/check-world')
+        workingDir = root
         systemProperty 'echopantheons.verify', 'true'
         doFirst {
-            workingDir.mkdirs()
-            new File(workingDir,'server.properties').text = 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\nspawn-protection=0\nview-distance=3\n'
+            root.mkdirs()
+            def eula = new File(root,'eula.txt')
+            if (!eula.isFile()) throw new GradleException("Provide your accepted server EULA at ${eula}")
+            // Each campaign consumes its seals and writes permanent victory
+            // flags. Never reuse progress or modify an earlier test world.
+            workingDir = Files.createTempDirectory(root.toPath(), 'verify-').toFile()
+            Files.copy(eula.toPath(),new File(workingDir,'eula.txt').toPath())
+            // This seed populates a viable shrine region while selecting
+            // the initial spawn, before the overworld is registered.
+            new File(workingDir,'server.properties').text = 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\nlevel-seed=-4433418961973298188\nspawn-protection=0\nview-distance=3\n'
+        }
+        doLast {
+            // 1.7 can handle an assertion by stopping normally with exit code 0.
+            def logs = new File(workingDir, 'logs')
+            def text = ['latest.log', 'fml-server-latest.log'].collect { name ->
+                def log = new File(logs, name)
+                log.isFile() ? log.getText('UTF-8') : ''
+            }.join('\n')
+            ['WORKBENCH','CAMPAIGN_ARRIVAL','CAMPAIGN_PARTY','CAMPAIGN_RELICS','CAMPAIGN_PALETTE',
+             'CAMPAIGN','CAMPAIGN_RELOAD','FORGE_DROP','FORGE_GUARD','FORGE_RELOCATION','FORGE'].each { stage ->
+                if (!text.contains("ECHO_${stage}_PASS")) {
+                    throw new GradleException("Missing ECHO_${stage}_PASS. Check ${logs}")
+                }
+            }
         }
     }
 }
