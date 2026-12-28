@@ -92,7 +92,7 @@ final class Rehearsal {
         switch(c.move.shape){
             case "rhythm":
                 StringJoiner order=new StringJoiner(" > ");
-                for(int i=0;i<(phase==1?3:4);i++)order.add(lang.dir(Japan.sector(c,i)));
+                for(int i=0;i<Japan.beats(phase);i++)order.add(lang.dir(Japan.sector(c,i)));
                 return lang.tr("Барабаны  ","Drums  ")+order;
             case "scales":
                 return BattleWords.caption(Egypt.sequence(c),lang==Language.EN)

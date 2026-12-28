@@ -163,10 +163,10 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         }
         if(worldObj.isRemote){
             if(kind.flying||kind.aquatic)animateMotion();
-            Traces.CLIENT.watch(worldObj,getEntityId(),kind,dataWatcher.getWatchableObjectInt(22),
-                dataWatcher.getWatchableObjectString(25));
-            Cue c=Traces.CLIENT.local(getEntityId());
             int start=dataWatcher.getWatchableObjectInt(22),now=(int)worldObj.getTotalWorldTime();
+            Traces.Frame frame=Traces.CLIENT.watch(worldObj,getEntityId(),kind,start,dataWatcher.getWatchableObjectString(25));
+            Cue c=frame==null?null:frame.cue;
+            if(frame!=null)start=frame.start;
             performance.tick(kind,start,now,c);
             if(kind.elite){
                 if(gauge==null)gauge=new BossGauge.View();

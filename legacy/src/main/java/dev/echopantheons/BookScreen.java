@@ -61,6 +61,10 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
             if(event.phase!=TickEvent.Phase.END){shield(Minecraft.getMinecraft().thePlayer);return;}
             Minecraft game=Minecraft.getMinecraft();
             Signs.tick(game);
+            boolean online=game.thePlayer!=null&&game.theWorld!=null&&!game.isSingleplayer();
+            int request=CombatClock.CLIENT.poll(online?game.theWorld:null,
+                online?(int)game.theWorld.getTotalWorldTime():0,System.nanoTime(),Traces.CLIENT.view().length>0);
+            if(request!=0)BookPackets.NET.sendToServer(new BookPackets.Pulse(request));
             if(game.thePlayer==null){Hints.reset();Honors.clear();return;}
             if(game.currentScreen!=null)return;
             if(journal.isPressed())send(0,Page.OPEN);

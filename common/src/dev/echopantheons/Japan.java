@@ -101,7 +101,7 @@ final class Japan {
     static boolean returned(Fighter f,Cue c){
         return c.move.shape.equals("reflect")&&f.raid()!=null&&f.raid().record.has("returned");
     }
-    /** The pattern order is exactly the one in the caption and in the ring
+    /** The pattern order is exactly the one in the HUD and in the ring
      * of animated drums. The last beat can never be an unannounced fifth. */
     static int sector(Cue c,int beat){
         int shift=beat==0?0:beat==1?1:beat==2?3:2;
@@ -110,8 +110,11 @@ final class Japan {
     static int drum(String shape,int phase,Cue cue,float t){
         if(shape.equals("ring"))return 3;
         if(shape.equals("rhythm")){
-            int beat=min(phase==1?2:3,max(0,(int)((t+10)/16)));
-            return cue==null?(beat==0?0:beat==1?2:6):2*sector(cue,beat);
+            // Hold the contacted drum for one tick, then raise the next.
+            int tick=(int)floor(t);
+            int beat=tick<0?(cue==null?0:upcoming(cue,tick)):(tick+INTERVAL-1)/INTERVAL;
+            if(beat>=beats(phase))return -1;
+            return cue==null?DEFAULT_DRUM[beat]:2*sector(cue,beat);
         }
         if(shape.equals("drums")){
             if(t<7||t>=99)return 1;
@@ -119,19 +122,32 @@ final class Japan {
         }
         return -1;
     }
-    static String rhythm(Cue c,int current){
-        StringBuilder text=new StringBuilder("Барабаны  ");
-        for(int i=0;i<(c.phase==1?3:4);i++){
-            String direction=Blueprint.DIR[sector(c,i)];
-            text.append(i==current?"[ "+direction+" ]":i<current?"·":direction).append("   ");
-        }
-        return text.toString().trim();
+    private static final int[] DEFAULT_DRUM={0,2,6,4};
+    static final int INTERVAL=16;
+    static int beats(int phase){return phase==1?3:4;}
+    // During a repeated wind-up the first imminent beat can be halfway
+    // through the pattern. An impact is already over at the start of the
+    // countdown to the next one.
+    static int upcoming(Cue c,int tick){
+        return tick<0?(c.resume+INTERVAL-1)/INTERVAL:tick/INTERVAL+1;
+    }
+    static int deadline(Cue c,int tick){
+        int next=upcoming(c,tick);
+        if(next>=beats(c.phase))return 0;
+        int target=next*INTERVAL;
+        int left=target-(tick<0?tick+c.resume:tick);
+        int span=next==upcoming(c,-1)?target-c.resume+c.wind:INTERVAL;
+        return span<<16|left;
+    }
+    static int position(Cue c,double x,double z){
+        double u=x-c.x,v=z-c.z,r2=u*u+v*v;
+        if(r2>121||r2<.0001)return -1;
+        double major=max(abs(u),abs(v));
+        if(major<sqrt(r2)*cos(toRadians(41)))return -1;
+        return abs(u)>abs(v)?u>0?1:3:v>0?2:0;
     }
     static void tick(Battle b,Fighter f,Cue c,int t){
         switch(c.move.shape){
-            case "rhythm":
-                if(t==1-c.wind||t>=0&&t%16==0)f.caption(rhythm(c,max(0,t/16)));
-                break;
             case "drums":
                 if(t==0){
                     for(int i=0;i<2;i++)f.summon("hitodama",c.wx(c.u[i],c.v[i]),c.wz(c.u[i],c.v[i])+1.4,2);
@@ -265,14 +281,21 @@ final class Japan {
                 }
                 if(time>=10||out.client)streams(out,time>=10?HAZARD:NEXT);
                 break;
-            case "rhythm":
-                for(int i=0;i<(c.phase==1?3:4);i++){
-                    if(tick>16*i)continue;
+            case "rhythm":{
+                int next=upcoming(c,tick);
+                for(int i=0;i<beats(c.phase);i++){
+                    if(tick>INTERVAL*i||tick<0&&i<next)continue;
                     double a=c.turn+sector(c,i)*PI*.5;
-                    boolean active=tick==16*i;
-                    int tone=active||tick<0&&i==0?HAZARD:NEXT;
+                    boolean active=tick==INTERVAL*i;
+                    int tone=active||tick<0&&i==next?HAZARD:NEXT;
                     if(!active&&!out.client)continue;
                     out.arc(0,0,.01,11,a,toRadians(41),tone);
+                    if(out.client&&i==next){
+                        // Preview only. Do not mark the incoming sector as
+                        // colliding between beats in the floor diagrams.
+                        out.arrow(2.4*cos(a),2.4*sin(a),2.1,a,SHIELD);
+                        if(tick>=0)out.countIn(a,toRadians(41),INTERVAL*i-t);
+                    }
                     if(out.client)for(int j=0;j<=i;j++){
                         double offset=(j-.5*i)*.56;
                         double u=cos(a)*6-sin(a)*offset,v=sin(a)*6+cos(a)*offset;
@@ -281,6 +304,7 @@ final class Japan {
                     }
                 }
                 break;
+            }
             case "drums":
                 for(int i=0;i<c.marks;i++){
                     int tone=c.gone(i)?SAFE:tick==50||tick==114?IMPACT:NEXT;

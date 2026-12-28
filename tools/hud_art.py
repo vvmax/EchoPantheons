@@ -194,9 +194,38 @@ def bearings():
         icon=icon.rotate(-90*(i//2))
         icon.save(OUT/(name+'.png'),optimize=True)
 
+def taiko():
+    # A lacquered rim and a forked ink arrow on the stretched hide.
+    # Rotate only the stencil so the studs stay lit from the top left.
+    arrow=('....#....','...###...','..#####..','.#######.','.#..#..#.',
+           '....#....','....#....','...###...','.........')
+    for i,name in enumerate(('n','e','s','w','done')):
+        spent=name=='done'
+        icon=Image.new('RGBA',(16,16))
+        d=ImageDraw.Draw(icon)
+        rim=['#110d1f','#655377','#39405a','#1c1934','#314163','#293048'] if spent else [
+            '#140d23','#fbb360','#8b2437','#301134','#ffefb0','#dd9b59']
+        for a,b,j in ((0,6,0),(1,5,1),(2,4,2),(3,3,4)):
+            d.rounded_rectangle((a,a,14-a,14-a),radius=b,fill=rim[j])
+        d.line((4,10,5,11,9,11,10,10),fill=rim[5])
+        for x,y in ((2,7),(4,3),(10,3),(12,7),(4,11),(10,11)):
+            d.point((x,y),fill='#8193ae' if spent else '#ffd694')
+        if spent:
+            d.line((4,7,6,9,10,5),fill='#91b6d2',width=2)
+        else:
+            for y,row in enumerate(arrow):
+                for x,value in enumerate(row):
+                    if value=='#':
+                        u,v=x-4,y-4
+                        for _ in range(i):
+                            u,v=-v,u
+                        d.point((u+7,v+7),fill='#2b1234')
+        icon.save(OUT/('taiko_'+name+'.png'),optimize=True)
+
 def paint():
     OUT.mkdir(exist_ok=True,parents=True)
     bearings()
+    taiko()
     for key,(palette,rows) in BADGES.items():
         icon=Image.new("RGBA",(12,12))
         d=ImageDraw.Draw(icon)

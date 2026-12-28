@@ -21,6 +21,18 @@ public final class BookPackets {
     // Netty only enqueues bounded intents. All game access happens during END of the server tick.
     private static final ConcurrentMap<EntityPlayerMP,Click> PENDING=new ConcurrentHashMap<>();
 
+    private static final ConcurrentMap<EntityPlayerMP,Integer> CLOCK=new ConcurrentHashMap<>();
+    public static final class Pulse implements IMessage,IMessageHandler<Pulse,IMessage> {
+        private int sequence;
+        public Pulse(){}
+        Pulse(int sequence){this.sequence=sequence;}
+        public void toBytes(ByteBuf b){b.writeInt(sequence);}
+        public void fromBytes(ByteBuf b){sequence=b.readInt();}
+        public IMessage onMessage(Pulse msg,MessageContext ctx){
+            CLOCK.putIfAbsent(ctx.getServerHandler().playerEntity,msg.sequence);
+            return null;
+        }
+    }
     public static final class Click implements IMessage,IMessageHandler<Click,IMessage> {
         int nonce,index;
         public Click(){}
@@ -90,6 +102,7 @@ public final class BookPackets {
     }
     static void send(EntityPlayerMP p,Page page){if(connected(p))NET.sendTo(new Leaf(page),p);}
     static void register(){
+        NET.registerMessage(Pulse.class,Pulse.class,4,Side.SERVER);
         NET.registerMessage(Glimpse.class,Glimpse.class,3,Side.CLIENT);
         NET.registerMessage(Click.class,Click.class,0,Side.SERVER);
         NET.registerMessage(Leaf.class,Leaf.class,1,Side.CLIENT);
@@ -101,6 +114,10 @@ public final class BookPackets {
         if(event.phase!=TickEvent.Phase.END)return;
         Passages.end(new ForgeWorld(net.minecraftforge.common.DimensionManager.getWorld(0)));
         ForgeContent.Portable.placements.clear();
+        if(!CLOCK.isEmpty())CLOCK.forEach((p,seq)->{
+            if(CLOCK.remove(p,seq)&&connected(p)&&p.worldObj!=null&&p.worldObj.playerEntities.contains(p))
+                CombatClock.answer(new ForgeWorld.Visitor(p),seq,(int)p.worldObj.getTotalWorldTime());
+        });
         if(PENDING.isEmpty())return;
         PENDING.forEach((p,msg)->{
             if(PENDING.remove(p,msg)&&connected(p)&&!p.isDead&&p.worldObj!=null&&p.worldObj.playerEntities.contains(p))
@@ -110,7 +127,7 @@ public final class BookPackets {
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event){
         if(event.player instanceof EntityPlayerMP){
             EntityPlayerMP p=(EntityPlayerMP)event.player;
-            PENDING.remove(p);
+            PENDING.remove(p);CLOCK.remove(p);
             new ForgeWorld.Visitor(p).logout();
         }
     }

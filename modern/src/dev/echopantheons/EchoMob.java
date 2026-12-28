@@ -55,8 +55,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(level().isClientSide()&&(kind.flying||kind.aquatic))animateMotion();
         if(level().isClientSide()){
             int start=getEntityData().get(START);
-            Traces.CLIENT.watch(level(),getId(),kind,start,getEntityData().get(PATTERN));
-            Cue c=Traces.CLIENT.local(getId());
+            Traces.Frame frame=Traces.CLIENT.watch(level(),getId(),kind,start,getEntityData().get(PATTERN));
+            Cue c=frame==null?null:frame.cue;
+            if(frame!=null)start=frame.start;
             int now=(int)level().getGameTime();
             performance.tick(kind,start,now,c);
             if(kind.elite){

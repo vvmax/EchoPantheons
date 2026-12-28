@@ -26,6 +26,7 @@ final class BattleWords {
     static String move(Kind k,int i,boolean en){return en?names[k.number][i+2]:k.moves[i].name;}
     static String move(Cue c,boolean en){
         if(c.action==Cue.PHASE)return en?"Phase shift":"Смена фазы";
+        if(c.phase>1&&c.move.shape.equals("rhythm"))return en?"Four beats":"Четыре доли";
         if(!en)return c.move.name;
         if(c.action==Cue.KNIFE)return c.kind.id.equals("loki")?"Decoy blade":"Decoy thorn";
         if(c.action==Cue.MELEE)return "Close strike";

@@ -64,6 +64,23 @@ public final class ClarityChecks {
         }
         c.broken=1;
         check(sample(c,-2,false,false,false).n==0&&sample(c,13,false,false,true).n==0,"shattered mirror got a warning");
+        c=AudioChecks.move("raijin",2,2);
+        for(boolean plain:new boolean[]{false,true}){
+            int ticks=plain?6:12;
+            for(boolean contrast:new boolean[]{false,true}){
+                Ink whole=sample(c,.05,plain,true,contrast);
+                Ink half=sample(c,8,plain,true,contrast);
+                Ink last=sample(c,15.95,plain,true,contrast);
+                check(whole.pips==4*ticks&&half.pips==2*ticks&&last.pips==4,"sector countdown");
+                check(sample(c,48,plain,true,contrast).pips==0,"extra beat");
+            }
+        }
+        for(int resume:new int[]{1,8,15,16,17,32,33,48}){
+            c.resume=resume;
+            Ink before=sample(c,-2,false,true,false);
+            check(before.pips==0&&before.glow>40,"floor did not repeat the next warning");
+            check(sample(c,0,false,true,false).pips==(resume==48?0:4*(int)ceil(12*(16-resume%16)/16.)),"resumed floor countdown");
+        }
         int moves=0;long lo=0,hi=0;
         for(Kind kind:Roster.ALL.values())for(int pos=0;pos<kind.moves.length;pos++){
             double hp=CombatChecks.ratio(kind,pos);

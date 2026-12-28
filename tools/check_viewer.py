@@ -186,6 +186,11 @@ def exercise(browser, url, args):
     visit('raijin/duel/2/2/0/40')
     page.wait_for_selector('#floor')
     assert page.locator('#pattern option').count() == 8
+    assert page.locator('#move option:checked').inner_text() == 'Четыре доли'
+    page.select_option('#phase', '1')
+    assert page.locator('#move option:checked').inner_text() == 'Три доли'
+    page.select_option('#phase', '2')
+    assert page.locator('#move option:checked').inner_text() == 'Четыре доли'
     orders = set()
     for i in range(8):
         page.select_option('#pattern',str(i))

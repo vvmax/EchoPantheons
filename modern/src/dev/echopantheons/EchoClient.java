@@ -42,9 +42,11 @@ public final class EchoClient implements ClientModInitializer {
         @Override public void extractRenderState(EchoMob entity,State state,float partial){
             super.extractRenderState(entity,state,partial);
             int action=entity.deathTime==0?entity.getEntityData().get(EchoMob.ACTION):0;
+            Traces.Frame frame=Traces.CLIENT.current(entity.getId());
+            int start=frame==null?entity.getEntityData().get(EchoMob.START):frame.start;
             state.pose=new Mesh.Pose(entity.kind,state.ageInTicks,(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo),
-                action,((int)entity.level().getGameTime()-entity.getEntityData().get(EchoMob.START))+partial,
-                Traces.CLIENT.local(entity.getId())).with(entity.mode()).motionBlend(entity.motionBlend(partial));
+                action,((int)entity.level().getGameTime()-start)+partial,frame==null?null:frame.cue)
+                .with(entity.mode()).motionBlend(entity.motionBlend(partial));
             state.pose.blinkOffset=entity.getId()&127;
             entity.performance.apply(state.pose,action,entity.level().getGameTime(),partial,
                 entity.getEntityData().get(EchoMob.GESTURE),entity.hurtTime,entity.deathTime);

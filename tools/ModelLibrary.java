@@ -71,7 +71,7 @@ public final class ModelLibrary {
                 Cue c=a.first.cue;
                 MotionBook.Take motion=MotionBook.take(mesh.key,MotionBook.choose(c,slot));
                 if(motion==null)throw new IllegalStateException(mesh.key+" / "+slot);
-                String title=(slot==Cue.MELEE?"Вблизи · ":slot==Cue.KNIFE?"Двойник · ":"")+c.move.name;
+                String title=(slot==Cue.MELEE?"Вблизи · ":slot==Cue.KNIFE?"Двойник · ":"")+BattleWords.move(c,false);
                 if(kind.elite)title+=" · "+new String[]{"","I","II","III","IV"}[phase];
                 String label=a.label(Language.RU);
                 if(!label.isEmpty())title+=" · "+label;

@@ -27,6 +27,7 @@ final class BossGauge {
         boolean mini,en;
         Cue cast;
         int stage,school,warn,span;
+        int nextDrum=-1,standing=-1;
         void offer(BossGauge hud,Object world,Kind kind,int id,int report,int focus,String note,
                    int mode,int start,int tick,Cue c,double x,double y,double z,float hp,float maxHP){
             double ratio=maxHP>0?min(1,max(0,hp/maxHP)):0;
@@ -75,6 +76,7 @@ final class BossGauge {
             }
             plate="battle/"+(mini?"minor":"crest")+school;
             clock(t);
+            nextDrum=standing=-1;
             attack=cast==null?"":BattleWords.move(cast,en);
             if(cast!=null&&cast.action!=Cue.PHASE&&cast.has(Cue.ENRAGED))attack+=" +20%";
             int wait=warmup(report);
@@ -84,6 +86,9 @@ final class BossGauge {
                 caption=en?"Ward 80% • restore the signs":"Щит 80% • восстановите знаки";
             }else if(weak(report)&&kind.rank.equals("final")){
                 caption=(en?"Core • damage +":"Ядро • урон +")+(stage==4?25:20)+"%";
+            }else if(cast!=null&&cast.move.shape.equals("rhythm")){
+                nextDrum=Japan.upcoming(cast,t);
+                caption="";
             }else if(cast!=null&&cast.move.shape.equals("swap")){
                 if(Sequence.contact(cast)<0)caption=BattleWords.caption("Подмена сорвана",en);
                 else if(t<0&&cast.resume==0)caption=en?"Hit the marked double":"Ударьте отмеченную копию";
@@ -105,6 +110,7 @@ final class BossGauge {
     // Remaining ticks in the low word, total interval in the high word.
     // All cues are at most 1200 ticks. A zero result means no upcoming beat.
     static int deadline(Cue c,int t){
+        if(c.move.shape.equals("rhythm"))return Japan.deadline(c,t);
         if(Sequence.contact(c)<0)return 0;
         if(t<0)return c.wind<<16|-t;
         if(t>=c.duration)return 0;
@@ -156,7 +162,13 @@ final class BossGauge {
             chosen.score(player,picked,party,x,y,z,true)>=0)pick=chosen;
         ready.clear();
         chosen=pick!=null&&alive.test(pick.id)?pick:null;
-        if(chosen!=null)chosen.update(chosen.tick,en);
+        if(chosen!=null){
+            // Both clients advance the level after ticking its entities.
+            // Use the time that the floor and pose renderers will sample.
+            chosen.tick=now;
+            chosen.update(now,en);
+            if(chosen.nextDrum>=0)chosen.standing=Japan.position(chosen.cast,x,z);
+        }
     }
 
     static String fit(Canvas g,String text,int max){
@@ -229,6 +241,7 @@ final class BossGauge {
             }
             y+=15;
         }
+        if(v.nextDrum>=0)return drums(g,v,center,y);
         if(!v.caption.isEmpty()){
             String text=fit(g,v.caption,bound-12);
             int w=g.width(text),x=center-w/2;
@@ -237,6 +250,34 @@ final class BossGauge {
             y+=13;
         }
         return y;
+    }
+    private static final String[] DRUMS={"battle/taiko_n","battle/taiko_e","battle/taiko_s","battle/taiko_w"};
+    // North is always up as on the rehearsal map. The gold marker is
+    // the viewer's sector, even after its impact. Textures carry shape
+    // information for the default and reduced-flash palettes alike.
+    private static int drums(Canvas g,View v,int center,int y){
+        int n=Japan.beats(v.cast.phase),first=center-17*n;
+        Language lang=v.en?Language.EN:Language.RU;
+        g.box(first-2,y,n*34+3,18,DARK);
+        for(int i=0;i<n;i++){
+            int x=first+i*34;
+            int k=Japan.sector(v.cast,i);
+            boolean due=i==v.nextDrum,spent=i<v.nextDrum;
+            if(due){
+                g.box(x,y,32,18,0xffffda8b);
+                g.box(x+1,y+1,30,16,0xff842d44);
+            }
+            if(spent)g.texture("battle/taiko_done",x+2,y+1,16,16);
+            else g.texture(DRUMS[k],x+2,y+1,16,16);
+            String dir=lang.dir(k);
+            g.text(x+24-g.width(dir)/2,y+5,dir,spent?0xff94a3bd:due?0xffffffff:GOLD);
+            if(k==v.standing){
+                g.box(x+9,y+18,14,1,0xff170e21);
+                for(int j=0;j<4;j++)g.box(x+12-j,y+18+j,8+j*2,1,0xff170e21);
+                for(int j=0;j<3;j++)g.box(x+15-j*2,y+18+j,2+j*4,1,GOLD);
+            }
+        }
+        return y+23;
     }
     private static void side(Canvas g,int x,int y,String icon,String label,int value,int color){
         g.box(x+2,y,73,18,DARK);

@@ -6,31 +6,41 @@ import static java.lang.Math.*;
 /** Client-only instances. Ticks publish a stable array of immutable frames so
  * modern render submission can consume it after the world tick has finished. */
 public final class Traces {
-    public static final Traces CLIENT=new Traces();
     public static final class Frame {
         public final Cue cue;
         public final int entity,start;
+        final int serverStart;
         private final String raw;
-        Frame(int entity,Cue cue,int start,String raw){this.entity=entity;this.cue=cue;this.start=start;this.raw=raw;}
+        Frame(int entity,Cue cue,int start,String raw){this(entity,cue,start,raw,start);}
+        Frame(int entity,Cue cue,int start,String raw,int serverStart){
+            this.entity=entity;this.cue=cue;this.start=start;this.serverStart=serverStart;this.raw=raw;
+        }
         int time(int now){
             int t=now-start-cue.wind;
             return t<0?t:t+cue.resume;
         }
     }
     private static final Frame[] EMPTY=new Frame[0];
+    public static final Traces CLIENT=new Traces();
     private final Map<Integer,Frame> live=new HashMap<>();
     private volatile Frame[] visible=EMPTY;
     private final Ground.Survey ground=new Ground.Survey();
     private Object last;
     private boolean changed;
-    public void watch(Object level,int entity,Roster.Kind k,int start,String raw){
+    public Frame watch(Object level,int entity,Roster.Kind k,int start,String raw){
         if(level!=last)reset(level);
         Frame old=live.get(entity);
-        if(raw==null||raw.isEmpty()){if(old!=null){live.remove(entity);changed=true;}return;}
-        if(old!=null&&old.start==start&&old.cue.kind==k&&old.raw.equals(raw))return;
+        if(raw==null||raw.isEmpty()){if(old!=null){live.remove(entity);changed=true;}return null;}
+        boolean same=old!=null&&old.serverStart==start&&old.cue.kind==k;
+        if(same&&old.raw.equals(raw))return old;
         Cue c=Cue.decode(k,raw);
-        if(c==null){if(old!=null){live.remove(entity);changed=true;}return;}
-        live.put(entity,new Frame(entity,c,start,raw));changed=true;
+        if(c==null){if(old!=null){live.remove(entity);changed=true;}return null;}
+        // Freeze the estimate for the entire attack. A changed target mark
+        // must never rewind a combo, its pose, or the sound of the first hit.
+        int origin=same?old.start:start-CombatClock.CLIENT.advance(level);
+        Frame frame=new Frame(entity,c,origin,raw,start);
+        live.put(entity,frame);changed=true;
+        return frame;
     }
     private void reset(Object level){
         last=level;live.clear();changed=false;visible=EMPTY;ground.clear();
@@ -66,8 +76,9 @@ public final class Traces {
         if(closest==null){ground.clear();return null;}
         return ground.read(terrain,(int)floor(px),(int)round(closest.floor),(int)floor(pz));
     }
+    Frame current(int id){return live.get(id);}
     Cue local(int id){
-        Frame frame=live.get(id);
+        Frame frame=current(id);
         return frame==null?null:frame.cue;
     }
     public Frame[] view(){return visible;}
@@ -87,7 +98,9 @@ public final class Traces {
     }
     static void drawCue(Cue cue,double time,Glyphs.Sink out){drawCue(cue,time,out,null,false);}
     private static void drawCue(Cue cue,double time,Glyphs.Sink out,Ground.Paint paint,boolean simple){
-        double local=cue.resume==0?time:cue.resume+max(0,time);
+        // The resumed pattern has its own wind-up. Keep the struck
+        // sectors dark and point to the first beat still to come.
+        double local=cue.resume==0||time<0&&cue.move.shape.equals("rhythm")?time:cue.resume+max(0,time);
         Brush brush=new Brush(cue,time,out,paint==null?null:paint.forMove(cue,local),simple);
         Pattern.emit(cue,min(local,cue.duration-.001),brush);
         brush.durationMark();
@@ -378,6 +391,25 @@ public final class Traces {
                 vertex(u,y+height+radius*.42,v,shade);
                 vertex(u-b,y+height,v+a,tint);
                 vertex(u,y+height-radius*1.14,v,shade);
+            }
+        }
+        @Override void countIn(double angle,double half,double remaining){
+            int n=plain?6:12;
+            int live=(int)ceil(n*remaining/Japan.INTERVAL);
+            int outline=col(0x160e25,255);
+            // The rails and shortening ticks point to the following sector
+            // while the previous hit is still visible for its one live tick.
+            for(int j=-1;j<=1;j+=2){
+                double a=angle+half*j,u=cos(a),v=sin(a);
+                band(.12*u,.12*v,11*u,11*v,.23,.038,outline);
+                band(.12*u,.12*v,11*u,11*v,.11,.053,ink(HAZARD));
+            }
+            for(int i=0;i<n;i++){
+                double step=2*half/n;
+                double from=angle-half+step*(i+.1),to=from+step*.8;
+                double r=9.95,x=r*cos(from),z=r*sin(from),u=r*cos(to),v=r*sin(to);
+                band(x,z,u,v,.24,.036,outline);
+                band(x,z,u,v,.14,.054,i<live?col(0xffedb5,255):col(0x604464,216));
             }
         }
         @Override void exchange(double u,double v,double r,double local){

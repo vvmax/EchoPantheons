@@ -85,7 +85,7 @@ final class Sequence {
             case "veil":return tick==c.duration-1;
             case "paw":return tick==0||tick==18;
             case "ridge":return tick%14==0;
-            case "rhythm":return tick%16==0;
+            case "rhythm":return tick%Japan.INTERVAL==0;
             case "echo":return c.kind.id.equals("tsukuyomi")&&tick%20==0;
             case "drums":return tick==50||tick==114;
             case "ledge":return tick==20;
@@ -142,7 +142,7 @@ final class Sequence {
             if(s.equals("springs"))return 11;
         }
         if(id.equals("raijin")){
-            if(s.equals("rhythm"))return phase>1?49:33;
+            if(s.equals("rhythm"))return (Japan.beats(phase)-1)*Japan.INTERVAL+1;
             if(s.equals("drums"))return 120;
         }
         if(id.equals("tsukuyomi")){

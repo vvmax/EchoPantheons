@@ -11,6 +11,12 @@ import net.minecraft.world.*;
 import net.minecraft.world.level.block.Blocks;
 
 final class BookPackets {
+    record Pulse(int sequence) implements CustomPacketPayload {
+        static final Type<Pulse> ID=new Type<>(EchoFabric.id("pulse"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Pulse> CODEC=StreamCodec.of(
+            (buf,v)->buf.writeInt(v.sequence),buf->new Pulse(buf.readInt()));
+        public Type<Pulse> type(){return ID;}
+    }
     record Click(int nonce,int index) implements CustomPacketPayload {
         static final Type<Click> ID=new Type<>(EchoFabric.id("choice"));
         static final StreamCodec<RegistryFriendlyByteBuf,Click> CODEC=StreamCodec.of(
@@ -56,6 +62,11 @@ final class BookPackets {
     }
     static void register(){
         PayloadTypeRegistry.serverboundPlay().register(Click.ID,Click.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Pulse.ID,Pulse.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Pulse.ID,(msg,ctx)->{
+            ServerPlayer p=ctx.player();
+            if(connected(p))CombatClock.answer(new FabricWorld.Visitor(p),msg.sequence,(int)p.level().getGameTime());
+        });
         PayloadTypeRegistry.clientboundPlay().register(Glimpse.ID,Glimpse.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Leaf.ID,Leaf.CODEC);
         EntityTrackingEvents.START_TRACKING.register((entity,viewer)->track(entity,viewer,true));

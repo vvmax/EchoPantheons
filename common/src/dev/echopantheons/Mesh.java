@@ -506,7 +506,7 @@ public final class Mesh {
             return this;
         }
         final Cue cue;
-        private final int drum;
+        final int drum;
         int reflections(){return cue!=null&&shape.equals("echo")&&id.equals("tsukuyomi")?cue.marks:0;}
         Pose reflection(int i){
             float time=strike-i*20;
@@ -604,7 +604,7 @@ public final class Mesh {
             }
             send=shape.equals("phalanx")?0:Hoplite.send(timing);
             if(shape.equals("eagle"))eagle=Olympus.Eagle.pass(strike,cue==null?18:cue.limit);
-            drum=id.equals("raijin")?Japan.drum(shape,phase,cue,strike):-1;
+            drum=id.equals("raijin")?Japan.drum(shape,phase,cue,elapsed<span?elapsed-span:strike):-1;
             boolean change=id.equals("loki")&&shape.equals("dash")&&strike>=-9;
             float turn=change&&cue!=null?cue.wolfTicks():15;
             hound=change&&strike<turn;

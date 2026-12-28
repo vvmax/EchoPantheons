@@ -36,7 +36,11 @@ final class BookScreen extends Screen implements BookView.Canvas {
         journal=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.echopantheons.journal",InputConstants.KEY_J,category));
         charm=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.echopantheons.charm",InputConstants.KEY_V,category));
         ClientPlayNetworking.registerGlobalReceiver(BookPackets.Glimpse.ID,(msg,ctx)->{
-            if(ctx.client().player!=null)Meter.receive(msg.data());
+            var level=ctx.client().level;
+            if(ctx.client().player==null||level==null||msg.data().length==0)return;
+            if(msg.data()[0]==CombatClock.PACKET)
+                CombatClock.CLIENT.receive(level,(int)level.getGameTime(),System.nanoTime(),msg.data());
+            else Meter.receive(msg.data());
         });
         ClientPlayNetworking.registerGlobalReceiver(BookPackets.Leaf.ID,(msg,ctx)->{
             Page leaf=Page.decode(msg.bytes());
@@ -50,6 +54,13 @@ final class BookScreen extends Screen implements BookView.Canvas {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             Signs.tick(client);
+            var level=client.level;
+            boolean online=client.player!=null&&level!=null&&!client.hasSingleplayerServer()
+                    &&!level.tickRateManager().isFrozen()&&level.tickRateManager().tickrate()==20;
+            int request=CombatClock.CLIENT.poll(online?level:null,online?(int)level.getGameTime():0,
+                System.nanoTime(),Traces.CLIENT.view().length>0);
+            if(request!=0&&ClientPlayNetworking.canSend(BookPackets.Pulse.ID))
+                ClientPlayNetworking.send(new BookPackets.Pulse(request));
             if(client.player==null||client.gui.screen()!=null)return;
             while(journal.consumeClick())send(0,Page.OPEN);
             while(charm.consumeClick())send(0,Page.CHARM);

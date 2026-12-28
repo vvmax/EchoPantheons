@@ -39,7 +39,8 @@ public final class JapanChecks {
                 int[] d=Blueprint.CARDINAL[k];f.at(7*d[0],7*d[1]);
                 f.skip(i==0?39:15);check(f.hits==i,"early beat");
                 f.next();check(f.hits==i+1&&f.last==5,"beat");
-                check(f.captions.get(f.captions.size()-1).contains("[ "+Blueprint.DIR[k]+" ]"),"HUD");
+                check(Japan.upcoming(c,f.b.clock())==i+1,"next drum");
+                check(f.captions.isEmpty(),"duplicate beat packets");
             }
             f.next();check(!f.b.busy(),"extra beat");
         }

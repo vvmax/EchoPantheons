@@ -225,7 +225,7 @@ final class BattlePage extends BookView.Panel {
     String draw(BookView.Canvas g,int x,int y,int mouseX,int mouseY){
         ox=x;oy=y;mx=mouseX;my=mouseY;help="";
         boolean en=lang==Language.EN;
-        String move=action>=Cue.PHASE?lang.extra(kind,action):lang.move(kind,action-1);
+        String move=action>=Cue.PHASE?lang.extra(kind,action):BattleWords.move(record.first.cue,en);
         text(g,move,107,10,170,INK);
         text(g,lang.mob(kind)+(large?" • 3D":en?" • top view":" • вид сверху"),107,21,172,RUST);
         if(over(107,8,170,12))help=move;

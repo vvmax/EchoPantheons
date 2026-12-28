@@ -9,7 +9,7 @@ public final class Condition {
     Waystones.Route route;
     Hints.Guide guide;
     Meter lastMeter;
-    long nextMeter;
+    long nextMeter,nextClock;
     final long[] times=new long[15];
     Powers.Action pending;
     long nextUse,swung=-1,connected=-100;

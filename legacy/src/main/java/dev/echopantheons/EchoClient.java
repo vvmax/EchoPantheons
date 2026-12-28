@@ -10,7 +10,14 @@ import org.lwjgl.opengl.GL11;
 public final class EchoClient extends EchoForge.Proxy {
     @Override public void effect(byte[] data){
         net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
-        mc.func_152344_a(()->{if(mc.thePlayer!=null)Meter.receive(data);});
+        mc.func_152344_a(()->{
+            if(mc.thePlayer==null||mc.theWorld==null)return;
+            // Scheduled callbacks run at the start of Minecraft.runTick.
+            // Compare against the post-tick stamp used by the HUD and floor.
+            if(data[0]==CombatClock.PACKET)
+                CombatClock.CLIENT.receive(mc.theWorld,(int)mc.theWorld.getTotalWorldTime()+1,System.nanoTime(),data);
+            else Meter.receive(data);
+        });
     }
     @Override public void tip(String text){
         net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
@@ -41,8 +48,10 @@ public final class EchoClient extends EchoForge.Proxy {
             Mesh mesh=Mesh.mob(e.kind);
             float speed=(float)Math.hypot(e.posX-e.prevPosX,e.posZ-e.prevPosZ);
             int action=e.deathTime==0?e.getDataWatcher().getWatchableObjectInt(21):0;
-            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,action,((int)e.worldObj.getTotalWorldTime()-e.getDataWatcher().getWatchableObjectInt(22))+dt,
-                Traces.CLIENT.local(e.getEntityId())).with(e.mode()).motionBlend(e.motionBlend(dt));
+            Traces.Frame frame=Traces.CLIENT.current(e.getEntityId());
+            int start=frame==null?e.getDataWatcher().getWatchableObjectInt(22):frame.start;
+            Mesh.Pose pose=new Mesh.Pose(e.kind,e.ticksExisted+dt,speed,action,((int)e.worldObj.getTotalWorldTime()-start)+dt,
+                frame==null?null:frame.cue).with(e.mode()).motionBlend(e.motionBlend(dt));
             pose.blinkOffset=e.getEntityId()&127;
             e.performance.apply(pose,action,e.worldObj.getTotalWorldTime(),dt,e.getDataWatcher().getWatchableObjectInt(28),e.hurtTime,e.deathTime);
             if(pose.hidden())shadowSize=0;

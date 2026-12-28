@@ -209,8 +209,10 @@ def compose(roster,objects):
             notes.append(english)
             kinds[shape]+=1
             tag=shape if kinds[shape]==1 else shape+'_'+str(kinds[shape])
-            actor('tell.'+tag,tell,'Подготовка • '+spec[7],'Prepare • '+english)
-            actor('strike.'+tag,hit,spec[7],english)
+            # Both phases use one sound event. Only the live HUD knows the beat count.
+            title,caption=('Ритм барабанов','Drum rhythm') if shape=='rhythm' else (spec[7],english)
+            actor('tell.'+tag,tell,'Подготовка • '+title,'Prepare • '+caption)
+            actor('strike.'+tag,hit,title,caption)
         translated.append(notes)
     assert len({r[0] for r in translated})==len(roster)==73
     for line in POWERS.strip().splitlines():

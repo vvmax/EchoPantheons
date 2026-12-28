@@ -11,6 +11,8 @@ public final class GaugeChecks {
     static final class Screen implements BossGauge.Canvas {
         int w=320,h=240,plates;
         boolean english;
+        int drums,done,now,mark;
+        void newBeat(){drums=done=now=mark=0;}
         final Set<String> textures=new HashSet<>();
         public int width(String text){return text.replaceAll("§.","").length()*6;}
         void bounds(int x,int y,int dx,int dy){
@@ -19,6 +21,10 @@ public final class GaugeChecks {
         public void icon(String key,int x,int y){bounds(x,y,16,16);}
         public void texture(String name,int x,int y,int dx,int dy){
             bounds(x,y,dx,dy);
+            if(name.startsWith("battle/taiko_")){
+                drums++;
+                if(name.endsWith("_done"))done++;
+            }
             if(name.startsWith("battle/minor")||name.startsWith("battle/crest"))plates++;
             if(textures.add(name))check(getClass().getResource("/assets/echopantheons/textures/gui/"+name+".png")!=null,name);
         }
@@ -26,7 +32,11 @@ public final class GaugeChecks {
             bounds(x,y,width(line),8);
             if(english)check(!line.matches(".*[А-яЁё].*"),"untranslated "+line);
         }
-        public void box(int x,int y,int dx,int dy,int color){bounds(x,y,dx,dy);}
+        public void box(int x,int y,int dx,int dy,int color){
+            bounds(x,y,dx,dy);
+            if(dx==32&&dy==18&&color==0xffffda8b)now=x;
+            if(dx==10&&dy==1&&color==0xffffd78b)mark=x;
+        }
     }
     static final Object level=new Object();
     static final BossGauge gauge=new BossGauge();
@@ -94,6 +104,61 @@ public final class GaugeChecks {
         a.update(60,true);check(a.school==3&&a.warn==44,"Egyptian sun");
         check(BattleWords.caption("Барабаны  [ С ]   Ю   З",true).equals("Drums  [ N ]   S   W"),"directions");
     }
+    static void drums(){
+        int frames=0;
+        Screen g=new Screen();
+        Zones.Test zone=new Zones.Test();
+        for(int phase=1;phase<=2;phase++)for(int variant=0;variant<8;variant++){
+            Cue c=new Rehearsal(Roster.ALL.get("raijin"),2,phase,variant).first.cue;
+            int n=phase+2;
+            check(c.duration==16*(n-1)+1&&c.wind==40,"drum timings");
+            View a=new View();
+            for(int gap:new int[]{0,2,4,9,20})for(int tick=-c.wind+gap;tick<c.duration;tick++){
+                // Ignore stale notes from an older server. No packets are
+                // necessary between beats or after a late tracking start.
+                boolean en=(tick&1)==0;
+                g.english=en;
+                int next=tick<0?0:1+tick/16;
+                int participant=Japan.sector(c,(next+variant)%n);
+                int[] d=Blueprint.CARDINAL[participant];
+                double x=c.x+d[0]*5,z=c.z+d[1]*5;
+                g.newBeat();
+                a.offer(gauge,level,c.kind,3,pack(400,phase,0,0,false,false),20,"Барабаны  [ Ю ]",
+                    0,-c.wind,tick-1,c,c.x,c.y,c.z,300,400);
+                gauge.select(level,tick,20,3,51,x,0,z,en,id->true);
+                gauge.draw(g,g.w,g.h,21);
+                int base=g.w/2-17*n;
+                check(a.nextDrum==next&&g.drums==n&&g.done==next,"card order");
+                check(g.now==(next==n?0:base+next*34),"frame");
+                check(a.standing==participant&&g.mark==base+34*((next+variant)%n)+11,"marker");
+                check(a.warn==(next==n?0:16*next-tick),"timer");
+                int raised=tick<0?0:(tick+15)/16;
+                check(Japan.drum("rhythm",phase,c,tick+.95f)==2*Japan.sector(c,raised),"raised drum");
+                check(a.attack.equals(phase==1?en?"Three beats":"Три доли":en?"Four beats":"Четыре доли"),"drum count");
+                if(next<n){
+                    int[] side=Blueprint.CARDINAL[Japan.sector(c,next)];
+                    check(zone.sample(c,tick+a.warn,c.x+side[0]*7,c.z+side[1]*7)==Zones.HAZARD,"wrong threat");
+                }
+                frames++;
+            }
+            check(Japan.position(c,c.x,c.z)==-1&&Japan.position(c,c.x+12,c.z)==-1,"range");
+            check(Japan.position(c,c.x-3,c.z+3)==-1,"between sectors");
+            check(Japan.position(c,c.x+11,c.z)==1,"edge");
+            for(int resume=1;resume<c.duration;resume++){
+                c.resume=resume;
+                a.update(-1,true);
+                check(a.nextDrum==(resume+15)/16,"re-announced a completed beat");
+                int firstBeat=a.nextDrum*16;
+                check(a.warn==firstBeat-resume+1&&a.span==firstBeat-resume+c.wind,"restored wind-up");
+                check(new Mesh.Pose(c.kind,11,0,2,c.wind-1,c).drum==2*Japan.sector(c,a.nextDrum),"stored drum");
+                a.update(0,false);
+                check(a.nextDrum==1+resume/16,"resumed on wrong beat");
+                check(a.warn==(a.nextDrum==n?0:a.nextDrum*16-resume),"resumed timer");
+                if(firstBeat>resume)check(a.span==c.wind+firstBeat-resume,"clock jump");
+            }
+        }
+        System.out.println("Raijin HUD "+frames+" frames, 16 sequences, late tracking and every resumed tick");
+    }
     static void largeParty(){
         for(int maximum:new int[]{0,1,1000,65535,65536,77625,131071,131072}){
             for(int stage=1;stage<=4;stage++)for(int n=0;n<128;n++){
@@ -152,8 +217,8 @@ public final class GaugeChecks {
         offer(idle,"nameless",4,51,0,20,true);
         check(pick(-1)==idle,"final");
         gauge.draw(g,g.w,g.h,0);
-        check(g.textures.size()==13,"textures "+g.textures);
+        check(g.textures.size()==18,"textures "+g.textures);
         System.out.println("Boss focus, cast deadlines, phase emblems, fury, pylon locks and "+views+" HUD layouts");
     }
-    public static void main(String[] args){focus();readings();gathering();largeParty();layout();}
+    public static void main(String[] args){focus();readings();gathering();largeParty();drums();layout();}
 }
