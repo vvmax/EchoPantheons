@@ -18,12 +18,14 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.*;
 
@@ -91,8 +93,8 @@ final class FabricWorld extends FabricContent.Field implements Transit {
     @Override public boolean decorate(Point p,String id,int mode){
         if(!ready(p.x,p.z))return false;
         BlockPos at=pos(p);
+        BlockState state=placement(id,mode);
         if(id.endsWith("_stairs")||id.endsWith("_slab")){
-            var state=BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id)).defaultBlockState();
             if(state.getBlock() instanceof StairBlock){
                 Direction high=switch(mode&3){
                     case 0 -> Direction.EAST;
@@ -104,14 +106,19 @@ final class FabricWorld extends FabricContent.Field implements Transit {
             }else if(state.getBlock() instanceof SlabBlock)
                 state=state.setValue(SlabBlock.TYPE,(mode&8)==0?SlabType.BOTTOM:SlabType.TOP);
             else return false;
-            return level.setBlock(at,state,2)||level.getBlockState(at)==state;
+        }else if(id.equals("oak_leaves")){
+            state=state.setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true);
         }
-        if(id.equals("oak_leaves")){
-            var state=net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true);
-            return level.setBlock(at,state,2)||level.getBlockState(at)==state;
-        }
-        return place(p,id,mode)||at(p).equals(id);
+        BlockState old=level.getBlockState(at);
+        if(state==old)return true;
+        int flags=Block.UPDATE_CLIENTS;
+        // Construction replaces an entire surveyed column from top to
+        // bottom in one slice. Removing the top of a two-block plant with
+        // normal shape updates breaks the bottom into loose items first.
+        // Leave that half for the next write, which updates neighbours.
+        if(old.getBlock() instanceof DoublePlantBlock&&old.getValue(DoublePlantBlock.HALF)==DoubleBlockHalf.UPPER)
+            flags|=Block.UPDATE_KNOWN_SHAPE;
+        return level.setBlock(at,state,flags)||level.getBlockState(at)==state;
     }
     @Override public boolean stock(Point p,Map<String,Integer> items){
         if(!at(p).equals("air")||!place(p,"chest",0))return false;

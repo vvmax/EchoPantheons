@@ -186,10 +186,12 @@ final class FabricContent {
         @Override public boolean set(int x,int y,int z,String id,int mode){
             BlockPos p=new BlockPos(x,y,z);
             if(!level.hasChunkAt(p))return false;
-            BlockState s;
-            if(BLOCKS.containsKey(id))s=BLOCKS.get(id).defaultBlockState().setValue(MODE,mode);
-            else s=BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id)).defaultBlockState();
-            return level.setBlock(p,s,Block.UPDATE_CLIENTS);
+            return level.setBlock(p,placement(id,mode),Block.UPDATE_CLIENTS);
+        }
+        static BlockState placement(String id,int mode){
+            ShrineBlock own=BLOCKS.get(id);
+            if(own!=null)return own.defaultBlockState().setValue(MODE,mode);
+            return BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id)).defaultBlockState();
         }
     }
     static class ShrineBlock extends Block {

@@ -84,10 +84,11 @@ python3 legacy/packaged.py "$jar" "$EULA" --classpath "$FORGE_SERVER_CP" --resta
 
 ```sh
 python3 modern/build.py
-python3 modern/smoke.py /path/to/flat-server-classpath /path/to/eula.txt
+python3 modern/runtime.py modern/build/server-libs
+python3 modern/smoke.py modern/build/server-libs /path/to/eula.txt
 ```
 
-Второй запуск требует каталог с распакованным JAR сервера Minecraft 26.4.1, его библиотеками и Fabric Loader 0.20.1 с зависимостями на одном уровне. Используйте существующий EULA своего сервера. Тест создаёт временный каталог с модом, API и EULA, компилирует отдельный проверочный мод и дважды запускает KnotServer на loopback со случайным портом. Проверяет каждый ID. Ожидаются строки `Spawn 73` и `Reload 73`. Установочный JAR остаётся в `modern/build`.
+Второй шаг собирает библиотеки для тестов в новом каталоге. Утилита скачивает официальный сервер Minecraft 26.4.1, сверяет контрольные суммы и извлекает библиотеки и серверный JAR. С параметром `--bundle /path/to/server.jar` можно указать уже скачанный официальный пакет. Если готовый каталог с распакованным сервером, его библиотеками и Fabric Loader 0.20.1 с зависимостями уже есть, пропустите этот шаг и передайте путь к этому каталогу в `smoke.py`. Используйте существующий EULA своего сервера. Тест создаёт временный каталог с модом, API и EULA, компилирует отдельный проверочный мод и дважды запускает KnotServer на loopback со случайным портом. Проверяет каждый ID. Ожидаются строки `Spawn 73` и `Reload 73`. Установочный JAR остаётся в `modern/build`.
 
 Оба выделенных сервера должны напечатать `ECHO_WORKBENCH_PASS 192 recipes, 10 blanks, 451 grids`. В проверке задействованы настоящие диспетчеры рецептов, включая ванильные. Исходники из `common/smoke`, `legacy/src/smoke`, `modern/smoke` не упаковываются в игровые JAR.
 

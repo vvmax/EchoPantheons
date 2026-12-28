@@ -1,5 +1,9 @@
 name: Check both editions
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/encounters']
+    paths: ['.github/workflows/check.yml']
 permissions:
   contents: read
 concurrency:
@@ -7,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.before == 'cd84fc3a5d8672dc8788c6f5180411139c88dd50' && github.event.head_commit.message == 'Keep double plants from dropping onto finished floors and verify both installed journeys')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -19,6 +24,13 @@ jobs:
           java-version: '8'
       - name: Run common checks on JDK 8
         run: tools/test.sh
+      - name: Time the route queue on JDK 8
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p build/atlas
+          javac -encoding UTF-8 -proc:none -d build/atlas common/src/dev/echopantheons/*.java tests/*.java tools/FrameStudy.java tools/AtlasStudy.java
+          java -Xms320m -Xmx320m -cp build/atlas:common/resources dev.echopantheons.AtlasStudy | tee build/routes.csv
+        shell: bash
       - name: Profile the scripted encounters
         if: ${{ !cancelled() }}
         run: |
@@ -40,6 +52,13 @@ jobs:
       - name: Build Forge and compile server tests
         if: ${{ !cancelled() }}
         run: legacy/gradlew build -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64"
+      - name: Exercise all 41 trials on the local Forge test server
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        run: |
+          mkdir -p legacy/build/check-world
+          printf 'eula=true\n' > legacy/build/check-world/eula.txt
+          legacy/gradlew runServer -PserverSmoke -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64"
+        shell: bash
       - name: Build Fabric and compile server tests
         if: ${{ !cancelled() }}
         run: python3 modern/build.py --check-tests
@@ -72,6 +91,7 @@ jobs:
             modern/build/EchoPantheons-*.jar
             build/pace.csv
             build/ticks.csv
+            build/routes.csv
       - name: Keep the offline album
         uses: actions/upload-artifact@v4
         with:
@@ -79,3 +99,25 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           path: build/art/
+  server:
+    if: github.event_name == 'push' && github.event.before == 'cd84fc3a5d8672dc8788c6f5180411139c88dd50' && github.event.head_commit.message == 'Keep double plants from dropping onto finished floors and verify both installed journeys'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build mod and check model geometry
+        run: python3 modern/build.py --check-tests
+      - name: Prepare disposable Fabric runtime from the official server bundle
+        run: python3 modern/runtime.py "$RUNNER_TEMP/ep-runtime"
+      - name: Complete all 41 trials and verify the inventory on a second start
+        run: |
+          printf 'eula=true\n' > "$RUNNER_TEMP/eula.txt"
+          python3 modern/smoke.py "$RUNNER_TEMP/ep-runtime" "$RUNNER_TEMP/eula.txt"
+      - name: Interrupt the hammer throw and verify the return across four starts
+        run: python3 modern/smoke.py "$RUNNER_TEMP/ep-runtime" "$RUNNER_TEMP/eula.txt" --restart

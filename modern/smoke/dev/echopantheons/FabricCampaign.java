@@ -9,6 +9,11 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -186,7 +191,36 @@ final class FabricCampaign extends CampaignCheck {
             }
         };
     }
+    private void doublePlants(){
+        Point lower=ALTAR.plus(7,3,7),upper=lower.plus(0,1,0),soil=lower.plus(0,-1,0);
+        var pos=FabricWorld.pos(lower);
+        var box=new AABB(lower.x-1,lower.y-1,lower.z-1,lower.x+2,lower.y+3,lower.z+2);
+        check(base.getEntitiesOfClass(ItemEntity.class,box).isEmpty(),"plant fixture obstructed");
+        check(root.place(soil,"dirt",0),"plant soil");
+        // Positive control. The ordinary path must still update its
+        // neighbour and drop the rose when its upper half is removed.
+        DoublePlantBlock.placeAt(base,Blocks.ROSE_BUSH.defaultBlockState(),pos,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+        check(root.place(upper,"air",0),"ordinary removal");
+        var loose=base.getEntitiesOfClass(ItemEntity.class,box);
+        check(root.at(lower).equals("air")&&loose.size()==1&&loose.get(0).getItem().getItem()==Blocks.ROSE_BUSH.asItem(),
+            "ordinary flower drop");
+        loose.get(0).discard();
+        int n=0;
+        for(var plant:List.of(Blocks.ROSE_BUSH,Blocks.PEONY,Blocks.LILAC,Blocks.SUNFLOWER)){
+            DoublePlantBlock.placeAt(base,plant.defaultBlockState(),pos,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+            check(base.getBlockState(pos.above()).getBlock()==plant,"missing upper half");
+            String material=new String[]{"air","stone_bricks","oak_stairs","oak_slab"}[n++];
+            check(root.decorate(upper,material,0)&&root.at(upper).equals(material),"replace upper "+material);
+            check(base.getBlockState(pos).getBlock()==plant,"lower half broke before the next write");
+            check(root.decorate(lower,"oak_planks",0)&&root.at(lower).equals("oak_planks"),"lower half");
+            check(base.getEntitiesOfClass(ItemEntity.class,box).isEmpty(),"loose plants on the shrine floor");
+            root.place(upper,"air",0);root.place(lower,"air",0);
+        }
+        root.place(soil,"air",0);
+        System.out.println("ECHO_CAMPAIGN_PLANTS_PASS "+n+" tall flowers, ordinary drop retained");
+    }
     @Override void exercises(){
+        doublePlants();
         Hero saved=p;
         ServerPlayer previous=player;
         player=vulnerable(new GameProfile(UUID.randomUUID(),"EchoTarget"));
