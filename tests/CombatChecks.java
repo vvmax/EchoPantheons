@@ -44,11 +44,15 @@ public final class CombatChecks implements Battle.Fighter {
         check(Double.isFinite(dx+dz)&&b.active()&&value>0,"invalid damage");hits++;power=value;
     }
     static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
+    static double ratio(Kind k,int index){
+        for(int p=k.phase(0);p>0;p--)if(k.inPhase(index+1,p))return p==1?.96:k.threshold(p)/100.0-.02;
+        throw new AssertionError(k.id+" unreachable #"+(index+1));
+    }
     CombatChecks(String id,int index,double health){
         ratio=health;b=new Battle(Roster.ALL.get(id));
         boolean end=id.equals("nameless");
-        int start=!end||index<5?0:index<7?5:index<9?7:9;
-        b.restore(index-start,start>=7?31:0);
+        int start=end&&index>=5?5:0;
+        b.restore(index-start,end&&health<=.45?31:0);
         b.start(this,index+1,b.kind.phase(ratio),2,0);
         b.publish(this);
         check(action==index+1&&vertices>=4&&vertices%4==0,id+" missing warning "+index);
@@ -74,7 +78,7 @@ public final class CombatChecks implements Battle.Fighter {
                 for(int i=0;i<v.length;i++)check(Float.isFinite(v[i])&&(i%5<3||v[i]>=0&&v[i]<=1),k.id);
             }
             for(int i=0;i<k.moves.length;i++){
-                double health=k.rank.equals("final")?(i<5?.98:i<7?.6:i<9?.36:.1):.2;
+                double health=ratio(k,i);
                 CombatChecks f=new CombatChecks(k.id,i,health);
                 Move move=k.moves[i];moves++;
                 int ticks=f.b.cue().length(),wind=f.b.cue().wind;
@@ -166,7 +170,7 @@ public final class CombatChecks implements Battle.Fighter {
         f=new CombatChecks("runic_wolf",0,1);f.run(2,0,0,-1);
         check(f.height>1.8&&f.y==0&&f.hits==1,"leap");
         f=new CombatChecks("minotaur",0,1);f.path=false;f.run(2,0,0,-1);check(f.hits==0,"blocked charge");
-        f=new CombatChecks("nameless",5,.7);
+        f=new CombatChecks("nameless",0,.7);
         f.step(0,0,9,1);
         check(f.b.incoming(1000,1000,1200)==440,"resistance across phase change");
         check(f.b.incoming(1000,1000,3000)==550,"skip barrier");

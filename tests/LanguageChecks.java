@@ -49,6 +49,14 @@ public final class LanguageChecks {
             check(has(p,lore.story),"after victory "+k.id);
             for(int i=0;i<k.moves.length;i++){
                 check(has(p,lore.tactic(i))&&has(p,lang.move(k,i)),"victory tactic "+k.id);
+                String phases=lang.phases(k,i+1);
+                if(!phases.isEmpty())check(has(p,phases),"phase label "+k.id);
+                if(k.id.equals("ra")&&i==2)check(phases.equals(lang.tr("Фаза 2","Phase 2")),"noon");
+                if(k.id.equals("nameless")){
+                    check(phases.equals(i<5?lang.tr("Фазы 1, 2, 4","Phases 1, 2, 4"):lang.tr("Фаза 3","Phase 3")),"finale");
+                    check(has(p,lang.tr("Замах 1,8 с • урон 6 + 9, всего до 12","Wind-up 1.8s • damage 6 + 9, up to 12")),"combo cap");
+                    check(has(p,lang.tr("Знак 0,5 с + Замах 1,8 с • базовый урон 9 • магия","Sign 0.5s + Wind-up 1.8s • base damage 9 • magic")),"five signs");
+                }
                 moves++;
             }
         }

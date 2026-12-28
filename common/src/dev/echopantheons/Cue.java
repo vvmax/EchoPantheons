@@ -128,7 +128,9 @@ public final class Cue {
         try{
             ByteArrayOutputStream data=new ByteArrayOutputStream(128);
             DataOutputStream out=new DataOutputStream(data);
-            write(out);
+            // The upyr's one-heal latch belongs only to its save. Its leap
+            // has no destructible marks and does not change on the client.
+            write(out,move.effect.equals("drain")?0:broken);
             return Base64.getEncoder().encodeToString(data.toByteArray());
         }catch(IOException ex){throw new AssertionError(ex);}
     }
@@ -140,12 +142,13 @@ public final class Cue {
             return in.available()==0?cue:null;
         }catch(IllegalArgumentException|IOException e){return null;}
     }
-    void write(DataOutputStream out)throws IOException{
+    void write(DataOutputStream out)throws IOException{write(out,broken);}
+    private void write(DataOutputStream out,int breaks)throws IOException{
         out.writeByte(2);out.writeByte(kind.number);
         out.writeByte(action);out.writeByte(phase);out.writeInt(variant);
         out.writeDouble(x);out.writeDouble(y);out.writeDouble(z);
         out.writeDouble(dx);out.writeDouble(dz);out.writeDouble(range);out.writeFloat((float)pitch);out.writeDouble(floor);
-        out.writeShort(wind);out.writeShort(duration);out.writeShort(flags);out.writeInt(broken);out.writeShort(resume);
+        out.writeShort(wind);out.writeShort(duration);out.writeShort(flags);out.writeInt(breaks);out.writeShort(resume);
         out.writeFloat(centerU);out.writeFloat(centerV);out.writeFloat(turn);out.writeFloat(limit);
         out.writeInt(special);out.writeByte(marks);
         for(int i=0;i<marks;i++){out.writeFloat((float)u[i]);out.writeFloat((float)v[i]);}

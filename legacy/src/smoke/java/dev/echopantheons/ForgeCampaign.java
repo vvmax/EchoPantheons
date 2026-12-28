@@ -3,7 +3,9 @@ package dev.echopantheons;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.UUID;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemEditableBook;
+import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.*;
 import net.minecraft.network.NetHandlerPlayServer;
@@ -17,14 +19,17 @@ import net.minecraftforge.common.util.FakePlayer;
 final class ForgeCampaign extends CampaignCheck {
     private final WorldServer base;
     private WorldServer level;
-    private FakePlayer player;
+    private EntityPlayerMP player;
     private static FakePlayer testPlayer(WorldServer w,String name){
         FakePlayer f=new FakePlayer(w,new GameProfile(UUID.randomUUID(),name));
+        connect(f);
+        return f;
+    }
+    private static void connect(EntityPlayerMP f){
         // Vanilla 1.7 broadcasts entity tracking packets to players in the world list.
         new NetHandlerPlayServer(MinecraftServer.getServer(),new NetworkManager(false),f){
             @Override public void sendPacket(Packet packet){}
         };
-        return f;
     }
     ForgeCampaign(WorldServer base){
         super(new ForgeWorld.Visitor(testPlayer(base,"EchoFixture")),new ForgeWorkbench(base));
@@ -65,7 +70,7 @@ final class ForgeCampaign extends CampaignCheck {
     @Override EchoMob extra(String id,Point q){
         EchoMob actor=new EchoMob(level,Roster.ALL.get(id));
         actor.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,180,0);
-        check(level.spawnEntityInWorld(actor),"spawn "+id);
+        check(attach(actor),"spawn "+id);
         return actor;
     }
     @Override void remove(EchoMob actor){level.removeEntity(actor);}
@@ -105,6 +110,46 @@ final class ForgeCampaign extends CampaignCheck {
     }
     @Override void dismiss(Hero guest){level.playerEntities.remove(((ForgeWorld.Visitor)guest).player);}
     @Override void tickMob(){mob.ticksExisted++;mob.onUpdate();}
+    @Override void targetTick(boolean reset){
+        if(reset){
+            player.clearActivePotions();
+            player.hurtResistantTime=0;
+        }else player.onUpdate();
+    }
+    @SuppressWarnings("unchecked")
+    @Override void exercises(){
+        // Forge's FakePlayer always rejects damage. Use an ordinary server
+        // player with a silent connection and let spawn protection expire.
+        Hero saved=p;
+        EntityPlayerMP previous=player;
+        player=new EntityPlayerMP(MinecraftServer.getServer(),level,
+                new GameProfile(UUID.randomUUID(),"EchoTarget"),new ItemInWorldManager(level));
+        connect(player);
+        p=new ForgeWorld.Visitor(player);
+        level.playerEntities.remove(previous);
+        level.playerEntities.add(player);
+        try{
+            move(ALTAR);
+            for(int i=0;i<60;i++)player.onUpdate();
+            new MoveCheck(this).run();
+        }finally{
+            level.playerEntities.remove(player);
+            level.playerEntities.add(previous);
+            p=saved;player=previous;
+        }
+    }
+    @Override void transmission(MoveCheck check){
+        net.minecraft.entity.DataWatcher data=mob.getDataWatcher();
+        check.watch(data.getWatchableObjectInt(21),data.getWatchableObjectInt(22),data.getWatchableObjectString(25));
+    }
+    @Override boolean attach(EchoMob actor){return level.spawnEntityInWorld(actor);}
+    @Override EchoMob snapshot(){
+        NBTTagCompound nbt=new NBTTagCompound();
+        mob.writeToNBT(nbt);
+        EchoMob copy=new EchoMob(level);
+        copy.readFromNBT(nbt);
+        return copy;
+    }
     @Override void hit(float damage){mob.attackEntityFrom(DamageSource.causePlayerDamage(player),damage);}
     @Override void cleanEntities(){
         for(Object obj:new ArrayList<>(level.loadedEntityList))if(obj instanceof EchoMob&&belongs((EchoMob)obj))

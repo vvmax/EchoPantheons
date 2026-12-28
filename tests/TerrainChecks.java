@@ -132,7 +132,7 @@ public final class TerrainChecks {
         Traces traces=new Traces();
         int n=0;
         for(Roster.Kind k:Roster.ALL.values())for(int pos=0;pos<k.moves.length;pos++){
-            double hp=k.rank.equals("final")?(pos<5?.98:pos<7?.6:pos<9?.36:.1):.16;
+            double hp=CombatChecks.ratio(k,pos);
             Cue c=new CombatChecks(k.id,pos,hp).b.cue();
             c.floor=70;
             traces.watch(world,++n,k,100,c.encode());

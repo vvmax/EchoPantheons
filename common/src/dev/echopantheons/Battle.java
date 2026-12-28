@@ -340,10 +340,10 @@ public final class Battle {
             return distance<=3.5?1:0;
         }
         if(kind.id.equals(Retinue.LEECH))return distance<=9&&calls==0?1:0;
-        if(kind.id.equals("solar_scarab")&&phase==2)return last==1?2:distance<=12.4?1:0;
+        if(kind.id.equals("solar_scarab")&&!kind.inPhase(3,phase))return last==1?2:distance<=12.4?1:0;
         if(kind.id.equals("ra")){
-            if(phase==3&&last!=4&&calls==0)return 4;
-            if(phase==2)return last%3+1;
+            if(kind.inPhase(4,phase)&&last!=4&&calls==0)return 4;
+            if(kind.inPhase(3,phase))return last%3+1;
             return last==1?2:1;
         }
         if(kind.id.equals("amaterasu")&&phase>=3){
@@ -353,8 +353,7 @@ public final class Battle {
         }
         if(finale!=null)return Convergence.choose(phase,sequence,last,age);
         if(kind.chief&&n==4){
-            int unlock=kind.id.equals("perun")?2:3;
-            if(phase<unlock||kind.id.equals("odin")&&ride>0)n=3;
+            if(!kind.inPhase(4,phase)||kind.id.equals("odin")&&ride>0)n=3;
             if(phase==3&&kind.id.equals("odin")&&ride==0&&last!=4&&possible(kind.moves[3],distance))return 4;
         }
         if(n==0)return 0;
@@ -643,8 +642,8 @@ public final class Battle {
         if(result!=Zones.HAZARD&&result!=Zones.IMPACT)return;
         int meta=touched.getOrDefault(uuid,0),bit=1<<Convergence.component(cast,clock,test.part);
         if((meta&bit)!=0||clock-contact.getOrDefault(uuid,-16)<16)return;
-        int total=meta>>>8,value=Convergence.power(cast,clock);
-        if(cast.action>5)value=min(12-total,value);
+        int total=meta>>>8,value=Convergence.power(cast.action,clock,move.damage);
+        if(cast.action>Convergence.SHADOW)value=min(Convergence.CAP-total,value);
         if(value<=0)return;
         touched.put(uuid,(total+value)<<8|meta&255|bit);
         contact.put(uuid,clock);

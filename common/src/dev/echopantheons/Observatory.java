@@ -24,7 +24,7 @@ final class Observatory {
     }
     static boolean ready(Transit w,Point center){
         for(int x=-16;x<=16;x+=16)for(int z=-16;z<=16;z+=16)
-            if(!w.ready(center.x+x,center.z+z))return false;
+            if(!w.actorsReady(center.x+x,center.z+z))return false;
         return true;
     }
     static final class Cell {

@@ -94,7 +94,7 @@ final class Greek {
     }
     private static void shade(Fighter f,Cue c){
         center(f,c);
-        // Current footprints occupy slot 0. Slot 1 is the end of the walk.
+        // Slot 0 becomes the spear origin on lock. Slot 1 is the end of the walk.
         c.point(0,0);
         double lateral=(c.variant%2==0?1:-1)*3.2;
         Tactics.step(f,c,min(2,c.range*.25),lateral);
@@ -242,8 +242,8 @@ final class Greek {
                 }
                 if(t<=40&&hidden(c,t)){
                     double a=progress(c,t);
-                    c.u[0]=(float)(c.u[1]*a);c.v[0]=(float)(c.v[1]*a);
-                    if(Objectives.strike(f,c,0,1,1,.16)){
+                    // Saves from earlier builds can have a moving footprint in slot 0.
+                    if(Objectives.strike(f,c,0,1,1,.16,c.u[1]*a-c.u[0],c.v[1]*a-c.v[0])){
                         b.daze(f,30,false,"След раскрыт");return true;
                     }
                 }

@@ -74,6 +74,17 @@ public final class GreekChecks {
         f.skip(4);check(!Greek.hidden(c,f.b.clock()),"revealed");
         f=new Duel("hades");f.at(6,0);c=f.start(1,1);f.skip(c.wind+10);
         f.b.wounded(f,f.p);check(f.b.staggered()&&!f.b.busy(),"blind hit");
+        f=new Duel("hades");f.at(6,0);c=f.start(1,1);
+        String cue=c.encode();
+        f.skip(c.wind+33);
+        check(cue.equals(c.encode()),"footsteps need no network updates");
+        f.at(2,5);
+        double k=Greek.progress(c,34);
+        double x=c.wx(c.u[1]*k,c.v[1]*k)-f.p.x(),z=c.wz(c.u[1]*k,c.v[1]*k)-f.p.z();
+        double h=c.floor+.16-f.p.eye(),d=sqrt(x*x+h*h+z*z);
+        f.p.lx=x/d;f.p.ly=h/d;f.p.lz=z/d;f.p.state().swung=f.world.now;
+        f.next();
+        check(f.b.staggered()&&!f.b.busy(),"hit the moving trail away from the caster's starting point");
         f=new Duel("hades");f.at(6,0);f.start(1,1);f.finish();check(f.hits==1&&f.last==8,"end of trail");
         f=new Duel("hades");f.start(2,1);f.at(4,-4);f.skip(36);
         f.at(4,4);f.skip(16);f.at(4,0);f.finish();check(f.hits==3,"three jaws");

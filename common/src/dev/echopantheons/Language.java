@@ -34,6 +34,18 @@ enum Language {
     }
     String mob(Kind k){return BattleWords.name(k,this==EN);}
     String move(Kind k,int i){return BattleWords.move(k,i,this==EN);}
+    String phases(Kind k,int action){
+        if(!k.elite)return "";
+        StringJoiner list=new StringJoiner(", ");
+        int last=k.phase(0),count=0;
+        for(int p=1;p<=last;p++)if(k.inPhase(action,p)){
+            list.add(Integer.toString(p));
+            count++;
+        }
+        if(count==0)throw new IllegalArgumentException("Unreachable "+k.id+" / "+action);
+        if(count==last)return "";
+        return (count==1?tr("Фаза ","Phase "):tr("Фазы ","Phases "))+list;
+    }
     String region(int index){return (this==EN?REGIONS:Content.REGION)[index];}
     String tab(int index){return (this==EN?TABS:Page.TABS)[index];}
     String dir(int index){return (this==EN?DIR:Blueprint.DIR)[index];}

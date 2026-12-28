@@ -21,6 +21,9 @@ public interface Land extends Realm {
     default int bottom(){return 0;}
     default int ceiling(){return 255;}
     default boolean ready(int x,int z){return surface(x,z)!=UNLOADED;}
+    /** Terrain and entities can finish loading separately. A section with
+     * only blocks must not receive helpers or confirm the loss of a boss. */
+    default boolean actorsReady(int x,int z){return ready(x,z);}
     /** Replacement is intentionally narrower than air-or-replaceable. */
     default boolean decorate(Point p,String id,int mode){return place(p,id,mode);}
 }

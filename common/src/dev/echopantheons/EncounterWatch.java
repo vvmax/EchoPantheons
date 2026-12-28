@@ -26,7 +26,7 @@ final class EncounterWatch {
     private static boolean ready(Land w,Point c,int r){
         for(int x=(c.x-r)>>4;x<=(c.x+r)>>4;x++)
             for(int z=(c.z-r)>>4;z<=(c.z+r)>>4;z++)
-                if(!w.ready(x*16+8,z*16+8))return false;
+                if(!w.actorsReady(x*16+8,z*16+8))return false;
         return true;
     }
     void tick(Land w,long now){

@@ -59,7 +59,7 @@ def phase(world, create):
             until('ECHO_CAMPAIGN_PASS' if create else 'ECHO_CAMPAIGN_RELOAD_PASS')
             if create:
                 data = log.read_text()
-                for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL'):
+                for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL', 'MOVES'):
                     if 'ECHO_CAMPAIGN_' + step + '_PASS' not in data:
                         raise RuntimeError('Missing campaign result for ' + step)
             send('forceload add 0 0 95 95')

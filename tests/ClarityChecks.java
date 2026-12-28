@@ -52,7 +52,7 @@ public final class ClarityChecks {
         check(sample(c,-24,false,false,false).hash!=sample(c,-23,false,false,false).hash,"missing pulse");
         int moves=0;long lo=0,hi=0;
         for(Kind kind:Roster.ALL.values())for(int pos=0;pos<kind.moves.length;pos++){
-            double hp=kind.rank.equals("final")?(pos<5?.98:pos<7?.6:pos<9?.36:.1):.16;
+            double hp=CombatChecks.ratio(kind,pos);
             c=new CombatChecks(kind.id,pos,hp).b.cue();
             for(int t:new int[]{-c.wind,-1,0,c.duration/2,c.duration-1}){
                 Ink basic=sample(c,t,true,true,false);

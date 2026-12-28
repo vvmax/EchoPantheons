@@ -234,11 +234,15 @@ public final class FootworkChecks {
         Duel f=new Duel("upyr");
         f.health=.25;Cue c=f.start(1,1);f.health=.25;
         check(c.duration+c.wind+c.move.recovery>=60,"leap cycle");
+        String tell=c.encode();
         Impacts.strike(f,f.p,c,1,0,4);
         double after=f.health;
         check(after>.25,"successful bite");
         Guest second=f.world.guest();
-        Impacts.strike(f,second,Cue.decode(c.kind,c.encode()),1,0,4);
+        check(tell.equals(c.encode()),"server-only feeding state in the warning");
+        Battle restored=new Battle(c.kind);
+        restored.load(f.b.save(),0,0);
+        Impacts.strike(f,second,restored.cue(),1,0,4);
         check(second.life<20&&f.health==after,"at most one heal across two targets and save");
     }
     public static void main(String[] args){

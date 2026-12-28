@@ -74,7 +74,7 @@ public final class RestartChecks {
     private static void roster(){
         int moves=0;
         for(Kind k:Roster.ALL.values())for(int i=0;i<k.moves.length;i++){
-            double hp=k.rank.equals("final")?(i<5?.98:i<7?.6:i<9?.36:.1):.2;
+            double hp=CombatChecks.ratio(k,i);
             Cue c=new CombatChecks(k.id,i,hp).b.cue();
             LinkedHashSet<Integer> cuts=new LinkedHashSet<>();
             cuts.add(-c.wind);cuts.add(-1);cuts.add(0);cuts.add(c.duration/2);cuts.add(c.duration-1);

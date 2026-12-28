@@ -130,10 +130,11 @@ public final class EncounterChecks implements Life.Body {
     private static void watch(){
         class Scene extends BuildingChecks.TestLand {
             int searches;
-            boolean found;
+            boolean found,hidden;
             int missing=Integer.MIN_VALUE;
             String who="";
             public boolean ready(int x,int z){return (x>>4)!=missing;}
+            public boolean actorsReady(int x,int z){return ready(x,z)&&!(hidden&&(x>>4)==-1);}
             public boolean actorExists(Point center,int radius,String token,String uid){
                 check(radius<=30&&radius>0,"invalid spatial query");
                 check(token.equals(archive.site(CENTER).get("active")),"wrong encounter");
@@ -158,7 +159,9 @@ public final class EncounterChecks implements Life.Body {
         w.missing=-1;
         w.advance(50000);
         check(w.searches==0&&site.active(),"world loaded a sleeping battle");
-        w.found=true;w.missing=Integer.MIN_VALUE;w.advance(400);
+        w.hidden=true;w.missing=Integer.MIN_VALUE;w.advance(1200);
+        check(w.searches==0&&site.active(),"block loading preceded the entity sections");
+        w.hidden=false;w.found=true;w.advance(400);
         check(w.searches>=2&&w.searches<=5&&site.active(),"removed stationary actor or expensive scans");
         w.found=false;
         int n=w.searches;

@@ -47,13 +47,13 @@ final class FabricCampaign extends CampaignCheck {
         // SERVER_STARTED runs before the first normal tick. Waiting only
         // for terrain leaves the new dimension's entity sections hidden.
         ChunkPos middle=ChunkPos.containing(FabricWorld.pos(center));
-        var ring=next.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL,middle,2);
+        var ring=next.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL,middle,FabricWorld.ticketRadius(1));
         long limit=System.nanoTime()+15_000_000_000L;
         next.getServer().managedBlock(()->{
             next.getEntityManager().processPendingLoads();
-            return ring.isDone()&&next.areEntitiesActuallyLoadedAndTicking(middle)||System.nanoTime()>limit;
+            return ring.isDone()&&Observatory.ready(w,center)||System.nanoTime()>limit;
         });
-        check(ring.isDone()&&!ring.isCompletedExceptionally()&&next.areEntitiesActuallyLoadedAndTicking(middle),
+        check(ring.isDone()&&!ring.isCompletedExceptionally()&&Observatory.ready(w,center),
               "unticked arena "+center);
     }
     @Override void time(long t){((ServerLevelData)base.getLevelData()).setGameTime(t);}
@@ -75,7 +75,7 @@ final class FabricCampaign extends CampaignCheck {
         var actor=EchoFabric.TYPES.get(id).create(level,net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         check(actor!=null,"create "+id);
         actor.snapTo(q.x+.5,q.y+.01,q.z+.5);
-        check(level.addFreshEntity(actor),"spawn "+id);
+        check(attach(actor),"spawn "+id);
         return actor;
     }
     @Override void remove(EchoMob actor){actor.discard();}
@@ -113,6 +113,44 @@ final class FabricCampaign extends CampaignCheck {
     }
     @Override void dismiss(Hero guest){level.players().remove(((FabricWorld.Visitor)guest).player);}
     @Override void tickMob(){mob.tickCount++;mob.tick();}
+    @Override void targetTick(boolean reset){
+        if(reset)player.removeAllEffects();
+        player.damageCooldownTime=reset?0:Math.max(0,player.damageCooldownTime-1);
+    }
+    @Override void exercises(){
+        Hero saved=p;
+        ServerPlayer previous=player;
+        player=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"EchoTarget")){
+            @Override public boolean isInvulnerableTo(ServerLevel w,net.minecraft.world.damagesource.DamageSource source){
+                return false;
+            }
+        };
+        p=new FabricWorld.Visitor(player);
+        level.players().remove(previous);
+        level.players().add(player);
+        try{
+            new MoveCheck(this).run();
+        }finally{
+            level.players().remove(player);
+            level.players().add(previous);
+            p=saved;player=previous;
+        }
+    }
+    @Override void transmission(MoveCheck check){
+        var data=mob.getEntityData();
+        check.watch(data.get(EchoMob.ACTION),data.get(EchoMob.START),data.get(EchoMob.PATTERN));
+    }
+    @Override boolean attach(EchoMob actor){return level.addFreshEntity(actor);}
+    @Override EchoMob snapshot(){
+        var problems=new net.minecraft.util.ProblemReporter.Collector();
+        var out=net.minecraft.world.level.storage.TagValueOutput.createWithContext(problems,level.registryAccess());
+        mob.saveWithoutId(out);
+        var copy=EchoFabric.TYPES.get(mob.kind.id).create(level,net.minecraft.world.entity.EntitySpawnReason.LOAD);
+        check(copy!=null,"creating restored "+mob.kind.id);
+        copy.load(net.minecraft.world.level.storage.TagValueInput.create(problems,level.registryAccess(),out.buildResult()));
+        check(!problems.hasAnyProblems(),problems.getReport());
+        return copy;
+    }
     @Override void hit(float damage){mob.hurtServer(level,player.damageSources().playerAttack(player),damage);}
     @Override void cleanEntities(){
         var cleanup=new ArrayList<EchoMob>();

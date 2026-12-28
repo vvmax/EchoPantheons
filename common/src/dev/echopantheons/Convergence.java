@@ -117,9 +117,10 @@ final class Convergence {
         if(c.action==GLASS_SUN)return t>=NOON?1:0;
         return c.action==GLASS?stripe:0;
     }
-    static int power(Cue c,int t){
-        if(c.action==ROOT_SPEAR)return t>=SECOND?9:6;
-        return c.action==GLASS_SUN?8:c.move.damage;
+    static final int CAP=12;
+    static int power(int action,int t,int base){
+        if(action==ROOT_SPEAR)return t>=SECOND?9:6;
+        return action==GLASS_SUN?8:base;
     }
 
     private static void lance(Zones out,double u,double v,double angle,double t){

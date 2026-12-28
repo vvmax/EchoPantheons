@@ -9,13 +9,16 @@ public final class InterworldChecks {
     static class Plane extends SandboxWorld implements Transit {
         Plane far;
         int writes,peak,requests,retired;
-        boolean sleeping,denied,blocked;
+        boolean sleeping,denied,blocked,hidden;
         public Archive archive(){return interworld?far.archive:archive;}
         public long seed(){return 8;}
         public String climate(Point q){return "";}
         public boolean container(Point q){return false;}
         public boolean stock(Point q,Map<String,Integer> items){return false;}
         public boolean ready(int x,int z){return !sleeping;}
+        public boolean actorsReady(int x,int z){
+            return ready(x,z)&&!(hidden&&x==origin(0).x+16&&z==origin(0).z);
+        }
         public int surface(int x,int z){return CENTER.y;}
         public boolean set(int x,int y,int z,String id,int mode){
             if(blocked)return false;
@@ -79,6 +82,10 @@ public final class InterworldChecks {
     static void cross(){
         Plane root=setup(),w=root.far;Guest p=root.guest();Site s=start(root,p);
         Point c=origin(0);String key=s.get("active");
+        w.hidden=true;
+        root.tick(180);Passages.enter(p,s);
+        check(p.world==root&&w.peak==0&&!Passages.hall(root.archive,0).has("open"),"neighbors still loading entities");
+        w.hidden=false;
         root.tick(30);Passages.enter(p,s);check(p.world==root,"no early admission");
         root.reload();s=root.archive.site(CENTER);
         root.waitForRoom(0);Passages.enter(p,s);check(p.world==w&&p.position.equals(pad(c)),"arrival");

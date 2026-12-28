@@ -40,10 +40,16 @@ abstract class CampaignCheck {
     abstract void bandage(Hero from);
     abstract void dismiss(Hero guest);
     abstract void tickMob();
+    abstract void exercises();
+    abstract void targetTick(boolean reset);
+    abstract void transmission(MoveCheck check);
+    abstract EchoMob snapshot();
+    abstract boolean attach(EchoMob actor);
     abstract void hit(float damage);
     abstract void cleanEntities();
     final boolean belongs(EchoMob actor){
-        return !token.isEmpty()&&token.equals(actor.life.owner());
+        if(!token.isEmpty())return token.equals(actor.life.owner());
+        return mob!=null&&(actor==mob||actor.life.parent.equals(mob.uid()));
     }
 
     final void check(boolean ok,String message){
@@ -389,6 +395,7 @@ abstract class CampaignCheck {
         try{
             buildings();
             new RelicCheck(this).run();
+            exercises();
             for(Rite rite:Content.RITES.values()){
                 current=rite.kind.id;
                 Blueprint b=Blueprint.get(current);
@@ -472,6 +479,10 @@ abstract class CampaignCheck {
         lowerTo(.74);
         awaitPhase(2);
         oneAttack();
+        for(String type:new String[]{Retinue.GUARD,Retinue.LEECH}){
+            int n=mob.children(type).size();
+            check(n>0&&n<=2,"missing or excess "+type+" in the Interworld");
+        }
         // The entire overkill hit must stop at 45% until all five pylons are lit.
         for(int i=0;i<240&&mob.healthRatio()>.45001;i++){
             if(!mob.battle.guarding()&&i%12==0)hit(10000);
@@ -494,6 +505,7 @@ abstract class CampaignCheck {
         lowerTo(.145);
         awaitPhase(4);
         oneAttack();
+        check(mob.children(Retinue.GUARD).isEmpty()&&mob.children(Retinue.LEECH).isEmpty(),"late reinforcements");
         lowerTo(0);
         check(mob.life.fight.record.has("fading")&&s.active(),"missing dissolution");
         for(int i=0;i<Finale.DISSOLVE&&s.active();i++)step();

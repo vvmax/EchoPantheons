@@ -18,6 +18,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.*;
 
 final class FabricWorld extends FabricContent.Field implements Transit {
@@ -44,9 +45,12 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         return p.y>=bottom()&&p.y+2<=ceiling()&&level.getWorldBorder().isWithinBounds(pos(p));
     }
     @Override public Point spawnPoint(){return point(level.getServer().getRespawnData().pos());}
+    /** A radius-one arena needs ENTITY_TICKING in its eight neighbors.
+     * The traveler's radius-zero waystone ticket still only loads terrain. */
+    static int ticketRadius(int radius){return radius==0?1:radius+2;}
     @Override public boolean request(Point point,int radius){
         level.getChunkSource().addTicketWithRadius(TicketType.PORTAL,
-            net.minecraft.world.level.ChunkPos.containing(pos(point)),radius+1);
+            ChunkPos.containing(pos(point)),ticketRadius(radius));
         return true;
     }
     @Override public boolean cross(Pilgrim passenger,Point to,float yaw,float pitch){
@@ -65,6 +69,9 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         return chunk==null?UNLOADED:chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,x&15,z&15)+1;
     }
     @Override public boolean ready(int x,int z){return level.getChunkSource().getChunkNow(x>>4,z>>4)!=null;}
+    @Override public boolean actorsReady(int x,int z){
+        return ready(x,z)&&level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(x>>4,z>>4));
+    }
     @Override public String climate(Point at){
         return loaded(at)?level.getBiome(pos(at)).unwrapKey().map(k->k.identifier().getPath()).orElse(""):"";
     }
@@ -174,6 +181,7 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS);
     }
     @Override public boolean resident(Point site,int room,String ticket,String id,Point spawn){
+        if(!actorsReady(spawn.x,spawn.z))return false;
         EchoMob mob=EchoFabric.TYPES.get(id).create(level,net.minecraft.world.entity.EntitySpawnReason.NATURAL);
         if(mob==null)return false;
         mob.life.lodge(site,room,ticket);
@@ -189,13 +197,14 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         return false;
     }
     @Override public boolean canArrive(Roster.Kind kind,Point feet){
+        if(!actorsReady(feet.x,feet.z))return false;
         double x=feet.x+.5,y=feet.y+.04,z=feet.z+.5,r=kind.width*.5;
         var box=new net.minecraft.world.phys.AABB(x-r,y,z-r,x+r,y+kind.height,z+r);
         return level.noCollision(box)&&level.isUnobstructed(null,net.minecraft.world.phys.shapes.Shapes.create(box));
     }
     @Override public Arrival summon(Archive.Site altar,Point spawn,UUID encounter,Pilgrim owner){
         if(altar.rite().finale()&&dimension()==0)return archive().gates.open(this,altar,encounter,owner);
-        if(altar.rite().finale()!=(dimension()==1))return null;
+        if(altar.rite().finale()!=(dimension()==1)||!actorsReady(spawn.x,spawn.z))return null;
         EchoMob mob=EchoFabric.TYPES.get(altar.id()).create(level,net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         if(mob==null)return null;
         mob.life.token=encounter.toString();

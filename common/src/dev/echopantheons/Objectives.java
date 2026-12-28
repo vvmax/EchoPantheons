@@ -23,13 +23,18 @@ final class Objectives {
         }
     }
     static boolean strike(Battle.Fighter from,Cue c,int first,int count,int hits,double h){
+        return strike(from,c,first,count,hits,h,0,0);
+    }
+    // A moving objective has a fixed origin in the published cue. Its current
+    // offset is derived from the attack clock on both sides.
+    static boolean strike(Battle.Fighter from,Cue c,int first,int count,int hits,double h,double du,double dv){
         Realm world=from.realm();
         if(world==null||count==0)return false;
         // A node may be well away from its caster. Bound the query by all
         // live nodes and the swing reach plus the target radius, not the mob.
         double minX=Double.MAX_VALUE,maxX=-Double.MAX_VALUE,minZ=minX,maxZ=maxX;
         for(int i=first;i<first+count;i++)if(!c.gone(i)){
-            double x=c.wx(c.u[i],c.v[i]),z=c.wz(c.u[i],c.v[i]);
+            double x=c.wx(c.u[i]+du,c.v[i]+dv),z=c.wz(c.u[i]+du,c.v[i]+dv);
             minX=min(minX,x);maxX=max(maxX,x);minZ=min(minZ,z);maxZ=max(maxZ,z);
         }
         if(maxX<minX)return false;
@@ -39,7 +44,7 @@ final class Objectives {
             if(!(p instanceof Hero)||!eligible(from,p))continue;
             Hero player=(Hero)p;Condition state=player.state();
             if(state.swung<0||state.swung<world.now()-1||state.swung-state.lastCut<5)continue;
-            int index=nearest(player,c,first,count,h);
+            int index=nearest(player,c,first,count,h,du,dv);
             if(index<0)continue;
             state.lastCut=state.swung;
             if(hits>1&&!c.nicked(index)){
@@ -59,11 +64,11 @@ final class Objectives {
         Encounter fight=from.party();
         return p.eligible()&&(fight==null||fight.accepts(p.id())&&fight.involved(p));
     }
-    private static int nearest(Hero p,Cue c,int first,int count,double h){
+    private static int nearest(Hero p,Cue c,int first,int count,double h,double du,double dv){
         int answer=-1;double best=3.65;
         for(int i=first;i<first+count;i++){
             if(c.gone(i))continue;
-            double x=c.wx(c.u[i],c.v[i]),z=c.wz(c.u[i],c.v[i]),y=c.floor+h;
+            double x=c.wx(c.u[i]+du,c.v[i]+dv),z=c.wz(c.u[i]+du,c.v[i]+dv),y=c.floor+h;
             double a=x-p.x(),b=z-p.z(),dy=y-p.eye();
             double d=a*p.lookX()+b*p.lookZ()+dy*p.lookY();
             if(d<=0||d>best||a*a+b*b+dy*dy-d*d>.49)continue;

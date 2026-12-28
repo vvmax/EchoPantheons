@@ -447,7 +447,7 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(kind.elite&&action>=0&&!battle.sealed())caption(battle.condition(life.fight,world().now()));
     }
     public void summon(String type,double a,double b,int cap){
-        if(!world().ready((int)Math.floor(a),(int)Math.floor(b))||children(type).size()>=cap)return;
+        if(!world().actorsReady((int)Math.floor(a),(int)Math.floor(b))||children(type).size()>=cap)return;
         EntityType<EchoMob> t=EchoFabric.TYPES.get(type);
         EchoMob child=t.create(level(),EntitySpawnReason.MOB_SUMMONED);if(child==null)return;
         double h=battle.finale!=null&&life.fight!=null?life.fight.center.y+.02:y();
