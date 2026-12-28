@@ -83,7 +83,11 @@ public final class ContentChecks {
         });
         for(String item:Content.HELD.keySet()){
             Mesh weapon=Mesh.held(item);
-            require(weapon.bones.size()==1&&weapon.roots.get(0).vertices.length>0,"Hand geometry "+item);
+            require(weapon.roots.size()==1&&weapon.roots.get(0).vertices.length>0,"Hand geometry "+item);
+            for(Mesh.Bone b:weapon.bones){
+                require(b.parent==null||b.parent==weapon.roots.get(0),"Hand hinge "+item+" / "+b.name);
+                require(b.pitch==0&&b.yaw==0&&b.roll==0&&b.vertices.length>0,"Hand bind pose "+item);
+            }
             file("textures/entity/held/"+item);
         }
         int powers=0,armor=0;

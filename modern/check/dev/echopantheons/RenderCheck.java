@@ -117,6 +117,30 @@ public final class RenderCheck {
         }
     }
 
+    private void leftHand(Mesh mesh){
+        // Reflect points independently of the sign on the pose stack.
+        // Each quad must reverse the winding with the UV still attached.
+        PoseStack hand=new PoseStack();
+        hand.scale(-1/16f,-1/16f,-1/16f);
+        PoseStack mirror=new PoseStack();
+        mirror.scale(1/16f,-1/16f,-1/16f);
+        MeshWriter reflected=new MeshWriter(true);
+        int bright=Mesh.light(LIGHT,14);
+        for(Mesh.Bone b:mesh.bones){
+            float[] v=b.vertices,n=b.normals;
+            for(int q=0;q<v.length;q+=20){
+                int j=q/20*3;
+                for(int i=q+15;i>=q;i-=5){
+                    before.addVertex(mirror.last(),-v[i],v[i+1],v[i+2]).setColor(TINT).setUv(v[i+3],v[i+4])
+                        .setOverlay(OVERLAY).setLight(i<b.glowStart?LIGHT:bright)
+                        .setNormal(mirror.last(),-n[j],n[j+1],n[j+2]);
+                }
+            }
+            reflected.write(hand.last(),after,b,TINT,OVERLAY,LIGHT,bright);
+        }
+        compare(mesh.key+" left");
+    }
+
     private void signs(){
         var pose=view(2).last();
         for(double origin:new double[]{0,29999990.125,-29999990.125}){
@@ -133,7 +157,10 @@ public final class RenderCheck {
     public static void main(String[] args){
         RenderCheck test=new RenderCheck();
         for(Roster.Kind k:Roster.ALL.values())test.actor(k);
-        for(String item:Content.HELD.keySet())test.check(Mesh.held(item));
+        for(String item:Content.HELD.keySet()){
+            Mesh mesh=Mesh.held(item);
+            test.check(mesh);test.leftHand(mesh);
+        }
         for(Content.Def item:Content.ITEMS.values())if(item.armor)test.check(Mesh.worn(item.id));
         test.check(Mesh.diadem());
         test.signs();

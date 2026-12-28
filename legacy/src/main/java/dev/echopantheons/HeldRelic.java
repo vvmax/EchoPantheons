@@ -8,10 +8,12 @@ import org.lwjgl.opengl.GL11;
 
 final class HeldRelic implements IItemRenderer {
     private final Mesh.Bone model;
+    private final String key;
     static float partial;
     private final ResourceLocation texture;
     private final boolean shield,longArm;
     HeldRelic(String id){
+        key=id;
         String shape=Content.HELD.get(id);
         shield=shape.equals("shield");
         longArm=shape.equals("staff")||shape.equals("polearm")||shape.equals("sword");
@@ -25,15 +27,20 @@ final class HeldRelic implements IItemRenderer {
         return helper==ItemRendererHelper.EQUIPPED_BLOCK;
     }
     @Override public void renderItem(ItemRenderType type,ItemStack stack,Object... data){
-        if(data.length>1&&data[1] instanceof net.minecraft.entity.Entity&&
-            Trails.thrown(ForgeContent.key(stack),((net.minecraft.entity.Entity)data[1]).getEntityId()))return;
+        Minecraft mc=Minecraft.getMinecraft();
+        Grip g=Grip.REST;
+        if(data.length>1&&data[1] instanceof net.minecraft.entity.player.EntityPlayer){
+            net.minecraft.entity.player.EntityPlayer p=(net.minecraft.entity.player.EntityPlayer)data[1];
+            g=Grip.pose(key,p.getEntityId(),p.worldObj.getTotalWorldTime()+(double)partial,p==mc.thePlayer);
+            if(g==Grip.HIDDEN)return;
+        }
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
         GL11.glPushMatrix();
         try{
             boolean first=type==ItemRenderType.EQUIPPED_FIRST_PERSON;
             GL11.glDisable(GL11.GL_CULL_FACE);GL11.glEnable(GL11.GL_NORMALIZE);
             GL11.glColor4f(1,1,1,1);
-            Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+            mc.getTextureManager().bindTexture(texture);
             boolean guard=shield&&data.length>1&&data[1] instanceof net.minecraft.entity.player.EntityPlayer&&
                 ((net.minecraft.entity.player.EntityPlayer)data[1]).isUsingItem();
             GL11.glTranslatef(.5f,.5f,.5f);
@@ -47,37 +54,53 @@ final class HeldRelic implements IItemRenderer {
                     GL11.glRotatef(guard?-162:-144,0,1,0);
                     GL11.glRotatef(guard?-4:-8,0,0,1);
                 }else{
-                    GL11.glTranslatef(longArm?-.1f:-.081f,longArm?-.25f:-.106f,longArm?-.188f:-.31f);
-                    GL11.glRotatef(longArm?-30:-19,1,0,0);
+                    GL11.glTranslatef(longArm?-.1f:-.081f,(longArm?-.25f:-.106f)+Grip.raise(key),longArm?-.188f:-.31f);
+                    GL11.glRotatef(longArm?2:-19,1,0,0);
                     GL11.glRotatef(longArm?-61:-72,0,1,0);
                     GL11.glRotatef(longArm?-14:-18,0,0,1);
                 }
                 scale=(shield?(guard?.65f:.61f):longArm?.64f:.67f)/16;
             }else{
                 GL11.glRotatef(100,1,0,0);
-                GL11.glTranslatef(guard?.29f:0,.14f,guard?-.44f:-.23f);
-                GL11.glRotatef(shield?15:-27,1,0,0);
-                GL11.glRotatef(shield?(guard?174:138):156,0,1,0);
-                GL11.glRotatef(shield?4:-9,0,0,1);
+                GL11.glTranslatef(guard?.29f:shield?0:-.04f,.106f,guard?-.44f:shield?-.23f:-.176f);
+                boolean horn=key.equals("ritual_horn");
+                if(data.length>1&&data[1] instanceof net.minecraft.entity.player.EntityPlayer){
+                    ArmMotion arm=ArmPose.read((net.minecraft.entity.player.EntityPlayer)data[1]);
+                    if(arm!=null)GL11.glRotatef(arm.counter,1,0,0);
+                }
+                GL11.glRotatef(shield?15:horn?-19:longArm?-31:-36,1,0,0);
+                GL11.glRotatef(shield?(guard?174:138):horn?-58:147,0,1,0);
+                GL11.glRotatef(shield?4:horn?-28:longArm?-21:-32,0,0,1);
                 scale=(shield?1.55f:1.6f)/16;
             }
-            GL11.glScalef(scale,-scale,-scale);
-            double charge=0;
-            if(first&&data.length>1&&data[1] instanceof net.minecraft.entity.player.EntityPlayer){
-                net.minecraft.entity.player.EntityPlayer player=(net.minecraft.entity.player.EntityPlayer)data[1];
-                String key=ForgeContent.key(stack);
-                charge=Trails.charged(key,player.getEntityId(),player.worldObj.getTotalWorldTime()+(double)partial);
-                Grip g=Grip.draw(key,charge);
-                if(g!=null){
-                    GL11.glTranslatef(16*g.x,-16*g.y,-16*g.z);
-                    GL11.glRotatef(g.pitch,1,0,0);
-                    GL11.glRotatef(-g.roll,0,0,1);
-                }
+            if(first&&g!=Grip.REST){
+                GL11.glTranslatef(16*scale*g.x,16*scale*g.y,16*scale*g.z);
+                GL11.glRotatef(g.pitch,1,0,0);
+                GL11.glRotatef(g.yaw,0,1,0);
+                GL11.glRotatef(g.roll,0,0,1);
             }
-            Surface.draw(model,guard?7:(int)(8*charge),guard?15:10+(int)Math.round(5*charge));
+            GL11.glScalef(scale,-scale,-scale);
+            int base=guard?7:(int)(8*g.power),bright=guard?15:10+Math.round(5*g.power);
+            draw(model,g,base,bright);
         }finally{
             GL11.glPopMatrix();
             GL11.glPopAttrib();
+        }
+    }
+
+    static void draw(Mesh.Bone model,Grip g,int base,int bright){
+        try(Surface.Pass pass=new Surface.Pass()){
+            pass.draw(model,base,bright);
+            for(int i=0;i<model.children.size();i++){
+                Mesh.Bone b=model.children.get(i);
+                GL11.glPushMatrix();
+                try{
+                    GL11.glTranslatef(b.x,g.height(b),b.z);
+                    GL11.glRotatef(g.roll(b),0,0,1);
+                    GL11.glRotatef(g.yaw(b),0,1,0);
+                    pass.draw(b,base,bright);
+                }finally{GL11.glPopMatrix();}
+            }
         }
     }
 }

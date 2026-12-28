@@ -30,7 +30,7 @@ final class Powers {
         if(s.pending!=null&&s.pending.update(p))s.pending=null;
         if(!p.observer())s.flight(p);
     }
-    private static int wind(String id){
+    static int wind(String id){
         switch(id){
             case "ra_staff":return 16;
             case "gungnir":return 14;

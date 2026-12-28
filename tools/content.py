@@ -451,50 +451,47 @@ def write():
             item_view={'type':'minecraft:select','property':'minecraft:display_context',
                        'cases':[{'when':['firstperson_righthand','firstperson_lefthand',
                                          'thirdperson_righthand','thirdperson_lefthand'],
-                                 'model':{'type':'minecraft:special','base':held,
-                                          'model':{'type':'echopantheons:armory','item':k}}}],
+                                 'model':{'type':'echopantheons:armory','base':held,'item':k}}],
                        'fallback':item_view}
             display={}
-            for side,direction in (('right',1),('left',-1)):
-                display['firstperson_'+side+'hand']={'rotation':[-19,-72*direction,-18*direction],
+            # ItemTransform mirrors X translation and the yaw and roll when
+            # used in the left hand. Negating these axes again would show
+            # most blades edge-on and drive the left grip into the torso.
+            for side in ('right','left'):
+                display['firstperson_'+side+'hand']={'rotation':[-19,-72,-18],
                     'translation':[-1.3,-1.7,-5],'scale':[.67]*3}
-                display['thirdperson_'+side+'hand']={'rotation':[54,-27*direction,-28*direction],
+                display['thirdperson_'+side+'hand']={'rotation':[54,-27,-28],
                     'translation':[0,1.5,-1],'scale':[1.0]*3}
                 if HELD[k] in ('staff','polearm','sword'):
                     disp=display['firstperson_'+side+'hand']
-                    disp['rotation']=[-30,-61*direction,-14*direction]
+                    disp['rotation']=[0,-61,-14]
                     disp['translation']=[-1.6,-4,-3]
                     disp['scale']=[.64]*3
-                    display['thirdperson_'+side+'hand']['rotation']=[42,-32*direction,-19*direction]
+                    display['thirdperson_'+side+'hand']['rotation']=[42,-32,-19]
+                if k=='ritual_horn':
+                    display['thirdperson_'+side+'hand']['rotation']=[84,43,29]
                 if HELD[k]=='shield':
-                    display['firstperson_'+side+'hand']={'rotation':[-22,-144*direction,-8*direction],
+                    display['firstperson_'+side+'hand']={'rotation':[-22,-144,-8],
                         'translation':[-1.85,-1.43,-4.47],'scale':[.61]*3}
-                    display['thirdperson_'+side+'hand']={'rotation':[79,-12*direction,-8*direction],
+                    display['thirdperson_'+side+'hand']={'rotation':[79,-12,-8],
                         'translation':[0,1.53,-1.31],'scale':[.97]*3}
                 # Game coordinates look down -Z. Show the outside of the gear to observers.
                 third=display['thirdperson_'+side+'hand']['rotation']
-                third[1]+=180*direction
+                third[1]+=180
                 third[2]*=-1
             dump(dest/'models/item/held'/(k+'.json'),{'textures':{'particle':path},'display':display})
             if HELD[k]=='shield':
                 # BLOCK on a non-vanilla item uses the sword stance. Rotate the grip back
                 # onto the forearm and raise its top edge below the crosshair.
                 raised=dict(display)
-                for side,direction in (('right',1),('left',-1)):
-                    raised['firstperson_'+side+'hand']={'rotation':[-90.32,59.57*direction,162.27*direction],
+                for side in ('right','left'):
+                    raised['firstperson_'+side+'hand']={'rotation':[-90.32,59.57,162.27],
                         'translation':[3.91, 1.48, 2.08],'scale':[0.65]*3}
                 dump(dest/'models/item/held'/(k+'_raised.json'),{'textures':{'particle':path},'display':raised})
                 case=item_view['cases'][0]
                 case['model']={'type':'minecraft:condition','property':'minecraft:using_item',
-                               'on_true':dict(case['model'],base=held+'_raised',
-                                              model=dict(case['model']['model'],raised=True)),
+                               'on_true':dict(case['model'],base=held+'_raised',raised=True),
                                'on_false':case['model']}
-            if k in ('ra_staff','thunder_drum','oni_kanabo','gungnir'):
-                case=item_view['cases'][0]
-                held_model=case['model']
-                item_view['cases']=[
-                    {'when':case['when'][:2],'model':dict(held_model,model=dict(held_model['model'],first_person=True))},
-                    {'when':case['when'][2:],'model':held_model}]
         dump(dest/'items'/(k+'.json'),{'model':item_view})
     print(len(objects),'objects',len(recipes),'recipes',len(powers),'rewards')
 

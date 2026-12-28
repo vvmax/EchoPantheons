@@ -28,6 +28,7 @@ public final class EchoClient extends EchoForge.Proxy {
         Language.client=()->Language.locale(net.minecraft.client.Minecraft.getMinecraft().gameSettings.language);
         BookScreen.setup();
         Diadem.setup();
+        ArmPose.setup();
         for(String id:Content.HELD.keySet())
             net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(ForgeContent.ITEMS.get(id),new HeldRelic(id));
         ForgeContent.renderId=RenderingRegistry.getNextAvailableRenderId();

@@ -80,7 +80,7 @@ final class Fitting {
             Mesh model=l.model;
             Mesh.Bone root=model.roots.get(0);
             if(model.key.startsWith("held/")){
-                stage.mounted(root,l.skin,grip(inspect,swing));
+                stage.held(root,l.skin,grip(inspect,swing),Grip.REST);
             }else if(model.key.equals("worn/heavens")){
                 if(!crown)continue;
                 double rise=Honors.lift(helmet,(float)(t/.075));

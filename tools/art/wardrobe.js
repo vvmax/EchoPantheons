@@ -109,7 +109,8 @@
         const layers = [stand(make)];
         for (const [i,{model,texture}] of files.entries()) {
             const item = gear.items[i];
-            const names = item.joints || [item.grip ? 'hand' : 'diadem'];
+            const names = item.grip ? Array.from({length:model.parts},(_,i)=>i?'hinge'+i:'hand')
+                : item.joints || ['diadem'];
             if (names.length!==model.parts) throw new Error('Неверные крепления • '+item.name);
             layers.push({model, texture, names});
         }
@@ -149,6 +150,16 @@
             const transforms = new Float32Array(length*parts*8);
             for (let i=0; i<length; i++) {
                 const frame = pose(gear,mode,i*2*Math.PI/(length-1));
+                // The first item clip carries the grip-relative rest pose
+                // for each hinge. Rotate all of them with the same wrist.
+                if (frame.hand) {
+                    const weapon=files[gear.items.indexOf(gear.hand)].model;
+                    const bind=weapon.clips[0].transforms;
+                    for(let k=1;k<weapon.parts;k++) {
+                        const [x,y,z,,...q]=bind.subarray(k*8,k*8+8);
+                        frame['hinge'+k]=[...point(frame.hand,x,y-24,z),1,...multiply(frame.hand.slice(4),q)];
+                    }
+                }
                 keys.forEach((name,k)=>transforms.set(frame[name],(i*parts+k)*8));
             }
             return {title,slot:0,lead:0,length,transforms};

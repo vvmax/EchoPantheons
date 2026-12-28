@@ -34,6 +34,11 @@ public final class ModelLibrary {
         if(parts.isEmpty())throw new IllegalStateException(mesh.key);
         if(kind==null){
             clips.add(new Clip("Снаряжение",0,1,0,null));
+            if(mesh.key.startsWith("held/")){
+                int index=0;
+                for(Handling h:Handling.of(mesh.key.substring(5)))
+                    clips.add(new Clip(h.ru,0,h.frames,++index,null));
+            }
             return;
         }
         ambient("Стойка",0);
@@ -165,7 +170,10 @@ public final class ModelLibrary {
             out.writeShort(clips.size());
             RigView rig=new RigView();
             Map<Mesh.Bone,Transform> world=new IdentityHashMap<>();
+            boolean held=mesh.key.startsWith("held/");
+            Transform grip=new Transform();
             for(Clip clip:clips){
+                Handling study=held&&clip.mode!=0?Handling.of(mesh.key.substring(5)).get(clip.mode-1):null;
                 out.writeUTF(clip.title);
                 out.writeShort(clip.slot);
                 out.writeShort(clip.record==null?0:clip.record.wind);
@@ -176,7 +184,11 @@ public final class ModelLibrary {
                 for(int i=0;i<clip.frames;i++){
                     world.clear();
                     Mesh.Pose p=sample(clip,play,i);
-                    if(p==null||!p.hidden())rig.walk(mesh,p,ORIGIN,world::put);
+                    if(held){
+                        if(study==null)grip.set(0,24,0,0,0,0);
+                        else study.track(i,grip);
+                        rig.held(mesh.roots.get(0),study==null?Grip.REST:study.sample(i),grip,world::put);
+                    }else if(p==null||!p.hidden())rig.walk(mesh,p,ORIGIN,world::put);
                     for(Mesh.Bone b:parts){
                         Transform joint=world.get(b);
                         writePose(out,joint);

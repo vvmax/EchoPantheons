@@ -225,6 +225,15 @@ def exercise(browser, url, args):
     assert 'NaN' not in page.inner_text('#point')
     assert 'Infinity' not in page.inner_text('#point')
     print('Combat playback, contacts, phase selection, eight rhythms, six orders and saved position passed',flush=True)
+    for item,title,num in [('ra_staff','Луч',1),('poseidon_trident','Рывок',2),('tengu_fan','Рывок',1)]:
+        visit(item+'/rig')
+        assert page.locator('#pose option').count()==num+1
+        page.select_option('#pose', index=num)
+        assert title == page.locator('#pose option:checked').inner_text().strip()
+        page.locator('#scrub').evaluate("""s => {s.value=9; s.dispatchEvent(new Event('input'))}""")
+        page.wait_for_function("()=>document.getElementById('clock').textContent==='9 т.'")
+        if item=='tengu_fan':
+            snap('fan-open')
     visit('tengu_fan/outfit/2/tengu_fan/1')
     assert page.is_checked('#crown')
     snap('japan')

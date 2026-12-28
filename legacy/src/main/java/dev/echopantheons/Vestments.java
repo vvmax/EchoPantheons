@@ -41,6 +41,7 @@ final class Vestments extends ModelBiped {
     }
     @Override public void render(Entity entity,float step,float amount,float age,float yaw,float pitch,float unit){
         setRotationAngles(step,amount,age,yaw,pitch,unit,entity);
+        if(entity instanceof EntityPlayer)ArmPose.apply(bipedRightArm,ArmPose.read((EntityPlayer)entity));
         for(Mesh.Bone part:mesh.roots.get(0).children){
             GL11.glPushMatrix();
             if(isChild){

@@ -156,7 +156,7 @@ public final class PowerChecks {
         check(t.hits==0&&!p.ready("mjolnir")&&p.state().pending==null,"spectator resumed attack");
         Trails.tick(new Object(),800);
         for(Flourish f:p.fx)Trails.add(Flourish.decode(f.encode(54)));
-        check(!Trails.thrown("mjolnir",54),"canceled throw still visible");
+        check(Grip.pose("mjolnir",54,p.now(),false)!=Grip.HIDDEN,"canceled throw still visible");
     }
     static void pitch(){
         // Facing west while looking straight up. Horizontal sectors remain
@@ -184,7 +184,32 @@ public final class PowerChecks {
         p.hold("tengu_fan");double x=p.x(),z=p.z();use(p);
         check(p.x()<=x-2&&p.z()==z,"vertical view forced south");
     }
+    private static void delayedReturn(){
+        Object level=new Object();
+        Trails.tick(level,800);
+        String id="mjolnir";
+        Flourish cast=new Flourish(id,Flourish.FLY,800,12,0,70,0,0,70,18);
+        cast.owner=111;Trails.add(cast);
+        for(int tick=812;tick<=818;tick++){
+            Trails.tick(level,tick);
+            check(Grip.pose(id,111,tick,false)==Grip.HIDDEN,"premature return "+tick);
+            if(tick>814)Trails.models(Trails.view(),(k,x,y,z,yaw,pitch,roll,size,g)->{
+                throw new AssertionError("maul stuck midair");
+            },tick);
+        }
+        Flourish back=new Flourish(id,Flourish.BACK,812,10,0,70,18,0,70,0);
+        back.owner=111;Trails.add(back);
+        check(Trails.view().length==1&&Grip.pose(id,111,819,false)==Grip.HIDDEN,"late return");
+        Trails.tick(level,822);
+        check(Grip.pose(id,111,822,false)==Grip.REST,"catch");
+        // Leave tracking range and miss both STOP and BACK.
+        Trails.add(cast);Trails.tick(level,823);
+        check(Trails.view().length==0,"missing follow-up left hand empty");
+        Trails.add(cast);Trails.add(cast);
+        check(Trails.view().length==1,"overlap");
+    }
     static void flights(){
+        delayedReturn();
         Object world=new Object();
         Trails.tick(world,800);
         Guest p=setup("gungnir");target(p,3);use(p);p.tick(14);
@@ -195,17 +220,23 @@ public final class PowerChecks {
             Trails.add(Flourish.decode(f.encode(41)));
             if(f.kind==Flourish.FLY){
                 check(Math.abs(f.progress(f.start+1,24)*24-2.35)<.00001,"Gungnir speed");
-                flew=Trails.thrown(f.key,41)&&!Trails.thrown(f.key,73);
-            }else if(f.kind==Flourish.BURST)pierced=Trails.thrown(f.key,41);
-            else if(f.kind==Flourish.STOP)stopped=!Trails.thrown(f.key,41)&&f.z<=p.z()+6;
+                Flourish[] other=Trails.follow((id,a)->{a.at(0,70,0,71.62,0);a.left=true;return true;});
+                double[] pair=new double[4];
+                Trails.models(Trails.view(),(key,x,y,z,yaw,pitch,roll,size,pose)->{pair[0]=x;pair[1]=y;},f.start+.25);
+                Trails.models(other,(key,x,y,z,yaw,pitch,roll,size,pose)->{pair[2]=x;pair[3]=y;},f.start+.25);
+                check(pair[0]<f.x&&pair[2]>f.x&&pair[1]==pair[3]&&Math.abs(pair[0]+pair[2]-2*f.x)<1e-6,
+                    "left launch reflects across the aim, keeps height and never mutates the right snapshot");
+                flew=Grip.pose(f.key,41,f.start,false)==Grip.HIDDEN&&Grip.pose(f.key,73,f.start,false)!=Grip.HIDDEN;
+            }else if(f.kind==Flourish.BURST)pierced=Grip.pose(f.key,41,f.start,false)==Grip.HIDDEN;
+            else if(f.kind==Flourish.STOP)stopped=Grip.pose(f.key,41,f.start,false)!=Grip.HIDDEN&&f.z<=p.z()+6;
         }
         check(flew&&pierced&&stopped,"piercing spear disappears at wall");
         p=setup("oni_kanabo");use(p);p.tick(6);p.hold("stick");p.tick(1);
         for(Flourish f:p.fx){
             Trails.add(Flourish.decode(f.encode(18)));
-            if(f.kind==Flourish.WIND)check(Trails.charged(f.key,18,806)==.5,"half charged");
+            if(f.kind==Flourish.WIND)check(Grip.pose(f.key,18,806,false).power==.5,"half charged");
         }
-        check(Trails.charged("oni_kanabo",18,807)==0,"switch cancels visible wind");
+        check(Grip.pose("oni_kanabo",18,807,false)==Grip.REST,"switch cancels visible wind");
         p=setup("mjolnir");target(p,8);use(p);p.tick(6);
         for(Flourish f:p.fx)Trails.add(Flourish.decode(f.encode(27)));
         Flourish[] before=Trails.view();
@@ -220,9 +251,9 @@ public final class PowerChecks {
         });
         check(Math.abs(left[left.length-1].a-10.36)<.001,"left handed catch");
         check(live!=before&&before[before.length-1].a!=b.a,"mutated snapshot");
-        check(Trails.thrown("mjolnir",27),"hand cleared on return");
+        check(Grip.pose("mjolnir",27,b.start,false)==Grip.HIDDEN,"hand cleared on return");
         Trails.tick(world,b.start+b.duration);
-        check(!Trails.thrown("mjolnir",27),"mesh restored on catch");
+        check(Grip.pose("mjolnir",27,b.start+b.duration,false)==Grip.REST,"mesh restored on catch");
         for(String item:new String[]{"gungnir","poseidon_trident","olympian_javelin"}){
             float top=0;
             float[] vertices=Mesh.held(item).roots.get(0).vertices;
@@ -234,7 +265,7 @@ public final class PowerChecks {
                 int[] frames={0};
                 for(int j=1;j<=6;j++){
                     double depth=Math.min(10,j*Flourish.speed(item));
-                    Trails.models(new Flourish[]{f},(key,x,y,z,yaw,pitch,roll,size)->{
+                    Trails.models(new Flourish[]{f},(key,x,y,z,yaw,pitch,roll,size,pose)->{
                         double radius=size*tip/16f,u=Math.toRadians(yaw),v=Math.toRadians(pitch);
                         double hx=x+radius*Math.sin(v)*Math.sin(u),hy=y+radius*Math.cos(v);
                         double hz=z+radius*Math.sin(v)*Math.cos(u);

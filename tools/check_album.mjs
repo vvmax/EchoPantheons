@@ -116,6 +116,7 @@ function checkClip(model,clip) {
     }
 }
 const entrances=new Set();
+let gestures=0,gestureFrames=0;
 for (const item of all.filter(i=>i.model&&!i.form)) {
     const [key,source,image] = payload('models/'+item.id+'.js','window.echoPose(...',');');
     assert.equal(key,item.id);
@@ -125,6 +126,16 @@ for (const item of all.filter(i=>i.model&&!i.form)) {
     const binary = gunzipSync(Buffer.from(source,'base64'));
     const model = decode(binary.buffer.slice(binary.byteOffset,binary.byteOffset+binary.byteLength));
     checkGeometry(model);
+    if(item.grip){
+        for(const clip of model.clips.slice(1)){
+            assert(clip.length>12&&!clip.arena);
+            const first=clip.transforms.subarray(0,model.parts*8);
+            const last=clip.transforms.subarray(-model.parts*8);
+            assert.deepEqual(first,last,key+' grip drift');
+            assert(clip.transforms.some((v,i)=>Math.abs(v-first[i%first.length])>.02),key+' immobile');
+            gestures++;gestureFrames+=clip.length;
+        }
+    }
     for (const clip of model.clips) {
         if (clip.title==='Выход к алтарю') {
             assert.equal(clip.length,81,key);
@@ -140,6 +151,8 @@ for (const item of all.filter(i=>i.model&&!i.form)) {
     if (item.cat!=='mob') assets.set(key,{model,texture});
 }
 assert.equal(entrances.size,41);
+assert.equal(gestures,22);
+console.log('Weapon studies',gestures,'frames',gestureFrames);
 assert.equal(recorded.size,525);
 assert.equal(actionFrames,35463);
 console.log('Replays',recorded.size,'frames',actionFrames,'contact samples',actionSamples);
@@ -240,27 +253,31 @@ function standIn() {
     return {getContext:()=>({fillRect(){},drawImage(){}})};
 }
 function clearance(gear,model,weapon) {
-    const hand = (model.parts-1-(gear.items.at(-1).cat==='honor'?1:0))*8;
+    const hand = (model.parts-weapon.parts-(gear.items.at(-1).cat==='honor'?1:0))*8;
     const rows = new Float32Array(8*model.parts);
     const v = weapon.vertices;
     for (const clip of model.clips) for (let tick=0;tick<clip.length;tick++) {
         sample(model,clip,tick,rows);
-        const [tx,ty,tz,scale,x,y,z,w] = rows.subarray(hand,hand+8);
-        assert.equal(scale,1);
-        const xx=1-2*(y*y+z*z), xy=2*(x*y-z*w), xz=2*(x*z+y*w);
-        const yx=2*(x*y+z*w), yy=1-2*(x*x+z*z), yz=2*(y*z-x*w);
-        const zx=2*(x*z-y*w), zy=2*(y*z+x*w), zz=1-2*(x*x+y*y);
-        for (let i=0;i<v.length;i+=10) {
-            const X=Math.abs(tx+xx*v[i]+xy*v[i+1]+xz*v[i+2]);
-            const Y=ty+yx*v[i]+yy*v[i+1]+yz*v[i+2];
-            const Z=Math.abs(tz+zx*v[i]+zy*v[i+1]+zz*v[i+2]);
-            // Conservative volumes around the body. Hands and their grips
-            // are intentionally in contact. Plumes still need visual review.
-            const head=Y<0&&Y>-11&&X<5.25&&Z<5.4;
-            const torso=Y>=-.5&&Y<12&&X<4.8&&Z<3.45;
-            const legs=Y>=10&&Y<24&&X<6&&Z<4.5+Math.max(0,Y-11)*.45;
-            if (head||torso||legs||Y>24.5)
-                throw new Error([gear.hand.id,clip.title,tick,X,Y,Z].join(' '));
+        for(let part=0;part<weapon.parts;part++){
+            const start=hand+8*part;
+            const [tx,ty,tz,scale,x,y,z,w] = rows.subarray(start,start+8);
+            assert.equal(scale,1);
+            const xx=1-2*(y*y+z*z), xy=2*(x*y-z*w), xz=2*(x*z+y*w);
+            const yx=2*(x*y+z*w), yy=1-2*(x*x+z*z), yz=2*(y*z-x*w);
+            const zx=2*(x*z-y*w), zy=2*(y*z+x*w), zz=1-2*(x*x+y*y);
+            for (let i=0;i<v.length;i+=10) {
+                if(v[i+8]!==part)continue;
+                const X=Math.abs(tx+xx*v[i]+xy*v[i+1]+xz*v[i+2]);
+                const Y=ty+yx*v[i]+yy*v[i+1]+yz*v[i+2];
+                const Z=Math.abs(tz+zx*v[i]+zy*v[i+1]+zz*v[i+2]);
+                // Conservative volumes around the body. Hands and their grips
+                // are intentionally in contact. Plumes still need visual review.
+                const head=Y<0&&Y>-11&&X<5.25&&Z<5.4;
+                const torso=Y>=-.5&&Y<12&&X<4.8&&Z<3.45;
+                const legs=Y>=10&&Y<24&&X<6&&Z<4.5+Math.max(0,Y-11)*.45;
+                if (head||torso||legs||Y>24.5)
+                    throw new Error([gear.hand.id,clip.title,part,tick,X,Y,Z].join(' '));
+            }
         }
     }
 }

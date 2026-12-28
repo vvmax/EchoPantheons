@@ -82,6 +82,10 @@ class Grip:
     def __init__(self,m,b,origin,scale=1):
         self.m,self.b=m,b
         self.origin,self.scale=origin,scale
+    def hinge(self,name,x,y,z):
+        # Creature props are posed by their owner's rig. Only a separate
+        # hand model has player-controlled pivots, all local to the grip.
+        return self.m.bone(name,self.p(x,y,z),'root') if self.m.id.startswith('held/') else self.b
     def p(self,x,y,z):return tuple(q+t*self.scale for q,t in zip(self.origin,(x,y,z)))
     def box(self,x,y,z,w,h,d,mat,angles=(0,0,0),**opts):
         self.m.box(self.b,self.p(x,y,z),(w*self.scale,h*self.scale,d*self.scale),mat,angles,**opts)
@@ -105,8 +109,10 @@ def hel_staff(m,b,origin,scale=1):
         g.bar((s*4,19.5,0),(s*2.7,25,0),1.82,1.95,'frost',top=.72)
         g.box(s*2.56,26,0,1.37,4 if s==1 else 2,1.55,'ice',(0,0,-s*4),top=.15)
         g.box(s*4.4,19.8,0,1.37,3.8,1.52,'bone',(0,0,-s*23),bottom=.19)
+    g.b=g.hinge('shard',0,21,0)
     g.box(0,21,0,3.46,4.48,3.11,'storm',(0,0,0),top=.32,bottom=.71)
     g.box(.3,23.41,0,1.11,3.22,1.21,'ice',(0,0,-16),top=.14)
+    g.b=b
     g.gem(0,16,1.29,1.96,'steel','storm')
 
 def oath_blade(m,b,origin,scale=1):
@@ -296,9 +302,19 @@ def thunder_drum(m,b,origin,scale=1):
     g=Grip(m,b,origin,scale)
     g.haft(-6.19,7.6,'bark','gilt',1.72)
     drum_body(m,b,g.p(0,8.48,0),6.89*scale)
-    for s,_ in sides():
-        g.bar((s*5,7,0),(s*9,4,0),.66,.68,'scarlet')
-        g.box(s*9,4,0,2.38,2.48,2.38,'gilt',(0,0,45))
+    for s,side in sides():
+        if not m.id.startswith('held/'):
+            g.bar((s*5,7,0),(s*9,4,0),.66,.68,'scarlet')
+            g.box(s*9,4,0,2.38,2.48,2.38,'gilt',(0,0,45))
+            continue
+        # Den-den daiko. A pair of weighted cords strike opposite skins.
+        g.b=b
+        g.box(s*6,8.48,s*5.45,1.03,1.27,2.15,'bronze')
+        g.box(s*6,8.48,s*6.38,1.55,1.55,.55,'gilt',(0,0,45))
+        g.b=g.hinge('bead_'+side,s*6,8.48,s*6.45)
+        g.bar((s*6,8.48,s*6.45),(s*8.92,5.12,s*6.45),.51,.49,'scarlet')
+        g.box(s*8.92,5.12,s*6.45,2.26,2.33,2.31,'gilt',(0,0,45),top=.72,bottom=.72)
+        g.box(s*8.92,5.12,s*7.52,1.22,1.22,.47,'ember',(0,0,45))
 
 def moon_mirror(m,b,origin,scale=1):
     from .details import rim,star
@@ -306,9 +322,18 @@ def moon_mirror(m,b,origin,scale=1):
     g.haft(-4.3,6.51,'indigo','pearl',1.61)
     g.box(0,10.43,0,8.74,9.24,2.51,'indigo',top=(.81,.86),bottom=(.83,.87))
     g.box(0,10.43,1.47,6.99,6.99,.91,'steel',(0,0,45),style='polish',v=1)
+    if m.id.startswith('held/'):
+        # The outward side of a projected ward is visible to other players.
+        seal=stamp('......ooX..../....oXX....../...xX+...*.../..oX+...*!*../..xX+....*.../..X!X..s..../'
+                   '..X!X......../..xX+.....o../...oXX+..xo../....oXXXXo.../......oo.....','pearl','spirit')
+        g.box(0,10.43,-1.47,6.7,6.65,.83,'indigo',painted={'back':seal},detail=1.5)
+        for s in (-1,1):
+            g.box(s*3.51,10.43,-1.74,1.12,1.12,.73,'gilt',(0,0,45))
+            g.box(0,10.43+s*3.61,-1.74,1.12,1.12,.73,'spirit',(0,0,45))
     rim(m,b,g.p(0,10.43,0),4.62*scale,1.27*scale,3.11*scale,'pearl',count=10)
-    rim(m,b,g.p(0,10.43,0),6.1*scale,1.51*scale,1.81*scale,'bronze',count=9,start=80,end=320)
-    star(m,b,g.p(-3.87,15,0),2.92*scale,'pearl','spirit')
+    moon=g.hinge('crescent',0,10.43,0)
+    rim(m,moon,g.p(0,10.43,0),6.1*scale,1.51*scale,1.81*scale,'bronze',count=9,start=80,end=320)
+    star(m,moon,g.p(-3.87,15,0),2.92*scale,'pearl','spirit')
     g.gem(0,5.06,1.23,2.53,'pearl','ghost')
     g.box(-.38,-6,0,1.2,5.96,1.19,'violet',(0,0,-12),style='sash')
 
@@ -361,11 +386,13 @@ def tengu_fan(m,b,origin,scale=1):
     g=Grip(m,b,origin,scale)
     g.haft(-5.43,5.72,'bark','gilt',1.28)
     for i in range(-4,5):
+        g.b=g.hinge('leaf_'+str(i+4),0,4,.19*i)
         a=pi*.102*i;d=16.48-abs(i)*.79
         p=(sin(a),4.12+cos(a),.19*i)
         q=(sin(a)*d,4+cos(a)*d,.19*i)
         g.bar(p,q,4.13,1.13,'scarlet' if i%2 else 'wine',top=.13,style='plume')
         g.bar((p[0],p[1],p[2]+.57),(q[0]*.91,q[1]*.91,q[2]+.53),.57,.48,'linen',top=.23)
+    g.b=b
     g.gem(0,5,1.29,3.38,'bronze','sun')
     g.box(-1.73,-5.27,0,1.34,6.13,1.25,'wine',(0,0,-26),style='sash')
 
@@ -431,7 +458,14 @@ def ra_staff(m,b,origin,scale=1):
     g.box(0,16.61,0,4.21,5.43,3.46,'bronze',bottom=.36)
     disk(m,b,g.p(0,23,0),5.61*scale,2.51*scale,'ember',style='flat',v=1)
     rim(m,b,g.p(0,23,0),5.67*scale,1.37*scale,3.19*scale,'gilt')
+    g.b=g.hinge('sun_disc',0,23,0)
     g.gem(0,23,1.41,5.41,'gilt','sun')
+    if m.id.startswith('held/'):
+        for i in range(8):
+            a=i*pi/4
+            g.box(4.23*sin(a),23+4.23*cos(a),1.56,1.42,2.38,.63,
+                  'sun' if i%2 else 'ember',(0,0,-45*i),top=.18)
+    g.b=b
     for s,side in sides():
         g.bar((s*.56,17.19,0),(s*7.31,23.43,0),1.56,2.32,'gilt',top=.46)
         for j in range(3):

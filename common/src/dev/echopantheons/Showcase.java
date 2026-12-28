@@ -20,6 +20,8 @@ final class Showcase extends BookView.Panel {
     private final Kind kind;
     private final Def item;
     private final boolean equipment;
+    private final List<Handling> studies;
+    private final RigView.Transform grip=new RigView.Transform();
     private final List<Integer> poses=new ArrayList<>();
     private final Performance player=new Performance();
     private Portrait stage;
@@ -47,6 +49,7 @@ final class Showcase extends BookView.Panel {
         item=Content.ITEMS.get(key);
         crown=key.equals("heavens");
         hand=max(0,HANDS.indexOf(key));
+        studies=Handling.of(key);
         equipment=crown||hand!=0||item!=null&&item.armor;
         school=item==null?0:item.group%Content.SCHOOL.length;
         flat=!equipment&&kind==null;
@@ -90,7 +93,9 @@ final class Showcase extends BookView.Panel {
                 suit=new Fitting(g,school,HANDS.get(hand),crown,keep);
             }else source(g);
             stage.layout();
-            if(fitting||kind!=null){
+            if(studying()){
+                for(int i=0;i<=end();i++)scene(i);
+            }else if(fitting||kind!=null){
                 // Fix the bounds across the whole motion. Include the
                 // extremes of the stride and the turn of the wrist.
                 int samples=fitting?8:16;
@@ -109,6 +114,13 @@ final class Showcase extends BookView.Panel {
     }
     private void scene(int at){
         if(fitting){suit.render(stage,mode,at);return;}
+        if(Content.HELD.containsKey(key)){
+            Handling study=studying()?studies.get(mode-1):null;
+            if(study==null)grip.set(0,24,0,0,0,0);
+            else study.track(at,grip);
+            stage.held(original.model.roots.get(0),original.skin,grip,study==null?Grip.REST:study.sample(at));
+            return;
+        }
         Mesh.Pose pose=null;
         if(kind!=null){
             int slot=poses.get(mode);
@@ -140,14 +152,14 @@ final class Showcase extends BookView.Panel {
         // Wingbeats, breathing and the rotating crown do not share a
         // period. Run their native clock without a cut every six seconds.
         if(kind!=null&&!scripted())tick++;
-        else if(fitting||kind!=null)tick=tick==end()?0:tick+1;
+        else if(fitting||kind!=null||studying())tick=tick==end()?0:tick+1;
         else angle=(angle+2)%360;
         dirty=true;
     }
     void seek(int to){
         running=false;
         tick=min(end(),max(0,to));
-        if(!fitting&&kind==null)angle=tick*2;
+        if(!fitting&&kind==null&&!studying())angle=tick*2;
         dirty=true;
     }
     void adjust(int by){
@@ -155,9 +167,10 @@ final class Showcase extends BookView.Panel {
         if(by==0){running=!running;return;}
         if(kind!=null&&!scripted()){
             tick=max(0,tick+by);running=false;dirty=true;
-        }else if(fitting||kind!=null)seek(tick+by);
+        }else if(fitting||kind!=null||studying())seek(tick+by);
         else{running=false;angle=(angle+by*5)%360;dirty=true;}
     }
+    private boolean studying(){return !fitting&&!studies.isEmpty()&&mode!=0;}
     private boolean scripted(){return poses.get(mode)>=Performance.HELLO&&poses.get(mode)<=Performance.ARRIVE;}
     private int gesture(){
         int slot=poses.get(mode);
@@ -165,6 +178,7 @@ final class Showcase extends BookView.Panel {
     }
     int end(){
         if(fitting)return mode==1?27:75;
+        if(studying())return studies.get(mode-1).frames-1;
         return kind==null?179:poses.get(mode)==Performance.ARRIVE?Performance.ARRIVAL_TICKS:gesture()!=0?45:119;
     }
     boolean dragging(){return drag;}
@@ -204,9 +218,10 @@ final class Showcase extends BookView.Panel {
             flat=!flat;dirty=true;
         }else if(flat){
             if(row(134))light=!light;
-        }else if((kind!=null||fitting)&&row(134)){
-            mode=(mode+1)%(fitting?3:poses.size());
+        }else if((kind!=null||fitting||!studies.isEmpty())&&row(134)){
+            mode=(mode+1)%(fitting?3:kind==null?studies.size()+1:poses.size());
             tick=0;layout=true;
+            if(!fitting&&kind==null)running=studying()&&!ClientPrefs.LOCAL.steady();
         }else if(over(X,Y,SIZE,SIZE)){
             drag=true;startX=x;startY=y;prevAngle=angle;prevPitch=pitch;prevX=tx;prevY=ty;
             if(!fitting&&kind==null)running=false;
@@ -248,6 +263,10 @@ final class Showcase extends BookView.Panel {
         if(fitting){
             if(mode==1)return lang.tr("Шаг","Walking");
             if(mode==2)return lang.tr("Осмотр","Inspect");
+        }else if(kind==null){
+            if(!studying())return lang.tr("Приём","Action");
+            Handling study=studies.get(mode-1);
+            return lang.tr(study.ru,study.en);
         }else{
             switch(poses.get(mode)){
                 case RUN:return lang.tr("В движении","Moving");
@@ -292,7 +311,8 @@ final class Showcase extends BookView.Panel {
             label(g,flat?lang.tr("В инвентаре","Inventory"):lang.tr("Нет текстуры 3D","Missing 3D texture"),107,200,185,RUST,true);
         }else{
             g.draw(stage.picture,ox+X,oy+Y,SIZE);
-            if(fitting||kind!=null)button(g,LEFT,134,W,16,motion(),lang.tr("Сменить позу","Change pose"));
+            if(fitting||kind!=null||!studies.isEmpty())button(g,LEFT,134,W,16,motion(),
+                fitting||kind!=null?lang.tr("Сменить позу","Change pose"):lang.tr("Показать приём","Show ability"));
             split(g,153,"<",running?lang.tr("Пауза","Pause"):lang.tr("Пуск","Play"),">",lang.tr("Пробел","Space"));
             split(g,172,"-",round(zoom*100)+"%","+",lang.tr("Сбросить вид","Reset view"));
             boolean hot=zoom>1&&over(107,197,185,13);

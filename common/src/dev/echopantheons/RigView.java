@@ -43,6 +43,24 @@ final class RigView {
         return joints.get(used++);
     }
 
+    /** Grip is at the origin of the root. Axes Y and Z are inverted
+     * relative to the native item display transform. */
+    void held(Mesh.Bone root,Grip g,Transform hand,Visitor visitor){
+        used=0;
+        Transform parent=hand;
+        if(g!=Grip.REST){
+            parent=hand.apply(local.set(0,0,0,g.pitch,0,0),next());
+            parent=parent.apply(local.set(0,0,0,0,-g.yaw,0),next());
+            parent=parent.apply(local.set(0,0,0,0,0,-g.roll),next());
+        }
+        visitor.visit(root,parent);
+        for(int i=0;i<root.children.size();i++){
+            Mesh.Bone b=root.children.get(i);
+            local.set(b.x,g.height(b),b.z,0,g.yaw(b),g.roll(b));
+            visitor.visit(b,parent.apply(local,next()));
+        }
+    }
+
     void walk(Mesh mesh,Mesh.Pose pose,Transform view,Visitor visitor){
         used=0;
         for(int i=0;i<mesh.roots.size();i++)gather(mesh.roots.get(i),view,mesh,pose,visitor);

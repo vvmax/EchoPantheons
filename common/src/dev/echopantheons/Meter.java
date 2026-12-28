@@ -94,6 +94,13 @@ public final class Meter {
         }
     }
     static void reset(){current=NONE;}
+    static float charge(String key,double now){
+        Meter s=current;
+        if(key.equals("perun_axe")&&s.ends[9]>now)return 1;
+        if(key.equals("lion_blade")&&s.ends[14]>now)return Math.min(1,s.rage/3f);
+        if(key.equals("oath_blade")&&s.ends[8]>now)return .72f;
+        return 0;
+    }
     static int encounter(){return current.encounter;}
     static int gaze(){return current.gaze;}
     public static boolean dust(long now){return current.ends[4]>now;}

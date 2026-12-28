@@ -61,6 +61,21 @@ public final class GalleryChecks {
             Showcase v=open(d.id);
             if(d.armor||Content.HELD.containsKey(d.id)){
                 int single=g.render(v,"piece-"+d.id);
+                if(!Handling.of(d.id).isEmpty()){
+                    for(Handling study:Handling.of(d.id)){
+                        v.click(43,139);
+                        check(v.end()==study.frames-1,d.id+" clock");
+                        int rest=g.render(v,null); // Each clip has a fixed camera fitted to its entire path.
+                        v.seek(Handling.PAD+study.lead+3);
+                        check(g.render(v,"move-"+d.id+"-"+study.kind)!=rest,d.id+" static");
+                        v.seek(v.end());
+                        check(g.render(v,null)==rest,d.id+" drift");
+                        v.adjust(0);v.advance();
+                        check(g.render(v,null)==rest,d.id+" loop");
+                    }
+                    v.click(43,139);
+                    check(g.render(v,null)==single,d.id+" study cycle");
+                }
                 v.click(42,40);g.render(v,"stand-"+d.id);
                 v.click(42,40);check(single==g.render(v,null),"reset "+d.id);
                 v.click(44,119);count++;

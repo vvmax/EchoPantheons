@@ -28,9 +28,17 @@ final class Trails {
         Anchor a=null;
         for(int i=0;i<all.length;i++){
             Flourish f=all[i];
-            if(f.kind!=BACK&&f.kind!=WARD&&f.kind!=WIND)continue;
+            if(f.kind!=BACK&&f.kind!=WARD&&f.kind!=WIND&&f.kind!=FLY)continue;
             if(a==null)a=new Anchor();
             if(!source.read(f.owner,a))continue;
+            if(f.kind==FLY){
+                if(a.left){
+                    if(result==all)result=all.clone();
+                    result[i]=f.at(f.x,f.y,f.z,f.a,f.b,f.c);
+                    result[i].fromLeft=true;
+                }
+                continue;
+            }
             boolean back=f.kind==BACK;
             double gap=abs(a.x-(back?f.a:f.x))+abs(a.y-(back?f.b:f.y))+abs(a.z-(back?f.c:f.z));
             if(gap>16)continue;
@@ -49,25 +57,13 @@ final class Trails {
         }
         return result;
     }
-    static double charged(String key,int owner,double time){
-        for(Flourish f:frames)if(f.owner==owner&&f.key.equals(key)&&f.kind==WIND){
-            double t=max(0,min(1,(time-f.start)/f.duration));
-            return t*t*(3-2*t);
-        }
-        return 0;
-    }
-    static boolean thrown(String key,int owner){
-        for(Flourish f:frames)if(f.owner==owner&&f.key.equals(key)&&(f.kind==FLY||f.kind==BACK))return true;
-        return false;
-    }
     static void add(Flourish f){
         Flourish[] old=frames;
         ArrayList<Flourish> next=new ArrayList<>(old.length+1);
         for(int i=max(0,old.length-63);i<old.length;i++){
             Flourish p=old[i];
             if(p.owner==f.owner&&p.key.equals(f.key)){
-                if(f.kind==CANCEL&&(p.kind==FLY||p.kind==BACK))continue;
-                if(p.kind==FLY&&(f.kind==BACK||f.kind==STOP))continue;
+                if((p.kind==FLY||p.kind==BACK)&&(f.kind==CANCEL||f.kind==FLY||f.kind==BACK||f.kind==STOP))continue;
                 if(p.kind==WARD&&f.kind==REBOUND)continue;
                 if(p.kind==WIND&&f.kind!=BURST&&f.kind!=STOP)continue;
             }
@@ -89,15 +85,32 @@ final class Trails {
         }
     }
     private static boolean active(Flourish f,long age){
-        return f.start<=age+40&&age<f.start+f.duration+(f.kind==FLY?2:0);
+        // A flight ends on the server's BACK / STOP, which can arrive
+        // after the predicted last tick. Keep the throwing hand empty
+        // through a short gap, even if a time sync just advanced the level.
+        // Lost tracking or disconnect must not leave the hand empty forever.
+        return f.start<=age+40&&age<f.start+f.duration+(f.kind==FLY?10:0);
     }
     interface Items {
-        void show(String id,double x,double y,double z,float yaw,float pitch,float roll,float size);
+        void show(String id,double x,double y,double z,float yaw,float pitch,float roll,float size,Grip pose);
     }
     static void models(Flourish[] list,Items items,double age){
         for(Flourish f:list){
-            if(f.kind!=FLY&&f.kind!=BACK)continue;
             if(age<f.start)continue;
+            if(f.kind==WARD&&f.key.equals("moon_mirror")){
+                // A charm leaves the inventory when equipped. Show it by
+                // the shoulder, clear of the line through the crosshair.
+                double t=age-f.start;
+                if(t>=f.duration)continue;
+                double yaw=atan2(f.a-f.x,f.c-f.z),dx=sin(yaw),dz=cos(yaw);
+                Grip g=Grip.action(f.key,WARD,t,f.duration);
+                float size=.47f*g.power;
+                if(size>.01f)items.show(f.key,f.x+1.06*dx+.66*dz,f.y+1.18-.632*size,f.z+1.06*dz-.66*dx,
+                    (float)toDegrees(yaw)+199,0,0,size,g);
+                continue;
+            }
+            if(f.kind!=FLY&&f.kind!=BACK)continue;
+            if(f.kind==FLY&&age-f.start>=f.duration+2)continue;
             double dx=f.a-f.x,dy=f.b-f.y,dz=f.c-f.z;
             double length=sqrt(dx*dx+dy*dy+dz*dz);
             if(length<.04)continue;
@@ -113,10 +126,11 @@ final class Trails {
             double size=min(1,(f.kind==FLY?n:1-n)*length/1.82);
             if(size<=.01)continue;
             double q=f.kind==FLY?n-tip*size/length:n;
-            double side=f.kind==FLY?.34*(1-size):0;
+            double drop=f.kind==FLY?.34*(1-size):0;
+            double side=f.fromLeft?-drop:drop;
             double a=toRadians(yaw);
-            items.show(f.key,f.x+dx*q-side*cos(a),f.y+dy*q-side,f.z+dz*q+side*sin(a),
-                yaw,pitch,roll,(float)((maul?.91:.8)*size));
+            items.show(f.key,f.x+dx*q-side*cos(a),f.y+dy*q-drop,f.z+dz*q+side*sin(a),
+                yaw,pitch,roll,(float)((maul?.91:.8)*size),Grip.REST);
         }
     }
     private static final int[] TINT={0x75d9ff,0xa0e37b,0x68efe8,0xffbc57,0xffe6a1,0xda9aff};

@@ -12,6 +12,7 @@ final class Flourish {
     final double x,y,z,a,b,c;
     final long start;
     int owner;
+    boolean fromLeft; // Render snapshot only. Never transmitted or trusted for gameplay.
     Flourish(String id,int kind,long time,int duration,double x,double y,double z,double a,double b,double c){
         if(!Content.ITEMS.containsKey(id)||kind<0||kind>STORM||kind==STORM&&!id.equals(Ritual.STORM)||duration<1||duration>200||
             ((kind==FLY||kind==BACK||kind==STOP)&&!missile(id))||

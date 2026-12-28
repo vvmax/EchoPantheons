@@ -158,6 +158,12 @@ final class Portrait {
         pose=p;skin=atlas;
         rig.walk(model,p,view,view==origin?framing:painter);
     }
+    private final Transform handView=new Transform();
+    void held(Mesh.Bone root,Skin atlas,Transform hand,Grip g){
+        pose=null;skin=atlas;
+        if(view==origin)rig.held(root,g,hand,framing);
+        else rig.held(root,g,view.apply(hand,handView),painter);
+    }
     void mounted(Mesh.Bone part,Skin atlas,Transform joint){
         if(view==origin)include(part,joint);
         else{pose=null;skin=atlas;surface(part,view.apply(joint,jointView));}

@@ -152,7 +152,8 @@ final class FabricContent {
             }
             if(Powers.active(def)&&!def.charm()){
                 if(p instanceof ServerPlayer player)Powers.hand(new FabricWorld.Visitor(player),null);
-                return InteractionResult.SUCCESS;
+                // The authoritative cue drives this gesture, including a refused use.
+                return InteractionResult.CONSUME;
             }
             return super.use(world,p,hand);
         }

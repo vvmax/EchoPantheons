@@ -138,13 +138,13 @@ final class Signs implements BossGauge.Canvas {
             var camera=ctx.levelState().cameraRenderState.pos;
             double x=camera.x(),y=camera.y(),z=camera.z();
             double age=ctx.levelState().gameTime+(double)ctx.levelState().worldPartialTicks;
-            Trails.models(effects,(id,a,b,c,yaw,pitch,roll,size)->{
+            Trails.models(effects,(id,a,b,c,yaw,pitch,roll,size,frame)->{
                 HeldRelic model=held.computeIfAbsent(id,HeldRelic::new);
                 var stack=ctx.poseStack();
                 stack.pushPose();stack.translate((float)(a-x),(float)(b-y),(float)(c-z));
                 stack.rotateDegrees(Axis.YP,yaw);stack.rotateDegrees(Axis.XP,pitch);stack.rotateDegrees(Axis.YP,roll);
                 stack.scale(size,size,size);stack.translate(-.5f,-.5f,-.5f);
-                model.submit(stack,ctx.submitNodeCollector(),0x00f000f0,OverlayTexture.NO_OVERLAY,false,0);
+                model.render(stack,ctx.submitNodeCollector(),0x00f000f0,OverlayTexture.NO_OVERLAY,false,null,frame);
                 stack.popPose();
             },age);
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,buffer)->{

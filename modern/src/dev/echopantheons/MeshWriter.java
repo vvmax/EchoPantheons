@@ -8,6 +8,9 @@ import org.joml.Vector3f;
 /** Local to one draw call. Never share a mutable transform across submitted nodes. */
 final class MeshWriter {
     private final Vector3f point=new Vector3f(),normal=new Vector3f();
+    private final boolean reflected;
+    MeshWriter(){this(false);}
+    MeshWriter(boolean reflected){this.reflected=reflected;}
 
     void write(PoseStack.Pose pose,VertexConsumer buffer,Mesh.Bone part,int color,int overlay,int base,int bright){
         float[] v=part.vertices,n=part.normals;
@@ -15,7 +18,10 @@ final class MeshWriter {
         for(int start=0,j=0;start<v.length;start+=20,j+=3){
             pose.transformNormal(n[j],n[j+1],n[j+2],normal);
             int light=start<part.glowStart?base:bright;
-            for(int i=start;i<start+20;i+=5){
+            // A reflected hand reverses winding. Keep the texture coordinates
+            // on their original corners and preserve the outward normal.
+            for(int k=0;k<20;k+=5){
+                int i=start+(reflected?15-k:k);
                 matrix.transformPosition(v[i],v[i+1],v[i+2],point);
                 buffer.addVertex(point.x,point.y,point.z,color,v[i+3],v[i+4],overlay,light,normal.x,normal.y,normal.z);
             }

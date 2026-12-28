@@ -187,14 +187,14 @@ public final class Signs implements BossGauge.Canvas {
             double age=mc.theWorld.getTotalWorldTime()+dt;
             GL11.glColor4f(1,1,1,1);
             GL11.glDisable(GL11.GL_CULL_FACE);GL11.glDisable(GL11.GL_LIGHTING);
-            Trails.models(effects,(id,a,b,c,yaw,pitch,roll,size)->{
+            Trails.models(effects,(id,a,b,c,yaw,pitch,roll,size,pose)->{
                 mc.getTextureManager().bindTexture(textures.computeIfAbsent(id,
                     k->new ResourceLocation(Roster.DOMAIN,"textures/entity/held/"+k+".png")));
                 GL11.glPushMatrix();
                 GL11.glTranslated(a-x,b-y,c-z);
                 GL11.glRotatef(yaw,0,1,0);GL11.glRotatef(pitch,1,0,0);GL11.glRotatef(roll,0,1,0);
                 GL11.glScalef(size/16,-size/16,-size/16);
-                Surface.draw(held.computeIfAbsent(id,k->Mesh.held(k).roots.get(0)),11,15);
+                HeldRelic.draw(held.computeIfAbsent(id,k->Mesh.held(k).roots.get(0)),pose,11,15);
                 GL11.glPopMatrix();
             },age);
             GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_LIGHTING);

@@ -13,12 +13,26 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Registry;
 
 public final class EchoClient implements ClientModInitializer {
+    /** The living model and every armour layer consume the immutable
+     * snapshot made during main-hand extraction, including an empty throw. */
+    public static void poseArm(net.minecraft.client.model.geom.ModelPart arm,
+                               net.minecraft.client.renderer.entity.state.AvatarRenderState state){
+        var m=((net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState)state.getMainHandItemState()).getData(HeldRelic.ARM);
+        if(m==null||state.isSpectator||state.isVisuallySwimming||state.isFallFlying)return;
+        int side=state.mainArm==net.minecraft.world.entity.HumanoidArm.LEFT?-1:1;
+        arm.xRot+=m.lift;arm.yRot+=side*m.sweep;arm.zRot+=side*m.out;
+    }
+    public static boolean animatedUse(net.minecraft.client.player.LocalPlayer owner){
+        if(!(owner.getMainHandItem().getItem() instanceof FabricContent.Relic item))return false;
+        return !item.def.charm()&&Powers.active(item.def)&&Content.HELD.containsKey(item.def.id)
+            &&(!item.def.shield()||owner.isShiftKeyDown());
+    }
     @Override public void onInitializeClient(){
         Language.client=()->Language.locale(net.minecraft.client.Minecraft.getInstance().options.languageCode);
         BookScreen.setup();
         Diadem.setup();
         Vestments.register();
-        Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,EchoFabric.id("armory"),HeldRelic.Definition.CODEC);
+        Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE,EchoFabric.id("armory"),HeldRelic.Definition.CODEC);
         EchoFabric.TYPES.forEach((name,type)->{
             EntityRendererProvider<EchoMob> factory=ctx->new Renderer(ctx,Roster.ALL.get(name));
             Registry.register(BuiltInClientRegistries.ENTITY_RENDERER,EchoFabric.id(name),factory);
