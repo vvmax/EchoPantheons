@@ -277,7 +277,10 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         @Override List<Target> targets(double x,double y,double z,double r,boolean shots){
             return FabricTargets.around(player,x,y,z,r,shots);
         }
-        @Override void meter(byte[] message){net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,new BookPackets.Glimpse(message));}
+        @Override void meter(byte[] message){
+            if(BookPackets.connected(player))
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,new BookPackets.Glimpse(message));
+        }
         @Override void show(Flourish fx){BookPackets.show(player,fx);}
         @Override void mend(int slot,int amount){
             ItemStack stack=item(slot);

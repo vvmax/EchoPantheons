@@ -56,8 +56,18 @@ final class FabricCampaign extends CampaignCheck {
         base.setThunderLevel(r.has("storm")?1:0);
     }
     @Override void move(Point q){
-        player.snapTo(q.x+.5,q.y+.01,q.z+.5);player.setDeltaMovement(Vec3.ZERO);
+        player.snapTo(q.x+.5,q.y+.01,q.z+.5);player.setYRot(0);player.setXRot(0);
+        player.setDeltaMovement(Vec3.ZERO);
     }
+    @Override void footing(boolean grounded){player.setOnGround(grounded);}
+    @Override EchoMob extra(String id,Point q){
+        var actor=EchoFabric.TYPES.get(id).create(level,net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        check(actor!=null,"create "+id);
+        actor.snapTo(q.x+.5,q.y+.01,q.z+.5);
+        check(level.addFreshEntity(actor),"spawn "+id);
+        return actor;
+    }
+    @Override void remove(EchoMob actor){actor.discard();}
     @Override void crouch(boolean value){player.setShiftKeyDown(value);}
     @Override void select(int slot){
         var bag=player.getInventory();

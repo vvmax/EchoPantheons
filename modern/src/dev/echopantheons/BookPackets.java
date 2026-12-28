@@ -29,23 +29,29 @@ final class BookPackets {
             (buf,v)->buf.writeByteArray(v.data),buf->new Glimpse(buf.readByteArray(192)));
         public Type<Glimpse> type(){return ID;}
     }
+    // A modded fake player can live in the level player list with a dummy
+    // connection. It has no client to receive UI or tracking payloads.
+    static boolean connected(ServerPlayer p){
+        return p.connection!=null&&!(p instanceof net.fabricmc.fabric.api.entity.FakePlayer);
+    }
     static void honor(ServerPlayer p,boolean active){
+        if(!connected(p))return;
         var update=new Glimpse(Honors.encode(p.getId(),active));
         ServerPlayNetworking.send(p,update);
-        for(ServerPlayer other:PlayerLookup.tracking(p))if(other!=p)ServerPlayNetworking.send(other,update);
+        for(ServerPlayer other:PlayerLookup.tracking(p))if(other!=p&&connected(other))ServerPlayNetworking.send(other,update);
     }
     private static void track(net.minecraft.world.entity.Entity entity,ServerPlayer viewer,boolean start){
-        if(entity instanceof ServerPlayer p&&p!=viewer&&Honors.worn(new FabricWorld.Visitor(p).data())){
+        if(entity instanceof ServerPlayer p&&p!=viewer&&connected(viewer)&&Honors.worn(new FabricWorld.Visitor(p).data())){
             ServerPlayNetworking.send(viewer,new Glimpse(Honors.encode(p.getId(),start)));
         }
     }
     static void show(ServerPlayer p,Flourish f){
         var message=new Glimpse(f.encode(p.getId()));
         for(ServerPlayer other:p.level().players())
-            if(other.distanceToSqr(f.x,f.y,f.z)<=48*48)ServerPlayNetworking.send(other,message);
+            if(other.distanceToSqr(f.x,f.y,f.z)<=48*48&&connected(other))ServerPlayNetworking.send(other,message);
     }
     static void send(ServerPlayer p,Page page){
-        ServerPlayNetworking.send(p,new Leaf(page.encode()));
+        if(connected(p))ServerPlayNetworking.send(p,new Leaf(page.encode()));
     }
     static void register(){
         PayloadTypeRegistry.serverboundPlay().register(Click.ID,Click.CODEC);

@@ -56,6 +56,14 @@ final class ForgeCampaign extends CampaignCheck {
         player.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,0,0);
         player.motionX=player.motionY=player.motionZ=0;
     }
+    @Override void footing(boolean grounded){player.onGround=grounded;}
+    @Override EchoMob extra(String id,Point q){
+        EchoMob actor=new EchoMob(level,Roster.ALL.get(id));
+        actor.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,180,0);
+        check(level.spawnEntityInWorld(actor),"spawn "+id);
+        return actor;
+    }
+    @Override void remove(EchoMob actor){level.removeEntity(actor);}
     @Override void crouch(boolean value){player.setSneaking(value);}
     @Override void select(int slot){
         ItemStack[] bag=player.inventory.mainInventory;

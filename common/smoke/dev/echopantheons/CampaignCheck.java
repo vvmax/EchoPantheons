@@ -30,6 +30,9 @@ abstract class CampaignCheck {
     abstract void weather(Rite rite);
     abstract void move(Point point);
     abstract void crouch(boolean value);
+    abstract void footing(boolean grounded);
+    abstract EchoMob extra(String id,Point q);
+    abstract void remove(EchoMob extra);
     abstract void select(int slot);
     abstract void signedBook(int slot);
     abstract void locate(String token);
@@ -110,7 +113,7 @@ abstract class CampaignCheck {
         for(Point q:placed)root.place(q,q.y<ALTAR.y?"stone":"air",0);
         placed.clear();
     }
-    private void hold(String id){
+    final void hold(String id){
         for(int i=0;i<36;i++)if(p.key(i).equals(id)){
             select(i);check(p.hand().equals(id),"select "+id);return;
         }
@@ -368,6 +371,7 @@ abstract class CampaignCheck {
         p.login();
         try{
             buildings();
+            new RelicCheck(this).run();
             for(Rite rite:Content.RITES.values()){
                 current=rite.kind.id;
                 Blueprint b=Blueprint.get(current);
