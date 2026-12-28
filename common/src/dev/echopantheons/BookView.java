@@ -30,7 +30,17 @@ public final class BookView {
     private static final int TOP=37,BOTTOM=187,X=106,WIDTH=183,HEIGHT=BOTTOM-TOP;
     private final Page page;
     private PreferencePage prefs;
-    private BattlePage replay;
+    static abstract class Panel {
+        abstract void advance();
+        abstract void seek(int to);
+        abstract void adjust(int by);
+        abstract int end();
+        abstract boolean dragging();
+        abstract void drag(int x,int y);
+        abstract void click(int x,int y);
+        abstract String draw(Canvas g,int x,int y,int mouseX,int mouseY);
+    }
+    private Panel replay;
     public boolean viewing(){return replay!=null;}
     public boolean panel(){return settings()||viewing();}
     public void tick(){if(replay!=null)replay.advance();}
@@ -117,6 +127,9 @@ public final class BookView {
             int a=my-TOP+scroll;
             for(Line line:lines)if(a>=line.top&&a<line.top+line.height-1){
                 if(line.row.kind==REPLAY){replay=BattlePage.open(line.row,page.english);return PASS;}
+                if(Showcase.accepts(line.row)&&over(X,TOP+line.top-scroll+2,62,62)){
+                    replay=new Showcase(line.row,Language.of(page.english));return PASS;
+                }
                 if(line.row.button<0)continue;
                 if(line.row.kind==PLAN&&!layerButton(TOP+line.top-scroll))continue;
                 selected=line.row.button;break;
@@ -246,12 +259,19 @@ public final class BookView {
                 text(g,e.kind==GOOD?"+":"!",X+(e.kind==GOOD?2:4),mid,PAPER);
                 words(g,f,X+13,mid,c);break;
             case PORTRAIT:case PICTURE:
-                box(g,X,y+2,62,62,0xff986336);
+                boolean inspect=Showcase.accepts(e);
+                boolean focus=inspect&&over(X,y+2,62,62);
+                box(g,X,y+2,62,62,focus?GREEN:0xff986336);
                 box(g,X+1,y+3,60,60,0xff1c2a43);
                 box(g,X+5,y+5,52,1,0xff607389);
                 box(g,X+5,y+60,52,1,0xff473d59);
                 if(e.kind==PORTRAIT)g.texture("bestiary/"+e.icon,offsetX+X+3,offsetY+y+5,56,56);
                 else g.texture("item/"+e.icon,offsetX+X+7,offsetY+y+9,48,48);
+                if(inspect){
+                    box(g,X+50,y+52,11,11,focus?GREEN:0xff314566);
+                    box(g,X+52,y+57,7,1,GOLD);box(g,X+55,y+54,1,7,GOLD);
+                    if(focus)tooltip=page.english?"Inspect":"Осмотреть";
+                }
                 words(g,f,X+68,y+6,INK);break;
             case REPLAY:
                 box(g,X,y,WIDTH,h-1,hover?0xff316a6e:0xff254956);

@@ -23,7 +23,7 @@ final class Portrait {
     private final int size;
     final BookView.Picture picture;
     final Mesh mesh;
-    private final Skin skin;
+    private Skin skin;
     private final int[] background;
     private final float[] depth;
     private final float[] quad=new float[20];
@@ -41,6 +41,7 @@ final class Portrait {
     private Mesh.Pose measured;
     private int red,green,blue;
 
+    Portrait(){this(null,null,true);}
     Portrait(Mesh mesh,Skin skin,boolean large){
         this.mesh=mesh;this.skin=skin;
         size=large?256:96;
@@ -127,11 +128,37 @@ final class Portrait {
             shown=f;
             pose=a.pose(tick,new Performance());
         }
+        clear();
+        if(!pose.hidden())RigView.walk(mesh,pose,view,painter);
+        return !pose.hidden();
+    }
+    private void clear(){
         System.arraycopy(background,0,picture.pixels,0,background.length);
         Arrays.fill(depth,Float.POSITIVE_INFINITY);
-        if(!pose.hidden())RigView.walk(mesh,pose,view,painter);
         picture.revision++;
-        return !pose.hidden();
+    }
+
+    // One depth buffer and camera for the stand, all four pieces of
+    // armour, the crown and the weapon. Use identical joints to fit and
+    // paint the whole scene so hidden parts are occluded across layers.
+    void layout(){
+        record=null;measured=null;
+        all.reset();body.reset();view=origin;
+    }
+    void begin(double yaw,double tilt,double zoom,double panX,double panY){
+        camera(yaw,tilt,true);
+        scale*=zoom;
+        cx=(cx-size*.5)*zoom+size*(.5+panX);
+        cy=(cy-size*.5)*zoom+size*(.5+panY);
+        clear();
+    }
+    void model(Mesh model,Skin atlas,Mesh.Pose p){
+        pose=p;skin=atlas;
+        RigView.walk(model,p,view,view==origin?framing:painter);
+    }
+    void mounted(Mesh.Bone part,Skin atlas,Transform joint){
+        if(view==origin)include(part,joint);
+        else{pose=null;skin=atlas;surface(part,view.apply(joint));}
     }
     private void surface(Mesh.Bone bone,Transform t){
         float[] p=bone.vertices,normal=bone.normals;
@@ -139,7 +166,7 @@ final class Portrait {
         double[] m=t.m;
         double length=sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]);
         if(length<.0001)return;
-        int glow=bone.glowStart<p.length?pose.inlay(bone):0;
+        int glow=bone.glowStart>=p.length?0:pose==null?14:pose.inlay(bone);
         for(int i=0,k=0;i<p.length;i+=20,k+=3){
             double a=normal[k],b=normal[k+1],c=normal[k+2];
             double nz=m[8]*a+m[9]*b+m[10]*c;

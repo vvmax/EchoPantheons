@@ -6,7 +6,7 @@ import static dev.echopantheons.SandboxWorld.*;
 
 public final class JournalChecks {
     static int pages,largest;
-    static final class Layout implements BookView.Canvas {
+    static class Layout implements BookView.Canvas {
         private boolean clipped;
         private int limit,top,bottom;
         private void inside(int y,int height){

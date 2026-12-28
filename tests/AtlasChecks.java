@@ -93,7 +93,8 @@ public final class AtlasChecks {
         for(String item:Content.HELD.keySet())a.verify(Mesh.held(item));
         for(Content.Def item:Content.ITEMS.values())if(item.armor)a.verify(Mesh.worn(item.id));
         a.verify(Mesh.diadem());
-        if(a.models!=123||a.tiles>=a.faces||a.pixels>8*1024*1024)
+        a.verify(Mesh.stand());
+        if(a.models!=124||a.tiles>=a.faces||a.pixels>8*1024*1024)
             throw new AssertionError("Atlas budget "+a.models+"/"+a.tiles+"/"+a.pixels);
         System.out.println(a.models+" atlases, "+a.faces+" faces, "+a.tiles+" islands, "+a.pixels+" pixels");
     }

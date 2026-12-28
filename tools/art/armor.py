@@ -309,8 +309,33 @@ def boots(m,n):
             for i in range(2):
                 b(L,(x,1.52,2.94+i*.09),(.81,3.29,.87),'wine',(20,0,59-i*118))
 
+def stand():
+    """Carved display figure. Keep all six parts on the same joints as the armour."""
+    m=Body('exhibit/stand',31,2.4)
+    head=m.bone('head',(0,24,0))
+    chest=m.bone('body',(0,24,0))
+    b=m.box
+    b(head,(0,28,0),(7.84,7.94,7.87),'bark',style='wood')
+    b(head,(0,27.05,3.8),(7.26,4.7,.45),'hide',bottom=.81)
+    b(head,(0,27.56,4.06),(6.94,1.98,.14),'pitch',bottom=.9)
+    b(head,(0,25.7,4.06),(1.55,1.8,.24),'copper',bottom=.73)
+    b(head,(0,25.08,4.22),(1.05,.34,.18),'gilt')
+    b(chest,(0,18.02,0),(7.93,11.96,3.98),'bark',style='wood')
+    for s,side in sides():
+        b(head,(s*1.72,27.57,4.18),(1.44,.47,.19),'sun')
+        b(head,(s*2.52,26.36,4.08),(.61,.43,.18),'gilt')
+        b(head,(s*2.52,25.65,4.08),(.61,.91,.18),'copper',bottom=.45)
+        arm=m.bone(side+'_arm',(5*s,22,0))
+        b(arm,(s*6,18.03,0),(3.91,11.77,3.91),'bark',style='wood',v=1)
+        b(arm,(s*6,12.66,1.97),(3.35,.67,.23),'umber')
+        b(arm,(s*6,13.87,1.97),(3.57,.82,.22),'bronze')
+        leg=m.bone(side+'_leg',(1.9*s,12,0))
+        b(leg,(s*1.98,6,0),(3.89,11.95,3.9),'umber',style='wood')
+    m.export()
+
 def generate():
     from .fallback import layers
+    stand()
     for n in DYES:
         builds={}
         for piece,build in (('helmet',crown),('chestplate',cuirass),('leggings',tassets),('boots',boots)):

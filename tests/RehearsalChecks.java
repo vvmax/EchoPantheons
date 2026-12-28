@@ -93,7 +93,7 @@ public final class RehearsalChecks {
                 b.draw(g,width,height,0,0);
                 do{
                     for(int i=37;i<187&&!b.viewing();i++){
-                        int result=b.click(x+122,y+i);
+                        int result=b.click(x+192,y+i);
                         if(b.viewing())check(result<0&&result!=Page.BACK&&result!=Page.CLOSE,"remote click");
                     }
                     if(b.viewing()||b.scroll()==b.range())break;

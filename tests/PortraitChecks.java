@@ -11,8 +11,9 @@ import static dev.echopantheons.SandboxWorld.check;
 /** Sample the actual pixels shown in both editions, including the edge of
  * the portrait where hands, blades and heads are most easily lost. */
 public final class PortraitChecks {
-    private static Portrait.Skin skin(Kind kind)throws IOException{
-        try(InputStream in=Roster.resource("textures/entity/"+kind.id+".png")){
+    private static Portrait.Skin skin(Kind kind)throws IOException{return skin(kind.id);}
+    static Portrait.Skin skin(String key)throws IOException{
+        try(InputStream in=Roster.resource("textures/entity/"+key+".png")){
             BufferedImage image=ImageIO.read(in);
             int w=image.getWidth(),h=image.getHeight();
             return new Portrait.Skin(w,h,image.getRGB(0,0,w,h,null,0,w));
@@ -31,7 +32,7 @@ public final class PortraitChecks {
         check(visible?count>0:count==0,label+" pixels="+count);
         return rim;
     }
-    private static void write(File root,String name,BookView.Picture frame)throws IOException{
+    static void write(File root,String name,BookView.Picture frame)throws IOException{
         if(root==null)return;
         int n=frame.size;
         BufferedImage image=new BufferedImage(n,n,BufferedImage.TYPE_INT_RGB);

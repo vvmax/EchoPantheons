@@ -22,6 +22,7 @@ public final class Mesh {
         if(!Content.ITEMS.containsKey(item))throw new IllegalArgumentException(item);
         return new Mesh("held/"+item,1/16f);
     }
+    static Mesh stand(){return new Mesh("exhibit/stand",1/16f);}
     public static Mesh diadem(){return new Mesh("worn/heavens",1/16f);}
     public static Mesh worn(String item){
         if(!Content.ITEMS.containsKey(item)||!Content.ITEMS.get(item).armor)throw new IllegalArgumentException(item);

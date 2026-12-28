@@ -6,7 +6,7 @@ import static java.lang.Math.*;
 
 /** Local inspector for a previously revealed attack. It deliberately sends
  * no journal click, even when choosing another phase or moving the probe. */
-final class BattlePage {
+final class BattlePage extends BookView.Panel {
     private static final int PAPER=0xffffeabe,INK=0xff412c33,RUST=0xff823521,TEAL=0xff1d665e;
     private static final int X=108,Y=39,TRACK=107,WIDTH=185;
     private static final int[] RATES={1,2,4};
