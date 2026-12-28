@@ -116,7 +116,7 @@ public final class EchoClient implements ClientModInitializer {
             int tint=(s.pose.mode&Battle.SHADE)!=0&&mesh.key.equals("tsukuyomi")?0xff94ceff:s.color;
             if(b.vertices.length==0)return;
             int base=Mesh.light(s.lightCoords,s.pose.reflection(b));
-            int bright=Mesh.light(base,s.pose.runeLight());
+            int bright=Mesh.light(base,s.pose.inlay(b));
             nodes.submitCustomGeometry(stack,material,(pose,buffer)->{
                 float[] v=b.vertices,n=b.normals;
                 for(int i=0;i<v.length;i+=5){

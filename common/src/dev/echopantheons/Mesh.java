@@ -52,11 +52,13 @@ public final class Mesh {
         public final float[] vertices,normals;
         final int glowStart;
         final int falloff;
+        final boolean token;
         public final List<Bone> children=new ArrayList<>();
         private final int sign,joint,index,scout,wyrm,hound,chip,pit;
         private Bone(String name,DataInputStream in,int index)throws IOException{
             this.index=index;
             this.name=name;joint=Hoplite.index(name);
+            token=name.equals("true_pin")||name.equals("true_back")||name.equals("true_star");
             sign=name.startsWith("right")||name.contains("_right_")?-1:1;
             chip=name.startsWith("chip_")?name.charAt(5)-'0':-1;
             pit=name.startsWith("pit_")?name.charAt(4)-'0':-1;
@@ -120,7 +122,7 @@ public final class Mesh {
             if(name.equals("thunder_sign"))return p!=null&&(p.mode&Battle.SPIRIT)!=0;
             if(name.equals("bowl_water"))return p==null||(p.mode&Battle.BOW)==0;
             if(name.startsWith("chime_"))return p!=null&&p.drum==name.charAt(6)-'0';
-            if(name.equals("true_pin")||name.equals("true_star"))return p==null||(p.mode&Battle.SHADE)==0;
+            if(token)return p==null||(p.mode&Battle.SHADE)==0;
             if(name.equals("hound"))return p!=null&&p.hound;
             if(name.equals("kite"))return p!=null&&p.bird;
             if(name.equals("sleipnir"))return p!=null&&p.mounted;
@@ -425,7 +427,7 @@ public final class Mesh {
     public static final class Pose {
         public final float walk,age,breath,lift,recoil,twist,guard,casting,spring;
         float flight,spin,flightY,flightX;
-        final boolean gown,quadruped,hound,bird,mounted;
+        final boolean gown,quadruped,hound,bird,mounted,elite;
         final float pace,bob;
         final boolean hoplite,shaft,arrow,stone,dart;
         final float saddle;
@@ -456,8 +458,21 @@ public final class Mesh {
             if(rift!=null)return 7;
             return 0;
         }
+        // A shadow can disappear in a dark ritual or with fast graphics.
+        // Keep the real clasp, eyes or star readable from the first frame.
+        // The rim and the rest of the costume stay below the inlay.
+        int inlay(Bone b){
+            if(b.token&&fallen<=0&&(mode&Battle.PETRIFIED)==0)return max(14,runeLight());
+            return runeLight();
+        }
         int reflection(Bone b){
-            return b.falloff==15?0:max(0,weaponLight()-b.falloff);
+            if(fallen>0||(mode&Battle.PETRIFIED)!=0)return 0;
+            int local=b.falloff==15?0:max(0,weaponLight()-b.falloff);
+            if(b.token)return max(10,local);
+            // Preserve local shading. The face and shoulders separate first,
+            // then the lower silhouette, even with no sky light.
+            int ambient=elite?(b.falloff<3?6:b.falloff==3?5:4):3;
+            return max(ambient,local);
         }
         float facing(float current,float aim){
             if(still<=0)return current;
@@ -523,7 +538,7 @@ public final class Mesh {
             this(kind,age,speed,action,elapsed,null);
         }
         public Pose(Roster.Kind kind,float age,float speed,int action,float elapsed,Cue cue){
-            this.age=age;id=kind.id;
+            this.age=age;id=kind.id;elite=kind.elite;
             if(cue!=null&&cue.action!=action)cue=null;
             this.cue=cue;
             moving=cue!=null&&elapsed>=cue.wind-(kind.aquatic?6:0);

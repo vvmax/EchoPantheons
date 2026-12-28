@@ -112,7 +112,7 @@ public final class EchoClient extends EchoForge.Proxy {
             if(scale!=1)GL11.glScalef(scale,scale,scale);
             GL11.glRotatef(b.roll(pose),0,0,1);GL11.glRotatef(b.yaw(pose),0,1,0);GL11.glRotatef(b.pitch(pose),1,0,0);
             if(b==mesh.projectile?pose.flight==0:!pose.hidden())
-                Surface.draw(b,pose.reflection(b),pose.runeLight());
+                Surface.draw(b,pose.reflection(b),pose.inlay(b));
             for(Mesh.Bone child:b.children)draw(child,pose,mesh);
             GL11.glPopMatrix();
         }

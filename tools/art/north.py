@@ -162,7 +162,14 @@ def loki():
     b(C,(.91,32.71,3.57),(9.7,2.4,3.4),'pine',(0,0,-7),style='sash')
     b(C,(-3.55,32.63,5.31),(3.86,3.86,.47),'pitch',(0,0,45))
     clasp=m.bone('true_pin',(-3.55,32.63,5.34),C)
-    rivet(m,clasp,(-3.55,32.63,5.49),3.43,'gilt','jade')
+    # The green diamond and its split gold setting pin both ends of the
+    # scarf. A copy wears an empty socket even if shadows are disabled.
+    rivet(m,clasp,(-3.55,32.63,5.83),4.17,'gilt','jade')
+    for s in (-1,1):
+        m.beam(clasp,(-3.55+s*2.7,32.57,6.53),(-3.55+s*.89,30.77,6.53),.53,.56,'jade')
+    knot=m.bone('true_back',(0,30.42,-5.11),cloak)
+    b(knot,(0,30.42,-5.11),(4.25,4.25,1.14),'gilt',(0,0,45))
+    b(knot,(0,30.42,-5.86),(2.83,2.83,.77),'jade',(0,0,45))
     # Loaded cross-belt with a different token at each end.
     b(C,(0,21.21,0),(9.62,3.45,7.08),'hide',(0,0,13),style='leather')
     b(C,(0,21.15,3.65),(3.64,3.1,1.16),'bronze',(0,0,13),style='rivet')

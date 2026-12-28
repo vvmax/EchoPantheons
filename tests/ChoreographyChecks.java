@@ -418,9 +418,32 @@ public final class ChoreographyChecks {
         check(launch.weaponLight()>=8&&launch.runeLight()==15,"strike");
         Mesh body=new Mesh(k);
         check(launch.reflection(blade)>launch.reflection(joint(body,"head"))&&
-            launch.reflection(joint(body,"right_leg"))==0,"falloff");
+            launch.reflection(joint(body,"head"))>launch.reflection(joint(body,"right_leg")),"falloff");
         launch.fallen=20;
         check(launch.weaponLight()==0&&launch.runeLight()==0,"defeat");
+        for(boolean simple:new boolean[]{false,true}){
+            ClientPrefs.LOCAL.refresh(simple,simple);
+            int tokens=0;
+            for(Roster.Kind actor:Roster.ALL.values()){
+                Mesh rig=new Mesh(actor);
+                Mesh.Pose idle=new Mesh.Pose(actor,14,0,0,0);
+                Mesh.Pose copy=new Mesh.Pose(actor,14,0,0,0).with(Battle.SHADE);
+                for(Mesh.Bone b:rig.bones){
+                    if(b.vertices.length==0)continue;
+                    if(b.token){
+                        tokens++;
+                        check(b.visible(idle)&&!b.visible(copy),actor.id+" copy reveals "+b.name);
+                        check(b.glowStart<b.vertices.length&&idle.inlay(b)>=14,actor.id+" night clue "+b.name);
+                    }else{
+                        check(idle.reflection(b)>=3&&idle.reflection(b)<=(actor.group==5?7:6),actor.id+" silhouettes");
+                    }
+                    check(idle.inlay(b)>=idle.reflection(b),actor.id+" dark rune");
+                    check(Mesh.light(0xf000f0,idle.reflection(b))==0xf000f0,actor.id+" full brightness");
+                }
+            }
+            check(tokens==4,"missing clasp, back, eyes or star");
+        }
+        ClientPrefs.LOCAL.refresh(false,false);
         System.out.println(inlay+"/"+faces+" luminous faces, light channels preserved");
     }
     static void trails(){
