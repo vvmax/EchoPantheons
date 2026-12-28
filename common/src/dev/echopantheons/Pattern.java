@@ -114,7 +114,7 @@ final class Pattern {
                 double x=hammer?c.hammer(t):min(dive?c.limit:r,Motion.distance(c,t));
                 if(preview||hammer&&out.client){
                     out.box(0,-w,r,w,PATH);
-                    out.arrow(.38,0,min(3,r*.75),0,HAZARD);
+                    if(!c.returning(t))out.arrow(.38,0,min(3,r*.75),0,HAZARD);
                     if(hammer)out.arrow(r-.25,0,2.5,PI,HAZARD);
                 }
                 if(!active)return;

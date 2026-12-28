@@ -59,6 +59,22 @@ public final class Battle {
     private final Map<UUID,Integer> exposure=new HashMap<>();
     private final Map<UUID,Integer> lastGaze=new HashMap<>();
     private final Zones.Test test=new Zones.Test();
+    // Only the synchronous strike below may identify a missile to a native
+    // damage callback. Other damage by the same caster is not a projectile.
+    private int missile=-1;
+    int missile(){return missile;}
+    void intercept(Cue incoming,int part){
+        if(!active()||cast!=incoming||part<0||part!=missile)return;
+        if(move.shape.equals("shards")){
+            if(!cast.flyingShard(part,clock))return;
+            cast.u[part]=0;
+            dirty=true;
+            return;
+        }
+        // A caught throw cannot strike another participant or start a new
+        // return leg. Retire on the next tick with normal recovery.
+        reflected=true;
+    }
     private final Motion path=new Motion();
     private UUID marked;
     private int used;
@@ -617,9 +633,57 @@ public final class Battle {
         double a=px-x,b=pz-z,d=max(.2,hypot(a,b));
         f.strike(player,move,a/d,b/d,value);
     }
+    // A projectile can cross more than one player's feet in one tick. Resolve
+    // only those contacts in travel order, independently of server join order.
+    private static final class Contact implements Comparable<Contact> {
+        final Object player;
+        final UUID id;
+        final double depth,x,y,z;
+        Contact(Object actor,UUID id,double depth,double x,double y,double z){
+            player=actor;this.id=id;this.depth=depth;this.x=x;this.y=y;this.z=z;
+        }
+        public int compareTo(Contact other){
+            int d=Double.compare(depth,other.depth);
+            return d!=0?d:id.compareTo(other.id);
+        }
+    }
+    private ArrayList<Contact> line;
+    void consider(Fighter f,Object player,UUID uuid,double px,double py,double pz,
+                  double lookX,double lookZ,boolean grounded){
+        if(!active()||!cast.interceptable()){
+            affect(f,player,uuid,px,py,pz,lookX,lookZ,grounded);
+            return;
+        }
+        if(reflected||blocked||abs(py-cast.floor)>4||hit.contains(uuid))return;
+        if(test.sample(cast,clock,px,pz)!=Zones.HAZARD)return;
+        double depth=cast.along(px,pz);
+        if(cast.returning(clock))depth=-depth;
+        else if(move.shape.equals("shards")){
+            int index=cast.shardIndex(test.part,clock);
+            if(index<0)return;
+            double a=cast.v[index];
+            depth=depth*cos(a)+cast.across(px,pz)*sin(a);
+        }
+        if(line==null)line=new ArrayList<>(4);
+        line.add(new Contact(player,uuid,depth,px,py,pz));
+    }
+    void resolveShots(Fighter f){
+        if(line==null||line.isEmpty())return;
+        Cue original=cast;
+        try{
+            if(line.size()>1)line.sort(null);
+            for(Contact p:line){
+                if(cast!=original||reflected||!f.standing())break;
+                // Resample after each deflection. Facing comes from the
+                // defender in Protection. Projectiles never use gaze or footing.
+                affect(f,p.player,p.id,p.x,p.y,p.z,0,0,false);
+            }
+            if(cast==original)publish(f);
+        }finally{line.clear();}
+    }
     public void affect(Fighter f,Object player,UUID uuid,double px,double py,double pz,
                        double lookX,double lookZ,boolean grounded){
-        if(!busy()||warningOnly()||blocked||transitioning()||abs(py-cast.floor)>4)return;
+        if(!busy()||warningOnly()||blocked||reflected||transitioning()||abs(py-cast.floor)>4)return;
         if(kind.group==1&&Slavic.current(f,cast,clock,player,px,py,pz))return;
         if(kind.group==2&&Japan.current(f,cast,clock,player,px,py,pz))return;
         if(finale!=null&&Convergence.school(cast)){
@@ -642,6 +706,9 @@ public final class Battle {
             hit.add(uuid);f.mend(player,1);return;
         }
         if(result!=Zones.HAZARD&&result!=Zones.IMPACT)return;
+        // Cover can shorten the outward leg to one block. Do not hit
+        // someone twice on adjacent ticks at the reversal.
+        if(s.equals("hammer")&&clock-contact.getOrDefault(uuid,-12)<12)return;
         if((s.equals("ring")||s.equals("wave"))&&!grounded&&py-cast.floor>=.75)return;
         if(greek!=null&&Greek.shielded(f,cast,clock,test.part,px,py,pz))return;
         if(kind.group==2&&Japan.screened(f,cast,clock,test.part,px,py,pz))return;
@@ -687,7 +754,15 @@ public final class Battle {
         if(kind.id.equals("odin")&&s.equals("pierce")&&clock==16)bonus=-3;
         if(s.equals("axe")&&clock==20)bonus=-5;
         if(s.equals("rod")&&clock==36)bonus=-2;
-        if(move.damage+bonus>0)f.strike(player,move,a/length,b/length,move.damage+bonus);
+        if(move.damage+bonus<=0)return;
+        int previous=missile;
+        missile=-1;
+        if(s.equals("shards"))missile=cast.shardIndex(test.part,clock);
+        else if(cast.interceptable())missile=0;
+        try{
+            if(cast.returning(clock)){a=-dx;b=-dz;length=1;}
+            f.strike(player,move,a/length,b/length,move.damage+bonus);
+        }finally{missile=previous;}
     }
 
     /**

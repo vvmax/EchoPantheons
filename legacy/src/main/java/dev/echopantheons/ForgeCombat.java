@@ -107,9 +107,12 @@ public final class ForgeCombat {
         hit.magic=e.source.isMagicDamage()||e.source.isUnblockable();
         hit.missile=e.source.isProjectile();
         hit.fall=e.source==DamageSource.fall;
-        if(owner instanceof EchoMob)hit.from((EchoMob)owner,((EchoMob)owner).battle.cue());
+        if(hit.missile&&direct!=null&&direct!=owner&&!(direct instanceof EntityLivingBase)){
+            hit.trajectory(direct.motionX,direct.motionZ);
+            hit.discard=direct::setDead;
+        }
+        if(owner instanceof EchoMob)hit.from((EchoMob)owner,((EchoMob)owner).battle);
         if(hit.missile)hit.counter=amt->{
-            if(direct!=null&&direct!=owner&&!(direct instanceof EntityLivingBase))direct.setDead();
             if(owner instanceof EntityLivingBase&&ForgeTargets.hostile(p,owner))
                 owner.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p,p),amt);
         };

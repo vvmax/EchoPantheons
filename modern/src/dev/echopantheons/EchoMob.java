@@ -230,8 +230,9 @@ public final class EchoMob extends PathfinderMob implements Battle.Fighter,Life.
         if(battle.busy()||battle.sealed()||kind.elite&&battle.quiet()||battle.restingGuard())getNavigation().stop();
         if(battle.checking())for(Player p:world.players())if(valid(p)){
             Vec3 look=p.getLookAngle();
-            battle.affect(this,p,p.getUUID(),p.getX(),p.getY(),p.getZ(),look.x,look.z,p.onGround());
+            battle.consider(this,p,p.getUUID(),p.getX(),p.getY(),p.getZ(),look.x,look.z,p.onGround());
         }
+        battle.resolveShots(this);
     }
     @Override public boolean hurtServer(ServerLevel world,DamageSource source,float amount){
         if(source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)

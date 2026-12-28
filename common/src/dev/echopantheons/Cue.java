@@ -93,6 +93,20 @@ public final class Cue {
         }
     }
     double origin(){return origin(kind);}
+    boolean interceptable(){
+        switch(move.shape){
+            case "bolt":case "hammer":case "boulder":case "shards":return true;
+            default:return false;
+        }
+    }
+    boolean returning(double t){return move.shape.equals("hammer")&&duration>1&&t>=duration/2;}
+    boolean flyingShard(int i,double t){return i>=0&&i<marks&&t*.85<u[i];}
+    /** Zone numbers count only the live beams. Resolve the original index
+     * so stopping a short or deflected shard cannot redirect another one. */
+    int shardIndex(int part,int t){
+        for(int i=0;i<marks;i++)if(flyingShard(i,t)&&part--==0)return i;
+        return -1;
+    }
     double hammer(double t){return min(limit,min(1+t,duration-t));}
     void point(double a,double b){
         if(marks>=u.length)return;

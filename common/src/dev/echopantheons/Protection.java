@@ -13,18 +13,45 @@ public final class Protection {
     }
     public static final class Attack {
         final double x,z;
+        private double sourceX,sourceZ;
+        private Battle battle;
+        private int part=-1;
         public boolean frontal,magic,missile,fall,bypass,thunder;
         public Retort counter;
+        Runnable discard;
         public Battle.Fighter mob;
         public Cue cue;
         public Attack(double x,double z){this.x=x;this.z=z;frontal=true;}
         public Attack(){this.x=0;this.z=0;}
-        public Attack from(Battle.Fighter from,Cue cast){
+        // A fast arrow may already have crossed the player's centre.
+        // Its incoming velocity remains reliable even at point blank range.
+        void trajectory(double vx,double vz){
+            if(!missile||vx*vx+vz*vz<1e-10)return;
+            sourceX=-vx;sourceZ=-vz;
+        }
+        private boolean front(Hero p){
+            if(!frontal)return false;
+            return sourceX!=0||sourceZ!=0?p.facing(sourceX,sourceZ,.5):p.faces(x,z,.5);
+        }
+        private void stop(){
+            if(battle!=null)battle.intercept(cue,part);
+            if(discard!=null)discard.run();
+        }
+        Attack from(Battle.Fighter from,Battle action){
+            Cue cast=action.cue();
             mob=from;cue=cast;
             if(cast!=null){
                 magic|=cast.magic();
                 String shape=cast.move.shape;
-                missile|=shape.equals("hammer")||shape.equals("bolt")||shape.equals("shards")||shape.equals("boulder");
+                part=action.missile();
+                if(part>=0){
+                    battle=action;missile=true;
+                    if(shape.equals("shards")){
+                        double angle=cast.heading()+cast.v[part];
+                        trajectory(cos(angle),sin(angle));
+                    }else if(cast.returning(action.clock()))trajectory(-cast.dx,-cast.dz);
+                    else trajectory(cast.dx,cast.dz);
+                }
                 thunder=cast.kind.group==0&&shape.equals("ring")||cast.move.effect.equals("sky");
                 if(cast.has(Cue.FIELD))frontal=false;
                 if(cast.has(Cue.SKY)||shape.equals("sun")||shape.equals("half")||shape.equals("garden")
@@ -36,25 +63,26 @@ public final class Protection {
     }
     public static float reduce(Hero p,Attack threat,float amount){
         if(!Float.isFinite(amount)||amount<=0||threat.bypass||!p.alive()||p.creative())return amount;
-        Profile d=p.data();
         Condition s=p.state();
         long now=p.now();
         p.engaged();
-        s.shove=1;s.braced=false;
+        s.shove=1;s.braced=s.negated=false;
         if(!p.ready("rescued")||threat.fall&&s.buoy>now)return 0;
         double resist=0;
         if(threat.fall)resist+=.4*p.passive("feather_ward")+(p.armor(2)>=2?.15:0);
         if(threat.thunder&&p.armor(0)>=4)resist+=.15;
         amount*=(float)(1-min(.5,resist));
-        if(!threat.frontal||!p.faces(threat.x,threat.z,.5))return amount;
+        if(!threat.front(p))return amount;
         double stopped=0;
         boolean exact=false;
         if(s.reflect>now&&threat.missile){
             if(s.mirror.equals("kappa_shield")){
                 stopped=min(6,amount);
                 s.reflect=0;s.shove=.2;
+                threat.stop();
             }else if(!s.mirror.equals("moon_mirror")||amount<=10){
                 s.reflect=0;stopped=amount;s.shove=0;
+                threat.stop();
                 if(threat.counter!=null)threat.counter.returnShot(amount);
                 p.overlay(p.tr("§bСнаряд отражён","§bProjectile deflected"));
             }

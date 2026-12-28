@@ -251,8 +251,9 @@ public final class EchoMob extends EntityCreature implements Battle.Fighter,Life
         if(battle.checking())for(Object obj:worldObj.playerEntities){
             EntityPlayer p=(EntityPlayer)obj;if(!valid(p))continue;
             Vec3 look=p.getLookVec();
-            battle.affect(this,p,p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ,look.xCoord,look.zCoord,p.onGround);
+            battle.consider(this,p,p.getUniqueID(),p.posX,p.boundingBox.minY,p.posZ,look.xCoord,look.zCoord,p.onGround);
         }
+        battle.resolveShots(this);
     }
     @Override public boolean attackEntityFrom(DamageSource source,float amount){
         if(worldObj.isRemote)return false;

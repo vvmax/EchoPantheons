@@ -31,9 +31,104 @@ public final class DefenseChecks {
         check(Protection.reduce(p,straight,8)==8&&bounced[0]==10,"one shot");
         s.reflect=p.now()+40;s.mirror="kappa_shield";
         check(Protection.reduce(p,straight,8)==2&&bounced[0]==10,"water absorb only");
+        Attack fast=new Attack(p.x(),p.z()-1);
+        int[] caught={0};
+        fast.missile=true;fast.discard=()->caught[0]++;
+        fast.trajectory(0,1);
+        s.reflect=p.now()+40;s.mirror="kappa_shield";
+        check(Protection.reduce(p,fast,6)==6&&caught[0]==0&&s.reflect>p.now(),"rear arrow");
+        fast.trajectory(0,-1);
+        check(Protection.reduce(p,fast,6)==0&&caught[0]==1&&s.reflect==0,"arrow passed centre");
         Attack fall=new Attack();fall.fall=true;
         p.armor[2]=2;p.data().set("amulet","feather_ward");
         check(Protection.reduce(p,fall,12)==6,"max stacked reduction");
+    }
+    private static class Blocker extends Guest {
+        int bounced;
+        Blocker(SandboxWorld world){super(world);world.players.add(this);}
+        @Override public boolean damageBy(Battle.Fighter from,float amount,boolean magic){
+            Attack hit=new Attack(from.x(),from.z()).from(from,((Duel)from).b);
+            hit.magic|=magic;
+            if(hit.missile)hit.counter=value->bounced++;
+            life-=Protection.reduce(this,hit,amount);
+            return true;
+        }
+    }
+    private static void order(){
+        for(int variant=0;variant<4;variant++){
+            boolean back=(variant&1)!=0;
+            SandboxWorld w=new SandboxWorld();
+            Blocker p=new Blocker(w);Duel thor=new Duel("thor",w);
+            thor.at(6,0);Cue c=thor.start(1,1);
+            thor.at(3,6);
+            thor.skip(c.wind+(back?c.duration-6:5));
+            check(thor.hits==0&&c.hammer(thor.b.clock())==6,"hammer lane");
+            thor.at(back?7:5,0);p.lx=back?1:-1;p.lz=0;
+            p.hold("yata_shield");p.crouch=true;Powers.hand(p,null);
+            Guest other=w.guest();other.position=SandboxWorld.CENTER.offset(back?5:7,0);
+            for(int i=0;i<2;i++){
+                Guest q=(variant>>1)==i?p:other;
+                thor.b.consider(thor,q,q.id(),q.x(),q.y(),q.z(),q.lx,q.lz,true);
+            }
+            thor.b.resolveShots(thor);
+            check(p.bounced==1&&thor.hits==1&&other.life==20,"join order "+variant);
+        }
+    }
+    private static void intercept(){
+        // Look only at the return leg. A second player in the same lane
+        // cannot be hit by a projectile already caught by the first.
+        for(int variant=0;variant<4;variant++){
+            SandboxWorld w=new SandboxWorld();
+            Blocker p=new Blocker(w);
+            Duel thor=new Duel("thor",w);
+            thor.at(6,0);
+            Cue c=thor.start(1,1);
+            thor.at(3,6);
+            thor.skip(c.wind+c.duration/2);
+            thor.at(6,0);
+            p.lx=variant==0?-1:1;p.lz=0;
+            if(variant<2){
+                p.hold("blank_shield");p.using=true;check(p.raise(),"start guard");
+            }else{
+                p.hold(variant==2?"yata_shield":"kappa_shield");p.crouch=true;
+                check(Powers.hand(p,null),"mirror");
+            }
+            int budget=25;
+            while(thor.hits==0&&budget-->0)thor.next();
+            check(thor.hits==1&&thor.pushedX<-.99&&thor.b.missile()==-1,"return toward Thor");
+            double expected=variant==0?9:variant==1?3.6:variant==2?0:3;
+            check(Math.abs(1000-p.life-expected)<.001,"guarded wrong side "+variant+" "+p.life);
+            check(p.bounced==(variant==2?1:0),"only mirror sends damage back");
+            Guest ally=w.guest();ally.position=p.position;
+            thor.b.affect(thor,ally,ally.id(),p.x(),p.y(),p.z(),-1,0,true);
+            check(thor.hits==(variant<2?2:1),"intercepted hammer crossed the group");
+            if(variant>=2){
+                Battle after=new Battle(c.kind);after.load(thor.b.save(),0,0);
+                check(!after.busy(),"caught hammer revived after reload");
+                thor.next();check(!thor.b.busy()&&thor.b.quiet(),"normal recovery");
+            }
+        }
+        Duel shortFlight=new Duel("thor");
+        shortFlight.at(3,0);
+        shortFlight.world.place(SandboxWorld.CENTER.plus(4,1,0),"stone",0);
+        Cue clipped=shortFlight.start(1,1);
+        check(clipped.duration<12,"short flight fixture");shortFlight.finish();
+        check(shortFlight.hits==1,"double tap at clipped reversal");
+        // When the first shard has already hit a wall, zone 0 is the middle
+        // shard. Reflecting it must not suppress the third one.
+        SandboxWorld w=new SandboxWorld();
+        Blocker p=new Blocker(w);Duel smith=new Duel("cyclops_smith",w);
+        smith.at(6,0);p.lx=-1;p.lz=0;
+        Cue c=smith.start(2,1);c.u[0]=1;
+        p.hold("moon_mirror");p.equip();
+        smith.skip(c.wind);Powers.charm(p);smith.skip(7);
+        check(p.bounced==1&&p.life==1000&&c.u[0]==1&&c.u[1]==0&&c.u[2]>10,"wrong shard");
+        Cue copy=Cue.decode(c.kind,c.encode());
+        check(copy!=null&&copy.u[1]==0,"lost deflection on wire");
+        Smith[] mesh=Smith.scatter(copy,7,copy.kind.height);
+        check(mesh[0]==null&&mesh[1]==null&&mesh[2]!=null,"shard still visible");
+        check(smith.sample(copy,7,6.8,0)==Zones.VOID
+            &&smith.sample(copy,7,6.8*Math.cos(.36),6.8*Math.sin(.36))==Zones.HAZARD,"sibling shard");
     }
     static void control(){
         Guest p=new SandboxWorld().guest();
@@ -53,6 +148,9 @@ public final class DefenseChecks {
         p.tick(160);p.armor[4]=2;p.hold("aegis_shield");p.raise();p.using=true;
         for(int i=0;i<40;i++){s.gaze(p);p.tick(1);}
         check(Math.abs(s.gaze-51)<.01,"aegis and armor");
+        p.using=false;
+        s.reflect=p.now()+16;s.mirror="aegis_shield";s.gaze(p);
+        check(Math.abs(s.gaze-53.55)<.01,"lowered aegis reduced gaze");
         p.armor[0]=2;p.data().set("amulet","burial_ward");s.frost(p,120);
         check(s.ice==p.now()+20,"max duration reduction");
         check(p.chimes.contains(Chime.ROOT)&&p.chimes.contains(Chime.KNOT)&&p.chimes.contains(Chime.ICE),"control feedback");
@@ -146,7 +244,7 @@ public final class DefenseChecks {
         check(p.state().heat==0&&p.hp()==20,"cool off");
     }
     public static void main(String[] args){
-        block();control();death();sight();boundaries();
+        block();control();death();sight();boundaries();intercept();order();
         System.out.println("Guard, control immunity, line of sight, fate and XP verified");
     }
 }

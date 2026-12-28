@@ -76,9 +76,12 @@ public final class FabricCombat {
         hit.magic=source.is(DamageTypeTags.BYPASSES_ARMOR);
         hit.missile=source.is(DamageTypeTags.IS_PROJECTILE);
         hit.fall=source.is(DamageTypeTags.IS_FALL);
-        if(owner instanceof EchoMob spirit)hit.from(spirit,spirit.battle.cue());
+        if(hit.missile&&direct instanceof Projectile shot){
+            hit.trajectory(shot.getDeltaMovement().x,shot.getDeltaMovement().z);
+            hit.discard=shot::discard;
+        }
+        if(owner instanceof EchoMob spirit)hit.from(spirit,spirit.battle);
         if(hit.missile)hit.counter=amt->{
-            if(direct instanceof Projectile)direct.discard();
             if(owner instanceof LivingEntity mob&&FabricTargets.hostile(p,owner))
                 mob.hurtServer(p.level(),p.damageSources().indirectMagic(p,p),amt);
         };

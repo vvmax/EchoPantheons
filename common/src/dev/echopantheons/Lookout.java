@@ -27,7 +27,8 @@ final class Lookout {
             int lock=BossGauge.lock(c);
             tracking=lock<0&&local<lock;
             magic=c.magic()||c.action==Cue.PHASE;
-            direction=bearing(c.x-x,c.z-z,yaw);
+            int impact=local<0&&c.resume>0?c.resume:local;
+            direction=c.returning(impact)?bearing(c.dx,c.dz,yaw):bearing(c.x-x,c.z-z,yaw);
             attacker=BattleWords.name(c.kind,en);
             move=BattleWords.move(c,en);
             timer=remaining>0?BossGauge.seconds(remaining,en):en?"Now":"Сейчас";

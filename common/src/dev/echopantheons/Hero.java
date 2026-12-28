@@ -57,7 +57,9 @@ public abstract class Hero extends Pilgrim {
         motion(vx()+x,vy()+y,vz()+z,false);
     }
     public final boolean faces(double x,double z,double cosine){
-        double dx=x-x(),dz=z-z();
+        return facing(x-x(),z-z(),cosine);
+    }
+    final boolean facing(double dx,double dz,double cosine){
         double yaw=heading();
         return -dx*sin(yaw)+dz*cos(yaw)>=cosine*hypot(dx,dz)-1e-8;
     }

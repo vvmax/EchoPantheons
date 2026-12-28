@@ -487,9 +487,10 @@ final class Greek {
             case "fist":out.arc(0,0,0,r,0,toRadians(w),HAZARD);break;
             case "shards":
                 for(int i=0;i<c.marks;i++){
+                    if(!c.flyingShard(i,t))continue;
                     double d=min(c.u[i],(t+1)*.85),a=c.v[i];
                     if(time<0)out.beam(0,0,c.u[i],a,w,PATH);
-                    else if(t*.85<c.u[i]){
+                    else{
                         double start=max(0,d-.87);
                         out.beam(start*cos(a),start*sin(a),min(c.u[i],d+.87)-start,a,w,HAZARD);
                         if(out.client)out.ring(d*cos(a),d*sin(a),.39,.06,SHIELD);

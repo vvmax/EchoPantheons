@@ -103,7 +103,7 @@ public final class Condition {
         looked=now;
         double buildup=3;
         if(p.armor(4)>=2)buildup*=.85;
-        if(p.guarding()&&p.hand().equals("aegis_shield")||reflect>now&&mirror.equals("aegis_shield"))buildup*=.5;
+        if(p.guarding()&&p.hand().equals("aegis_shield"))buildup*=.5;
         gaze=min(100,gaze+buildup);
         if(now%4==0)p.overlay(p.tr("§7Камень • ","§7Stone • ")+(int)gaze+" / 100");
         if(gaze<100)return false;
