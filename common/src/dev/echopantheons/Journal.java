@@ -227,7 +227,9 @@ public final class Journal {
                 if(!post&&!d.keys().stream().anyMatch(k->k.startsWith("last.")&&d.get(k).equals(val))){
                     feedback=lang.tr("Метка больше недоступна.","This marker is no longer available.");return;
                 }
-                d.set("track",target.toString());d.set("trackName",post?"road"+slot:"pin");d.flag("estimated",false);
+                String label=post?"road"+slot:"pin";
+                if(!post)for(Camp camp:Camp.ALL)if(d.get(camp.location).equals(val)){label=camp.id;break;}
+                d.set("track",target.toString());d.set("trackName",label);d.flag("estimated",false);
                 if(post)go("map");
                 feedback=post?"":direction();return;
             }
@@ -359,6 +361,7 @@ public final class Journal {
             case "group":catalogue(Integer.parseInt(val));break;
             case "item":object(val);break;
             case "map":findings();break;
+            case "camp":camp(Camp.find(val));break;
             case "roads":roads(val.equals("edit"));break;
             case "charm":charm();break;
             case "claims":claims();break;
@@ -554,6 +557,9 @@ public final class Journal {
                 if(player.world().rules().school(index))link(LINK,"waystone",lang.tr("Найти руины","Locate ruins"),"!locate:"+index);
                 link(LINK,Content.SCHOOL[index]+"_helmet",lang.tr("Свойства доспехов","Armour set bonuses"),"item:"+Content.SCHOOL[index]+"_helmet");
                 link(LINK,"pantheon_codex",lang.tr("Обитатели и тактика","Local bestiary"),"school:bestiary"+index);
+                page.head(lang.tr("Лагеря","Camps"));
+                for(Camp c:Camp.ALL)if(c.school==index)
+                    link(LINK,"@"+c.host,c.title(lang)+" • "+lang.mob(Roster.ALL.get(c.host)),"camp:"+c.id);
             }
         }
         String last="";
@@ -976,6 +982,22 @@ public final class Journal {
             item("waystone",lang.tr("Рецепт путевых знаков","Waystone recipe"));
         }else link(lang.tr("Готово","Done"),"roads");
     }
+    private void camp(Camp c){
+        if(c==null){findings();return;}
+        Camp.migrate(player);
+        Kind host=Roster.ALL.get(c.host);
+        title(5,c.title(lang),lang.region(c.school)+" • "+lang.mob(host));
+        page.add(PORTRAIT,c.host,c.advice(lang),-1);
+        if(!enabled(c.host))page.status(false,disabled());
+        else page.text(lang.tr("Когда появляется • ","Arrives • ")+c.arrival(lang));
+        String pos=player.data().get(c.location);
+        if(!pos.isEmpty())link(BUTTON,"waystone",lang.tr("Отметить на карте • ","Mark on map • ")+Point.parse(pos).label(),"!track:"+pos);
+        else page.text(lang.tr("Прочитайте плиту у входа, чтобы запомнить место.","Read the entrance inscription to record this camp."));
+        link(LINK,"@"+host.id,lang.mob(host),"creature:"+host.id);
+        item(c.item);
+        link(LINK,Content.SCHOOL[c.school]+"_sign",lang.tr("Обитатели и тактика","Local bestiary"),"school:bestiary"+c.school);
+        link(LINK,"pantheon_codex",lang.tr("Карта находок","Map of discoveries"),"map");
+    }
     private void findings(){
         title(5,lang.tr("Карта находок","Map of discoveries"),lang.tr("Последние места • X, Y, Z","Last visits • X, Y, Z"));
         if(player.data().has("track")){
@@ -990,6 +1012,12 @@ public final class Journal {
         page.text(lang.tr("Если место ещё не найдено, указатель ведёт к возможной площадке. Там может оказаться другой биом. Вернитесь к карте, чтобы обновить направление.","Until a site is found, the marker points to a likely area. The biome may differ. Reopen this map to update the bearing."));
         page.head(lang.tr("Осмотренные места","Sites visited"));
         int found=0;
+        Camp.migrate(player);
+        for(Camp c:Camp.ALL){
+            String pos=player.data().get(c.location);
+            if(!pos.isEmpty()){link(LINK,"@"+c.host,c.title(lang)+" • "+Point.parse(pos).label(),"!track:"+pos);found++;}
+        }
+        // Keep unresolved legacy markers visible even without a site record.
         for(int i=0;i<5;i++){
             String pos=player.data().get("last.camp"+i);
             if(!pos.isEmpty()){link(LINK,Content.SCHOOL[i]+"_sign",lang.tr("Лагерь • ","Camp • ")+lang.region(i)+" "+pos,"!track:"+pos);found++;}
@@ -1329,10 +1357,10 @@ public final class Journal {
             Site target=null;long distance=Long.MAX_VALUE;
             for(Site s:w.archive().near(pos,28)){
                 if(s.has("camp")&&s.get("slab").equals(pos.toString())){
-                    int group=s.number("school")-1;
-                    if(!p.data().has("visited."+s.pos))Chime.DISCOVERY.send(p);
-                    p.data().flag("visited."+s.pos,true);p.data().set("last.camp"+group,s.pos.toString());
-                    open(p,"school:bestiary"+group,pos);return true;
+                    Camp c=Camp.at(s);
+                    if(c==null)continue;
+                    Camp.remember(p,s);
+                    open(p,"camp:"+c.id,pos);return true;
                 }
                 if(!s.named()||!w.at(s.pos).equals(s.scheme().controller))continue;
                 long d=s.pos.distanceSq(pos);

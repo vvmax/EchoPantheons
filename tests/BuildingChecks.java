@@ -45,6 +45,75 @@ public final class BuildingChecks {
             messages.add(archive.builds.command(this,"tester",action,key,8,8,messages::add));run();
         }
     }
+    // A campsite must work without breaking blocks, swimming or jumping.
+    static void walk(Monument p){
+        Point start=new Point(0,0,p.radius);
+        Set<Point> seen=new HashSet<>();
+        ArrayDeque<Point> line=new ArrayDeque<>();
+        line.add(start);
+        while(!line.isEmpty()){
+            Point a=line.remove();
+            if(Math.abs(a.x)>p.radius||Math.abs(a.z)>p.radius)continue;
+            Monument.Block below=p.at(a.x,-1,a.z);
+            if(below==null||below.id.equals("water")||p.at(a.x,0,a.z)!=null||p.at(a.x,1,a.z)!=null||!seen.add(a))continue;
+            for(int[] d:Blueprint.CARDINAL)line.add(a.offset(d[0],d[1]));
+        }
+        check(seen.contains(p.home)&&seen.contains(new Point(0,0,0)),p.id+" blocked host");
+        check(seen.contains(p.chest.offset(-1,0))&&p.at(p.chest.x,1,p.chest.z)==null,p.id+" inaccessible chest");
+        check(seen.contains(p.slab.offset(1,0)),p.id+" inaccessible map");
+        for(int[] d:Blueprint.CARDINAL){
+            Point edge=new Point(d[0]*p.radius,0,d[1]*p.radius);
+            check(seen.contains(edge),p.id+" blocked exit "+edge);
+        }
+    }
+
+    private static void anchor(Monument p,int x,int y,int z,Set<Point> reached,ArrayDeque<Point> todo){
+        if(y<0||y>Monument.HIGH||Math.max(Math.abs(x),Math.abs(z))>p.radius)return;
+        Monument.Block block=p.at(x,y,z);
+        if(block==null)return;
+        Point q=new Point(x,y,z);
+        if(reached.add(q))todo.add(q);
+    }
+
+    // Every solid assembly should connect by a face to a block at ground level.
+    static void supported(Monument p){
+        Set<Point> reached=new HashSet<>();
+        ArrayDeque<Point> todo=new ArrayDeque<>();
+        for(int i=-p.radius;i<=p.radius;i++)for(int j=-p.radius;j<=p.radius;j++)
+            if(p.at(i,-1,j)!=null)anchor(p,i,0,j,reached,todo);
+        while(!todo.isEmpty()){
+            Point q=todo.remove();
+            for(int[] d:Blueprint.CARDINAL)anchor(p,q.x+d[0],q.y,q.z+d[1],reached,todo);
+            anchor(p,q.x,q.y+1,q.z,reached,todo);
+            anchor(p,q.x,q.y-1,q.z,reached,todo);
+        }
+        List<String> problems=new ArrayList<>();
+        for(int x=-p.radius;x<=p.radius;x++)for(int z=-p.radius;z<=p.radius;z++)for(int y=0;y<=Monument.HIGH;y++){
+            Monument.Block b=p.at(x,y,z);
+            if(b==null)continue;
+            Point q=new Point(x,y,z);
+            if(p.at(x,-1,z)==null)problems.add("unbuilt "+q+" "+b.id);
+            else if(!reached.contains(q))problems.add("floating "+q+" "+b.id);
+            if(!b.id.equals("ritual_lamp")&&!b.id.equals(p.marker)&&!b.id.equals("water_bowl")
+                    &&!b.id.equals("ritual_basket"))continue;
+            Monument.Block lower=p.at(x,y-1,z);
+            // The offering basket is intentionally set on the surface of the pool.
+            if(b.id.equals("ritual_basket")&&p.id.equals("vodyanoy"))continue;
+            if(lower==null||lower.id.equals("water")||lower.id.equals("greek_marker")||lower.id.endsWith("_fence")
+                ||lower.id.endsWith("_slab")&&lower.mode==0||lower.id.endsWith("_stairs")&&lower.mode<4)
+                problems.add("base "+q+" "+b.id+" on "+(lower==null?"air":lower.id));
+        }
+        check(problems.isEmpty(),p.id+" unsupported parts "+problems.subList(0,Math.min(problems.size(),10)));
+    }
+    static void settlements(){
+        for(int i=0;i<5;i++)for(int j=0;j<2;j++){
+            Monument p=new Monument(Monument.camp(i,j),9L);
+            supported(p);walk(p);
+        }
+        for(String id:Content.RITES.keySet())if(!id.equals("nameless"))for(long seed:new long[]{-81,0,9,719,17290})
+            supported(new Monument(id,seed));
+    }
+
     static void structure(String id){
         TestLand w=new TestLand();
         w.command("build",id);
@@ -127,7 +196,7 @@ public final class BuildingChecks {
     public static void main(String[] args){
         for(String id:Content.RITES.keySet())if(!id.equals("nameless"))structure(id);
         for(int school=0;school<5;school++)for(int i=0;i<2;i++)structure(Monument.camp(school,i));
-        protection();regions();
+        protection();regions();settlements();
         System.out.println("World PASS 40 playable sites + 10 camps. Peak per tick "+peak+" writes, "+peakReads+" reads.");
     }
 }

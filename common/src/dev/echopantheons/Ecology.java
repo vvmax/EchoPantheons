@@ -223,7 +223,7 @@ public final class Ecology {
         boolean house=s.has("house"),camp=s.has("camp");
         if(s.has("guide")&&!present(s,0)&&now>=s.time(UNTIL[0])){
             String guide=s.get("guide");
-            if(house||guide.equals("dvergr_smith")||guide.equals("domovoy")||night==guide.equals("sacred_owl")){
+            if(house||Camp.anytime(guide)||night==Camp.nocturnal(guide)){
                 Point home=s.has("home")?Point.parse(s.get("home")):s.pos;
                 for(int c=0;c<9;c++)if(spawn(w,s,0,guide,around(w,home,c)))break;
             }

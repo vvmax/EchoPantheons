@@ -53,6 +53,46 @@ public final class DenChecks {
         public double y(){return position.y;}
         public double z(){return position.z+.5;}
     }
+    static void campMap(Language lang){
+        Town w=new Town();
+        Guest p=w.guest();p.language=lang;
+        Set<String> titles=new HashSet<>();
+        for(Camp c:Camp.ALL){
+            Monument plan=new Monument(c.id,9L);
+            Point origin=CENTER.offset(c.ordinal()*64,0),slab=origin.plus(plan.slab.x,plan.slab.y,plan.slab.z);
+            Site s=w.archive.register(origin);
+            s.flag("natural",true);s.set("camp",plan.type+1);s.set("school",plan.school+1);
+            s.set("slab",slab.toString());w.place(slab,"inscription",c.school);
+            Journal.open(p,"school:region"+c.school,null);
+            JournalChecks.click(p,c.title(lang));
+            check(p.page.title.equals(c.title(lang))&&!p.data().has(c.location),"preview spoiled camp "+c);
+            p.position=slab.offset(16,0);
+            check(!Journal.block(p,slab)&&!p.data().has(c.location),"long reach "+c);
+            p.position=slab.offset(1,0);
+            check(Journal.block(p,slab)&&titles.add(p.page.title)&&c.title(lang).equals(p.page.title),"missing title "+c);
+            check(p.data().has("visited."+origin)&&p.data().get(c.location).equals(origin.toString()),"missing camp "+c);
+            check(!p.data().seen(c.host)&&LanguageChecks.has(p,c.advice(lang))&&p.page.rows.stream().anyMatch(row->row.text.endsWith(c.arrival(lang))),"host "+c);
+            LanguageChecks.validate(p.page,lang);JournalChecks.render(p.page);
+            JournalChecks.click(p,lang.mob(Roster.ALL.get(c.host)));
+            check(p.page.title.equals(lang.mob(Roster.ALL.get(c.host))),"bestiary "+c);
+        }
+        check(titles.size()==10,"duplicate camp name");
+        p.data().set("last.camp0",p.data().get(Camp.SMITHY.location));
+        p.data().set(Camp.SMITHY.location,"");
+        p.data().set("last.camp4",CENTER.offset(0,2000).toString());
+        w.archive.read(w.archive.snapshot());
+        for(Camp c:Camp.ALL){
+            Journal.open(p,"map",null);
+            check(!p.data().has("last.camp0")&&p.data().has("last.camp4"),"migration");
+            LanguageChecks.validate(p.page,lang);JournalChecks.render(p.page);
+            JournalChecks.click(p,c.title(lang));
+            check(p.data().get("trackName").equals(c.id)&&p.data().get("track").equals(CENTER.offset(c.ordinal()*64,0).toString()),"pin "+c);
+            Language switched=Language.of(lang==Language.RU);
+            check(new Regions.Bearing(p.position,p.data().get("trackName"),true).describe(p.position,switched)
+                .startsWith(c.title(switched)),"language "+c);
+        }
+    }
+
     static void camps(){
         for(int i=0;i<5;i++)for(int j=0;j<2;j++){
             Town w=new Town();
@@ -68,6 +108,10 @@ public final class DenChecks {
             check(Ecology.hostiles(s)==6&&w.crowded<=3,"camp capacity "+i+"."+j+" "+Ecology.hostiles(s));
             check(s.has("room.0")&&w.npcs.stream().filter(n->n.life.room==0).count()==1,"unique guide");
             Neighbor keeper=w.npcs.stream().filter(n->n.life.room==0).findFirst().get();
+            if(i==2&&j==1){
+                Point bowl=Market.find(w,keeper);
+                check(bowl!=null&&w.at(bowl).equals("water_bowl"),"kappa did not find a pool offering");
+            }
             Town reloaded=new Town();
             reloaded.archive.read(w.archive.snapshot());
             reloaded.now=w.now;reloaded.clock=w.clock;reloaded.guest();
@@ -260,7 +304,7 @@ public final class DenChecks {
         }
     }
     public static void main(String[] args)throws Exception{
-        spatial();camps();crowdedWorld();trails();deals();guide();regionalAtlas();
+        spatial();camps();campMap(Language.RU);campMap(Language.EN);crowdedWorld();trails();deals();guide();regionalAtlas();
         System.out.println("Den PASS 10 camps, 300 districts, temporary camps, reload, spawn budgets, stock, guiding, home, crops");
     }
 }

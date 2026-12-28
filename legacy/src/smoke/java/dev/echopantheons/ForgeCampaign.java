@@ -36,6 +36,18 @@ final class ForgeCampaign extends CampaignCheck {
         this.base=level=base;
         player=(FakePlayer)((ForgeWorld.Visitor)p).player;
     }
+    @Override void checkFitting(Point at,Monument.Block part){
+        int expected=part.mode;
+        switch(part.id){
+            case "spruce_slab":case "sandstone_slab":expected|=1;break;
+            case "stone_brick_slab":expected|=5;break;
+            case "nether_brick_slab":expected|=6;break;
+            case "quartz_slab":expected|=7;break;
+            case "oak_slab":break;
+            default:check(root.at(at).equals(part.id),"wrong stairs "+part.id);
+        }
+        check(base.getBlockMetadata(at.x,at.y,at.z)==expected,"wrong orientation or slab "+part.id);
+    }
     @SuppressWarnings("unchecked")
     void verify(){
         level.playerEntities.add(player);

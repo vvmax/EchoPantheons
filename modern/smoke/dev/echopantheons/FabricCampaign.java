@@ -9,6 +9,10 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -41,6 +45,16 @@ final class FabricCampaign extends CampaignCheck {
             time(before);clock(clock);
             base.setRainLevel(0);base.setThunderLevel(0);
         }
+    }
+    @Override void checkFitting(Point at,Monument.Block part){
+        var state=base.getBlockState(FabricWorld.pos(at));
+        check(root.at(at).equals(part.id),"wrong block "+part.id);
+        if(part.id.endsWith("_stairs")){
+            var high=state.getValue(StairBlock.FACING);
+            int dir=high.getStepX()>0?0:high.getStepX()<0?1:high.getStepZ()>0?2:3;
+            int up=state.getValue(StairBlock.HALF)==Half.TOP?4:0;
+            check((dir|up)==part.mode,"stair orientation "+part.id);
+        }else check(state.getValue(SlabBlock.TYPE)==(part.mode==8?SlabType.TOP:SlabType.BOTTOM),"slab height "+part.id);
     }
     @Override void load(Transit w,Point center){
         ServerLevel next=((FabricWorld)w).level;

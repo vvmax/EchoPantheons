@@ -57,11 +57,9 @@ public final class Monument {
         blocks=new Block[side*side*(HIGH-LOW+1)];
         slab=new Point(-2,0,w+1);chest=new Point(2,0,w+1);
         home=camp?new Point(0,0,-2):new Point(w-1,0,3);
-        String[][] guides={{"dvergr_smith","northern_raven"},{"domovoy","polevik"},
-            {"kodama","kappa_scout"},{"temple_ibis","temple_ibis"},{"satyr","sacred_owl"}};
-        civilian=guides[school][camp?type:1];
+        civilian=Camp.get(school,camp?type:1).host;
         floor();
-        if(camp)camp();
+        if(camp)new Settlement(this).build();
         else{
             entrance();outer();dedication();functional();
         }
@@ -74,11 +72,11 @@ public final class Monument {
         supplies.put("bread",1+random.nextInt(3));
         if(!camp)supplies.put("paper",2);
     }
-    public static String camp(int school,int type){return "camp_"+school+"_"+type;}
+    public static String camp(int school,int type){return Camp.get(school,type).id;}
     int index(int x,int y,int z){return ((z+radius)*side+(x+radius))*(HIGH-LOW+1)+(y-LOW);}
     Block at(int x,int y,int z){return blocks[index(x,y,z)];}
-    private void put(int x,int y,int z,String id){put(x,y,z,id,0);}
-    private void put(int x,int y,int z,String id,int mode){
+    void put(int x,int y,int z,String id){put(x,y,z,id,0);}
+    void put(int x,int y,int z,String id,int mode){
         if(abs(x)>radius||abs(z)>radius||y<LOW||y>HIGH)
             throw new IllegalStateException(this.id+" "+id+" exceeds bounds at "+x+","+y+","+z);
         Block old=at(x,y,z);
@@ -110,12 +108,12 @@ public final class Monument {
         return abs(x)<=20&&abs(z)<=20&&y>=LOW&&y<=HIGH&&s.scheme().relative(s.pos,p)==null
             &&s.get("decor").contains(decoration(x,y,z,lamp));
     }
-    private void bar(int x,int y,int z,int X,int Y,int Z,String id){
+    void bar(int x,int y,int z,int X,int Y,int Z,String id){
         for(int i=min(x,X);i<=max(x,X);i++)for(int j=min(y,Y);j<=max(y,Y);j++)
             for(int k=min(z,Z);k<=max(z,Z);k++)put(i,j,k,id);
     }
-    private void post(int x,int z,int a,int b,String key){bar(x,a,z,x,b,z,key);}
-    private void light(int x,int y,int z){put(x,y,z,"ritual_lamp",1);}
+    void post(int x,int z,int a,int b,String key){bar(x,a,z,x,b,z,key);}
+    void light(int x,int y,int z){put(x,y,z,"ritual_lamp",1);}
     private void top(int x,int z,int h){
         post(x,z,0,h-1,pillar);put(x,h,z,carved);light(x,h+1,z);
     }
@@ -191,8 +189,10 @@ public final class Monument {
                         bar(s*i,9+h-i,w-1,s*i,9+h-i,w+1,"spruce_log");
                         bar(s*i,10+h-i,w-1,s*i,10+h-i,w+1,base);
                     }
-                    put(s,11+h,w,pillar);put(2*s,12+h,w,pillar);put(2*s,13+h,w,carved);
+                    post(s,w,10+h,11+h,pillar);post(2*s,w,11+h,12+h,pillar);put(2*s,13+h,w,carved);
                     put(s*3,5+h,w+1,dye);put(s*3,4+h,w+1,marker);
+                    put(s*3,3+h,w+1,"spruce_stairs",s<0?5:4);
+                    post(s*4,w+1,3,3+h,wood);
                 }
                 bar(-4,5+h,w,4,5+h,w,pillar);put(0,6+h,w,carved);light(0,7+h,w);
                 break;
@@ -211,7 +211,7 @@ public final class Monument {
                     put(3*s,4+h,w,"red_wool");
                     put(3*s,3+h,w,"white_wool");
                 }
-                bar(-4,5+h,w,4,5+h,w,dye);put(0,6+h,w+1,marker);
+                bar(-4,5+h,w,4,5+h,w,dye);put(0,5+h,w+1,pillar);put(0,6+h,w+1,marker);
                 break;
             case 2:torii(w,4,h+1);break;
             case 3:
@@ -256,7 +256,7 @@ public final class Monument {
         bar(-span-2,top-2,z,span+2,top-2,z,dye);
         bar(-span-2,top,z,span+2,top,z,dye);
         bar(-span-1,top+1,z,span+1,top+1,z,carved);
-        put(0,top-1,z,wood);put(0,top-1,z+1,marker);
+        put(0,top-1,z,wood);put(0,top-2,z+1,wood);put(0,top-1,z+1,marker);
     }
     private void sun(int x,int y,int z){
         for(int u=-2;u<=2;u++)for(int v=-2;v<=2;v++)if(abs(u)+abs(v)<=3)
@@ -309,7 +309,8 @@ public final class Monument {
                 if(school==3){
                     obelisk(x,z,h+2);
                 }else if(school==4){
-                    column(x,z,h);put(x,h+1,z,marker);light(x,h+2,z);
+                    column(x,z,h);light(x,h+1,z);
+                    put(x+d,1,z,marker);
                     if(grand){
                         for(int t:new int[]{1,-1}){
                             put(x,8,z+t,plain);put(x+t,8,z,plain);
@@ -327,6 +328,7 @@ public final class Monument {
                     for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++)if(max(abs(i),abs(j))==2)
                         put(x+i,h-3+(min(abs(i),abs(j))==2?1:0),z+j,carved);
                     for(int i:new int[]{-1,1}){
+                        for(int j:new int[]{-2,2})put(x+i,h-2,z+j,carved);
                         light(x+i,h,z);light(x,h,z+i);
                         put(x+i,h-1,z,dye);put(x,h-1,z+i,dye);
                     }
@@ -341,7 +343,7 @@ public final class Monument {
                     if(school==1){
                         bar(x-2,h,z,x+2,h,z,wood);put(x,h+1,z,dye);
                     }else{
-                        put(x+d,h+1,z,wood);put(x+2*d,h+2,z,carved);
+                        put(x+d,h+1,z,wood);put(x+2*d,h+1,z,pillar);put(x+2*d,h+2,z,carved);
                     }
                 }
             }
@@ -349,7 +351,7 @@ public final class Monument {
             else if(school==4)column(d*w,0,7);
             else{
                 top(d*w,0,grand?7:4);
-                if(school==0)put(d*w,2,1,marker);
+                if(school==0){put(d*w,1,1,wood);put(d*w,2,1,marker);}
             }
         }
         if(covered){
@@ -359,7 +361,7 @@ public final class Monument {
                 int edge=max(abs(x),abs(z)),y=eave+(w-edge)/4;
                 put(x,y,z,edge==w||x%5==0||z%5==0?base:wood);
                 if((w-edge)%4==0)put(x,y-1,z,carved);
-                if(edge==4&&(x==0||z==0))put(x,y-2,z,"glowstone");
+                if(edge==4&&(x==0||z==0)){put(x,y-1,z,carved);put(x,y-2,z,"glowstone");}
             }
             for(int s:new int[]{-1,1})for(int t=-w;t<=w;t+=4){
                 if(t>=-3&&t<=3)continue;
@@ -413,14 +415,14 @@ public final class Monument {
             case "odin":
                 for(int s:new int[]{-1,1}){
                     for(int n=0;n<6;n++)bar(s*(n+2),6+n/2,z,s*(n+2),9+n,z,wood);
-                    put(3*s,9,z+1,marker);light(3*s,10,z+1);
+                    put(3*s,8,z+1,carved);put(3*s,9,z+1,marker);light(3*s,10,z+1);
                 }
                 break;
             case "loki":case "veles":case "medusa":
                 for(int s:new int[]{-1,1})for(int n=0;n<9;n++){
                     int x=(int)round(1.6*sin(n*.88))*s+6*s;
                     put(x,n,z,pillar);put(x+s,n,z,pillar);
-                    if(n==8){put(x,9,z,carved);light(x,n,z+1);}
+                    if(n==8){put(x,9,z,carved);put(x,n-1,z+1,carved);light(x,n,z+1);}
                 }
                 break;
             case "perun":case "stribog":case "fujin":case "raijin":
@@ -494,41 +496,5 @@ public final class Monument {
         }
         if(layout.rite.has("grove"))for(int s:new int[]{-1,1})for(int t:new int[]{-1,1})
             for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)put(6*s+x,3,5*t+z,"oak_leaves");
-    }
-    private void camp(){
-        // A camp has a free centre and two separate exits. Its lean-to shelters a guide.
-        String cloth=school==3?"orange_wool":school==4?"cyan_wool":"red_wool";
-        bar(-3,-1,-5,3,-1,-1,wood);
-        for(int s:new int[]{1,-1}){
-            post(s*3,-5,0,4,pillar);
-            post(s*3,-1,0,3,pillar);
-            for(int n=1;n<5;n++)put(5*s,0,n-2,base);
-            put(s*3,0,3,wood);put(s*3,1,3,marker);
-            if(school==2)put(s*3,2,3,carved);
-            else light(s*3,2,3);
-        }
-        for(int i=-4;i<=4;i++)for(int z=-6;z<=0;z++){
-            int y=school==0||school==1?6-abs(i)/2:4+(z<=-4?1:0);
-            put(i,y,z,school==3||school==4?(i%2==0?cloth:"white_wool"):school==2?carved:wood);
-            if(i==-4||i==4)put(i,y-1,z,cloth);
-        }
-        bar(-3,0,-5,3,2,-5,type==0?base:wood);
-        for(int i=-2;i<=2;i++)put(i,2,-5,i%2==0?dye:"glass");
-        if(type==0){
-            put(2,0,-4,school==0?"anvil":"crafting_table");
-            put(-2,0,-4,base);put(-2,1,-4,"water_bowl",1);
-        }else{
-            put(-2,0,-4,"hay_block");put(2,0,-4,wood);light(2,1,-4);
-            for(int x=-2;x<=2;x++)put(x,-1,3,"water");
-        }
-        if(school==2)torii(w-1,3,-1);
-        for(int s:new int[]{1,-1}){
-            post(s*3,-5,3,school==0||school==1?5:4,pillar);
-            post(s*3,-1,3,school==0||school==1?4:3,pillar);
-        }
-        if(school==3)obelisk(-5,-4,7);
-        if(school==4)column(-5,-4,5);
-        if(school==0||school==1)top(-5,-4,4);
-        put(0,0,1,base);light(0,1,1);
     }
 }

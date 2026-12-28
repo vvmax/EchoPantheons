@@ -115,12 +115,19 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
             case "quartz_pillar":key="quartz_block";mode=2;break;
             case "oak_fence":key="fence";break;
             case "nether_bricks":key="nether_brick";break;
+            case "bricks":key="brick_block";break;
             case "anvil":mode=0;break;
+            case "oak_slab":key="wooden_slab";break;
+            case "spruce_slab":key="wooden_slab";mode|=1;break;
+            case "sandstone_slab":key="stone_slab";mode|=1;break;
+            case "stone_brick_slab":key="stone_slab";mode|=5;break;
+            case "nether_brick_slab":key="stone_slab";mode|=6;break;
+            case "quartz_slab":key="stone_slab";mode|=7;break;
             default:
                 if(id.endsWith("_wool")||id.endsWith("_terracotta")){
                     key=id.endsWith("_wool")?"wool":"stained_hardened_clay";
                     mode=Arrays.asList("white","orange","magenta","light_blue","yellow","lime","pink","gray",
-                        "silver","cyan","purple","blue","brown","green","red","black").indexOf(id.substring(0,id.indexOf('_')));
+                        "light_gray","cyan","purple","blue","brown","green","red","black").indexOf(id.substring(0,id.lastIndexOf('_')));
                     if(mode<0)throw new IllegalArgumentException(id);
                 }
         }

@@ -26,6 +26,7 @@ abstract class CampaignCheck {
         this.p=player;this.bench=bench;root=(Transit)p.world();
     }
     abstract void load(Transit w,Point center);
+    abstract void checkFitting(Point at,Monument.Block part);
     abstract void time(long tick);
     abstract void weather(Rite rite);
     abstract void move(Point point);
@@ -87,6 +88,7 @@ abstract class CampaignCheck {
                     check(root.decorate(at,part.id,part.mode),id+" decoration "+key);
                     String block=root.at(at);
                     check(!block.equals("air")&&!block.equals("unloaded"),id+" empty "+key);
+                    if(part.id.endsWith("_stairs")||part.id.endsWith("_slab"))checkFitting(at,part);
                     if(Content.ITEMS.containsKey(part.id))
                         check(block.equals(part.id)&&root.mode(at)==part.mode,id+" fixture "+key);
                     if(part.id.equals("oak_leaves")||part.id.equals("grass_block")||part.id.endsWith("_log"))

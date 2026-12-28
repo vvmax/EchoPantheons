@@ -108,6 +108,8 @@ public final class Regions {
         private String label(Language lang){
             Roster.Kind k=Roster.ALL.get(title);
             if(k!=null)return lang.mob(k);
+            Camp camp=Camp.find(title);
+            if(camp!=null)return camp.title(lang);
             if(title.startsWith("road")&&title.length()==5){
                 int slot=title.charAt(4)-'0';
                 if(slot>=0&&slot<Waystones.CAPACITY)return lang.tr("Путевой знак №","Waystone #")+(slot+1);
@@ -183,7 +185,8 @@ public final class Regions {
                     if(s==null||!s.found()||s.number("school")!=school+1||s.named()&&!w.rules().enabled(s.id()))continue;
                     if(viewer.has("visited."+dest)==unvisited)continue;
                     nearest=d;
-                    result=new Bearing(dest,s.named()?s.id():"camp"+school,true);
+                    Camp camp=Camp.at(s);
+                    result=new Bearing(dest,s.named()?s.id():camp!=null?camp.id:"camp"+school,true);
                 }else if(slot.enabled&&unvisited&&d<=potential&&slot.kind==0){
                     if(group<0)candidates.add(slot);
                     else{

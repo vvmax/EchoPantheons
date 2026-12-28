@@ -18,6 +18,12 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.*;
 
@@ -85,6 +91,21 @@ final class FabricWorld extends FabricContent.Field implements Transit {
     @Override public boolean decorate(Point p,String id,int mode){
         if(!ready(p.x,p.z))return false;
         BlockPos at=pos(p);
+        if(id.endsWith("_stairs")||id.endsWith("_slab")){
+            var state=BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id)).defaultBlockState();
+            if(state.getBlock() instanceof StairBlock){
+                Direction high=switch(mode&3){
+                    case 0 -> Direction.EAST;
+                    case 1 -> Direction.WEST;
+                    case 2 -> Direction.SOUTH;
+                    default -> Direction.NORTH;
+                };
+                state=state.setValue(StairBlock.FACING,high).setValue(StairBlock.HALF,(mode&4)==0?Half.BOTTOM:Half.TOP);
+            }else if(state.getBlock() instanceof SlabBlock)
+                state=state.setValue(SlabBlock.TYPE,(mode&8)==0?SlabType.BOTTOM:SlabType.TOP);
+            else return false;
+            return level.setBlock(at,state,2)||level.getBlockState(at)==state;
+        }
         if(id.equals("oak_leaves")){
             var state=net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true);

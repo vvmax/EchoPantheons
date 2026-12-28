@@ -174,6 +174,11 @@ public final class Market {
                 for(int y=2;y<=7;y++)if(w.solid(q.plus(0,y,0))){roof=true;break;}
                 if(!roof)continue;
                 sign=q;
+            }else if(id.equals("kappa_scout")&&Camp.at(s)==Camp.POOL){
+                for(int x:new int[]{-3,3}){
+                    Point q=s.pos.plus(x,1,4);
+                    if(w.at(q).equals("water_bowl")&&q.distanceSq(from)<sign.distanceSq(from))sign=q;
+                }
             }else if(id.equals("kappa_scout")&&s.named()){
                 for(int a:new int[]{-2,2})for(int b:new int[]{-2,2}){
                     Point q=s.pos.offset(a,b);
