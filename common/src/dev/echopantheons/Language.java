@@ -46,6 +46,41 @@ enum Language {
         if(count==last)return "";
         return (count==1?tr("Фаза ","Phase "):tr("Фазы ","Phases "))+list;
     }
+    /** One-based action, also used to generate the player reference. */
+    String timing(Kind k,int action){
+        Roster.Move m=k.moves[action-1];
+        String wind=tr("Замах ","Wind-up ")+duration(m.wind);
+        if(k.rank.equals("final")){
+            if(action<=Convergence.SHADOW)
+                wind=tr("Знак ","Sign ")+duration(Convergence.PROMPT)+" + "+wind;
+            if(action==Convergence.ROOT_SPEAR||action==Convergence.GLASS_SUN){
+                int when=action==Convergence.ROOT_SPEAR?Convergence.SECOND:Convergence.NOON;
+                int first=Convergence.power(action,0,m.damage),second=Convergence.power(action,when,m.damage);
+                return wind+tr(", второй удар через ",", next hit after ")+duration(when)
+                    +tr(" • урон "," • damage ")+first+" + "+second+tr(", всего до ",", up to ")+Convergence.CAP;
+            }
+        }else{
+            int base=Sequence.summons(k,m,1),extra=0,count=0;
+            StringJoiner variants=new StringJoiner(", ");
+            for(int phase=2;phase<=k.phase(0);phase++)if(k.inPhase(action,phase)){
+                int n=Sequence.wind(k,action,phase,false);
+                if(n!=m.wind)wind+=tr(", во второй фазе ",", phase 2 ")+duration(n);
+                if(Sequence.secondary(k,action,phase)){
+                    extra=Sequence.wind(k,action,phase,true);
+                    variants.add(Integer.toString(phase));count++;
+                }
+            }
+            if(count>0)wind+=tr(", в связке ",", as a follow-up ")+duration(extra)
+                +(count==1?tr(" (фаза "," (phase "):tr(" (фазы "," (phases "))+variants+")";
+            if(base>0){
+                int next=Sequence.summons(k,m,2);
+                return wind+tr(" • призыв до "," • summons up to ")+base
+                    +(base==next?"":tr(", во второй фазе до ",", in phase 2 up to ")+next);
+            }
+        }
+        return wind+(m.damage>0?tr(" • базовый урон "," • base damage ")+m.damage:"")
+            +((m.flags&Cue.MAGIC)!=0?tr(" • магия"," • magic"):"");
+    }
     String region(int index){return (this==EN?REGIONS:Content.REGION)[index];}
     String tab(int index){return (this==EN?TABS:Page.TABS)[index];}
     String dir(int index){return (this==EN?DIR:Blueprint.DIR)[index];}

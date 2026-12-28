@@ -46,9 +46,11 @@ jobs:
       - name: Check both mod jars
         if: ${{ !cancelled() }}
         run: python3 tools/check_builds.py
-      - name: Check the ritual and crafting references
+      - name: Check the attack, ritual and crafting references
         if: ${{ !cancelled() }}
-        run: python3 tools/economy.py --check
+        run: |
+          python3 tools/guide.py --check
+          python3 tools/economy.py --check
       - name: Export and test the offline art album
         if: ${{ !cancelled() }}
         run: |

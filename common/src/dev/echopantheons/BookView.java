@@ -13,6 +13,7 @@ public final class BookView {
         void item(String key,int x,int y);
         void clip(int x,int y,int w,int h);
         void unclip();
+        void map(BattleMap map,int x,int y);
     }
     private static final int PAPER=0xffffe9ab,INK=0xff412c33,RUST=0xff853727,FADE=0xff73543e,
         GREEN=0xff1f6048,GOLD=0xffffcd68,BLUE=0xff253b5a;
@@ -20,16 +21,28 @@ public final class BookView {
     private static final int TOP=37,BOTTOM=187,X=106,WIDTH=183,HEIGHT=BOTTOM-TOP;
     private final Page page;
     private PreferencePage prefs;
+    private BattlePage replay;
+    public boolean viewing(){return replay!=null;}
+    public boolean panel(){return settings()||viewing();}
+    public void tick(){if(replay!=null)replay.advance();}
+    public boolean leavePanel(){
+        if(viewing()){replay=null;return true;}
+        return leaveSettings();
+    }
     private boolean localEnglish;
     public void language(boolean en){localEnglish=en;}
     public boolean settings(){return prefs!=null;}
     public boolean leaveSettings(){if(prefs==null)return false;prefs=null;return true;}
-    public void adjust(int dx){if(prefs!=null)prefs.change(dx);}
+    public void adjust(int dx){
+        if(prefs!=null)prefs.change(dx);
+        else if(viewing())replay.adjust(dx);
+    }
     private final List<Line> lines=new ArrayList<>();
     private boolean initial=true;
     private int leaf(){return scroll/HEIGHT;}
     public void turn(int by){
         if(!laidOut||prefs!=null)return;
+        if(viewing()){replay.adjust(by*10);return;}
         scroll=Math.min(max,Math.max(0,scroll+by*HEIGHT));
     }
     private int scroll,max,selected=CLOSE;
@@ -53,10 +66,15 @@ public final class BookView {
     public int range(){return max;}
     public void scroll(int pixels){
         if(prefs!=null){prefs.move(Integer.signum(pixels));return;}
+        if(viewing()){if(pixels!=0)replay.adjust(Integer.signum(pixels));return;}
         turn(Integer.signum(pixels));
     }
-    public void first(){scroll=0;}
-    public void last(){scroll=max;}
+    public void first(){if(viewing())replay.seek(0);else scroll=0;}
+    public void last(){if(viewing())replay.seek(replay.end());else scroll=max;}
+    public void drag(int x,int y){
+        if(viewing())replay.drag(x-offsetX,y-offsetY);
+        else drag(y);
+    }
     public void drag(int y){
         int range=HEIGHT-knobHeight;
         if(range>0){
@@ -64,16 +82,21 @@ public final class BookView {
             scroll=HEIGHT*((at*(max/HEIGHT)+range/2)/range);
         }
     }
-    public boolean slider(){return selected==SLIDER;}
+    public boolean slider(){return viewing()?replay.dragging():selected==SLIDER;}
     private boolean layerButton(int y){return over(X+125,y+26,58,16);}
     public int click(int x,int y){
         mx=x-offsetX;my=y-offsetY;selected=PASS;
         if(!laidOut)return PASS;
         if(over(282,10,14,14))selected=CLOSE;
         if(over(12,192,74,19)){
-            if(leaveSettings())return PASS;
+            if(leavePanel())return PASS;
             if(!page.back||mx>=64){prefs=new PreferencePage(ClientPrefs.LOCAL);return PASS;}
             selected=BACK;
+        }
+        if(viewing()){
+            if(selected==CLOSE)return CLOSE;
+            replay.click(mx,my);
+            return PASS;
         }
         for(int i=0;i<TABS.length;i++)if(over(12,42+i*18,75,17))selected=TAB+i;
         if(prefs!=null){
@@ -83,7 +106,9 @@ public final class BookView {
         }
         if(over(X,TOP,WIDTH,HEIGHT)){
             int a=my-TOP+scroll;
-            for(Line line:lines)if(line.row.button>=0&&a>=line.top&&a<line.top+line.height-1){
+            for(Line line:lines)if(a>=line.top&&a<line.top+line.height-1){
+                if(line.row.kind==REPLAY){replay=BattlePage.open(line.row,page.english);return PASS;}
+                if(line.row.button<0)continue;
                 if(line.row.kind==PLAN&&!layerButton(TOP+line.top-scroll))continue;
                 selected=line.row.button;break;
             }
@@ -130,12 +155,12 @@ public final class BookView {
             if(r.kind==PORTRAIT||r.kind==PICTURE)w-=72;
             if(r.kind==GOOD||r.kind==BAD)w-=12;
             if(r.kind==HEAD)w-=5;
-            if(r.kind==LINK||r.kind==CARD||r.kind==BUTTON||r.kind==WARN)w-=r.icon.isEmpty()?14:35;
+            if(r.kind==LINK||r.kind==CARD||r.kind==BUTTON||r.kind==WARN||r.kind==REPLAY)w-=r.icon.isEmpty()?14:35;
             List<String> words=r.kind==PLAN||r.kind==RECIPE?Collections.emptyList():wrap(g,r.text,w);
             int h=Math.max(12,words.size()*11+3);
             switch(r.kind){
                 case HEAD:h+=5;break;
-                case LINK:case CARD:case BUTTON:case WARN:h=Math.max(r.icon.isEmpty()?18:22,h+4);break;
+                case LINK:case CARD:case BUTTON:case WARN:case REPLAY:h=Math.max(r.icon.isEmpty()?18:22,h+4);break;
                 case PORTRAIT:case PICTURE:h=Math.max(68,h+4);break;
                 case PLAN:h=132;break;
                 case RECIPE:h=65;break;
@@ -161,8 +186,18 @@ public final class BookView {
             if(line.row.kind==HEAD&&i+1<entries.size()){
                 last++;keep+=entries.get(last).height;
             }
-            if(last+1<entries.size()&&entries.get(last+1).row.kind==RECIPE)
+            if(last+1<entries.size()&&(entries.get(last+1).row.kind==RECIPE||entries.get(last+1).row.kind==REPLAY))
                 keep+=entries.get(last+1).height;
+            // Prefer a complete move, including its replay, on one leaf.
+            if(line.row.kind==HEAD){
+                int group=line.height;
+                for(int j=i+1;j<entries.size()&&j<=i+4;j++){
+                    int type=entries.get(j).row.kind;
+                    if(type!=TEXT&&type!=REPLAY)break;
+                    group+=entries.get(j).height;
+                    if(type==REPLAY&&group<=HEIGHT){keep=group;break;}
+                }
+            }
             if(keep>HEIGHT)keep=line.height;
             int used=y%HEIGHT;
             if(used+keep>HEIGHT)y+=HEIGHT-used;
@@ -189,9 +224,9 @@ public final class BookView {
     private void row(Canvas g,Line f,int y){
         Row e=f.row;
         int h=f.height;
-        boolean hover=e.button>=0&&my>=TOP&&my<BOTTOM&&over(X,y,WIDTH,h-1);
+        boolean hover=(e.button>=0||e.kind==REPLAY)&&my>=TOP&&my<BOTTOM&&over(X,y,WIDTH,h-1);
         if(e.kind==PLAN)hover=hover&&layerButton(y);
-        if(hover)selected=e.button;
+        if(hover&&e.button>=0)selected=e.button;
         int mid=y+(h-f.words.size()*11)/2+1;
         switch(e.kind){
             case HEAD:
@@ -209,6 +244,10 @@ public final class BookView {
                 if(e.kind==PORTRAIT)g.texture("bestiary/"+e.icon,offsetX+X+3,offsetY+y+5,56,56);
                 else g.texture("item/"+e.icon,offsetX+X+7,offsetY+y+9,48,48);
                 words(g,f,X+68,y+6,INK);break;
+            case REPLAY:
+                box(g,X,y,WIDTH,h-1,hover?0xff316a6e:0xff254956);
+                for(int i=0;i<5;i++)box(g,X+8+i,y+h/2-5+i,1,10-i*2,GOLD);
+                words(g,f,X+24,mid,PAPER);break;
             case LINK:case BUTTON:case WARN:case CARD:
                 boolean bold=e.kind==BUTTON||e.kind==WARN;
                 int base=bold?(e.kind==WARN?0xff833d2e:0xff254956):(e.kind==CARD?0x336a733a:0x266b4734);
@@ -294,7 +333,7 @@ public final class BookView {
         g.texture("chronicle",offsetX,offsetY,W,H);
         icon(g,"pantheon_codex",14,14);
         text(g,page.english?"Chronicle":"Летопись",34,18,GOLD);
-        for(int i=0;i<TABS.length;i++){
+        if(!viewing())for(int i=0;i<TABS.length;i++){
             int y=42+i*18;
             boolean on=over(12,y,75,17);
             if(on)selected=TAB+i;
@@ -309,12 +348,16 @@ public final class BookView {
         boolean close=over(282,10,14,14);
         if(close)selected=CLOSE;
         box(g,282,10,14,14,close?RUST:0x44844c2f);text(g,"x",286,13,close?PAPER:INK);
-        boolean back=(page.back||settings())&&over(12,192,settings()?74:52,19);
+        boolean back=(page.back||panel())&&over(12,192,panel()?74:52,19);
         if(back)selected=BACK;
-        if(page.back||settings())text(g,(settings()?localEnglish:page.english)?"< Back":"< Назад",16,198,back?PAPER:GOLD);
+        if(page.back||panel())text(g,(settings()?localEnglish:page.english)?"< Back":"< Назад",16,198,back?PAPER:GOLD);
         if(settings()){
             prefs.draw(g,offsetX,offsetY,mx,my,localEnglish);
             return;
+        }
+        if(viewing()){
+            tooltip=replay.draw(g,offsetX,offsetY,mx,my);
+            hover(g,w,h);return;
         }
         boolean gear=over(page.back?64:12,192,page.back?22:74,19);
         box(g,page.back?64:12,192,page.back?21:73,19,gear?0xff455a79:0xff2a3a56);
@@ -358,6 +401,9 @@ public final class BookView {
             String footer=page.english?"Echo Pantheons":"Эхо пантеонов";
             text(g,footer,199-g.width(footer)/2,196,FADE);
         }
+        hover(g,w,h);
+    }
+    private void hover(Canvas g,int w,int h){
         if(!tooltip.isEmpty()){
             List<String> notes=wrap(g,tooltip,Math.min(w-16,246));
             int width=1;

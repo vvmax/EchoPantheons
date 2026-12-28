@@ -7,6 +7,33 @@ import static java.lang.Math.*;
  * Windup, live geometry and recovery use the same timeline on both runtimes. */
 final class Sequence {
     private Sequence(){}
+    /** Standard lead and the shorter, separately signalled continuation.
+     * The same values appear in the Chronicle and in the two replays. */
+    static int wind(Roster.Kind kind,int action,int phase,boolean follow){
+        Move move=kind.moves[action-1];
+        if(kind.rank.equals("final")&&action<=Convergence.SHADOW)return move.wind+Convergence.PROMPT;
+        if(phase<=1)return move.wind;
+        switch(kind.id){
+            case "anubis":if(action==3)return 60;break;
+            case "set":if(action==1)return move.wind+30;break;
+            case "valkyrie_trial":if(follow&&action==2)return 16;break;
+            case "embalmed_guardian":if(follow&&action==2)return 20;break;
+            case "zeus":case "poseidon":if(follow&&action==3)return 20;break;
+            case "leshy":case "fujin":if(follow&&action==1)return 20;break;
+            case "amaterasu":if(follow&&action==1&&phase==2)return 20;break;
+            default:break;
+        }
+        return move.wind;
+    }
+    static boolean secondary(Roster.Kind kind,int action,int phase){
+        return action>0&&action<=kind.moves.length&&wind(kind,action,phase,true)!=wind(kind,action,phase,false);
+    }
+    /** Number of planned arrivals before existing followers and terrain are checked. */
+    static int summons(Roster.Kind kind,Move m,int phase){
+        if(m.shape.equals("mirror"))return phase>1?4:3;
+        if(!m.shape.equals("call"))return 0;
+        return phase>1&&kind.id.equals("hel")?3:(int)m.reach;
+    }
     static int bite(int index,int phase){
         if(phase==1||index<4)return index*14;
         return 20+(11-index)*14;

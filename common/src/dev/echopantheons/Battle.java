@@ -394,6 +394,8 @@ public final class Battle {
         double fx=d<.001?1:a/d,fz=d<.001?0:b/d;
         double r=min(d,kind.elite?24:8);
         Cue c=new Cue(kind,action,phase,sequence,f.x(),f.y(),f.z(),fx,fz,r);
+        boolean continuation=action==follow&&(!kind.id.equals("leshy")||(used&1)!=0);
+        if(action<=kind.moves.length)c.wind=Sequence.wind(kind,action,stage,continuation);
         c.floor=f.floor();
         c.pitch=max(-.9,min(.9,(f.aim()-c.y-c.origin())/max(1,d)));
         if(c.move.shape.equals("hammer"))c.pitch=max(-.1,min(.1,c.pitch));
@@ -403,20 +405,17 @@ public final class Battle {
             if(action==Cue.PHASE&&phase==4){cursor=0;Finale.release(f);}
         }
         if(c.move.shape.equals("mark"))cursor=cursor>=100000000?0:cursor+4;
-        if(action==follow&&kind.id.equals("valkyrie_trial"))c.wind=16;
-        if(action==follow&&kind.id.equals("leshy")&&action==1&&(used&1)!=0){c.wind=20;c.flags|=Cue.ECHO;}
+        if(continuation&&kind.id.equals("leshy")&&action==1)c.flags|=Cue.ECHO;
         marked=null;
         if(kind.group==1)marked=Slavic.prepare(f,c,tx,tz);
         if(greek!=null)marked=greek.prepare(f,c,tx,tz,action==follow);
         if(egypt!=null){
             station.clear();
             marked=egypt.prepare(f,c,tx,tz);
-            if(action==follow&&kind.id.equals("embalmed_guardian"))c.wind=20;
             f.state(state());
         }
         if(kind.group==2){
             Japan.prepare(f,c);
-            if(action==follow&&(kind.id.equals("fujin")||kind.id.equals("amaterasu"))&&action==1)c.wind=20;
             if(action==follow&&kind.id.equals("daitengu"))c.flags|=Cue.ECHO;
         }
         Tactics.lane(f,c);
@@ -593,8 +592,7 @@ public final class Battle {
         if(clock==0){
             f.signal(-1,0);
             if(summons(move)){
-                int count=s.equals("mirror")?(phase>1?4:3):(int)move.reach;
-                if(kind.id.equals("hel")&&phase>1)count=3;
+                int count=Sequence.summons(kind,move,phase);
                 for(int i=0;i<count;i++){
                     double a=i*2*PI/count;
                     double u=i<cast.marks?cast.u[i]:3*cos(a),v=i<cast.marks?cast.v[i]:3*sin(a);

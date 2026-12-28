@@ -10,6 +10,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -77,6 +78,26 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
     }
     private static void send(int nonce,int index){BookPackets.NET.sendToServer(new BookPackets.Click(nonce,index));}
     BookScreen(Page page){book=new BookView(page);}
+    private DynamicTexture diagram;
+    private BattleMap uploaded;
+    private int revision;
+    @Override public void updateScreen(){book.tick();}
+    @Override public void onGuiClosed(){
+        if(diagram!=null){diagram.deleteGlTexture();diagram=null;uploaded=null;}
+        super.onGuiClosed();
+    }
+    public void map(BattleMap data,int x,int y){
+        int n=BattleMap.SIZE;
+        if(diagram==null)diagram=new DynamicTexture(n,n);
+        if(data!=uploaded||data.revision!=revision){
+            System.arraycopy(data.pixels,0,diagram.getTextureData(),0,n*n);
+            diagram.updateDynamicTexture();
+            uploaded=data;revision=data.revision;
+        }
+        GL11.glColor4f(1,1,1,1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D,diagram.getGlTextureId());
+        func_146110_a(x,y,0,0,n,n,n,n);
+    }
     @Override public boolean doesGuiPauseGame(){return false;}
     @Override public void initGui(){
         // In 1.7 a click whose release occurs inside a newly opened GUI can
@@ -89,11 +110,12 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         scaleFactor=new ScaledResolution(mc,mc.displayWidth,mc.displayHeight).getScaleFactor();
     }
     @Override protected void keyTyped(char letter,int code){
-        if(book.settings()){
+        if(book.panel()){
             switch(code){
-                case Keyboard.KEY_ESCAPE:case Keyboard.KEY_BACK:book.leaveSettings();return;
+                case Keyboard.KEY_ESCAPE:case Keyboard.KEY_BACK:book.leavePanel();return;
                 case Keyboard.KEY_LEFT:book.adjust(-1);return;
-                case Keyboard.KEY_RETURN:case Keyboard.KEY_SPACE:case Keyboard.KEY_RIGHT:book.adjust(1);return;
+                case Keyboard.KEY_RETURN:case Keyboard.KEY_SPACE:book.adjust(book.viewing()?0:1);return;
+                case Keyboard.KEY_RIGHT:book.adjust(1);return;
                 default:break;
             }
         }
@@ -115,13 +137,13 @@ public final class BookScreen extends GuiScreen implements BookView.Canvas {
         if(wheel!=0)book.scroll(wheel<0?25:-25);
     }
     @Override protected void mouseClicked(int x,int y,int button){
-        if(button==1){if(!book.leaveSettings())send(book.nonce(),Page.BACK);return;}
+        if(button==1){if(!book.leavePanel())send(book.nonce(),Page.BACK);return;}
         if(button!=0)return;
         int choice=book.click(x,y);scrollDrag=book.slider();
         if(choice==Page.CLOSE)mc.displayGuiScreen(null);
         else if(choice>=0||choice==Page.BACK)send(book.nonce(),choice);
     }
-    @Override protected void mouseClickMove(int x,int y,int button,long dt){if(scrollDrag&&button==0)book.drag(y);}
+    @Override protected void mouseClickMove(int x,int y,int button,long dt){if(scrollDrag&&button==0)book.drag(x,y);}
     @Override protected void mouseMovedOrUp(int x,int y,int button){if(button==0)scrollDrag=false;}
     @Override public void drawScreen(int mouseX,int mouseY,float dt){
         drawDefaultBackground();

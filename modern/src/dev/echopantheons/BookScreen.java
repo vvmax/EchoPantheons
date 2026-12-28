@@ -13,6 +13,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.texture.TextureResources;
 
 final class BookScreen extends Screen implements BookView.Canvas {
     private static KeyMapping journal,charm;
@@ -56,13 +59,35 @@ final class BookScreen extends Screen implements BookView.Canvas {
         if(ClientPlayNetworking.canSend(BookPackets.Click.ID))
             ClientPlayNetworking.send(new BookPackets.Click(nonce,index));
     }
+    private NativeImage image;
+    private TextureResources diagram;
+    private BattleMap uploaded;
+    private int revision;
+    @Override public void tick(){super.tick();book.tick();}
+    @Override public void removed(){
+        if(diagram!=null){diagram.close();diagram=null;uploaded=null;}
+        if(image!=null){image.close();image=null;}
+        super.removed();
+    }
+    public void map(BattleMap data,int x,int y){
+        int n=BattleMap.SIZE;
+        if(data!=uploaded||data.revision!=revision){
+            if(image==null)image=new NativeImage(n,n,false);
+            for(int j=0;j<n;j++)for(int i=0;i<n;i++)image.setPixel(i,j,data.pixels[j*n+i]);
+            if(diagram==null)diagram=TextureResources.from2dImage(()->"EchoPantheons attack",image);
+            else image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(),diagram.texture());
+            uploaded=data;revision=data.revision;
+        }
+        gui.blit(diagram.textureView(),diagram.sampler(),x,y,x+n,y+n,0,1,0,1);
+    }
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean keyPressed(KeyEvent key){
-        if(book.settings()){
+        if(book.panel()){
             switch(key.key()){
-                case InputConstants.KEY_ESCAPE,InputConstants.KEY_BACKSPACE -> {return book.leaveSettings();}
+                case InputConstants.KEY_ESCAPE,InputConstants.KEY_BACKSPACE -> {return book.leavePanel();}
                 case InputConstants.KEY_LEFT -> {book.adjust(-1);return true;}
-                case InputConstants.KEY_RIGHT,InputConstants.KEY_RETURN,InputConstants.KEY_SPACE -> {book.adjust(1);return true;}
+                case InputConstants.KEY_RETURN,InputConstants.KEY_SPACE -> {book.adjust(book.viewing()?0:1);return true;}
+                case InputConstants.KEY_RIGHT -> {book.adjust(1);return true;}
             }
         }
         if(journal.matches(key)||key.key()==InputConstants.KEY_ESCAPE){onClose();return true;}
@@ -82,7 +107,7 @@ final class BookScreen extends Screen implements BookView.Canvas {
         book.scroll((int)(-dy*25));return true;
     }
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
-        if(e.isRightMouse()){if(!book.leaveSettings())send(book.nonce(),Page.BACK);return true;}
+        if(e.isRightMouse()){if(!book.leavePanel())send(book.nonce(),Page.BACK);return true;}
         if(!e.isLeftMouse())return false;
         int button=book.click((int)e.x(),(int)e.y());scrollDrag=book.slider();
         if(button==Page.CLOSE)onClose();
@@ -90,7 +115,7 @@ final class BookScreen extends Screen implements BookView.Canvas {
         return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
-        if(scrollDrag)book.drag((int)e.y());return scrollDrag;
+        if(scrollDrag)book.drag((int)e.x(),(int)e.y());return scrollDrag;
     }
     @Override public boolean mouseReleased(MouseButtonEvent e){scrollDrag=false;return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor graphics){

@@ -9,7 +9,7 @@ public final class Page {
     public static final int MAX_MARKS=64;
     public static final int LIMIT=24576, OPEN=-1, CHARM=-2, BACK=-3, CLOSE=-4, STRIKE=-5, TAB=1000;
     public static final int TEXT=0, HEAD=1, LINK=2, GOOD=3, BAD=4, BUTTON=5, WARN=6,
-        PORTRAIT=7, PLAN=8, RECIPE=9, CARD=10, PICTURE=11, CATEGORY=12;
+        PORTRAIT=7, PLAN=8, RECIPE=9, CARD=10, PICTURE=11, CATEGORY=12, REPLAY=13;
     public static final String[] TABS={"Главная","Пантеоны","Бестиарий","Ритуалы","Рецепты","Находки","Оберег","Награды"};
     public static final String[] ICONS={"pantheon_codex","odin_seal","gorgon_eye","honey_offering",
         "ritual_hammer","convergence_lens","wind_knot_amulet","heart_of_legends"};

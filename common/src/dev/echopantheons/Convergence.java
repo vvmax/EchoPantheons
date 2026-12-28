@@ -40,7 +40,6 @@ final class Convergence {
     }
     static void prepare(Fighter f,Cue c,double tx,double tz){
         if(!school(c))return;
-        if(c.action<=5)c.wind+=PROMPT;
         c.flags|=Cue.FIELD;
         if(c.action==SPEAR)c.flags|=Cue.PIERCING;
         if(f.raid()!=null)c.floor=f.raid().center.y;

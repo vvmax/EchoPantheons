@@ -564,21 +564,6 @@ public final class Journal {
             link(LINK,"@"+k.id,lang.mob(k)+tag,(mobs?"creature:":"rite:")+k.id);
         }
     }
-    private String timing(Kind k,int i){
-        Move m=k.moves[i];int action=i+1;
-        String wind=lang.tr("Замах ","Wind-up ")+lang.duration(m.wind);
-        if(k.rank.equals("final")){
-            if(action<=Convergence.SHADOW)
-                wind=lang.tr("Знак ","Sign ")+lang.duration(Convergence.PROMPT)+" + "+wind;
-            if(action==Convergence.ROOT_SPEAR||action==Convergence.GLASS_SUN){
-                int first=Convergence.power(action,0,m.damage);
-                int second=Convergence.power(action,Convergence.NOON,m.damage);
-                return wind+lang.tr(" • урон "," • damage ")+first+" + "+second+lang.tr(", всего до ",", up to ")+Convergence.CAP;
-            }
-        }
-        return wind+(m.damage>0?lang.tr(" • базовый урон "," • base damage ")+m.damage:"")
-            +((m.flags&Cue.MAGIC)!=0?lang.tr(" • магия"," • magic"):"");
-    }
     private void creature(String id){
         Kind k=Roster.ALL.get(id);Chronicle lore=Chronicle.page(k,lang);
         Profile d=player.data();
@@ -607,8 +592,11 @@ public final class Journal {
                 if(!full&&!Chronicle.revealed(k,d,i))continue;
                 page.head(lang.move(k,i));
                 page.text(lang.phases(k,i+1));
-                page.text(timing(k,i));
-                page.text(lore.tactic(i));seen++;
+                page.text(lang.timing(k,i+1));
+                page.text(lore.tactic(i));
+                // Local action. Only send it alongside a revealed tactic.
+                page.add(REPLAY,id,lang.tr("Разобрать приём","Replay attack"),-i-1);
+                seen++;
             }
             if(seen<k.moves.length){
                 page.text(lang.tr("Открыто ","Known ")+seen+"/"+k.moves.length+lang.tr(

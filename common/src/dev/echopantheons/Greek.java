@@ -111,7 +111,7 @@ final class Greek {
     }
     UUID prepare(Fighter f,Cue c,double x,double z,boolean follow){
         if(follow&&(id.equals("poseidon")&&c.action==3||id.equals("zeus")&&c.action==3)){
-            c.wind=20;c.flags|=Cue.ECHO;
+            c.flags|=Cue.ECHO;
         }
         switch(c.move.shape){
             case "phalanx":

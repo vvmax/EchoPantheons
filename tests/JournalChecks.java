@@ -19,6 +19,9 @@ public final class JournalChecks {
             inside(y,9);
             if(clipped)check(x+width(t)<=limit,"overflow "+t+" "+(x+width(t)-limit));
         }
+        public void map(BattleMap map,int x,int y){
+            check(x>=0&&y>=0&&map.revision>0,"invalid diagram");
+        }
         public void texture(String name,int x,int y,int w,int h){
             inside(y,h);
             if(name.startsWith("item/")||name.startsWith("bestiary/")||name.equals("chronicle")){

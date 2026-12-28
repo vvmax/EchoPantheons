@@ -97,7 +97,6 @@ final class Egypt {
             case "scales":
                 anchor(f,c);
                 Objectives.fixtures(c,"judgement",3,0,0);
-                if(second)c.wind=60;
                 break;
             case "lunge":{
                 if(f.raid()!=null)c.floor=f.raid().center.y;
@@ -121,7 +120,6 @@ final class Egypt {
             case "blade":
                 c.special=c.variant%4;
                 for(int i=0;i<4;i++)c.fixed(i<2?-5:5,i%2==0?-5:5);
-                if(second)c.wind+=30;
                 break;
             case "ridge":{
                 double u=max(3,min(10,c.range-2));

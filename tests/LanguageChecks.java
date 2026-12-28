@@ -51,10 +51,25 @@ public final class LanguageChecks {
                 check(has(p,lore.tactic(i))&&has(p,lang.move(k,i)),"victory tactic "+k.id);
                 String phases=lang.phases(k,i+1);
                 if(!phases.isEmpty())check(has(p,phases),"phase label "+k.id);
+                if(k.id.equals("anubis")&&i==2)
+                    check(has(p,lang.tr("Замах 2,5 с, во второй фазе 3 с • базовый урон 4 • магия",
+                        "Wind-up 2.5s, phase 2 3s • base damage 4 • magic")),"Anubis phase timing");
+                if(k.id.equals("set")&&i==0)
+                    check(has(p,lang.tr("Замах 1,3 с, во второй фазе 2,8 с • базовый урон 7",
+                        "Wind-up 1.3s, phase 2 2.8s • base damage 7")),"Set phase timing");
+                if(k.id.equals("zeus")&&i==2)
+                    check(has(p,lang.tr("Замах 1,8 с, в связке 1 с (фазы 2, 3) • базовый урон 8 • магия",
+                        "Wind-up 1.8s, as a follow-up 1s (phases 2, 3) • base damage 8 • magic")),"Zeus link");
+                if(k.id.equals("hel")&&i==1)
+                    check(has(p,lang.tr("Замах 1,8 с • призыв до 2, во второй фазе до 3",
+                        "Wind-up 1.8s • summons up to 2, in phase 2 up to 3")),"Hel followers");
+                if(k.id.equals("loki")&&i==0)
+                    check(has(p,lang.tr("Замах 1,2 с • призыв до 3, во второй фазе до 4",
+                        "Wind-up 1.2s • summons up to 3, in phase 2 up to 4")),"Loki copies");
                 if(k.id.equals("ra")&&i==2)check(phases.equals(lang.tr("Фаза 2","Phase 2")),"noon");
                 if(k.id.equals("nameless")){
                     check(phases.equals(i<5?lang.tr("Фазы 1, 2, 4","Phases 1, 2, 4"):lang.tr("Фаза 3","Phase 3")),"finale");
-                    check(has(p,lang.tr("Замах 1,8 с • урон 6 + 9, всего до 12","Wind-up 1.8s • damage 6 + 9, up to 12")),"combo cap");
+                    check(has(p,lang.tr("Замах 1,8 с, второй удар через 1,2 с • урон 6 + 9, всего до 12","Wind-up 1.8s, next hit after 1.2s • damage 6 + 9, up to 12")),"combo cap");
                     check(has(p,lang.tr("Знак 0,5 с + Замах 1,8 с • базовый урон 9 • магия","Sign 0.5s + Wind-up 1.8s • base damage 9 • magic")),"five signs");
                 }
                 moves++;

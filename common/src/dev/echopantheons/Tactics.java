@@ -180,7 +180,7 @@ final class Tactics {
             case "mirror":
                 // Clones are flagged independently of display names and are
                 // only ever owned by their original Loki.
-                int count=c.phase==1?3:4;
+                int count=Sequence.summons(c.kind,c.move,c.phase);
                 for(int i=0;i<count;i++){
                     double angle=2*PI*(i+.33)/count;
                     double a=c.centerU+cos(angle)*7,b=c.centerV+sin(angle)*7;

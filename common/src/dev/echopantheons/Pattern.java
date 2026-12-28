@@ -31,8 +31,7 @@ final class Pattern {
                 out.arc(0,0,1.05,1.35,0,toRadians(w),SHIELD);
                 out.vertical(1.05,0,.54,0,1.45,SHIELD);return;
             case "call":case "mirror":{
-                int n=move.shape.equals("mirror")?(second?4:3):(int)r;
-                if(id.equals("hel")&&second)n=3;
+                int n=Sequence.summons(c.kind,move,c.phase);
                 for(int i=0;i<n;i++){
                     double a=Zones.TAU*i/n,x=cos(a)*3,z=sin(a)*3;
                     if(i<c.marks){x=c.u[i];z=c.v[i];}
