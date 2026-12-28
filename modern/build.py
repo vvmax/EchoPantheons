@@ -1,12 +1,17 @@
 """Small standalone build for unobfuscated Minecraft 26.4.1. Requires Python 3, curl, JDK 25."""
+import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import zipfile
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--check-tests', action='store_true', help='also compile server scenarios against the finished jar')
+args = parser.parse_args()
 root = Path(__file__).resolve().parent
 common = root.parent / 'common'
 build = root / 'build'
@@ -47,8 +52,14 @@ subprocess.run([binary('javac'), '--release', '25', '-proc:none', '-encoding', '
                 '-cp', os.pathsep.join(classpath), '-d', classes] + sources, check=True)
 version = json.loads((root / 'resources/fabric.mod.json').read_text())['version']
 jar = build / ('EchoPantheons-26.4.1-' + version + '.jar')
-args = [binary('jar'), 'cf', jar]
+assemble = [binary('jar'), 'cf', jar]
 for folder in (classes, root / 'resources', common / 'resources'):
-    args += ['-C', folder, '.']
-subprocess.run(args, check=True)
+    assemble += ['-C', folder, '.']
+subprocess.run(assemble, check=True)
 print(jar)
+if args.check_tests:
+    tests = sorted(str(f) for base in (root, common) for f in (base / 'smoke').rglob('*.java'))
+    with tempfile.TemporaryDirectory(prefix='echo-test-') as target:
+        subprocess.run([binary('javac'), '--release', '25', '-proc:none', '-encoding', 'UTF-8',
+                        '-cp', os.pathsep.join([str(jar)] + classpath), '-d', target] + tests, check=True)
+    print('Compiled', len(tests), 'server test sources')

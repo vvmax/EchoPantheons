@@ -9,7 +9,7 @@ import net.minecraft.util.*;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
-@Mod(modid=Roster.DOMAIN,name="Echo Pantheons",version="0.3.0",acceptableRemoteVersions="0.3.0")
+@Mod(modid=Roster.DOMAIN,name="Echo Pantheons",version="1.0.0",acceptableRemoteVersions="1.0.0")
 public class EchoForge {
     @SidedProxy(clientSide="dev.echopantheons.EchoClient",serverSide="dev.echopantheons.EchoForge$Proxy")
     public static Proxy proxy;
