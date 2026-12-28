@@ -27,7 +27,7 @@ final class Powers {
     static void tick(Hero p){
         Condition s=p.state();
         if(s.pending!=null&&s.pending.update(p))s.pending=null;
-        s.flight(p);
+        if(!p.observer())s.flight(p);
     }
     private static int wind(String id){
         switch(id){
@@ -136,7 +136,7 @@ final class Powers {
             if((d.id.equals("tengu_fan")||d.id.equals("wind_knot_amulet"))&&hypot(p.vx(),p.vz())>.025){vx=p.vx();vz=p.vz();}
             if(up)vy=.78;
             double h=hypot(vx,vz);
-            if(h<1e-5){vx=0;vz=1;h=1;}
+            if(h<1e-5){double yaw=p.heading();vx=-sin(yaw);vz=cos(yaw);h=1;}
             vx*=sqrt(1-vy*vy)/h;vz*=sqrt(1-vy*vy)/h;
             double x=p.x(),y=p.y(),z=p.z(),distance=0;
             int samples=(int)ceil(length*8);
@@ -202,6 +202,9 @@ final class Powers {
         private final int dim,slot;
         private final long when;
         private final double multiplier;
+        // A stack can be swapped without changing the selected slot or item ID.
+        // Bind only the preparation. A paid shot survives wear and hand changes.
+        private final Object grip;
         private double x,y,z,dx,dy,dz,reach,speed,step;
         private int hits;
         private long until;
@@ -209,6 +212,7 @@ final class Powers {
         private final HashSet<UUID> pierced=new HashSet<>();
         Action(Hero p,Def d,int delay){
             this.d=d;this.dim=p.world().dimension();slot=p.selected();when=p.now()+delay;
+            grip=delay>0?p.heldCopy():null;
             multiplier=!d.charm()&&p.tag().equals("ascended")?1.1:1;
             aim(p);
         }
@@ -257,14 +261,16 @@ final class Powers {
         private void fan(Hero p,int degrees,double length,int cap,int damage,boolean magic){
             List<Target> around=p.targets(x,y,z,length,false);
             around.sort(Comparator.comparingDouble(t->t.gap(x,y,z)));
-            double limit=cos(toRadians(degrees*.5));
+            double limit=cos(toRadians(degrees*.5)),yaw=p.heading();
+            double frontX=-sin(yaw),frontZ=cos(yaw);
             for(Target t:around){
                 double a=t.x-x,b=t.z-z,h=hypot(a,b);
-                if(t.gap(x,y,z)>length||a*dx+b*dz<limit*h*hypot(dx,dz))continue;
+                if(t.gap(x,y,z)>length||a*frontX+b*frontZ<limit*h-1e-8)continue;
                 if(!Sight.clear(p.world(),x,y,z,t.x,t.core(),t.z,d.id.equals("gorgon_charm")))continue;
                 if(apply(p,t,damage,magic)&&++hits>=cap)break;
             }
-            trail(p,degrees==360?WAVE:ARC,12,length);
+            p.show(new Flourish(d.id,degrees==360?WAVE:ARC,p.now(),12,
+                x,y,z,x+frontX*length,y,z+frontZ*length));
         }
         private double along(Target t){
             double horizontal=(t.x-x)*dx+(t.z-z)*dz;
@@ -307,9 +313,11 @@ final class Powers {
         }
         private boolean update(Hero p){
             if(!p.alive()||p.world().dimension()!=dim)return true;
+            if(p.observer()&&speed!=0){trail(p,CANCEL,1,0);return true;}
             if(returning)return p.now()>=until;
             if(speed==0){
-                if(p.selected()!=slot||!p.hand().equals(d.id)||!p.ready(d.id)){
+                if(p.observer()||p.selected()!=slot||!p.hand().equals(d.id)||!p.ready(d.id)
+                        ||grip==null||!p.stillHolding(grip)){
                     trail(p,CANCEL,1,0);
                     p.overlay(p.tr("§7Подготовка прервана","§7Preparation interrupted"));return true;
                 }

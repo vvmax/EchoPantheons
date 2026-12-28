@@ -288,6 +288,11 @@ final class FabricWorld extends FabricContent.Field implements Transit {
         @Override public boolean allowed(Point p){return player.mayInteract(player.level(),FabricWorld.pos(p))&&player.mayBuild();}
         private ItemStack item(int slot){return player.getInventory().getItem(slot);}
         @Override public int selected(){return player.getInventory().getSelectedSlot();}
+        @Override Object heldCopy(){return item(selected()).copy();}
+        @Override boolean stillHolding(Object copy){
+            return copy instanceof ItemStack&&ItemStack.matches((ItemStack)copy,item(selected()));
+        }
+        @Override double heading(){return Math.toRadians(player.getYRot());}
         @Override public String key(int slot){return FabricContent.key(item(slot));}
         @Override public String tag(int slot){return FabricContent.tag(item(slot));}
         @Override public void tag(int slot,String value){

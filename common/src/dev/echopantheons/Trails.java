@@ -66,6 +66,7 @@ final class Trails {
         for(int i=max(0,old.length-63);i<old.length;i++){
             Flourish p=old[i];
             if(p.owner==f.owner&&p.key.equals(f.key)){
+                if(f.kind==CANCEL&&(p.kind==FLY||p.kind==BACK))continue;
                 if(p.kind==FLY&&(f.kind==BACK||f.kind==STOP))continue;
                 if(p.kind==WARD&&f.kind==REBOUND)continue;
                 if(p.kind==WIND&&f.kind!=BURST&&f.kind!=STOP)continue;

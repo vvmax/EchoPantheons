@@ -9,6 +9,12 @@ public abstract class Hero extends Pilgrim {
     public abstract double lookX();
     public abstract double lookY();
     public abstract double lookZ();
+    /** View vector alone loses the player's yaw when looking straight up or down. */
+    double heading(){return atan2(-lookX(),lookZ());}
+    /** A transient item copy for charged attacks. Vanilla 1.7.10 may replace
+     * the stack instance while acknowledging ordinary item use. */
+    abstract Object heldCopy();
+    abstract boolean stillHolding(Object copy);
     public abstract double eye();
     public abstract double vx();
     public abstract double vy();
@@ -52,7 +58,8 @@ public abstract class Hero extends Pilgrim {
     }
     public final boolean faces(double x,double z,double cosine){
         double dx=x-x(),dz=z-z();
-        return dx*lookX()+dz*lookZ()>=cosine*hypot(lookX(),lookZ())*hypot(dx,dz);
+        double yaw=heading();
+        return -dx*sin(yaw)+dz*cos(yaw)>=cosine*hypot(dx,dz)-1e-8;
     }
     public final double passive(String charm){
         if(data().charm().equals(charm))return 1;

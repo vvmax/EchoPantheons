@@ -33,8 +33,13 @@ public final class FabricCombat {
             !(target instanceof ServerPlayer p)||!Protection.save(new FabricWorld.Visitor(p),bypass(source)));
         ServerTickEvents.END_SERVER_TICK.register(server->{
             Passages.end(new FabricWorld(server.overworld()));
-            for(ServerPlayer p:server.getPlayerList().getPlayers())if(p.isAlive()&&!p.isSpectator()){
+            for(ServerPlayer p:server.getPlayerList().getPlayers())if(p.isAlive()){
                 var self=new FabricWorld.Visitor(p);
+                if(p.isSpectator()){
+                    // No suspended cast or return flight when switching back to survival.
+                    if(self.state().pending!=null)Powers.tick(self);
+                    continue;
+                }
                 self.state().input(self,p.isSwinging());
                 self.state().tick(self);
                 if(self.concealed()&&self.now()%5==0)FabricTargets.misdirect(self);

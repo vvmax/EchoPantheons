@@ -119,6 +119,8 @@ class SandboxWorld implements Realm {
         final String[] items=new String[36],tags=new String[36];
         final int[] counts=new int[36],wear=new int[36];
         final boolean[] named=new boolean[36];
+        Object heldCopy(){return Arrays.asList(hand(),amount(selected),tag(),wear(selected),named[selected]);}
+        boolean stillHolding(Object copy){return heldCopy().equals(copy);}
         final List<String> inbox=new ArrayList<>();
         Point position=CENTER.offset(0,2);
         int selected;

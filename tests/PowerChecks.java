@@ -112,6 +112,78 @@ public final class PowerChecks {
         p.targets.add(a);p.targets.add(b);use(p);
         check(a.cut&&!b.cut&&t.damage==8,"one cut");
     }
+    static void windup(){
+        for(String id:new String[]{"gungnir","ra_staff","oni_kanabo","thunder_drum"}){
+            for(int change=0;change<4;change++){
+                Guest p=setup(id);
+                Dummy t=target(p,2);
+                p.tag(p.selected(),"ascended");
+                use(p);p.tick(5);
+                check(p.state().pending!=null&&t.hits==0,id+" active windup");
+                if(change<2){
+                    int original=p.selected();
+                    p.take(original,1);
+                    p.give(id,1,change==0?"":"ascended");
+                    if(change==1)p.damage(original,4);
+                    check(p.hand().equals(id)&&p.selected()==original,"same slot");
+                }else if(change==2)p.tag(p.selected(),"");
+                else p.observer=true;
+                p.tick(20);
+                check(p.state().pending==null&&t.hits==0&&p.ready(id)&&p.wear[p.selected()]==(change==1?4:0),
+                    id+" charge transferred to replacement "+change);
+                check(p.fx.size()==2&&p.fx.get(1).kind==Flourish.CANCEL,id+" stale warning");
+            }
+        }
+        // Selection changes after the shot are harmless. Even if the last use
+        // breaks the stack, its projectile keeps the damage paid for at release.
+        Guest p=setup("gungnir");
+        Dummy t=target(p,11);
+        p.tag(0,"ascended");use(p);
+        p.take(0,1);p.give("gungnir",1,"ascended"); // equivalent vanilla inventory sync
+        p.tick(14);
+        check(!p.ready("gungnir")&&p.wear[0]==2,"paid at release");
+        p.take(0,1);p.hold("stick");p.tick(30);
+        check(t.hits==1&&Math.abs(t.damage-11)<.001&&p.wear[0]==0&&p.count("gungnir")==0,
+            "shot lost or recreated its stack");
+    }
+    static void delayed(){
+        Guest p=setup("mjolnir");
+        Dummy t=target(p,10);
+        use(p);p.tick(2);
+        check(p.state().pending!=null&&t.hits==0,"hammer in flight");
+        p.observer=true;p.tick(1);
+        p.observer=false;p.tick(20);
+        check(t.hits==0&&!p.ready("mjolnir")&&p.state().pending==null,"spectator resumed attack");
+        Trails.tick(new Object(),800);
+        for(Flourish f:p.fx)Trails.add(Flourish.decode(f.encode(54)));
+        check(!Trails.thrown("mjolnir",54),"canceled throw still visible");
+    }
+    static void pitch(){
+        // Facing west while looking straight up. Horizontal sectors remain
+        // directional. A ray still travels along the actual line of sight.
+        SandboxWorld w=new SandboxWorld();
+        Guest p=new Guest(w){@Override double heading(){return Math.PI/2;}};
+        w.players.add(p);
+        p.ly=1;p.lx=p.lz=0;
+        p.hold("hel_staff");
+        Dummy front=new Dummy(p.x()-2,p.y(),p.z(),false,false);
+        Dummy back=new Dummy(p.x()+2,p.y(),p.z(),false,false);
+        Dummy side=target(p,2);
+        p.targets.add(front);p.targets.add(back);
+        use(p);
+        check(front.hits==1&&back.hits==0&&side.hits==0,"vertical view widened fan");
+        Flourish arc=p.fx.get(p.fx.size()-1);
+        check(arc.kind==Flourish.ARC&&arc.a<arc.x-7.99&&arc.b==arc.y&&Math.abs(arc.c-arc.z)<.001,
+            "arc pointed away from damage");
+        p.tick(6);
+        p.hold("blank_shield");
+        check(p.raise(),"raise at vertical pitch");p.using=true;
+        check(Protection.reduce(p,new Protection.Attack(back.x,back.z),10)==10&&
+              Protection.reduce(p,new Protection.Attack(front.x,front.z),10)==4,"vertical guard angle");
+        p.using=false;p.tick(5);
+        p.hold("tengu_fan");double x=p.x(),z=p.z();use(p);
+        check(p.x()<=x-2&&p.z()==z,"vertical view forced south");
+    }
     static void flights(){
         Object world=new Object();
         Trails.tick(world,800);
@@ -262,6 +334,6 @@ public final class PowerChecks {
         check(p.passive("burial_ward")==.5&&p.passive("noon_ward")==.5&&p.passive("feather_ward")==0,"passive pair");
     }
     public static void main(String[] args){
-        catalog();throwsAndWalls();flights();movement();wards();passives();bowl();workshop();
+        catalog();throwsAndWalls();windup();delayed();pitch();flights();movement();wards();passives();bowl();workshop();
     }
 }

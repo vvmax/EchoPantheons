@@ -354,6 +354,11 @@ public final class ForgeWorld extends ForgeContent.Field implements Transit {
         }
         private ItemStack item(int slot){return player.inventory.getStackInSlot(slot);}
         @Override public int selected(){return player.inventory.currentItem;}
+        @Override Object heldCopy(){return item(selected()).copy();}
+        @Override boolean stillHolding(Object copy){
+            return copy instanceof ItemStack&&ItemStack.areItemStacksEqual((ItemStack)copy,item(selected()));
+        }
+        @Override double heading(){return Math.toRadians(player.rotationYaw);}
         @Override public String key(int slot){return ForgeContent.key(item(slot));}
         @Override public String tag(int slot){return ForgeContent.tag(item(slot));}
         @Override public void tag(int slot,String value){
