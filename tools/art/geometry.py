@@ -124,28 +124,49 @@ class Body:
             faces[:]=[(p,remap[t]) for p,t in faces if t in remap]
         self.faces=[self.faces[t] for t in remap]
 
-    def atlas(self,size=128):
-        area=sum((x+2)*(y+2) for x,y,*_ in self.faces)
-        while size*size<area and size<1024:size*=2
-        layers=Image.new('RGB',(size,size),(16,16,30))
-        coords=[None]*len(self.faces)
-        x=y=h=0
-        # Height-sorted rows allow a guard texel around each UV island.
-        for index in sorted(range(len(self.faces)),key=lambda i:-self.faces[i][1]):
-            rect=self.faces[index];w,l=rect[:2]
-            if x+w+2>size:
-                y+=h;h=0;x=0
-            if y+l+2>size:
-                if size>=1024:raise ValueError('texture overflow: '+self.id)
-                return self.atlas(size*2)
-            island=paint(*rect)
-            edge=np.pad(np.asarray(island),((1,1),(1,1),(0,0)),mode='edge')
-            layers.paste(Image.fromarray(edge),(x,y))
-            x1,y1,x2,y2=x+1.03125,y+1.03125,x+1+w-.03125,y+1+l-.03125
-            coords[index]=np.array([[x1,y1],[x1,y2],[x2,y2],[x2,y1]])/size
-            h=max(h,l+2)
-            x+=w+2
-        return layers,coords
+    def atlas(self):
+        # A guard texel belongs to its island. Reuse an island only when
+        # its shape and all the painted pixels match, including that guard.
+        faces=[]
+        for rect in self.faces:
+            image=paint(*rect)
+            edge=np.pad(np.asarray(image),((1,1),(1,1),(0,0)),mode='edge')
+            faces.append((image.height+2,image.width+2,edge.tobytes()))
+        tiles=sorted(set(faces),key=lambda t:(-t[0],-t[1],t[2]))
+
+        def layout(width):
+            skyline=[0]*width
+            slots=[]
+            for h,w,_ in tiles:
+                if w>width:return None
+                # Rest the tile on the lowest available group of w columns.
+                # If two positions match, keep the leftmost one.
+                low=513
+                for x in range(width-w+1):
+                    y=max(skyline[x:x+w])
+                    if y<low:
+                        low=y
+                        pos=x
+                        if not y:break
+                if low+h>512:return None
+                slots.append((pos,low))
+                skyline[pos:pos+w]=[low+h]*w
+            height=max(64,1<<(max(skyline)-1).bit_length())
+            return (width*height,max(width,height),height),width,height,slots
+
+        # A 1/32-texel inset must be exact at 14-bit UV precision on both axes.
+        options=filter(None,map(layout,(64,128,256,512)))
+        best=min(options,default=None)
+        if best is None:raise ValueError('texture overflow: '+self.id)
+        _,width,height,slots=best
+        layer=Image.new('RGB',(width,height),(16,16,30))
+        coords={}
+        for tile,(x,y) in zip(tiles,slots):
+            h,w,data=tile
+            layer.paste(Image.frombytes('RGB',(w,h),data),(x,y))
+            x1,y1,x2,y2=x+1.03125,y+1.03125,x+w-1.03125,y+h-1.03125
+            coords[tile]=np.array([[x1,y1],[x1,y2],[x2,y2],[x2,y1]])/[width,height]
+        return layer,[coords[tile] for tile in faces]
 
     def luminous(self,name,index):
         w,h,mat,face,salt,style,variant,design=self.faces[index]
@@ -190,4 +211,4 @@ class Body:
                 uv=np.array([coords[i] for p,i in faces])*16384
                 assert np.max(abs(vertices))<32767,(self.id,name)
                 out.write(np.rint(np.concatenate([vertices,uv],axis=-1)).astype('>i2').tobytes())
-        return len(self.bones),len(self.faces),atlas.size[0]
+        return len(self.bones),len(self.faces),atlas.size

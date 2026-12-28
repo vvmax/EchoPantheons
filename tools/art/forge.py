@@ -29,6 +29,6 @@ def export(names):
         model=getattr(import_module('art.'+panel),key)()
         assert model.id==key
         bones,faces,atlas=model.export()
-        print('%-20s %2d joints %4d faces atlas %4d  %s'%(key,bones,faces,atlas,bounds(model)),flush=True)
+        print('%-20s %2d joints %4d faces atlas %7s  %s'%(key,bones,faces,'%dx%d'%atlas,bounds(model)),flush=True)
 
 if __name__=='__main__':export(sys.argv[1:])

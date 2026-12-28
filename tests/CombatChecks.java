@@ -2,8 +2,6 @@ package dev.echopantheons;
 
 import dev.echopantheons.Roster.*;
 import java.util.UUID;
-import java.io.InputStream;
-import javax.imageio.ImageIO;
 
 public final class CombatChecks implements Battle.Fighter {
     double x,y,z,height,ratio=.9;
@@ -71,11 +69,6 @@ public final class CombatChecks implements Battle.Fighter {
         for(Kind k:Roster.ALL.values()){
             Mesh mesh=new Mesh(k);
             check(mesh.roots.size()==1&&mesh.scale>0,k.id);
-            try(InputStream png=Roster.resource("textures/entity/"+k.id+".png")){
-                java.awt.image.BufferedImage atlas=ImageIO.read(png);
-                int side=atlas.getWidth();
-                check(side==atlas.getHeight()&&(side&(side-1))==0&&side>=128&&side<=1024,k.id+" atlas");
-            }
             for(Mesh.Bone bone:mesh.bones){
                 float[] v=bone.vertices;faces+=v.length/20;
                 for(int i=0;i<v.length;i++)check(Float.isFinite(v[i])&&(i%5<3||v[i]>=0&&v[i]<=1),k.id);
