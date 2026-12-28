@@ -52,6 +52,48 @@ public final class NorthChecks {
         }
         check(marked.size()==8,"fairness");
     }
+    static void hammerLane(){
+        Duel d=new Duel("thor");
+        Cue c=d.start(1,1);
+        class Guide extends Zones {
+            int arrows;
+            Guide(){super(true);}
+            void arc(double a,double b,double r,double s,double angle,double half,int kind){}
+            void strip(double a,double b,double x,double z,double r,int kind){}
+            void arrow(double a,double b,double length,double angle,int kind){
+                double end=a+length*cos(angle);
+                check(length>0&&a>=0&&a<=c.limit&&end>=-1.e-6&&end<=c.limit+.000001,"arrow behind caster");
+                check(abs(b)<c.move.width&&b*cos(angle)<0,"arrows crossing");
+                arrows++;
+            }
+        }
+        Guide guide=new Guide();
+        for(int i=0;i<=180;i++){
+            c.limit=i/10f;c.duration=max(1,2*(int)ceil(c.limit));
+            for(int t=-1;t<c.duration;t++){
+                guide.arrows=0;
+                Pattern.emit(c,t,guide);
+                check(guide.arrows==(i<4?0:c.returning(t)?1:2),"return warnings");
+            }
+        }
+        for(int time:new int[]{0,2,3,4,5}){
+            d=new Duel("thor");
+            d.at(8,0);
+            Cue shot=d.start(1,1);
+            d.skip(shot.wind+time);
+            check(shot.limit==18,"initial range");
+            FootworkChecks.wall(d,"stone");
+            d.next();
+            if(time<3)check(shot.limit==18,"long rescan");
+            d.skip(max(0,4-time-1));
+            check(shot.limit<6&&shot.duration==12&&d.hits==0,"wall during flight "+time);
+            d.b.load(d.b.save(),0,0);
+            check(d.b.busy()&&d.b.cue().duration==12,"lost shortened arm on reload");
+            FootworkChecks.wall(d,"air");
+            d.finish();
+            check(d.hits==0,"extended lane after removing wall");
+        }
+    }
     static void loki(){
         Duel f=new Duel("loki");
         f.start(1,2);f.finish();
@@ -192,7 +234,7 @@ public final class NorthChecks {
         check(!f.b.guarding(),"shield break");
     }
     public static void main(String[] args){
-        thor();loki();swapReload();hel();tyr();odin();trial();
+        thor();hammerLane();loki();swapReload();hel();tyr();odin();trial();
         System.out.println("North PASS ricochet, fair marks, transformations, oaths, crypt, charge and guards");
     }
 }

@@ -44,7 +44,7 @@ final class North {
             case "combo":
                 if(!id.equals("tyr")||c.phase<2)return false;
                 double lateral=Sequence.sidestep(c,28);
-                if(out.client&&tick<25){
+                if(out.client&&tick<25&&abs(lateral)>.05){
                     out.arrow(0,0,abs(lateral),signum(lateral)*PI/2,GUIDE);
                     if(tick<15)out.arc(0,lateral,0,r,0,toRadians(w),NEXT);
                 }

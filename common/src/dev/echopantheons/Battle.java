@@ -590,7 +590,7 @@ public final class Battle {
     }
     private void execute(Fighter f){
         String s=move.shape;
-        if((cast.projectile()||clock==0&&s.equals("hammer"))&&Tactics.clipShot(f,cast,clock))dirty=true;
+        if((cast.projectile()||s.equals("hammer")&&!cast.returning(clock))&&Tactics.clipShot(f,cast,clock))dirty=true;
         if(clock==0){
             f.signal(-1,0);
             if(summons(move)){

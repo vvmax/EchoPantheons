@@ -42,8 +42,9 @@ final class Pattern {
                 return;
             }
             case "leap":
+                d=c.landing();
                 out.disc(d,0,r,tick>=0&&tick<12?PATH:HAZARD);
-                if(preview)out.arrow(0,0,d,0,PATH);
+                if(preview&&d>.05)out.arrow(0,0,d,0,PATH);
                 return;
             case "mark":
                 for(int i=0;i<c.marks;i++){
@@ -113,8 +114,8 @@ final class Pattern {
                 double x=hammer?c.hammer(t):min(dive?c.limit:r,Motion.distance(c,t));
                 if(preview||hammer&&out.client){
                     out.box(0,-w,r,w,PATH);
-                    if(!c.returning(t)&&r>.38)out.arrow(.38,0,min(3,min(r-.38,r*.75)),0,HAZARD);
-                    if(hammer)out.arrow(r-.25,0,2.5,PI,HAZARD);
+                    if(!c.returning(t)&&r>.38)out.arrow(.38,hammer?-.25:0,min(3,min(r-.38,r*.75)),0,HAZARD);
+                    if(hammer&&r>.38)out.arrow(r-.25,.25,min(2.5,r-.25),PI,HAZARD);
                 }
                 if(!active)return;
                 out.box(max(0,x-1),-w,min(r,x+front),w,HAZARD);

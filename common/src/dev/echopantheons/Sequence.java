@@ -23,7 +23,8 @@ final class Sequence {
     static double spread(int index){return (3.5-index)*.096;}
     static double sidestep(Cue c,double time){
         if(!c.kind.id.equals("tyr")||c.phase<2||!c.move.shape.equals("combo"))return 0;
-        return ((c.variant&1)==0?1.65:-1.65)*max(0,min(1,(time-16)/8));
+        double lateral=c.marks==0?((c.variant&1)==0?1.65:-1.65):c.v[0];
+        return lateral*max(0,min(1,(time-16)/8));
     }
     static int run(Move move){return (int)ceil(move.reach/.85);}
     static boolean trigger(Cue c,int tick){

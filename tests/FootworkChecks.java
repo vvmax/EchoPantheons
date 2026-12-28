@@ -180,6 +180,56 @@ public final class FootworkChecks {
         check(c.limit==12&&Math.cos(c.turn)<-.999,"lost locked lane");
         System.out.println("Arena lanes "+moves+" rushes, "+cases+" trajectories");
     }
+    static void rim(){
+        java.util.Random random=new java.util.Random(80143);
+        int moves=0,cases=0,clipped=0,mirrored=0,flattened=0;
+        for(Content.Rite rite:Content.RITES.values())for(int i=0;i<rite.kind.moves.length;i++){
+            String id=rite.kind.id,shape=rite.kind.moves[i].shape;
+            boolean jump=shape.equals("leap"),step=shape.equals("combo")&&id.equals("tyr");
+            if(!jump&&!step&&!shape.equals("veil"))continue;
+            Duel d=EgyptChecks.ritual(id);
+            int radius=d.fight.radius();moves++;
+            Motion body=new Motion();
+            for(int j=0;j<600;j++){
+                double angle=random.nextDouble()*2*Math.PI;
+                double h=j==0?1:random.nextDouble()*3;
+                double reach=Math.sqrt(radius*radius-h*h);
+                double start=j==0?0:reach-(j%3==0?.00001:4*random.nextDouble());
+                d.x=CENTER.x+.5+start*Math.cos(angle);d.z=CENTER.z+.5+start*Math.sin(angle);d.y=CENTER.y+h;
+                double direction=angle+(j%4==0?Math.PI/2:2*Math.PI*random.nextDouble());
+                double range=j==0?5:14*random.nextDouble();
+                d.b.start(d,i+1,2,d.x+range*Math.cos(direction),d.z+range*Math.sin(direction));
+                Cue c=d.b.cue(),copy=Cue.decode(rite.kind,c.encode());
+                int until=jump?12:step?24:40;
+                if(j%8==0){
+                    d.b.load(d.b.save(),0,0);
+                    check(d.b.busy()&&d.b.cue().encode().equals(copy.encode()),"changed warning "+id);
+                }
+                check(d.fight.inside(c.x,c.y,c.z),"outside test");
+                for(int t=0;t<=until*4;t++){
+                    if(!body.project(copy,t*.25,d.y)){check(step,"missing body");continue;}
+                    check(d.fight.inside(body.x,body.y,body.z),id+" crossed the rim");
+                }
+                if(jump){
+                    check(Math.abs(body.x-c.wx(c.landing(),0))+Math.abs(body.z-c.wz(c.landing(),0))<.00001,"jump drift");
+                    double edge=c.landing()+c.move.reach;
+                    check(d.sample(c,11,c.landing(),0)!=Zones.HAZARD&&d.sample(c,12,edge-.005,0)==Zones.HAZARD
+                        &&d.sample(c,12,edge+.005,0)!=Zones.HAZARD,"leap hit outside mark");
+                    if(c.landing()+.001<range)clipped++;
+                    if(c.lift()<1.89)flattened++;
+                    if(j==0)check(c.lift()==Cue.APEX&&c.landing()==c.range,"shortened normal leap");
+                }else{
+                    double v=copy.v[step?0:1];
+                    if(v*((c.variant&1)==0?1:-1)<0)mirrored++;
+                    if(step)check(d.sample(c,28,.8,v)==Zones.HAZARD,"third stroke displaced");
+                    if(j==0)check(Math.abs(Math.abs(v)-(step?1.65:3.2))<.0001,"shortened normal step");
+                }
+                d.b.cancel(d);cases++;
+            }
+        }
+        check(moves==5&&mirrored>0&&clipped>0&&flattened>0,"rim coverage");
+        System.out.println("Arena rim "+cases+" trajectories, "+mirrored+" reversals, "+clipped+" nearer landings, "+flattened+" lower arcs");
+    }
     static void drain(){
         Duel f=new Duel("upyr");
         f.health=.25;Cue c=f.start(1,1);f.health=.25;
@@ -192,7 +242,7 @@ public final class FootworkChecks {
         check(second.life<20&&f.health==after,"at most one heal across two targets and save");
     }
     public static void main(String[] args){
-        routes();distance();perception();cover();suddenWall();lanes();drain();
+        routes();distance();perception();cover();suddenWall();lanes();rim();drain();
         System.out.println("Footwork PASS route budgets, backsteps, line of sight, allied cover and group bites");
     }
 }

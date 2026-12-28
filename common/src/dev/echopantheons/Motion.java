@@ -62,7 +62,7 @@ final class Motion {
             }
             case "leap":{
                 double t=min(1,time/12.);
-                u=cue.range*t;y=cue.y+7.6*t*(1-t);
+                u=cue.landing()*t;y=cue.y+4*cue.lift()*t*(1-t);
                 break;
             }
             case "combo":

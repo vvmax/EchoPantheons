@@ -63,19 +63,23 @@ final class Tactics {
     static boolean clipShot(Fighter f,Cue c,int tick){
         Realm w=f.realm();
         if(w==null)return false;
+        boolean hammer=c.move.shape.equals("hammer");
         double start=0,end=c.limit;
         if(tick>0){
-            start=max(0,Motion.distance(c,tick-1)-.02);
-            end=min(end,Motion.distance(c,tick)+1);
+            start=max(0,(hammer?c.hammer(tick-1):Motion.distance(c,tick-1))-.02);
+            end=min(end,(hammer?c.hammer(tick):Motion.distance(c,tick))+1);
         }
         if(start>=end)return false;
-        double depth=start+Sight.reach(w,c.wx(start,0),c.y+c.origin()+start*c.pitch,c.wz(start,0),
-                                      c.dx,c.pitch,c.dz,end-start);
+        double x=c.wx(start,0),y=c.y+c.origin()+start*c.pitch,z=c.wz(start,0);
+        // Sight skips the launch cell. In flight that cell can itself
+        // have been filled since the previous tick.
+        boolean buried=start>0&&w.blocksRay((int)floor(x),(int)floor(y),(int)floor(z),false);
+        double depth=buried?start:start+Sight.reach(w,x,y,z,c.dx,c.pitch,c.dz,end-start);
         float before=c.limit;
         if(tick<=0&&c.archery())depth=min(depth,f.alliedCover(c));
         if(depth<end)c.limit=(float)max(0,depth);
         if(tick>=0&&c.limit==before)return false;
-        if(c.move.shape.equals("hammer"))c.duration=max(1,2*(int)ceil(c.limit));
+        if(hammer)c.duration=max(1,2*(int)ceil(c.limit));
         else c.duration=max(tick+1,max(1,(int)ceil((c.limit-(c.kind.id.equals("mountain_troll")?.95:0))/.85)));
         return c.limit<before;
     }
@@ -84,6 +88,39 @@ final class Tactics {
      * Clipping is decided before release and travels in the normal Cue. */
     private static double edge(double u,double v,double height,double radius){
         return max(0,u+sqrt(max(0,radius*radius-height*height-v*v))-.125);
+    }
+    // A lateral attack can cross the rim even when its target is in bounds.
+    // Prefer a full step in either direction. If both would leave the arena,
+    // use the available part of the chord on the side nearest the centre.
+    static void step(Fighter f,Cue c,double u,double v){
+        Encounter fight=f.raid();
+        if(fight!=null){
+            double length=hypot(u,v),height=abs(c.y-fight.center.y);
+            for(int side=0;side<2;side++){
+                double along=(c.centerU*u+c.centerV*v)/length;
+                double across=(c.centerV*u-c.centerU*v)/length;
+                double room=edge(along,across,height,fight.radius());
+                if(room>=length)break;
+                if(side==0){
+                    v=copySign(abs(v),c.centerV);
+                }else{
+                    u*=room/length;v*=room/length;
+                }
+            }
+        }
+        c.point(u,v);
+    }
+    private static void leap(Encounter fight,Cue c){
+        double r=fight.radius(),h=abs(c.y-fight.center.y);
+        double d=min(c.range,edge(c.centerU,c.centerV,h,r));
+        double g0=r*r-fight.center.distanceSq(c.x,c.y,c.z);
+        double g1=r*r-fight.center.distanceSq(c.wx(d,0),c.y,c.wz(d,0));
+        // At time t, the chord has (1-t)*g0 + t*g1 + d²*t*(1-t) to spare.
+        // Lifting the body by 4*l*t*(1-t) costs at most (8*h*l+4*l²)*t*(1-t).
+        // The bound also covers the frames between two server positions.
+        double spare=sqrt(max(0,g0-.001))+sqrt(max(0,g1-.001));
+        double lift=min(Cue.APEX,sqrt(h*h+(d*d+spare*spare)*.25)-h);
+        if(d<c.range||lift<Cue.APEX)c.point(d,lift);
     }
     static void lane(Fighter f,Cue c){
         Encounter fight=f.raid();
@@ -126,6 +163,10 @@ final class Tactics {
         String id=c.kind.id;
         switch(c.move.shape){
             case "mark":marks(f,c,tx,tz,cursor);break;
+            case "combo":
+                if(fight!=null&&id.equals("tyr")&&c.phase>1)step(f,c,0,Sequence.sidestep(c,28));
+                break;
+            case "leap":if(fight!=null)leap(fight,c);break;
             case "dash":
                 if(c.kind.flying){
                     // Talons reach ahead of the body. Land short, or pass

@@ -97,7 +97,7 @@ final class Greek {
         // Current footprints occupy slot 0. Slot 1 is the end of the walk.
         c.point(0,0);
         double lateral=(c.variant%2==0?1:-1)*3.2;
-        c.point(min(2,c.range*.25),lateral);
+        Tactics.step(f,c,min(2,c.range*.25),lateral);
         c.special=c.variant%3;
         Objectives.fixtures(c,"fire",3,0,0);
         if(c.phase==2&&f.raid()!=null){

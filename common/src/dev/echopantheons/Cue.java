@@ -109,6 +109,10 @@ public final class Cue {
     }
     int wolfTicks(){return duration-(phase>1?20:0);}
     double arc(){return has(ARC)?turn:1;}
+    // Unclipped jumps and older saves have no waypoint.
+    static final double APEX=1.9;
+    double landing(){return marks==0?range:u[0];}
+    double lift(){return marks==0?APEX:v[0];}
     double hammer(double t){return min(limit,min(1+t,duration-t));}
     void point(double a,double b){
         if(marks>=u.length)return;
