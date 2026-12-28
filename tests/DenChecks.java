@@ -8,6 +8,8 @@ public final class DenChecks {
     static final class Town extends BuildingChecks.TestLand {
         final List<Neighbor> npcs=new ArrayList<>();
         boolean enabled=true;
+        Rules options=Rules.DEFAULT;
+        @Override public Rules rules(){return options;}
         int crowded,forecasts;
         String climate="plains";
         @Override public String forecast(Point at){forecasts++;return climate;}
@@ -92,6 +94,59 @@ public final class DenChecks {
         }
         w.clock=16001;w.pass(540);
         check(w.npcs.size()==24&&w.crowded<=2,"district capacity "+w.npcs.size());
+    }
+    static void crowdedWorld(){
+        Town w=new Town();
+        final int count=300;
+        for(int i=0;i<count;i++){
+            Point where=CENTER.offset(i*384,0);
+            w.guest().position=where;
+            Site site=w.archive.register(where);
+            site.flag("natural",true);site.set("school",1);site.set("guide","dvergr_smith");
+        }
+        w.reads=0;
+        w.pass(20);
+        check(w.reads<80&&w.npcs.size()==2,"first census was not bounded: "+w.reads);
+        w.pass(200);
+        check(w.npcs.size()==count&&w.crowded==2,"districts at the end of the player list starved");
+        Set<Point> homes=new HashSet<>();
+        for(Neighbor n:w.npcs)check(homes.add(n.life.home),"duplicate guide "+n.life.home);
+        w.players.clear();w.pass(25);w.guest();w.pass(50);
+        check(w.npcs.size()==count,"logout changed room ownership");
+
+        Town dense=new Town();
+        for(int i=0;i<80;i++){
+            Point where=CENTER.offset(i*384,0);
+            dense.guest().position=where;
+            for(int j=0;j<9;j++){
+                Site site=dense.archive.register(where.offset((j%3-1)*38,(j/3-1)*38));
+                site.flag("natural",true);site.set("school",1);site.set("guide","dvergr_smith");
+            }
+        }
+        dense.pass(400);
+        check(dense.npcs.size()==720&&dense.crowded==2,"skipped last camp in a neighborhood");
+    }
+    static void trails()throws Exception{
+        Town w=new Town();Guest visitor=w.guest();
+        java.nio.file.Path root=java.nio.file.Files.createTempDirectory("echo-trails");
+        java.nio.file.Path config=root.resolve("echopantheons.properties");
+        try{
+            java.nio.file.Files.write(config,Collections.singletonList("spawns.wandering=true"));
+            w.options=Rules.load(root);
+        }finally{
+            java.nio.file.Files.deleteIfExists(config);java.nio.file.Files.deleteIfExists(root);
+        }
+        w.clock=16000;w.pass(200);
+        check(w.archive.sites().size()==1,"no first wandering camp");
+        Site watched=w.archive.sites().iterator().next();
+        visitor.position=CENTER.offset(450,0);w.pass(200);
+        check(w.archive.sites().size()==2,"no second wandering camp");
+        w.enabled=false;visitor.position=watched.pos;
+        w.now+=6100;w.pass(200);
+        check(w.archive.sites().size()==1&&w.archive.site(watched.pos)==watched,
+            "a nearby camp blocked retirement of a distant one");
+        w.players.clear();w.pass(40);
+        check(w.archive.sites().isEmpty(),"empty world retained camps");
     }
     static void deals(){
         Town w=new Town();
@@ -179,8 +234,8 @@ public final class DenChecks {
         w.archive.register(CENTER).flag("trail",true);
         check(w.archive.snapshot().isEmpty(),"temporary spawn point persisted");
     }
-    public static void main(String[] args){
-        camps();deals();guide();regionalAtlas();
-        System.out.println("Den PASS 10 camps, 12 visitors, reload, spawn budgets, stock, guiding, home, crops");
+    public static void main(String[] args)throws Exception{
+        camps();crowdedWorld();trails();deals();guide();regionalAtlas();
+        System.out.println("Den PASS 10 camps, 300 districts, temporary camps, reload, spawn budgets, stock, guiding, home, crops");
     }
 }

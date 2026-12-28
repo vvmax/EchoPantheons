@@ -13,9 +13,19 @@ public final class Ecology {
     private static final List<List<String>> HOSTILES=new ArrayList<>();
     private final Deque<Point> queue=new ArrayDeque<>();
     private final Set<Point> queued=new HashSet<>();
-    private final Map<Point,Long> loaded=new HashMap<>();
+    private static final int CENSUS=32, BACKLOG=256, TRAIL_CHECKS=4;
+    private static final class Visit {
+        long first,last;
+        Visit(long now){first=last=now;}
+    }
+    private final Map<Point,Visit> loaded=new HashMap<>();
     private final Deque<Point> trails=new ArrayDeque<>();
-    private int playerCursor;
+    private int playerCursor,censusCursor,resumeAt;
+    private UUID resumePlayer;
+    void reset(){
+        queue.clear();queued.clear();loaded.clear();trails.clear();
+        playerCursor=censusCursor=resumeAt=0;resumePlayer=null;
+    }
     static{
         for(int i=0;i<5;i++)HOSTILES.add(new ArrayList<>());
         for(int i=0;i<ROOMS;i++){ROOM[i]="room."+i;UNTIL[i]="reopen."+i;VISIT[i]="last."+i;}
@@ -91,15 +101,19 @@ public final class Ecology {
     }
     /** Optional wandering parties. Never convert a player's build into a
      * permanent camp, never retain a transient anchor in the next save. */
-    private void scout(Land w,List<Pilgrim> players){
-        while(!trails.isEmpty()){
-            Point p=trails.peekFirst();
+    private void retireTrails(Land w,List<Pilgrim> players){
+        // A traveler can stay at the oldest camp indefinitely. Keep checking
+        // later camps without despawning anything next to a player.
+        int n=min(TRAIL_CHECKS,trails.size());
+        for(int i=0;i<n;i++){
+            Point p=trails.removeFirst();
             Site s=w.archive().site(p);
-            if(s==null||!s.has("trail")){trails.removeFirst();continue;}
-            if(w.now()<s.time("trail"))break;
-            if(close(players,p,48))break;
-            trails.removeFirst();w.archive().forget(p);
+            if(s==null||!s.has("trail"))continue;
+            if(w.now()<s.time("trail")||close(players,p,48))trails.addLast(p);
+            else w.archive().forget(p);
         }
+    }
+    private void scout(Land w,List<Pilgrim> players){
         if(!w.rules().wandering||w.difficulty()==0||!w.wildlife()||players.isEmpty()||trails.size()>=64)return;
         Pilgrim player=players.get(Math.floorMod(playerCursor++,players.size()));
         if(!player.eligible())return;
@@ -124,8 +138,8 @@ public final class Ecology {
             return;
         }
     }
-    /** One player pass per second, then at most two sites, one hostile per
-     * site and a fixed number of spawn probes per tick. No world entity scan. */
+    /** Rotate through a bounded number of neighborhoods per second, then
+     * at most two sites and one new hostile per site per tick. */
     public void tick(Land w){
         if(w.dimension()!=0)return;
         long now=w.now();
@@ -133,28 +147,43 @@ public final class Ecology {
         List<Pilgrim> players=null;
         if(now%20==0){
             players=w.players();
-            if(players.isEmpty()){queue.clear();queued.clear();loaded.clear();return;}
+            retireTrails(w,players);
+            if(players.isEmpty()){queue.clear();queued.clear();loaded.clear();censusCursor=0;resumePlayer=null;return;}
             if(now%200==0)scout(w,players);
-            for(Pilgrim player:players)if(!player.observer()){
-                if(queue.size()>=256)break;
-                for(Site s:w.archive().near(player.pos(),128)){
+            int n=min(CENSUS,players.size());
+            for(int i=0;i<n&&queue.size()<BACKLOG;i++){
+                if(censusCursor>=players.size())censusCursor=0;
+                Pilgrim player=players.get(censusCursor++);
+                int start=player.id().equals(resumePlayer)?resumeAt:0;
+                resumePlayer=null;
+                if(player.observer())continue;
+                List<Site> nearby=w.archive().near(player.pos(),128);
+                for(int j=start;j<nearby.size();j++){
+                    Site s=nearby.get(j);
                     if(!s.found()&&!s.has("house")&&!s.has("trail"))continue;
                     if(!w.loaded(s.pos))continue;
                     if(queued.add(s.pos))queue.add(s.pos);
-                    if(queue.size()>=256)break;
+                    // Resume inside this neighborhood too. A fixed-size group
+                    // must not lose its last few camps every time we wrap.
+                    if(queue.size()>=BACKLOG){
+                        if(j+1<nearby.size()){resumePlayer=player.id();resumeAt=j+1;censusCursor--;}
+                        break;
+                    }
                 }
             }
-            if(now%200==0)loaded.keySet().removeIf(k->!queued.contains(k));
+            if(now%200==0)loaded.values().removeIf(v->now-v.last>600);
         }
         for(int i=0;i<2&&!queue.isEmpty();i++){
             Point p=queue.removeFirst();queued.remove(p);
             Site site=w.archive().site(p);
-            if(site==null||!w.loaded(p)||site.active())continue;
-            long first=loaded.computeIfAbsent(p,q->now);
+            if(site==null||!w.loaded(p)||site.active()){loaded.remove(p);continue;}
+            Visit visit=loaded.computeIfAbsent(p,q->new Visit(now));
+            if(now-visit.last>600)visit.first=now;
+            visit.last=now;
             // The district cap counts players within 128 of a candidate.
             // A candidate can be 24 blocks from the anchor. Reuse this tick's
             // census when available, otherwise ask only for that neighbourhood.
-            populate(w,site,players!=null?players:w.nearby(p.x+.5,p.z+.5,152),first);
+            populate(w,site,players!=null?players:w.nearby(p.x+.5,p.z+.5,152),visit.first);
         }
     }
     private static boolean close(List<Pilgrim> players,Point location,double radius){
