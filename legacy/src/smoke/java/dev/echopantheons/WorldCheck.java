@@ -145,12 +145,25 @@ public final class WorldCheck {
         world.mapStorage.setData("echopantheons_ledger",saved);
         ReturnCheck.verify(world);
     }
+    @Mod.EventHandler public void prepare(FMLPreInitializationEvent event){
+        if(ServerStudy.requested())
+            net.minecraftforge.common.ForgeChunkManager.setForcedChunkLoadingCallback(this,
+                    (tickets,world)->{throw new AssertionError("Expected new study world");});
+    }
     @Mod.EventHandler public void run(FMLServerStartedEvent event){
         MinecraftServer server=MinecraftServer.getServer();
         WorldServer w=server.worldServerForDimension(0);
         if(!Boolean.getBoolean("echopantheons.verify")||!"echo-smoke".equals(w.getWorldInfo().getWorldName()))
             throw new AssertionError("Tests require an isolated echo-smoke level");
+        if(ServerStudy.requested()){
+            new ForgeStudy(w,this);
+            return;
+        }
         try{
+            if(RestartCheck.requested()){
+                new ForgeCampaign(w).restart();
+                return;
+            }
             Transit root=new ForgeWorld(w);
             Transit rift=root.other(1,true);
             if(rift==null||rift.dimension()!=1||rift.archive()!=root.archive()||rift.other(0,false).dimension()!=0)

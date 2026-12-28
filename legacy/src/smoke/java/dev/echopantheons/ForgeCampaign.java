@@ -66,6 +66,23 @@ final class ForgeCampaign extends CampaignCheck {
         player.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,0,0);
         player.motionX=player.motionY=player.motionZ=0;
     }
+    @Override void arrange(Point q){
+        mob.setLocationAndAngles(q.x+.5,q.y+.01,q.z+.5,0,0);
+        mob.motionX=mob.motionY=mob.motionZ=0;
+        mob.halt();
+    }
+    @SuppressWarnings("unchecked")
+    void restart(){
+        player=new EntityPlayerMP(MinecraftServer.getServer(),level,
+                new GameProfile(RestartCheck.PLAYER,"EchoReturn"),new ItemInWorldManager(level));
+        connect(player);
+        p=new ForgeWorld.Visitor(player);
+        level.playerEntities.add(player);
+        try{
+            for(int i=0;i<60;i++)player.onUpdate();
+            new RestartCheck(this).verify();
+        }finally{level.playerEntities.remove(player);}
+    }
     @Override void footing(boolean grounded){player.onGround=grounded;}
     @Override EchoMob extra(String id,Point q){
         EchoMob actor=new EchoMob(level,Roster.ALL.get(id));

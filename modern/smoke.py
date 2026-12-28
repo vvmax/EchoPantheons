@@ -1,4 +1,4 @@
-"""Start two disposable loopback-only Fabric servers against the same temporary save."""
+"""Run campaign, restart or tick tests on loopback-only Fabric servers in a temporary world."""
 import argparse
 import json
 import os
@@ -12,7 +12,14 @@ root = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('runtime', type=Path, help='Flat folder of Fabric Loader, unbundled server and runtime dependency jars')
 parser.add_argument('eula', type=Path, help='Your existing server EULA file')
+modes = parser.add_mutually_exclusive_group()
+modes.add_argument('--restart', action='store_true', help='Exercise an interrupted ritual across four JVM launches')
+modes.add_argument('--study', type=Path, help='Run the optional real-tick study into a new CSV instead of the campaign')
+parser.add_argument('--rounds', type=int, default=4, choices=range(1, 5))
+parser.add_argument('--ticks', type=int, default=400, help='Measured ticks per scene, 160 to 2400')
 args = parser.parse_args()
+if args.study and (args.study.exists() or not 160 <= args.ticks <= 2400):
+    parser.error('Choose an unused study filename and 160 to 2400 ticks')
 java = os.getenv('JAVA25_HOME') or os.getenv('JAVA_HOME')
 cmd = [str(Path(java) / 'bin/java') if java else 'java', '-Xmx2500m', '-Dechopantheons.verify=true', '-cp', str(args.runtime.resolve() / '*'),
        'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui']
@@ -34,6 +41,43 @@ def install_checks(world):
         'depends': {'echopantheons': '*'}
     }))
     subprocess.run([binary('jar'), 'cf', world / 'mods/echotest.jar', '-C', classes, '.'], check=True)
+
+def study(world):
+    output = args.study.resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    launch = cmd[:1] + ['-Dechopantheons.study=' + str(output), '-Dechopantheons.study.rounds=' + str(args.rounds),
+                        '-Dechopantheons.study.ticks=' + str(args.ticks), '-XX:ActiveProcessorCount=3', '-Xms1G'] + cmd[1:]
+    log = world / 'server.log'
+    with log.open('w') as stream:
+        process = subprocess.Popen(launch, cwd=world, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT)
+        try:
+            process.wait(timeout=240+args.rounds*4*(170+args.ticks)//10)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=30)
+    text = log.read_text()
+    if process.returncode or 'ECHO_STUDY_PASS' not in text or not output.is_file():
+        pos = text.find('Encountered an unexpected exception')
+        raise RuntimeError(text[pos:pos+4200] if pos >= 0 else text[-3600:])
+    for line in text.splitlines():
+        if 'ECHO_STUDY_' in line or "Can't keep up" in line:
+            print(line, flush=True)
+
+def restart(world):
+    for attempt in range(1, 5):
+        log = world / ('restart-%d.log' % attempt)
+        launch = cmd[:1] + ['-Dechopantheons.restart=' + str(attempt)] + cmd[1:]
+        with log.open('w') as stream:
+            process = subprocess.run(launch, cwd=world, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
+                                     timeout=150)
+        text = log.read_text()
+        tag = 'ECHO_RESTART_PASS %d ' % attempt
+        if process.returncode or tag not in text or 'Encountered an unexpected exception' in text:
+            pos = text.find('AssertionError')
+            raise RuntimeError(text[pos:pos+4200] if pos >= 0 else text[-3600:])
+        print(next(line[line.index(tag):] for line in text.splitlines() if tag in line), flush=True)
+
 
 def phase(world, create):
     log = world / 'server.log'
@@ -61,7 +105,7 @@ def phase(world, create):
                 until('ECHO_FABRIC_RECOVERY_PASS')
             if create:
                 data = log.read_text()
-                for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL', 'MOVES'):
+                for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL', 'MOVES', 'NAVIGATION'):
                     if 'ECHO_CAMPAIGN_' + step + '_PASS' not in data:
                         raise RuntimeError('Missing campaign result for ' + step)
             send('forceload add 0 0 95 95')
@@ -121,5 +165,14 @@ with tempfile.TemporaryDirectory(prefix='echopantheons-') as tmp:
     (world / 'server.properties').write_text('server-ip=127.0.0.1\nserver-port=0\nwhite-list=true\n'
         'level-type=minecraft:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":62},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\nview-distance=3\nspawn-protection=0\n')
     install_checks(world)
-    phase(world, True)
-    phase(world, False)
+    if args.study or args.restart:
+        with (world / 'server.properties').open('a') as props:
+            props.write('level-name=echo-smoke\nlevel-seed=716243\ndifficulty=normal\nonline-mode=false\n'
+                        'simulation-distance=3\npause-when-empty-seconds=-1\n')
+        if args.restart:
+            restart(world)
+        else:
+            study(world)
+    else:
+        phase(world, True)
+        phase(world, False)

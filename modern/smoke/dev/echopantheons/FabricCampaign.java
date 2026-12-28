@@ -70,6 +70,18 @@ final class FabricCampaign extends CampaignCheck {
         player.snapTo(q.x+.5,q.y+.01,q.z+.5);player.setYRot(0);player.setXRot(0);
         player.setDeltaMovement(Vec3.ZERO);
     }
+    @Override void arrange(Point q){
+        mob.snapTo(q.x+.5,q.y+.01,q.z+.5);
+        mob.setDeltaMovement(Vec3.ZERO);
+        mob.halt();
+    }
+    void restart(){
+        player=vulnerable(new GameProfile(RestartCheck.PLAYER,"EchoReturn"));
+        p=new FabricWorld.Visitor(player);
+        level.players().add(player);
+        try{new RestartCheck(this).verify();}
+        finally{level.players().remove(player);}
+    }
     @Override void footing(boolean grounded){player.setOnGround(grounded);}
     @Override EchoMob extra(String id,Point q){
         var actor=EchoFabric.TYPES.get(id).create(level,net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
@@ -140,14 +152,17 @@ final class FabricCampaign extends CampaignCheck {
             System.out.println("ECHO_CAMPAIGN_NAVIGATION_PASS Fabric stopped idle path and kept replacement");
         }finally{remove(actor);}
     }
-    @Override void exercises(){
-        Hero saved=p;
-        ServerPlayer previous=player;
-        player=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"EchoTarget")){
+    private ServerPlayer vulnerable(GameProfile profile){
+        return new FakePlayer(level,profile){
             @Override public boolean isInvulnerableTo(ServerLevel w,net.minecraft.world.damagesource.DamageSource source){
                 return false;
             }
         };
+    }
+    @Override void exercises(){
+        Hero saved=p;
+        ServerPlayer previous=player;
+        player=vulnerable(new GameProfile(UUID.randomUUID(),"EchoTarget"));
         p=new FabricWorld.Visitor(player);
         level.players().remove(previous);
         level.players().add(player);

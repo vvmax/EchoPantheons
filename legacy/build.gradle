@@ -21,14 +21,28 @@ sourceSets {
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
 }
-if (project.hasProperty('serverSmoke')) {
+def studyPath = providers.gradleProperty('serverStudy').orNull
+def studyOutput = studyPath ? file(studyPath) : null
+if (project.hasProperty('serverSmoke') || studyOutput) {
     tasks.named('runServer') {
         dependsOn tasks.named('smokeClasses')
         classpath += sourceSets.smoke.output
         def root = file('build/check-world')
         workingDir = root
         systemProperty 'echopantheons.verify', 'true'
+        if (studyOutput) {
+            systemProperty 'echopantheons.study', studyOutput.absolutePath
+            systemProperty 'echopantheons.study.rounds', providers.gradleProperty('studyRounds').getOrElse('4')
+            systemProperty 'echopantheons.study.ticks', providers.gradleProperty('studyTicks').getOrElse('400')
+            minHeapSize = '1G'
+            maxHeapSize = '2500m'
+            jvmArgs '-XX:ActiveProcessorCount=3'
+        }
         doFirst {
+            if (studyOutput) {
+                if (studyOutput.exists()) throw new GradleException("Select a new CSV file for the study")
+                studyOutput.parentFile.mkdirs()
+            }
             root.mkdirs()
             def eula = new File(root,'eula.txt')
             if (!eula.isFile()) throw new GradleException("Provide your accepted server EULA at ${eula}")
@@ -38,7 +52,10 @@ if (project.hasProperty('serverSmoke')) {
             Files.copy(eula.toPath(),new File(workingDir,'eula.txt').toPath())
             // This seed populates a viable shrine region while selecting
             // the initial spawn, before the overworld is registered.
-            new File(workingDir,'server.properties').text = 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\nlevel-seed=-4433418961973298188\nspawn-protection=0\nview-distance=3\n'
+            def seed = studyOutput ? '716243' : '-4433418961973298188'
+            new File(workingDir,'server.properties').text =
+                'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\n' +
+                "level-seed=${seed}\nspawn-protection=0\nview-distance=3\n" + (studyOutput ? 'difficulty=2\n' : '')
         }
         doLast {
             // 1.7 can handle an assertion by stopping normally with exit code 0.
@@ -50,14 +67,66 @@ if (project.hasProperty('serverSmoke')) {
             if (text.contains('FMLIndexedMessageCodec exception') || text.contains('SimpleChannelHandlerWrapper exception')) {
                 throw new GradleException("FML packet delivery failed. Check ${logs}")
             }
+            if (studyOutput) {
+                if (!text.contains('ECHO_STUDY_PASS') || !studyOutput.isFile()) {
+                    throw new GradleException("Incomplete server study. Check ${logs}")
+                }
+                return
+            }
             ['WORKBENCH','CAMPAIGN_ARRIVAL','CAMPAIGN_PARTY','CAMPAIGN_RELICS','CAMPAIGN_PALETTE','CAMPAIGN_MOVES',
-             'CAMPAIGN','CAMPAIGN_RELOAD','FORGE_DROP','FORGE_RECOVERY','FORGE_GUARD','FORGE_RELOCATION','FORGE'].each { stage ->
+             'CAMPAIGN_NAVIGATION','CAMPAIGN','CAMPAIGN_RELOAD','FORGE_DROP','FORGE_RECOVERY','FORGE_GUARD','FORGE_RELOCATION','FORGE'].each { stage ->
                 if (!text.contains("ECHO_${stage}_PASS")) {
                     throw new GradleException("Missing ECHO_${stage}_PASS. Check ${logs}")
                 }
             }
         }
     }
+}
+
+// Use a single newly created world across all four launches.
+def restartRoot = file('build/check-world')
+def restartWorld = new File(restartRoot, 'restart-' + UUID.randomUUID())
+def previousLaunch = null
+(1..4).each { index ->
+    def previous = previousLaunch
+    previousLaunch = tasks.register("restartStage$index", JavaExec) {
+        dependsOn tasks.named('smokeClasses')
+        if (previous != null) dependsOn previous
+        classpath = sourceSets.smoke.runtimeClasspath
+        mainClass = 'GradleStartServer'
+        args 'nogui'
+        workingDir = restartWorld
+        maxHeapSize = '1400m'
+        systemProperty 'echopantheons.verify', 'true'
+        systemProperty 'echopantheons.restart', index.toString()
+        doFirst {
+            if (index == 1) {
+                def eula = new File(restartRoot, 'eula.txt')
+                if (!eula.isFile()) throw new GradleException("Provide your accepted server EULA at $eula")
+                if (!restartWorld.mkdirs()) throw new GradleException("Expected a new restart world")
+                Files.copy(eula.toPath(), new File(restartWorld,'eula.txt').toPath())
+                new File(restartWorld,'server.properties').text =
+                    'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-name=echo-smoke\nlevel-type=FLAT\n' +
+                    'level-seed=716243\ndifficulty=2\nspawn-protection=0\nview-distance=3\n'
+            }
+        }
+        doLast {
+            def logs = new File(restartWorld,'logs')
+            def text = ['latest.log', 'fml-server-latest.log'].collect { name ->
+                def log = new File(logs, name)
+                log.isFile() ? log.getText('UTF-8') : ''
+            }.join('\n')
+            if (!text.contains("ECHO_RESTART_PASS $index ") || text.contains('Encountered an unexpected exception')
+                || text.contains('FMLIndexedMessageCodec exception') || text.contains('SimpleChannelHandlerWrapper exception')) {
+                throw new GradleException("Restart test stage $index failed. Check $logs")
+            }
+        }
+    }
+}
+tasks.register('checkRestart') {
+    group = 'verification'
+    description = 'Restart the dedicated server after a hammer impact, during the new warning and after the reward'
+    dependsOn previousLaunch
 }
 
 processResources {

@@ -29,6 +29,7 @@ abstract class CampaignCheck {
     abstract void time(long tick);
     abstract void weather(Rite rite);
     abstract void move(Point point);
+    abstract void arrange(Point point);
     abstract void crouch(boolean value);
     abstract void footing(boolean grounded);
     abstract EchoMob extra(String id,Point q);
@@ -384,6 +385,28 @@ abstract class CampaignCheck {
             check(p.data().claim(p,key)==0,"repeated payment "+key);
         }
         wins++;
+    }
+
+    final Site openThor(){
+        current="thor";
+        terrain();
+        p.login();
+        Blueprint b=Blueprint.get(current);
+        Supplies list=new Supplies(b,0);
+        supply(list);
+        Site s=prepare(b);
+        start(s,list);
+        locate(token);
+        check(mob!=null&&mob.kind==s.rite().kind,"no ritual actor");
+        return s;
+    }
+
+    final void completeThor(Site s){
+        current="thor";
+        token=s.get("active");
+        lowerTo(0);
+        verify(s);
+        cleanEntities();
     }
 
     final void run(){
