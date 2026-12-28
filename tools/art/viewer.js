@@ -143,6 +143,8 @@
             const projected = k => dx*Math.abs(matrix[k])+dy*Math.abs(matrix[k+3])+dz*Math.abs(matrix[k+6]);
             const fit = Math.min(width/Math.max(1,projected(0)),height/Math.max(1,projected(1)));
             const scale = fit * zoom * 1.77;
+            camera.projection = {matrix, center:[box[0]+dx/2,box[1]+dy/2,box[2]+dz/2],scale:scale/2,
+                pixelX:width/rect.width,pixelY:height/rect.height,offsetX,offsetY};
             gl.uniformMatrix3fv(view,false,matrix);
             gl.uniform3f(center,box[0]+dx/2,box[1]+dy/2,box[2]+dz/2);
             gl.uniform3f(size,scale/width,-scale/height,1/Math.max(800,projected(2)));
@@ -155,6 +157,24 @@
     const $ = id => document.getElementById(id);
     const canvas = $('stage'), step = $('scrub'), pose = $('pose');
     const points = new Map(), camera = {};
+    let scene, click, tiles;
+    const construction = window.echoCatalog.construction;
+    function inspect(event) {
+        const p = camera.projection;
+        if (!p || !model?.pick?.length || !scene?.select) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left - rect.width * .5 - p.offsetX)*p.pixelX;
+        const y = (event.clientY - rect.top - rect.height * .5 - p.offsetY)*p.pixelY;
+        scene.select(window.echoConstruction.pick(model,p,x,y));
+    }
+    function angle(top) {
+        if (!scene) return;
+        const plan = construction.plans[scene.id];
+        const back = ['reflector','ritual_bell','ritual_gong','slavic_marker'].includes(scene.id);
+        Object.assign(camera, top ? {yaw:0,pitch:Math.PI/2} :
+            plan ? {yaw:-.34,pitch:plan.hall ? .94 : .85} : {yaw:back?2.65:.5,pitch:.42});
+        redraw();
+    }
     let engine, model, item, clip, playing, time, stamp, ticket = 0, raf = 0, outfit;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     function redraw() {
@@ -198,6 +218,7 @@
             yaw:item.cat==='mob' ? .5 : outfit ? .23 : .41, pitch:.12,
             zoom:1, offsetX:0, offsetY:0
         });
+        if (scene) angle(!!scene.top);
         redraw();
     }
     function fit() {
@@ -234,7 +255,7 @@
         cancelAnimationFrame(raf);
         raf = 0;
         playing = false;
-        model = item = clip = outfit = null;
+        model = item = clip = outfit = scene = camera.projection = click = null;
         points.clear();
         $('animation').hidden = $('controls').hidden = $('tip').hidden = canvas.hidden = true;
         $('load').hidden = true;
@@ -247,19 +268,30 @@
         const [model] = await Promise.all([unpack(bytes),texture.decode()]);
         return {model,texture};
     }
-    async function open(entry, initial = 0, gear = null) {
-        const keep = gear && outfit && clip ? {yaw:camera.yaw,pitch:camera.pitch,zoom:camera.zoom,
+    async function blockModel(nextScene) {
+        if (!tiles) {
+            tiles = new Image();
+            tiles.src = 'data:image/png;base64,' + construction.atlas;
+        }
+        await tiles.decode();
+        return {model:window.echoConstruction.build(construction,nextScene),texture:tiles};
+    }
+    async function open(entry, initial = 0, gear = null, nextScene = null) {
+        const preserve = gear && outfit || nextScene && scene && nextScene.id === scene.id;
+        const keep = preserve && clip ? {yaw:camera.yaw,pitch:camera.pitch,zoom:camera.zoom,
             offsetX:camera.offsetX,offsetY:camera.offsetY,time,playing} : null;
         close();
         const own = ticket;
         item = entry;
         outfit = gear;
+        scene = nextScene;
         $('load').textContent = 'Загрузка модели…';
         $('load').hidden = false;
         try {
-            if (!window.DecompressionStream) throw new Error('Для просмотра в объёме нужен современный браузер');
+            if (!nextScene && !window.DecompressionStream) throw new Error('Для просмотра в объёме нужен современный браузер');
             engine ||= renderer(canvas);
-            const files = await Promise.all((gear ? gear.items : [entry]).map(read));
+            const files = nextScene ? [await blockModel(nextScene)] :
+                await Promise.all((gear ? gear.items : [entry]).map(read));
             if (own !== ticket) return;
             const {model:next, texture} = gear ? window.echoWardrobe.assemble(gear,files) : files[0];
             next.clips[0].box = bounds(next,next.clips[0]);
@@ -316,11 +348,16 @@
     canvas.onpointerdown = e => {
         if (!clip || points.size >= 2) return;
         canvas.setPointerCapture(e.pointerId);
+        click = !points.size && !e.button && !e.shiftKey ? [e.clientX,e.clientY] : null;
         points.set(e.pointerId, [e.clientX,e.clientY]);
     };
     canvas.onpointermove = e => {
         const last = points.get(e.pointerId);
-        if (!last) return;
+        if (!last) {
+            if (!points.size && e.pointerType==='mouse') inspect(e);
+            return;
+        }
+        if (click && Math.hypot(e.clientX-click[0],e.clientY-click[1])>5) click=null;
         const dx = e.clientX - last[0], dy = e.clientY - last[1];
         if (points.size === 2) {
             const other = [...points.values()].find(x => x !== last);
@@ -339,7 +376,13 @@
         redraw();
     };
     canvas.oncontextmenu = e => e.preventDefault();
-    canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = e => points.delete(e.pointerId);
+    canvas.onlostpointercapture = canvas.onpointercancel = e => {
+        if (points.delete(e.pointerId)) click=null;
+    };
+    canvas.onpointerup = e => {
+        if (points.delete(e.pointerId) && click && Math.hypot(e.clientX-click[0],e.clientY-click[1])<=5) inspect(e);
+        click = null;
+    };
     canvas.onkeydown = e => {
         if (!clip || e.altKey || e.ctrlKey || e.metaKey) return;
         switch (e.key) {
@@ -364,9 +407,9 @@
         $('load').hidden = false;
     });
     canvas.addEventListener('webglcontextrestored', () => {
-        if (item) open(item,pose.selectedIndex,outfit);
+        if (item) open(item,pose.selectedIndex,outfit,scene);
     });
     document.addEventListener('visibilitychange', () => { stamp=0; redraw(); });
     new ResizeObserver(redraw).observe(canvas);
-    window.echoViewer = {open,close};
+    window.echoViewer = {open,close,angle};
 })();

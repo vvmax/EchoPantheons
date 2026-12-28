@@ -179,6 +179,70 @@ public final class ModelLibrary {
         }
     }
 
+    /** Export the same cells, ordered costs and preparation text used by the
+     * server. No parallel list of arena coordinates lives in the album. */
+    private static void cell(Writer writer,Point p,String key,int mode,String label)throws IOException{
+        writer.write("block\t"+p.x+"\t"+p.y+"\t"+p.z+"\t"+key+"\t"+mode+"\t"+label+"\n");
+    }
+    private static void cost(Writer writer,String key,Map<String,Integer> costs)throws IOException{
+        for(Map.Entry<String,Integer> line:costs.entrySet()){
+            writer.write("item\t"+key+"\t"+line.getKey()+"\t"+line.getValue()+"\n");
+        }
+    }
+    private static void construction(File root)throws IOException{
+        for(Content.Def d:Content.ITEMS.values())if(d.block&&!d.seed){
+            FrameStudy icon=new FrameStudy(d.id,0);
+            javax.imageio.ImageIO.write(icon.out,"png",new File(root,d.id+".png"));
+        }
+        Language lang=Language.RU;
+        try(Writer out=new BufferedWriter(new OutputStreamWriter(
+                new FileOutputStream(new File(root,"plans.tsv")),StandardCharsets.UTF_8))){
+            for(Content.Rite r:Content.RITES.values()){
+                Blueprint b=Blueprint.get(r.kind.id);
+                out.write("site\t"+r.kind.id+"\t"+b.radius+"\t"+Ritual.window(lang,r)+"\n");
+                List<String> notes=new ArrayList<>();
+                Journal.preparation(lang,b,notes::add,unused->{});
+                for(String note:notes)out.write("note\t"+note+"\n");
+                if(Ritual.weatherRite(r))out.write("note\tЕсли нужной погоды нет, добавьте к дару знак грозы у алтаря. Он расходуется на одну попытку.\n");
+                for(Blueprint.Cell c:b.cells){
+                    String name=c.label(lang);
+                    int mode=max(0,c.mode);
+                    if(c.role.equals("center"))mode=r.kind.group;
+                    if(c.role.equals("seal")){
+                        Roster.Kind from=Roster.ALL.get(b.sockets[c.index]);
+                        mode=from.group+1;
+                        name+=" • "+lang.mob(from);
+                    }
+                    if(Ritual.markedBowl(c.role))mode=2;
+                    if(c.role.equals("rune")||c.role.equals("statue"))mode=c.index+1;
+                    cell(out,c.offset,c.block,mode,name);
+                }
+                for(int i=0;i<r.prices.size();i++){
+                    Supplies s=new Supplies(b,i);
+                    out.write("choice\t"+s.solids+"\t"+s.water+"\t"+s.anvils+"\n");
+                    cost(out,"materials",s.materials);
+                    for(Map.Entry<Content.Recipe,Integer> job:s.crafts.entrySet()){
+                        Content.Recipe recipe=job.getKey();
+                        int choice=Content.ITEMS.get(recipe.output).recipes.indexOf(recipe);
+                        out.write("craft\t"+recipe.output+"\t"+choice+"\t"+job.getValue()+"\n");
+                    }
+                    cost(out,"spare",s.spare);
+                    cost(out,"build",s.build);
+                    cost(out,"terrain",s.terrain);
+                    cost(out,"attune",s.attune);
+                    cost(out,"equipment",s.equipment);
+                    cost(out,"offering",s.offering);
+                }
+            }
+            out.write("site\tinterworld\t21\tМеждумирье\n");
+            for(Observatory.Cell c:Observatory.plan()){
+                String name=Content.name(c.id);
+                if(c.id.equals(Observatory.PYLON))name+=" • "+Content.REGION[c.mode%8-1];
+                cell(out,c.offset,c.id,c.mode,name);
+            }
+        }
+    }
+
     public static void main(String[] args)throws Exception{
         File root=new File(args[0]);
         for(Roster.Kind k:Roster.ALL.values())new ModelLibrary(new Mesh(k),k).write(root);
@@ -197,5 +261,6 @@ public final class ModelLibrary {
             }
         }
         new ModelLibrary(Mesh.diadem(),null).write(root);
+        construction(root);
     }
 }

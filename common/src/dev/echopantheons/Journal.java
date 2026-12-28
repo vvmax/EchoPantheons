@@ -6,6 +6,7 @@ import dev.echopantheons.Roster.*;
 import static dev.echopantheons.Page.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
 /** Short-lived server navigation. The only client input is a page nonce and a button number. */
 public final class Journal {
@@ -699,7 +700,7 @@ public final class Journal {
             page.text(lang.tr("Уже учтено в сырье. Пропустите, если условие выполнено.",
                 "Included above. Skip any conditions the site already meets."));
             price(list.terrain);
-            sitePreparation(r);
+            sitePreparation(lang,r,page::text);
         }
         if(!list.attune.isEmpty()){
             page.head(lang.tr("Настройка • один раз","Attunement • once"));
@@ -723,15 +724,48 @@ public final class Journal {
             "Skip the weather wait by choosing a Storm Sign at the altar. It is an extra offering for one attempt."));
         item(Ritual.STORM);
     }
-    private void sitePreparation(Rite r){
-        if(r.has("sand"))page.text(lang.tr("Вне пустыни замените песком 16 блоков пола в квадрате 15 × 15 вокруг центра.",
+    private static void sitePreparation(Language lang,Rite r,Consumer<String> text){
+        if(r.has("sand"))text.accept(lang.tr("Вне пустыни замените песком 16 блоков пола в квадрате 15 × 15 вокруг центра.",
             "Outside a desert, replace 16 floor blocks with sand in the 15 × 15 square around the centre."));
-        if(r.has("oak"))page.text(lang.tr("Нужен дуб в радиусе 6. Восемь брёвен по углам слишком далеко. Пример для девятого • 5, 0, 2.",
+        if(r.has("oak"))text.accept(lang.tr("Нужен дуб в радиусе 6. Восемь брёвен по углам слишком далеко. Пример для девятого • 5, 0, 2.",
             "An oak log must be within 6 blocks. The eight corner logs are too far. Try 5, 0, 2 for the ninth."));
-        if(r.has("water"))page.text(lang.tr("Нужен источник воды в радиусе 6. Пример • 5, −1, 2. Под водой оставьте твёрдое дно.",
+        if(r.has("water"))text.accept(lang.tr("Нужен источник воды в радиусе 6. Пример • 5, −1, 2. Под водой оставьте твёрдое дно.",
             "Place a water source within 6 blocks. Try 5, −1, 2. Leave a solid bottom underneath."));
-        if(r.has("roof")||r.has("scales"))page.text(lang.tr("Перекройте небо над центром непрозрачным блоком. Пример • 0, 6, 0.",
+        if(r.has("roof")||r.has("scales"))text.accept(lang.tr("Перекройте небо над центром непрозрачным блоком. Пример • 0, 6, 0.",
             "Block the sky above the centre with an opaque block. Try 0, 6, 0."));
+    }
+
+    /** Printed by the book and by the offline construction viewer. */
+    static void preparation(Language lang,Blueprint b,Consumer<String> text,Consumer<String> item){
+        Rite r=b.rite;
+        String id=r.kind.id;
+        text.accept(lang.tr("Север сверху. Наведите на клетку для координат X, Y, Z. Включая центр, нужен сплошной пол ","North is up. Hover over a cell for X, Y, Z. The solid floor must include the centre and cover ")+
+            (2*b.radius+1)+" x "+(2*b.radius+1)+lang.tr(". Над ним оставьте минимум 3 блока для прохода.",". Leave at least 3 blocks of headroom."));
+        if(id.equals("thor"))text.accept(lang.tr("Старая площадка 9 x 9 работает. Для боя лучше 25 x 25 и 6 блоков высоты.","The original 9 × 9 layout works. For the fight allow 25 × 25 and 6 blocks of headroom."));
+        if(r.finale())text.accept(lang.tr("Основание сделайте из камня или каменных кирпичей. Через врата войдите в Междумирье и коснитесь знака в центре.","Build the base from stone or stone bricks. Cross the gate to the Interworld and touch the mark at the centre."));
+        if(b.controller.equals("pantheon_altar")){
+            text.accept(lang.tr("Выберите имя в табличке посвящения. Примените её к пустому алтарю пантеона.","Select a name on the Dedication Tablet. Use it on a blank Pantheon Altar."));
+            item.accept("dedication_tablet");
+        }
+        text.accept(Ritual.window(lang,r)+".");
+        sitePreparation(lang,r,text);
+        if(r.layout=='W')text.accept(lang.tr("Заполните четыре чаши вёдрами воды один раз. Под алтарём устройте бассейн 3 x 3 на глубине одного блока.","Fill four bowls with water buckets once. Make a 3 × 3 pool one block deep beneath the altar."));
+        if(r.has("pool"))text.accept(lang.tr("Бассейн глубиной ","Pool depth • ")+(r.has("basket")?2:1)+lang.tr(" бл. Внизу нужен непрерывный твёрдый пол. Сделайте ступени с востока и запада."," blocks. Use a solid continuous floor underneath. Add steps to the east and west."));
+        if(r.has("sarcophagus")||r.has("veil")||r.has("sunjar")||r.has("tomb")||r.has("riddle")||r.has("vessel"))
+            text.accept(lang.tr("На контроллере подтвердите действие «","At the altar confirm «")+Ritual.confirmation(lang,r)+"».");
+        if(r.has("runes"))text.accept(lang.tr("Откройте четыре руны по часовой стрелке. Вода на севере, перо на востоке, зверь на юге, человек на западе.","Reveal the four runes clockwise. Start with water in the north, then feather east, beast south and human west."));
+        if(r.has("statues"))text.accept(lang.tr("Поверните четыре чаши по часовой стрелке, начиная с севера.","Turn four bowls clockwise, starting in the north."));
+        if(r.has("drums"))text.accept(lang.tr("Западный барабан, северный, восточный. Порядок тонов • низкий, высокий, низкий. Присядьте и нажмите ПКМ для настройки тона.","Strike the west, north and east drums in order. Play low, high, low. Sneak and use a drum to change its pitch."));
+        if(r.has("scales"))text.accept(lang.tr("Покажите перо левой чаше на западе, скарабея правой на востоке.","Show the feather to the western bowl and the scarab to the eastern bowl."));
+        if(r.has("cups"))text.accept(lang.tr("Покажите четырём чашам багряный напиток. Чаши дадут по одному заряду.","Show the four bowls the Crimson Brew. Each grants one charge."));
+        if(id.equals("susanoo"))text.accept(lang.tr("Поставьте на восемь знаков чаши и покажите каждой рисовый напиток. Спишутся восемь напитков и меч при вызове.","Put bowls on all eight markers. Show the Rice Drink to each. The sword and eight drinks are consumed when the fight begins."));
+        if(r.has("flames"))text.accept(lang.tr("Покажите чаше обол и зажгите три светильника правой кнопкой мыши.","Show an obol to the bowl. Use all three lamps to light them."));
+        if(r.has("dark"))text.accept(lang.tr("Погасите каждый из четырёх светильников правой кнопкой мыши.","Use all four lamps to extinguish them."));
+        if(r.has("oath"))text.accept(lang.tr("Выберите общее условие. Каждый участник должен принять клятву у алтаря.","Choose a shared rule. Each participant must take the oath at the altar."));
+        if(b.find("mirror",0)!=null)text.accept(lang.tr("Поверните все зеркала к центру правой кнопкой. Направление показывает стрелка у основания.","Turn all mirrors towards the centre. Check the arrow at each base."));
+        if(b.find("call",0)!=null)text.accept(r.has("gong")?lang.tr("Три удара ритуальным молотом по гонгу.","Hit the gong three times with the Ritual Hammer."):lang.tr("Перед вызовом используйте предмет рядом с ядром • ","Before summoning, use the device by the Trial Stone • ")+b.find("call",0).title(lang));
+        if(r.has("gong"))item.accept("ritual_hammer");
+        if(r.has("lamps"))text.accept(lang.tr("Перед призывом зажгите три светильника правой кнопкой мыши.","Light all three lamps before summoning."));
     }
 
     private void layer(String id,int level,Site s){
@@ -749,33 +783,7 @@ public final class Journal {
         if(s!=null)page.text(lang.tr("Нажмите «Этот слой» рядом со схемой, чтобы показать только её высоту. Золотая стрелка ведёт к следующему действию.",
             "Choose “Layer” by a plan to highlight that height only. A gold arrow shows the next interaction."));
         page.head(lang.tr("Подготовка","Preparation"));
-        page.text(lang.tr("Север сверху. Наведите на клетку для координат X, Y, Z. Включая центр, нужен сплошной пол ","North is up. Hover over a cell for X, Y, Z. The solid floor must include the centre and cover ")+
-            (2*b.radius+1)+" x "+(2*b.radius+1)+lang.tr(". Над ним оставьте минимум 3 блока для прохода.",". Leave at least 3 blocks of headroom."));
-        if(id.equals("thor"))page.text(lang.tr("Старая площадка 9 x 9 работает. Для боя лучше 25 x 25 и 6 блоков высоты.","The original 9 × 9 layout works. For the fight allow 25 × 25 and 6 blocks of headroom."));
-        if(r.finale())page.text(lang.tr("Основание сделайте из камня или каменных кирпичей. Через врата войдите в Междумирье и коснитесь знака в центре.","Build the base from stone or stone bricks. Cross the gate to the Interworld and touch the mark at the centre."));
-        if(b.controller.equals("pantheon_altar")){
-            page.text(lang.tr("Выберите имя в табличке посвящения. Примените её к пустому алтарю пантеона.","Select a name on the Dedication Tablet. Use it on a blank Pantheon Altar."));
-            item("dedication_tablet");
-        }
-        page.text(Ritual.window(lang,r)+".");
-        sitePreparation(r);
-        if(r.layout=='W')page.text(lang.tr("Заполните четыре чаши вёдрами воды один раз. Под алтарём устройте бассейн 3 x 3 на глубине одного блока.","Fill four bowls with water buckets once. Make a 3 × 3 pool one block deep beneath the altar."));
-        if(r.has("pool"))page.text(lang.tr("Бассейн глубиной ","Pool depth • ")+(r.has("basket")?2:1)+lang.tr(" бл. Внизу нужен непрерывный твёрдый пол. Сделайте ступени с востока и запада."," blocks. Use a solid continuous floor underneath. Add steps to the east and west."));
-        if(r.has("sarcophagus")||r.has("veil")||r.has("sunjar")||r.has("tomb")||r.has("riddle")||r.has("vessel"))
-            page.text(lang.tr("На контроллере подтвердите действие «","At the altar confirm «")+Ritual.confirmation(lang,r)+"».");
-        if(r.has("runes"))page.text(lang.tr("Откройте четыре руны по часовой стрелке. Вода на севере, перо на востоке, зверь на юге, человек на западе.","Reveal the four runes clockwise. Start with water in the north, then feather east, beast south and human west."));
-        if(r.has("statues"))page.text(lang.tr("Поверните четыре чаши по часовой стрелке, начиная с севера.","Turn four bowls clockwise, starting in the north."));
-        if(r.has("drums"))page.text(lang.tr("Западный барабан, северный, восточный. Порядок тонов • низкий, высокий, низкий. Присядьте и нажмите ПКМ для настройки тона.","Strike the west, north and east drums in order. Play low, high, low. Sneak and use a drum to change its pitch."));
-        if(r.has("scales"))page.text(lang.tr("Покажите перо левой чаше на западе, скарабея правой на востоке.","Show the feather to the western bowl and the scarab to the eastern bowl."));
-        if(r.has("cups"))page.text(lang.tr("Покажите четырём чашам багряный напиток. Чаши дадут по одному заряду.","Show the four bowls the Crimson Brew. Each grants one charge."));
-        if(id.equals("susanoo"))page.text(lang.tr("Поставьте на восемь знаков чаши и покажите каждой рисовый напиток. Спишутся восемь напитков и меч при вызове.","Put bowls on all eight markers. Show the Rice Drink to each. The sword and eight drinks are consumed when the fight begins."));
-        if(r.has("flames"))page.text(lang.tr("Покажите чаше обол и зажгите три светильника правой кнопкой мыши.","Show an obol to the bowl. Use all three lamps to light them."));
-        if(r.has("dark"))page.text(lang.tr("Погасите каждый из четырёх светильников правой кнопкой мыши.","Use all four lamps to extinguish them."));
-        if(r.has("oath"))page.text(lang.tr("Выберите общее условие. Каждый участник должен принять клятву у алтаря.","Choose a shared rule. Each participant must take the oath at the altar."));
-        if(b.find("mirror",0)!=null)page.text(lang.tr("Поверните все зеркала к центру правой кнопкой. Направление показывает стрелка у основания.","Turn all mirrors towards the centre. Check the arrow at each base."));
-        if(b.find("call",0)!=null)page.text(r.has("gong")?lang.tr("Три удара ритуальным молотом по гонгу.","Hit the gong three times with the Ritual Hammer."):lang.tr("Перед вызовом используйте предмет рядом с ядром • ","Before summoning, use the device by the Trial Stone • ")+b.find("call",0).title(lang));
-        if(r.has("gong"))item("ritual_hammer");
-        if(r.has("lamps"))page.text(lang.tr("Перед призывом зажгите три светильника правой кнопкой мыши.","Light all three lamps before summoning."));
+        preparation(lang,b,page::text,this::item);
         link(LINK,"ritual_basket",lang.tr("Сборы с нуля • список и крафт","Materials and crafting order"),"supplies:"+id);
         page.head(lang.tr("Нужно построить","Building materials"));
         Map<String,Integer> costs=new LinkedHashMap<>();

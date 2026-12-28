@@ -15,26 +15,29 @@ function payload(name, prefix, suffix) {
 }
 const html = text('index.html');
 for (const match of html.matchAll(/<script src="([^"]+)"/g)) assert(existsSync(file(match[1])),match[1]);
-const {all} = payload('catalog.js','window.echoCatalog=',';');
+const {all,construction} = payload('catalog.js','window.echoCatalog=',';');
 const index = new Map(all.map(item=>[item.id,item]));
-assert.equal(index.size,279);
+assert.equal(index.size,308);
 assert.equal(all.length,index.size);
 assert.equal(all.filter(i=>i.cat==='mob').length,73);
-assert.equal(all.filter(i=>i.model).length,123);
+assert.equal(all.filter(i=>i.model).length,156);
+assert.equal(all.filter(i=>i.plan).length,41);
+assert.equal(all.filter(i=>i.form).length,33);
 for (const item of all) {
     assert(existsSync(file(item.icon)),item.icon);
     if (item.cat==='mob') {
         assert(existsSync(file(item.stem+'.png')),item.id);
         assert(existsSync(file(item.stem+'-motion.png')),item.id);
     }
-    for (const list of [item.uses,item.rewards,item.sources]) {
+    for (const list of [item.uses,item.rewards,item.sources,item.sites]) {
         for (const id of list || []) assert(index.has(id),item.id+' / '+id);
     }
 }
-// Only import our two local code modules. Treat the generated catalog and
+// Only import our local code modules. Treat the generated catalog and
 // binary models as data, and exercise the same decoders used by the browser.
 await import(pathToFileURL(file('pose.js')));
 await import(pathToFileURL(file('wardrobe.js')));
+await import(pathToFileURL(file('construction.js')));
 const {decode,sample,bounds} = globalThis.echoFrames;
 const {assemble} = globalThis.echoWardrobe;
 const assets = new Map();
@@ -63,7 +66,7 @@ function checkClip(model,clip) {
         }
     }
 }
-for (const item of all.filter(i=>i.model)) {
+for (const item of all.filter(i=>i.model&&!i.form)) {
     const [key,source,image] = payload('models/'+item.id+'.js','window.echoPose(...',');');
     assert.equal(key,item.id);
     const png = Buffer.from(image,'base64');
@@ -80,6 +83,96 @@ for (const item of all.filter(i=>i.model)) {
     if (item.cat!=='mob') assets.set(key,{model,texture});
 }
 console.log('Models',123,'quads',faces,'clips',takes,'frames',frames);
+
+function planCheck(data,assert,checkGeometry) {
+    const {placements,build,pick}=globalThis.echoConstruction;
+    const overhead={matrix:[1,0,0,0,0,1,0,-1,0],center:[0,0,0],scale:1};
+    let blocks=0, variants=0, surfaces=0, layouts=0, points=0, layers=0, hall=0;
+    for (const [id,states] of Object.entries(data.shapes)) {
+        blocks++;
+        for (let mode=0;mode<states.length;mode++) {
+            variants++;
+            const model=build(data,{id,mode});
+            checkGeometry(model);
+            surfaces+=model.indices.length/6;
+        }
+    }
+    for (const [id,plan] of Object.entries(data.plans)) {
+        if (!plan.hall) layouts++;
+        const positions=new Set();
+        for (const {x,y,z} of plan.cells) {
+            assert(Math.max(Math.abs(x),Math.abs(z))<=plan.radius,id);
+            const key=[x,y,z].join(',');
+            assert(!positions.has(key),id+' / '+key);
+            positions.add(key);
+        }
+        checkGeometry(build(data,{id}));
+        if (plan.hall) {
+            const floor=build(data,{id,layer:'floor'});
+            checkGeometry(floor);
+            for (const [x,z,key] of [[0,0,'rift_heart'],[0,19,'rift_gate'],[3,18,'return_cache']])
+                assert.equal(pick(floor,overhead,16*x,16*z)?.key,key);
+        }
+        const heights=new Set(plan.cells.map(c=>c.y));
+        for (const y of heights) {
+            layers++;
+            const scene={id,layer:String(y)}, rows=placements(data,scene);
+            const model=build(data,scene);
+            checkGeometry(model);
+            const probe=new Map(model.pick.map(p=>[p.cell,p]));
+            assert.equal(probe.size,rows.length);
+            for (const cell of rows) {
+                const {lo,hi}=probe.get(cell);
+                assert.equal(cell.y,y);
+                // Probe inside an actual part. An arch is allowed to be hollow.
+                const target=pick(model,overhead,(lo[0]+hi[0])/2,-(lo[2]+hi[2])/2);
+                assert(target===cell,id+' / '+cell.x+' '+y+' '+cell.z);
+                if (plan.hall) hall++; else points++;
+            }
+        }
+    }
+    assert.equal(blocks,33);
+    assert.equal(variants,115);
+    assert.equal(surfaces,7988);
+    assert.equal(layouts,41);
+    assert.equal(points,1193);
+    assert.equal(hall,5014);
+    return {blocks,variants,surfaces,layouts,points,hall,layers};
+}
+
+const atlas=Buffer.from(construction.atlas,'base64');
+assert.equal(atlas.readUInt32BE(),0x89504e47);
+assert.equal(atlas.readUInt32BE(16),384);
+assert.equal(atlas.readUInt32BE(20),384);
+for (const item of all.filter(i=>i.form)) {
+    assert.equal(item.states.length,construction.shapes[item.id].length,item.id);
+}
+const tested=planCheck(construction,assert,checkGeometry);
+assert.equal(tested.layers,107);
+let prices=0;
+for (const item of all.filter(i=>i.plan)) {
+    const plan=construction.plans[item.id];
+    assert(plan.notes.length && plan.choices.length,item.id);
+    for (const list of plan.choices) {
+        prices++;
+        const stock=new Map(list.materials);
+        function take(key,n) {
+            assert(stock.get(key)>=n,item.id+' needs '+key);
+            stock.set(key,stock.get(key)-n);
+        }
+        for (const [key,indexed,batches] of list.crafts) {
+            const [count,,slots]=index.get(key).recipes[indexed];
+            for (const slot of slots) if (slot!=='.') take(slot,batches);
+            stock.set(key,(stock.get(key)||0)+count*batches);
+        }
+        for (const section of ['build','terrain','equipment','attune','offering','spare']) {
+            for (const [key,n] of list[section] || []) take(key,n);
+        }
+        assert([...stock.values()].every(n=>n===0),item.id+' unaccounted items');
+    }
+}
+assert.equal(prices,42);
+console.log('Plans',tested,'offerings',prices);
 
 function standIn() {
     // All pixel drawing is skipped. Assembly still uses the real atlas sizes.

@@ -14,6 +14,7 @@
     <select id="group" aria-label="Пантеон"><option value="">Все пантеоны</option>$sections</select>
     <select id="family" aria-label="Раздел">
       <option value="">Все разделы</option><option value="mob">Существа</option>
+      <option value="plans">Схемы обрядов</option><option value="blocks">Блоки и растения</option>
       <option value="gear">Оружие и щиты</option><option value="wear">Доспехи</option>
       <option value="loot">Печати и трофеи</option><option value="magic">Реликвии и обереги</option>
       <option value="stock">Припасы и дары</option><option value="3d">Все модели 3D</option>
@@ -30,6 +31,7 @@
   </header>
   <section id="views" aria-label="Режим просмотра">
     <button id="rig">3D</button><button id="stand">Модель</button><button id="motion">Движение</button>
+    <button id="plan">Схема</button><button id="hall">Междумирье</button>
     <button id="outfit">Примерка</button><button id="icon">В инвентаре</button>
     <a id="save" download>PNG ↓</a>
   </section>
@@ -43,6 +45,12 @@
       <label>В руке<select id="wield"><option value="">Пустая рука</option></select></label>
       <label class="crown"><input id="crown" type="checkbox"> Венец</label>
     </div>
+    <div id="construction" role="group" aria-label="Обзор постройки" hidden>
+      <select id="layer" aria-label="Слой или вариант"></select>
+      <button id="overhead" title="Север сверху, восток справа">Сверху</button>
+      <button id="angle">Под углом</button>
+      <small id="dimension"></small>
+    </div>
     <div class="space">
       <div id="load" role="status" hidden></div>
       <canvas id="stage" tabindex="0" hidden></canvas>
@@ -53,6 +61,7 @@
         <button id="extent" aria-pressed="false" title="Включить в кадр траекторию и выносные детали">Весь приём</button>
       </div>
     </div>
+    <output id="coords" hidden></output>
     <div id="animation" hidden>
       <div class="row">
         <select id="pose" aria-label="Поза или приём"></select>
@@ -71,6 +80,7 @@
     <p id="tip" hidden></p>
   </div>
   <div id="pixel" hidden><img id="sprite" alt=""><div><h3 id="itemName"></h3><div id="spec"></div><p id="ability"></p></div></div>
+  <section id="instructions" hidden aria-label="Подготовка и материалы"></section>
   <footer id="footer">
     <small id="help"></small>
     <div id="related"></div>
@@ -80,6 +90,7 @@
 <script src="catalog.js"></script>
 <script src="pose.js"></script>
 <script src="wardrobe.js"></script>
+<script src="construction.js"></script>
 <script src="viewer.js"></script>
 <script src="album.js"></script>
 </body>

@@ -1,17 +1,17 @@
 /* Offline atlas. Links are portable between unpacked copies of this release. */
 (() => {
     'use strict';
-    const {all,names,colors,sections} = window.echoCatalog;
+    const {all,names,colors,sections,construction} = window.echoCatalog;
     const byId = new Map(all.map(i => [i.id,i]));
     const $ = id => document.getElementById(id);
     const nav = $('catalog'), search = $('query'), group = $('group'), family = $('family');
-    const choices = ['rig','stand','motion','outfit','icon'];
+    const choices = ['rig','stand','motion','outfit','icon','plan','hall'];
     const normalize = s => s.toLowerCase().replaceAll('ё','е').normalize('NFD')
                          .replace(/[\u0300-\u036f]/g,'').replace(/[_-]/g,' ');
     const categories = {
         mob:['mob'],gear:['weapon','staff','tool','shield'],
         wear:['helmet','chestplate','leggings','boots'],
-        loot:['seal','trophy'],magic:['honor','relic','charm']
+        blocks:['block','altar','fixture','tree'],loot:['seal','trophy'],magic:['honor','relic','charm']
     };
     function section(entry) {
         if (entry.id === 'ritual_trident') return 'gear';
@@ -64,6 +64,8 @@
     function details(item) {
         const out = $('related');
         out.replaceChildren();
+        related(out,'Схемы с этим блоком',item.sites,'plan');
+        if (item.cat==='fixture') related(out,'В зале Междумирья',['nameless'],'hall');
         related(out,'Награды за победу',item.rewards,'icon');
         related(out,'Связанные испытания',item.sources,'rig');
         if (item.joints) related(out,'Этот комплект',suits[item.part].pieces.filter(i=>i!==item).map(i=>i.id),'outfit');
@@ -130,6 +132,140 @@
         related($('related'),'На манекене',items.map(i=>i.id),'icon');
         for (const id of ['rig','icon']) $(id).title = 'Открыть предмет «'+current.name+'»';
     }
+    const layer = $('layer'), instructions = $('instructions');
+    const plans = construction.plans;
+    function site() {
+        return mode==='hall' ? plans.interworld : mode==='plan' ? plans[current?.id] : null;
+    }
+    function grouped(out,title,list) {
+        if (!list?.length) return;
+        const line=make('div',null,'links');
+        for (const [id,count] of list) line.append(link(id,'icon',count));
+        out.append(make('h3',title),line);
+    }
+    function folder(title,expanded=false) {
+        const node=make('details');
+        node.append(make('summary',title));
+        node.open=expanded;
+        instructions.append(node);
+        return node;
+    }
+    function bill(plan,index) {
+        const s=plan.choices[index];
+        const box=$('shopping');
+        box.replaceChildren();
+        const pack=make('div');
+        grouped(pack,'Дар на один бой',s.offering);
+        grouped(pack,'Настройка при первом запуске',s.attune);
+        grouped(pack,'Возьмите с собой',s.equipment);
+        box.append(pack);
+        const supply=make('details');
+        supply.append(make('summary','Сборы с нуля и порядок изготовления'));
+        grouped(supply,'Сырьё с учётом полных партий',s.materials);
+        const needs = [[s.solids,'доп. прочных блоков'],[s.water,'ячеек воды'],[s.anvils,'наковален']]
+              .filter(([n])=>n).map(([n,k])=>k+' × '+n);
+        if (needs.length) supply.append(make('p',needs.join('   ·   ')));
+        supply.append(make('small','Расчёт для готового сплошного пола. Если требуется вода, пополняйте ведро у источника.'));
+        if (s.crafts.length) {
+            supply.append(make('h3','Порядок изготовления'));
+            const list=make('ol');
+            for (const [key,index,batches] of s.crafts) {
+                const recipes=byId.get(key).recipes;
+                const count=recipes[index][0]*batches;
+                const note=(recipes.length>1 ? ' · рецепт '+(index+1) : '')+(batches>1?' · партий '+batches:'');
+                const job=make('li');
+                job.append(link(key,'icon',count),make('small',note));
+                list.append(job);
+            }
+            supply.append(list);
+        }
+        grouped(supply,'Остаток',s.spare);
+        grouped(supply,'Постройка и подготовка',s.build);
+        grouped(supply,'Если место ещё не подходит',s.terrain);
+        box.append(supply);
+    }
+    function guide(plan,choice) {
+        instructions.replaceChildren();
+        if (!plan) return;
+        if (plan.hall) {
+            const note=make('div',null,'notes');
+            note.append(make('p','Это готовый зал за вратами. Вход на юге. Тайник находится к востоку от входа. Для начала встречи коснитесь знака в центре.'));
+            instructions.append(note);
+            return;
+        }
+        const prep=folder('Подготовка · '+plan.window,true);
+        const steps=make('ol');
+        for (const note of plan.notes) if (note!==plan.window+'.') steps.append(make('li',note));
+        prep.append(steps);
+        const coords=folder('Координаты блоков · X, Y, Z');
+        coords.append(make('div',null,'cells'));
+        if (plan.choices.length>1) {
+            const pick=make('select');
+            pick.id='offering';
+            pick.setAttribute('aria-label','Выберите вариант дара');
+            for (const [i,s] of plan.choices.entries())
+                pick.add(new Option('Дар '+(i+1)+' · '+s.offering.map(([id,n])=>names[id]+' × '+n).join(', '),i));
+            if (Number.isInteger(Number(choice)) && Number(choice)>=0 && Number(choice)<plan.choices.length) pick.selectedIndex=Number(choice);
+            pick.onchange=()=>{bill(plan,pick.selectedIndex);replace();};
+            instructions.append(pick);
+        }
+        const box=make('div');
+        box.id='shopping';
+        instructions.append(box);
+        bill(plan,$('offering')?.selectedIndex || 0);
+    }
+    function building(saved) {
+        const plan=site();
+        $('viewer').hidden=$('construction').hidden=false;
+        $('coords').hidden=instructions.hidden=!plan;
+        layer.replaceChildren();
+        const values=plan ? [...new Set(plan.cells.map(c=>c.y))].sort((a,b)=>a-b) : [];
+        if (plan) {
+            if (plan.hall) layer.add(new Option('Без стен и сводов','floor'));
+            layer.add(new Option('Все слои','all'));
+            for (const y of values) layer.add(new Option('Слой Y = '+y,String(y)));
+            $('help').textContent = 'Золотая стрелка указывает на север. Одна клетка равна одному блоку. Дерево, камень, вода и наковальня показаны условно. Колесо меняет масштаб, Shift с перетаскиванием сдвигает вид.';
+            if (plan.hall) $('help').textContent = 'Расположение зала относительно знака в центре. В виде сверху вход внизу, на юге.';
+            $('subtitle').textContent = plan.hall ? 'Междумирье   /   Обсерватория' : sections[current.part]+'   /   Схема обряда';
+            document.title = current.name+' · '+(plan.hall?'Обсерватория':'Схема');
+        } else {
+            for (const [i,title] of current.states.entries()) layer.add(new Option(title,String(i)));
+            $('help').textContent = 'Потяните за модель, чтобы повернуть её. Колесо меняет масштаб.'+
+                (current.states.length>1 ? ' В списке можно выбрать состояние блока.' : '');
+        }
+        if ([...layer.options].some(o=>o.value===saved?.[0])) layer.value=saved[0];
+        layer.hidden=layer.options.length<2;
+        guide(plan,saved?.[1]);
+        revise();
+    }
+    function revise() {
+        const plan=site(), id=plan?.hall ? 'interworld' : current.id;
+        const empty=plan ? 'Укажите на блок, чтобы узнать его название и координаты' : '';
+        $('coords').textContent=empty;
+        const scene={id,mode:plan?0:Number(layer.value),layer:plan?layer.value:'all',
+            select:c=>{ $('coords').textContent = c ? c.label+'   ·   X '+c.x+'   Y '+c.y+'   Z '+c.z : empty; }};
+        if (plan) {
+            const placed=window.echoConstruction.placements(construction,scene);
+            const size=2*plan.radius+1;
+            $('dimension').textContent=size+' × '+size+'   ·   блоков '+placed.length+' / '+plan.cells.length;
+            if (!plan.hall) {
+                const cells=instructions.querySelector('.cells');
+                cells.replaceChildren();
+                for (const c of [...placed].sort((a,b)=>a.y-b.y||a.z-b.z||a.x-b.x)) {
+                    const row=make('div');
+                    row.append(make('code',c.x+', '+c.y+', '+c.z),document.createTextNode('  '+c.label));
+                    cells.append(row);
+                }
+            }
+        } else {
+            $('dimension').textContent=current.states.length>1 ? 'Вид '+(scene.mode+1)+' / '+current.states.length : 'Один вид';
+        }
+        window.echoViewer.open(current,0,null,scene);
+    }
+    layer.onchange = () => { revise(); replace(); };
+    $('overhead').onclick = () => window.echoViewer.angle(true);
+    $('angle').onclick = () => window.echoViewer.angle(false);
+
     let current, mode, available = [], mobView = 'rig', objectView = 'icon';
     function reveal(node) {
         if (!node) return;
@@ -146,17 +282,19 @@
         current = item;
         for (const id of ['head','views','footer']) $(id).hidden = !item;
         $('rig').title = $('icon').title = '';
-        for (const id of ['viewer','paper','pixel','wardrobe']) $(id).hidden = true;
+        for (const id of ['viewer','paper','pixel','wardrobe','construction','coords','instructions']) $(id).hidden = true;
         $('empty').hidden = !!item;
         if (!item) return;
         const actor = item.cat === 'mob';
+        $('icon').textContent = item.form && item.cat!=='seed' ? 'Миниатюра' : 'В инвентаре';
         const rig = item.model && !!window.echoViewer;
         const possible = {rig, stand:actor, motion:actor, icon:!actor,
-            outfit:rig && !actor && !!window.echoWardrobe};
-        const preference = forced || (actor ? mobView : family.value==='3d' ? 'rig' : objectView);
-        mode = possible[preference] ? preference : actor ? 'stand' : 'icon';
-        if (forced && actor) mobView = mode;
-        if (forced && !actor && item.model) objectView = mode;
+            outfit:rig && !actor && !item.form && !!window.echoWardrobe,
+            plan:rig && !!item.plan, hall:rig && item.id==='nameless'};
+        const preference = forced || (family.value==='plans'?'plan':family.value==='3d'||item.form?'rig':actor?mobView:objectView);
+        mode = possible[preference] ? preference : actor ? rig?'rig':'stand' : 'icon';
+        if (forced && actor && !['plan','hall'].includes(mode)) mobView = mode;
+        if (forced && !actor && item.model && !item.form) objectView = mode;
         for (const id of choices) {
             $(id).hidden = !possible[id];
             $(id).setAttribute('aria-pressed',String(mode===id));
@@ -169,10 +307,12 @@
         $('subtitle').textContent = [sections[item.part],item.role,actor?item.health+' HP':item.en].join('   /   ');
         document.title = item.name + ' · Эхо пантеонов';
         $('id').textContent = item.cat === 'honor' ? 'heavens · награда профиля' : 'echopantheons:' + item.id;
-        $('save').hidden = mode === 'rig' || mode === 'outfit';
+        $('save').hidden = ['rig','outfit','plan','hall'].includes(mode);
         const sheet = actor ? item.stem + (mode==='motion'?'-motion':'') + '.png' : item.icon;
         $('save').href = sheet;
-        if (mode === 'outfit') {
+        if (site() || mode==='rig' && item.form) {
+            building(saved);
+        } else if (mode === 'outfit') {
             $('viewer').hidden = $('wardrobe').hidden = false;
             $('help').textContent = 'Примерка на деревянном манекене. Можно менять оружие, комплект и венец, поворачивать модель и разбирать шаг по кадрам. Стойки специально подобраны для осмотра доспехов.';
             setOutfit(item,saved);
@@ -194,6 +334,7 @@
             ].filter(Boolean).join(' · ');
             $('ability').textContent = item.tip;
             $('help').textContent = item.cat==='honor' ? 'Значок из галереи побед.' :
+                    item.form && item.cat!=='seed' ? 'Вид игрового блока на прозрачном фоне. Размер 96 × 96 пикселей.' :
                     'Значок из инвентаря в исходной палитре. Оригинал 32 × 32 пикселя.';
         } else {
             $('paper').hidden = false;
@@ -209,20 +350,24 @@
         available = all.filter(item => {
             const a = navLinks.get(item.id);
             a.hidden = (group.value !== '' && group.value !== String(item.part))
-                || (family.value==='3d' ? !item.model : family.value && family.value!==a.dataset.section)
+                || (family.value==='plans' ? !item.plan : family.value==='blocks' ? !item.form :
+                    family.value==='3d' ? !item.model : family.value && family.value!==a.dataset.section)
                 || !terms.every(word=>item.search.includes(word));
             return !a.hidden;
         });
         $('count').textContent = available.length + ' из ' + all.length;
         $('next').disabled = $('back').disabled = available.length < 2;
         if (keep) return;
-        if (!available.includes(current) || (family.value==='3d' && mode!=='rig' && mode!=='outfit')) {
+        if (!available.includes(current) || (family.value==='3d' && mode!=='rig' && mode!=='outfit')
+            || family.value==='plans' && mode!=='plan' || family.value==='blocks' && mode!=='rig') {
             show(available.includes(current)?current:available[0]);
             replace();
         } else reveal(navLinks.get(current.id));
     }
     function replace() {
-        const extra = mode==='outfit' && current ? '/'+armour.value+'/'+(wield.value||'none')+'/'+Number(crown.checked) : '';
+        let extra = mode==='outfit' && current ? '/'+armour.value+'/'+(wield.value||'none')+'/'+Number(crown.checked) : '';
+        if (current && (site() || current.form && mode==='rig')) extra='/'+layer.value;
+        if (site()?.choices.length>1) extra+='/'+$('offering').selectedIndex;
         const suffix = current ? '#'+current.id+'/'+mode+extra : '#';
         try { history.replaceState(null,'',suffix); } catch { /* local browser may deny history edits */ }
     }

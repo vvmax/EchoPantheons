@@ -50,13 +50,64 @@ public final class FrameStudy {
         }
         Transform view=new Transform(0,0,0,pitch,0,0).apply(new Transform(0,0,0,0,yaw,0));
         walk(mesh,pose,view,this::surface);
+        paint(key,mesh.scale);
+    }
+    private void paint(String key,double size){
         double scale=min((w-6)/(right-left),(h-6)/(bottom-top));
         double x=w*.5-(right+left)*.5*scale,y=h*.5-(bottom+top)*.5*scale;
         if(!Double.isFinite(scale)||scale<=0||triangles.isEmpty())throw new IllegalStateException(key);
-        width=(right-left)*mesh.scale;height=(bottom-top)*mesh.scale;
+        width=(right-left)*size;height=(bottom-top)*size;
         if(!Double.isFinite(focusX)){focusX=(left+right)*.5;focusY=(top+bottom)*.5;}
         focusX=x+focusX*scale;focusY=y+focusY*scale;
         for(double[] t:triangles)raster(t,x,y,scale);
+    }
+    // The same cuboids and UV winding as ShrineRenderer. Icons are drawn
+    // locally from the game assets, without a second set of illustrations.
+    private static final int[][] CORNERS={{6,4,5,7},{3,1,0,2},{7,5,1,3},{2,0,4,6},{2,6,7,3},{4,0,1,5}};
+    private static final int[][] NORMAL={{0,0,-1},{0,0,1},{1,0,0},{-1,0,0},{0,-1,0},{0,1,0}};
+    FrameStudy(String key,int state)throws IOException{
+        w=h=96;
+        out=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
+        depth=new double[w*h];
+        Arrays.fill(depth,Double.POSITIVE_INFINITY);
+        pose=null;
+        List<Furnishing> parts=Furnishing.parts(key,state);
+        skin=new BufferedImage(32,32*parts.size(),BufferedImage.TYPE_INT_ARGB);
+        Transform view=new Transform(0,0,0,24,0,0).apply(new Transform(0,0,0,0,152,0));
+        java.awt.Graphics2D draw=skin.createGraphics();
+        int y=0;
+        try{
+            for(Furnishing p:parts){
+                BufferedImage tile;
+                try(InputStream asset=Roster.resource("textures/block/"+p.texture+".png")){tile=ImageIO.read(asset);}
+                if(tile.getWidth()>32||tile.getHeight()>32)throw new IOException(p.texture);
+                draw.drawImage(tile,0,y,null);
+                for(int face=0;face<6;face++)if((p.faces&(1<<face))!=0){
+                    int[] n=NORMAL[face];
+                    double nx=view.x(n[0],n[1],n[2]),ny=view.y(n[0],n[1],n[2]),nz=view.z(n[0],n[1],n[2]);
+                    if(nz>0)continue;
+                    double[] a=new double[21];
+                    a[20]=light(nx,ny,nz);
+                    for(int i=0;i<4;i++){
+                        int c=CORNERS[face][i],at=5*i;
+                        double x=(c&1)==0?p.x:p.u, h=(c&2)==0?-p.y:-p.v, z=(c&4)==0?-p.z:-p.w;
+                        a[at]=view.x(x,h,z);
+                        a[at+1]=view.y(x,h,z);
+                        a[at+2]=view.z(x,h,z);
+                        a[at+3]=i<2?.015625:tile.getWidth()-.015625;
+                        a[at+4]=y+(i==0||i==3?.015625:tile.getHeight()-.015625);
+                        left=min(left,a[at]);right=max(right,a[at]);
+                        top=min(top,a[at+1]);bottom=max(bottom,a[at+1]);
+                    }
+                    triangles.add(a);
+                }
+                y+=32;
+            }
+        }finally{draw.dispose();}
+        paint(key,1);
+    }
+    private static double light(double nx,double ny,double nz){
+        return .68+.41*max(0,-nx*.47-ny*.73-nz*.49)+.11*max(0,nx*.9-ny*.35+nz*.3);
     }
     /** One traversal for contact sheets and the offline turntable, including
      * symbols with animated scale and the hammer/trident during flight. */
@@ -91,7 +142,7 @@ public final class FrameStudy {
             double ny=world.y(n[k],n[k+1],n[k+2])-world.m[7];
             double nz=world.z(n[k],n[k+1],n[k+2])-world.m[11];
             if(nz>.0001)continue;
-            double light=.68+.41*max(0,-nx*.47-ny*.73-nz*.49)+.11*max(0,nx*.9-ny*.35+nz*.3);
+            double light=light(nx,ny,nz);
             double[] a=new double[21];a[20]=light;
             for(int j=0;j<20;j+=5){
                 int f=i+j;

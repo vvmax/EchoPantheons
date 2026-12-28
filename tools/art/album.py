@@ -11,9 +11,11 @@ import shutil
 
 from catalog import ASSET
 from art.notes import ART_NOTES
+from art.plans import STATES, compile_plans
 
 HERE = Path(__file__).parent
 CATEGORIES = {
+    'block':'Постройка', 'altar':'Алтарь', 'fixture':'Междумирье', 'tree':'Дерево',
     'book':'Летопись', 'page':'Страница', 'tablet':'Табличка', 'material':'Материал',
     'tool':'Инструмент', 'shield':'Щит', 'offering':'Дар', 'sign':'Знак',
     'seed':'Растение', 'food':'Еда', 'trophy':'Трофей', 'charm':'Оберег',
@@ -84,21 +86,25 @@ def render(path,source,rows,labels,palette,titles):
                      rewards=[item for item in sources if k in sources[item]])
     item_ids=[]
     for k,title,cat,g,wear,damage in table('objects'):
-        if cat in ('block','altar','fixture','tree'):continue
+        block=cat in ('block','altar','fixture','tree')
+        form=block or cat=='seed'
+        if block and cat!='fixture' and g=='5':g=6
         if k in ('pantheon_codex','blank_shield','dedication_tablet','storm_charm','copied_page'):g=6
         model='held/'+k if k in held else 'worn/'+k if cat in ARMOR else None
         if model:packed(path,k,model,source)
         assert k not in data,k
         icon='icons/'+k+'.png'
-        shutil.copyfile(ASSET/'textures/item'/(k+'.png'),path/icon)
+        origin=source if block else ASSET/'textures/item'
+        shutil.copyfile(origin/(k+'.png'),path/icon)
         item_ids.append(k)
         power=powers.get(k)
         links=sources[k].copy()
         if power and power[0] in data and power[0] not in links:links.append(power[0])
         data[k]=dict(name=title,en=titles_en[k],id=k,part=int(g),cat=cat,role=CATEGORIES[cat],
-                     model=model is not None,icon=icon,wear=int(wear),damage=int(damage),
+                     model=form or model is not None,icon=icon,wear=int(wear),damage=int(damage),
                      tip=power[-1] if power else EXTRA.get(k,''),cooldown=int(power[1]) if power else 0,
                      sources=links,recipes=recipes[k],uses=uses[k])
+        if form:data[k].update(form=True,states=STATES.get(k,[title]))
         if cat in ARMOR:data[k].update(outfits[k])
         if k in held:data[k]['grip']=held[k]
     for g in range(5):
@@ -106,7 +112,7 @@ def render(path,source,rows,labels,palette,titles):
         assert sorted(v['cat'] for v in kit)==sorted(ARMOR)
         assert sorted(j for v in kit for j in v['joints'])==sorted(
             ('head','body','body','right_arm','left_arm','right_leg','left_leg','right_leg','left_leg'))
-    assert len(item_ids)==205 and len(held)==29 and sum(v['cat'] in ARMOR for v in data.values())==20
+    assert len(item_ids)==234 and len(held)==29 and sum(v['cat'] in ARMOR for v in data.values())==20
     # This is a profile award, separate from the craftable charm with the same name.
     packed(path,'heavens','worn/heavens',source)
     shutil.copyfile(ASSET/'textures/gui/bestiary/heavens.png',path/'icons/heavens.png')
@@ -115,16 +121,18 @@ def render(path,source,rows,labels,palette,titles):
                          tip=EXTRA['heavens'],sources=['nameless'])
     data['nameless']['rewards'].append('heavens')
     count=sum(v['model'] for v in data.values())
-    assert len(list(source.rglob('*.epv')))==count==123
+    assert len(list(source.rglob('*.epv')))==123 and count==156
+    plans=compile_plans(source,table('forms'),data,ru)
+    assert all(v.get('form',False)==(v['id'] in plans['shapes']) for v in data.values())
     assert all(item in data for v in data.values() for item in v.get('rewards',[]))
-    for k in ('album.css','pose.js','wardrobe.js','viewer.js','album.js'):
+    for k in ('album.css','pose.js','wardrobe.js','construction.js','viewer.js','album.js'):
         shutil.copyfile(HERE/k,path/k)
     titles=(*titles,'Общие предметы')
-    archive=dict(all=list(data.values()),names=ru,colors=(*palette,'#bfd0dc'),sections=titles)
+    archive=dict(all=list(data.values()),construction=plans,names=ru,colors=(*palette,'#bfd0dc'),sections=titles)
     (path/'catalog.js').write_text('window.echoCatalog='+json.dumps(archive,ensure_ascii=False,separators=(',',':'))+';\n',encoding='UTF-8')
     chapters=''.join(f'<option value="{i}">{escape(t)}</option>' for i,t in enumerate(titles))
     links=''.join(f'<a href="{v["stem"]}.png">{escape(v["name"])}</a> <a href="{v["stem"]}-motion.png">Движение</a><br>'
                  for v in data.values() if v['cat']=='mob')
     html=(HERE/'album.html').read_text(encoding='UTF-8')
     (path/'index.html').write_text(Template(html).substitute(entries=links,sections=chapters),encoding='UTF-8')
-    print(f'Album: {len(rows)} characters, {len(item_ids)} items, 1 cosmetic, {count} 3D models')
+    print(f'Album: {len(rows)} characters, {len(item_ids)} items, 1 cosmetic, {count} 3D models, 41 plans and the Interworld')
