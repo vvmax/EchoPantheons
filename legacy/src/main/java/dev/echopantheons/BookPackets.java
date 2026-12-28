@@ -79,8 +79,14 @@ public final class BookPackets {
     static void show(EntityPlayerMP p,Flourish f){
         NET.sendToAllAround(new Glimpse(f.encode(p.getEntityId())),new NetworkRegistry.TargetPoint(p.dimension,f.x,f.y,f.z,48));
     }
-    static boolean connected(EntityPlayerMP p){
+    // A player's death can finish after the channel closes. Keep the
+    // inventory transaction independent of the UI transport.
+    static boolean participant(EntityPlayerMP p){
         return p!=null&&p.playerNetServerHandler!=null&&!(p instanceof net.minecraftforge.common.util.FakePlayer);
+    }
+    static boolean connected(EntityPlayerMP p){
+        return participant(p)&&p.playerNetServerHandler.netManager!=null
+            &&p.playerNetServerHandler.netManager.isChannelOpen();
     }
     static void send(EntityPlayerMP p,Page page){if(connected(p))NET.sendTo(new Leaf(page),p);}
     static void register(){
@@ -97,7 +103,7 @@ public final class BookPackets {
         ForgeContent.Portable.placements.clear();
         if(PENDING.isEmpty())return;
         PENDING.forEach((p,msg)->{
-            if(PENDING.remove(p,msg)&&!p.isDead&&p.worldObj!=null&&p.worldObj.playerEntities.contains(p))
+            if(PENDING.remove(p,msg)&&connected(p)&&!p.isDead&&p.worldObj!=null&&p.worldObj.playerEntities.contains(p))
                 Journal.click(new ForgeWorld.Visitor(p),msg.nonce,msg.index);
         });
     }
@@ -121,7 +127,7 @@ public final class BookPackets {
     @SubscribeEvent(priority=EventPriority.LOWEST) public void drops(net.minecraftforge.event.entity.player.PlayerDropsEvent e){
         if(!(e.entityPlayer instanceof EntityPlayerMP)||!(e.entityPlayer.worldObj.provider instanceof RiftSpace))return;
         EntityPlayerMP p=(EntityPlayerMP)e.entityPlayer;
-        if(!connected(p))return;
+        if(!participant(p))return;
         ForgeWorld.Visitor self=new ForgeWorld.Visitor(p);
         if(!Recovery.accepts(self))return;
         int n=Recovery.count(self.data());
@@ -138,7 +144,7 @@ public final class BookPackets {
                 }
             }
         }
-        if(Recovery.count(self.data())>n)self.notice(self.tr("§bВещи в сундуке возврата • J → Награды","§bItems in your return chest • J → Rewards"));
+        if(connected(p)&&Recovery.count(self.data())>n)self.notice(self.tr("§bВещи в сундуке возврата • J → Награды","§bItems in your return chest • J → Rewards"));
     }
     @SubscribeEvent public void building(BlockEvent.PlaceEvent e){
         if(e.world.provider instanceof RiftSpace)e.setCanceled(true);

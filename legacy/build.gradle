@@ -47,8 +47,11 @@ if (project.hasProperty('serverSmoke')) {
                 def log = new File(logs, name)
                 log.isFile() ? log.getText('UTF-8') : ''
             }.join('\n')
+            if (text.contains('FMLIndexedMessageCodec exception') || text.contains('SimpleChannelHandlerWrapper exception')) {
+                throw new GradleException("FML packet delivery failed. Check ${logs}")
+            }
             ['WORKBENCH','CAMPAIGN_ARRIVAL','CAMPAIGN_PARTY','CAMPAIGN_RELICS','CAMPAIGN_PALETTE','CAMPAIGN_MOVES',
-             'CAMPAIGN','CAMPAIGN_RELOAD','FORGE_DROP','FORGE_GUARD','FORGE_RELOCATION','FORGE'].each { stage ->
+             'CAMPAIGN','CAMPAIGN_RELOAD','FORGE_DROP','FORGE_RECOVERY','FORGE_GUARD','FORGE_RELOCATION','FORGE'].each { stage ->
                 if (!text.contains("ECHO_${stage}_PASS")) {
                     throw new GradleException("Missing ECHO_${stage}_PASS. Check ${logs}")
                 }

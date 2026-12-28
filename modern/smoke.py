@@ -57,6 +57,8 @@ def phase(world, create):
             until('Done (')
             until('ECHO_WORKBENCH_PASS')
             until('ECHO_CAMPAIGN_PASS' if create else 'ECHO_CAMPAIGN_RELOAD_PASS')
+            if not create:
+                until('ECHO_FABRIC_RECOVERY_PASS')
             if create:
                 data = log.read_text()
                 for step in ('PALETTE', 'RELICS', 'PARTY', 'ARRIVAL', 'MOVES'):
@@ -102,7 +104,7 @@ def phase(world, create):
             if missing or process.returncode or 'Encountered an unexpected exception' in data:
                 raise RuntimeError(str(missing) + '\n' + data[-2200:])
             for line in data.splitlines():
-                if 'ECHO_WORKBENCH_PASS' in line or 'ECHO_CAMPAIGN_' in line:
+                if 'ECHO_WORKBENCH_PASS' in line or 'ECHO_CAMPAIGN_' in line or 'ECHO_FABRIC_RECOVERY_PASS' in line:
                     print(line[line.index('ECHO_'):], flush=True)
             print('Spawn' if create else 'Reload', len(ids), flush=True)
         finally:

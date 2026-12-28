@@ -9,8 +9,13 @@ public final class WorldCheck implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server->{
             if(!Boolean.getBoolean("echopantheons.verify"))throw new IllegalStateException("Tests require an isolated server");
             new FabricWorkbench(server.overworld()).run();
-            if(Boolean.getBoolean("echopantheons.campaign"))new FabricCampaign(server.overworld()).verify();
-            else CampaignCheck.restored(new FabricWorld(server.overworld()).archive());
+            if(Boolean.getBoolean("echopantheons.campaign")){
+                new FabricCampaign(server.overworld()).verify();
+                new ReturnCheck(server.getLevel(FabricWorld.RIFT)).drop();
+            }else{
+                CampaignCheck.restored(new FabricWorld(server.overworld()).archive());
+                new ReturnCheck(server.overworld()).verify();
+            }
         });
     }
 }

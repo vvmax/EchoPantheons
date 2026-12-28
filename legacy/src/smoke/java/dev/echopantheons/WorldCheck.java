@@ -142,6 +142,8 @@ public final class WorldCheck {
         if(saved==null||saved.archive==new ForgeWorld(world).archive())
             throw new AssertionError("Expected a second ledger loaded from disk");
         CampaignCheck.restored(saved.archive);
+        world.mapStorage.setData("echopantheons_ledger",saved);
+        ReturnCheck.verify(world);
     }
     @Mod.EventHandler public void run(FMLServerStartedEvent event){
         MinecraftServer server=MinecraftServer.getServer();
@@ -158,6 +160,7 @@ public final class WorldCheck {
             guard(w);
             dropCheck(w);
             new ForgeCampaign(w).verify();
+            ReturnCheck.die((WorldServer)((ForgeWorld)rift).level);
             reload(w);
             int n=0;
             for(Roster.Kind k:Roster.ALL.values()){

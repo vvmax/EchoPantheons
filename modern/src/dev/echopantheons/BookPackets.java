@@ -32,7 +32,8 @@ final class BookPackets {
     // A modded fake player can live in the level player list with a dummy
     // connection. It has no client to receive UI or tracking payloads.
     static boolean connected(ServerPlayer p){
-        return p.connection!=null&&!(p instanceof net.fabricmc.fabric.api.entity.FakePlayer);
+        return p.connection!=null&&!(p instanceof net.fabricmc.fabric.api.entity.FakePlayer)
+            &&p.connection.isAcceptingMessages();
     }
     static void honor(ServerPlayer p,boolean active){
         if(!connected(p))return;
@@ -60,6 +61,7 @@ final class BookPackets {
         EntityTrackingEvents.START_TRACKING.register((entity,viewer)->track(entity,viewer,true));
         EntityTrackingEvents.STOP_TRACKING.register((entity,viewer)->track(entity,viewer,false));
         ServerPlayNetworking.registerGlobalReceiver(Click.ID,(msg,ctx)->{
+            if(!connected(ctx.player()))return;
             FabricWorld.Visitor p=new FabricWorld.Visitor(ctx.player());
             Journal.click(p,msg.nonce,msg.index);
         });

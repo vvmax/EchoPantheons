@@ -25,7 +25,7 @@ final class ForgeCampaign extends CampaignCheck {
         connect(f);
         return f;
     }
-    private static void connect(EntityPlayerMP f){
+    static void connect(EntityPlayerMP f){
         // Vanilla 1.7 broadcasts entity tracking packets to players in the world list.
         new NetHandlerPlayServer(MinecraftServer.getServer(),new NetworkManager(false),f){
             @Override public void sendPacket(Packet packet){}
@@ -126,6 +126,9 @@ final class ForgeCampaign extends CampaignCheck {
                 new GameProfile(UUID.randomUUID(),"EchoTarget"),new ItemInWorldManager(level));
         connect(player);
         p=new ForgeWorld.Visitor(player);
+        check(BookPackets.participant(player)&&!BookPackets.connected(player),"phantom channel");
+        p.overlay("Offline");
+        Chime.ROOT.send(p);
         level.playerEntities.remove(previous);
         level.playerEntities.add(player);
         try{

@@ -101,11 +101,14 @@ public final class FabricCombat {
         if(p.containerMenu==p.inventoryMenu){
             var grid=p.inventoryMenu.getCraftSlots();
             for(int i=0;i<grid.getContainerSize();i++)
-                if(self.store(grid.getItem(i)))grid.removeItemNoUpdate(i);
+                if(self.store(grid.getItem(i))){
+                    grid.removeItemNoUpdate(i);
+                    p.inventoryMenu.getResultSlot().set(net.minecraft.world.item.ItemStack.EMPTY);
+                }
         }
         if(Recovery.count(self.data())>n){
             inv.setChanged();
-            self.notice(self.tr("§bВещи в сундуке возврата • J → Награды","§bItems in your return chest • J → Rewards"));
+            if(BookPackets.connected(p))self.notice(self.tr("§bВещи в сундуке возврата • J → Награды","§bItems in your return chest • J → Rewards"));
         }
     }
     public static void death(ServerPlayer p){
